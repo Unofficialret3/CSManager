@@ -166,3 +166,26 @@ comparisons) — squarely within reach of Block D's batch runs (10,000+ matches,
 Block D5's variant comparisons on top of that). A collision there would falsely read as
 "identical result." SHA-256's 256-bit space and avalanche property make that
 practically impossible, at the cost of one small utility method.
+
+---
+
+## 2026-09-07 — B1's map JSON loader is a hand-rolled parser, not a library
+
+**Decision:** `engine.map.JsonParser` (package-private) is a small hand-written JSON
+parser, used only by `GridMapLoader`. No external JSON library (Jackson, Gson, ...) was
+added to `engine`.
+
+**Alternatives:** Add a JSON library as a dependency of `engine`; or keep JSON parsing
+out of `engine` entirely and have `batch`/`viewer` parse map files themselves (both
+already allow external dependencies) before handing a constructed `GridMap` in.
+
+**Rationale:** `engine` has had zero external dependencies since A1, stated explicitly
+in CLAUDE.md and verified via `./gradlew :engine:dependencies`. The second alternative
+(parsing outside `engine`) was seriously considered but rejected: `batch` and `viewer`
+are siblings that don't depend on each other, so a loader living in only one of them
+couldn't be shared by the other without duplicating it — `engine` is the only module
+both already depend on, so that's where a loader usable by both has to live. Given that,
+adding a JSON library felt like the natural move, but it would be the first crack in a
+rule that's been literally true and load-bearing for five backlog items running; a
+hand-rolled parser (~180 lines, standard recursive descent, handles the full JSON
+grammar including string escapes) keeps the rule intact at a bounded, one-time cost.

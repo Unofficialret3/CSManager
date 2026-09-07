@@ -1,0 +1,63 @@
+{
+  "mapId": "arena_01",
+  "cellSize": 32,
+  "width": 33,
+  "height": 19,
+  "legend": {
+    ".": { "walkable": true,  "blocksSight": false },
+    "#": { "walkable": false, "blocksSight": true },
+    "o": { "walkable": true,  "blocksSight": true, "cover": true }
+  },
+  "cells": [
+    "#################################",
+    "#...............................#",
+    "#...............................#",
+    "#..............o................#",
+    "#...............................#",
+    "#...............................#",
+    "#......###################......#",
+    "#...............................#",
+    "#...............................#",
+    "#..o...........o............o...#",
+    "#...............................#",
+    "#...............................#",
+    "#......###################......#",
+    "#...............................#",
+    "#...............................#",
+    "#..............o................#",
+    "#...............................#",
+    "#...............................#",
+    "#################################"
+  ],
+  "zoneLegend": {
+    ".": null,
+    "T": "T_SPAWN",
+    "R": "RAMP",
+    "M": "MID",
+    "C": "CONNECTOR",
+    "A": "A_SITE",
+    "X": "CT_SPAWN",
+    "B": "B_SITE"
+  },
+  "zones": [
+    ".................................",
+    ".TTTTTTRRRRRRRRRRRRRRRRRRRAAAAAA.",
+    ".TTTTTTRRRRRRRRRRRRRRRRRRRAAAAAA.",
+    ".TTTTTTRRRRRRRRRRRRRRRRRRRAAAAAA.",
+    ".TTTTTTRRRRRRRRRRRRRRRRRRRAAAAAA.",
+    ".TTTTTTRRRRRRRRRRRRRRRRRRRAAAAAA.",
+    ".TTTTTT...................XXXXXX.",
+    ".TTTTTTMMMMMMMMMMMMMMMMMMMXXXXXX.",
+    ".TTTTTTMMMMMMMMMMMMMMMMMMMXXXXXX.",
+    ".TTTTTTMMMMMMMMMMMMMMMMMMMXXXXXX.",
+    ".TTTTTTMMMMMMMMMMMMMMMMMMMXXXXXX.",
+    ".TTTTTTMMMMMMMMMMMMMMMMMMMXXXXXX.",
+    ".TTTTTT...................BBBBBB.",
+    ".TTTTTTCCCCCCCCCCCCCCCCCCCBBBBBB.",
+    ".TTTTTTCCCCCCCCCCCCCCCCCCCBBBBBB.",
+    ".TTTTTTCCCCCCCCCCCCCCCCCCCBBBBBB.",
+    ".TTTTTTCCCCCCCCCCCCCCCCCCCBBBBBB.",
+    ".TTTTTTCCCCCCCCCCCCCCCCCCCBBBBBB.",
+    "................................."
+  ]
+}

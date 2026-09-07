@@ -369,10 +369,18 @@ modelliert Blickwechsel/Turn-Timing. Die Demo-Blickskripte werden dabei ersetzt.
 | # | Aufgabe | Wer |
 |---|---|---|
 | C1 | Rundenregeln: Timer, Bombe aufnehmen/legen/entschärfen, Siegbedingungen | S+D |
-| C2 | Waffen-Datentabelle als JSON (Schaden, Feuerrate, Falloff, Armor-Penetration, Preis) | D |
+| C2 | Waffen-Datentabelle als JSON (Schaden, Feuerrate, Falloff, Armor-Penetration, Preis, waffenspezifischer HS-Multiplikator) + validierter Loader | D |
 | C3 | **Duellmodell nach 1.6**: gerichtete Sicht aus B7 für Kontakt, Reaktionszeit abhängig von Erwartung (später E1/E2); ungesehen ≠ automatisch überrascht | **S** |
 | C4 | Trade-Mechanik | **S** |
 | C5 | Platzhalter-AI: feste Befehle (`GO_A`, `GO_B`, `HOLD`), nur damit Runden durchlaufen | S+D |
+
+**C2 implementiert (2026-09-07):** `data/weapons.json` enthält 28 Schusswaffen
+(Pistolen, SMGs, Rifles, Sniper) mit Content-Revision; `WeaponCatalogLoader` lädt sie
+unveränderlich und in stabiler Reihenfolge. Schema und Einheiten: `data/README.md`.
+Quellenstatus, gerundete Feuerraten, fehlende In-Game-Checks und Granaten-Notizen:
+`data/weapon-sources.md`. Community-Snapshot, kein verifizierter aktueller Valve-Build.
+C3 muss Waffen explizit an Spieler/Setup anbinden, die Content-Revision für Replays
+bewahren und Schaden/Armor/Feuerintervalle selbst auswerten; C2 implementiert keine Duelle.
 
 **DoD:** Eine komplette Runde läuft headless durch. Der Round-Log liest sich wie ein Bericht: *„34.2s: p3 (CT) hört Schritte Mid, hält Connector — 36.8s: p7 (T) peekt Connector, tötet p3 (AK, 2 Schuss) — 37.4s: p4 tradet p7."*
 
@@ -529,6 +537,13 @@ Das ist die eigentliche Spielentwicklung. Alles davor war Infrastruktur.
 | H3 | Molotov: temporäre Kostenzone im Pathfinding + Schaden | D |
 | H4 | Utility-Nutzung in die Utility AI integrieren (Wann werfe ich was wohin?) | **S** |
 | H5 | Nach H1–H4: komplette Neukalibrierung (Block G nochmal) | S |
+
+**Daten-Vorarbeit aus C2:** `data/weapon-sources.md` bewahrt Granatenpreise,
+Carry-Limits und ausdrücklich ungeprüfte Wirkungswerte. H1 prüft Smoke-Dauer und
+optionale HE/Beschuss-Öffnungen; H2 definiert die Flash-Kurve mit B7-Blickrichtung;
+H3 prüft getrennte Feuerdauer, Ausbreitung und Schadensrampe für T/CT. Vor HE/Decoy
+in H4 müssen Blast-Falloff/Armor bzw. Sound/Expiry spezifiziert werden. Keine
+Wirkungskurve aus einem einzelnen Maximalwert erfinden. J1 prüft die Kauf-/Carry-Regeln.
 
 **DoD:** Ein CT-Anchor smoket sich raus, wenn er allein gegen drei steht. Ein T-Team wirft Utility vor einem Execute. Beides ohne dass du es explizit skriptest.
 

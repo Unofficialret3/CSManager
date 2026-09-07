@@ -1,0 +1,85 @@
+# C2 source snapshot and follow-up measurements
+
+Imported 2026-09-07 as `cs2-community-2026-07-20-v1`. The 28 firearm rows come
+from the user's supplied tables, attributed to
+[Tradeit's CS2 weapon reference](https://tradeit.gg/blog/cs2-weapon-stats/).
+The page reports a July 20, 2026 check; the user reports a March 18, 2026 baseline.
+These are provenance claims, not a Valve build ID or proof of current accuracy.
+No local vdata extraction or in-game measurements were performed.
+
+The JSON deliberately preserves the supplied numbers, including rounded RPM.
+Changing a number later requires a new content revision and a reason here. Source
+metadata is annotation; the loader retains the revision and weapon definitions.
+A future replay must identify the weapon snapshot as part of setup/content (C3/J).
+Never silently replace old replay inputs with whichever weapon table is newest.
+
+## What was checked
+
+On 2026-09-07 the linked community page was accessible and identified the claimed
+July check date. Limited primary-source checks:
+
+- [Valve, January 28, 2025](https://store.steampowered.com/news/posts/?appids=730&enddate=1743462391&feed=steam_announce/1000): M4A4 $2,900 and FAMAS $1,950 match those price changes.
+- [Valve, January 2026](https://store.steampowered.com/news/posts/?appids=730&enddate=1769122493&feed=steam_community_announcements): MP7/MP5-SD damage and price were adjusted. This confirms patch sensitivity, not every exact value in this snapshot.
+- [Valve, May 23, 2024](https://store.steampowered.com/news/posts/?appids=730&enddate=1717019112&feed=steam_community_announcements): incendiary price became $500 and duration/spread were reduced. These notes do not establish a current seven-second duration; later changes would need their own evidence.
+
+This is not an exhaustive update-history audit. All firearm rows remain a
+community baseline, not independently verified current game constants.
+
+## Conventions and important limitations
+
+- Base damage is per bullet, before hitgroup, armor, and distance.
+- `armorPenetration` is a fraction: AK 77.5% becomes `0.775`, SG 553 100% becomes
+  `1.0`. It describes retained health damage against sufficient armor. It is not
+  the raw vdata armor ratio, wall penetration, or an armor-depletion algorithm.
+- `rangeModifier` is retained damage per 500 game units: AK's 2% loss becomes
+  `0.98`. Intended distance scaling is `pow(rangeModifier, distanceUnits / 500.0)`;
+  e.g. AK damage at 1,000 units before armor/hitgroup is `36 * 0.98 * 0.98`.
+  C2 stores the inputs; C3 owns actual damage evaluation, hitgroups and rounding.
+- Headshots are weapon-specific: M4A1-S **3.475**, Desert Eagle **3.9**. Both differ
+  from 4.0; M4A1-S is not the only exception in the supplied set.
+- RPM is the supplied rounded nominal default-mode rate. Glock's reported 1,200
+  burst RPM and FAMAS's 800 burst RPM are intra-burst rates, not sustained fire
+  rates. No alternate-mode behavior is modeled. R8's 120 RPM is the reported
+  charged mode; first-shot charge delay still needs a separate C3 model/input.
+  Do not round firing intervals to the 100 ms simulation tick: C3's timing is analytic.
+- USP-S/M4A1-S use their default silenced state. No mode-switch effects are modeled.
+- `purchaseSides` limits buying, not weapon use after a pickup. Loadout slots,
+  inventory, armor/helmets, ammunition, reloads and economy are not implemented here.
+- Shotguns, LMGs, Zeus and knife attacks are deliberately outside this initial set.
+
+Before C3/G calibration: measure or extract AK, M4A4, M4A1-S, AWP and Deagle damage
+against armored/unarmored targets at known distances, confirm precise fire intervals,
+and record the actual game build and experiment setup. This task cannot be replaced
+by claiming that an import test verifies the real game.
+
+## Grenade notes retained for H/J — not active simulation parameters
+
+These are the user's supplied community estimates. Prices/limits are recorded for
+later economy work; the full set has not been independently verified. Carry limits
+are per type, not the total inventory cap. No inventory rule is inferred here.
+
+| Type | Purchase side | Price | Per-type carry limit | Reported effect (unverified) |
+|---|---|---:|---:|---|
+| HE | T/CT | 300 | 1 | Approximately 98 unarmored / 57 armored damage at the center; falls with distance |
+| Flashbang | T/CT | 200 | 2 | Full blindness up to approximately 5 seconds; depends on geometry and facing |
+| Smoke | T/CT | 300 | 1 | Approximately 18 seconds; bullets/HE can temporarily open the smoke |
+| Decoy | T/CT | 50 | 1 | Approximately 15 seconds of weapon-like sound, then a small explosion |
+| Molotov | T | 400 | 1 | Approximately 7 seconds of area fire; damage grows with exposure |
+| Incendiary | CT | 500 | 1 | Reported approximately 7 seconds and smaller spread; current duration requires verification |
+
+Follow-up work belongs with its mechanism:
+
+- **H1:** confirm smoke lifetime and geometry, then decide whether/how to model
+  bullet/HE openings as temporary dynamic-occluder changes.
+- **H2:** define and measure blindness versus distance, view angle and obstruction;
+  B7 supplies facing but does not supply a flash-duration function. Exposure-time
+  dependence is a proposed modeling input, not an established formula here.
+- **H3:** verify separate Molotov/incendiary lifetimes, spread, and damage ramp;
+  choose measured damage ticks and path-cost semantics. Do not invent a flat DPS.
+- **H4:** before adding HE or decoy behavior, specify and validate HE blast falloff,
+  armor handling, and occlusion; decoy sound/expiry needs the E sound channel.
+- **J1:** validate prices, side restrictions, total grenade cap and per-type caps
+  against the selected game build before implementing purchases.
+
+Unknown curves are intentionally absent from machine-readable combat data. A null
+or guessed damage parameter must not quietly become a working simulation constant.

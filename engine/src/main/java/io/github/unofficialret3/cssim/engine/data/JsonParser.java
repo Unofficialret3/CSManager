@@ -1,4 +1,4 @@
-package io.github.unofficialret3.cssim.engine.map;
+package io.github.unofficialret3.cssim.engine.data;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -6,20 +6,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Minimal, self-contained JSON parser used only by {@link GridMapLoader}. Hand-rolled
- * instead of pulling in a library: {@code engine} depends on nothing external
- * (CLAUDE.md), and both {@code batch} and {@code viewer} need to load maps through
- * {@code engine} — the only module both share — so the loader can't live outside it
- * either.
- *
- * Package-private on purpose: this isn't meant as a general-purpose JSON API, just
- * enough of the grammar (objects, arrays, strings with escapes, numbers, booleans,
- * null) to read map files and other similarly-shaped data later.
- *
- * Parses into plain {@link LinkedHashMap}/{@link ArrayList}/{@link String}/
- * {@link Double}/{@link Boolean}, or {@code null}.
+ * Dependency-free JSON decoding shared by map and weapon loaders. Objects retain
+ * insertion order; domain validation belongs to the loader consuming the result.
+ * Public only so loaders in different engine packages can share one implementation.
  */
-final class JsonParser {
+public final class JsonParser {
 
     private final String text;
     private int pos;
@@ -35,9 +26,11 @@ final class JsonParser {
      * @param text the JSON text
      * @return the parsed value: a {@link Map}, {@link List}, {@link String},
      *         {@link Double}, {@link Boolean}, or {@code null}
-     * @throws IllegalArgumentException if {@code text} is not valid JSON
+     * @throws IllegalArgumentException if the JSON is invalid, has duplicate object keys,
+     *                                  or contains a number outside finite double range
+     * @throws NullPointerException if {@code text} is null
      */
-    static Object parse(String text) {
+    public static Object parse(String text) {
         JsonParser parser = new JsonParser(text);
         parser.skipWhitespace();
         Object value = parser.parseValue();
@@ -74,6 +67,9 @@ final class JsonParser {
             skipWhitespace();
             expect(':');
             skipWhitespace();
+            if (result.containsKey(key)) {
+                throw new IllegalArgumentException("duplicate JSON key: " + key);
+            }
             result.put(key, parseValue());
             skipWhitespace();
             char c = next();
@@ -130,13 +126,20 @@ final class JsonParser {
                     case 'b' -> sb.append('\b');
                     case 'f' -> sb.append('\f');
                     case 'u' -> {
+                        if (pos + 4 > text.length()) {
+                            throw new IllegalArgumentException("incomplete Unicode escape");
+                        }
                         String hex = text.substring(pos, pos + 4);
+                        if (!hex.matches("[0-9a-fA-F]{4}")) {
+                            throw new IllegalArgumentException("invalid Unicode escape");
+                        }
                         pos += 4;
                         sb.append((char) Integer.parseInt(hex, 16));
                     }
                     default -> throw new IllegalArgumentException("invalid escape '\\" + escaped + "'");
                 }
             } else {
+                if (c < 0x20) throw new IllegalArgumentException("unescaped control character");
                 sb.append(c);
             }
         }
@@ -174,7 +177,13 @@ final class JsonParser {
         if (pos == start) {
             throw new IllegalArgumentException("expected a number at position " + pos);
         }
-        return Double.parseDouble(text.substring(start, pos));
+        String token = text.substring(start, pos);
+        if (!token.matches("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?")) {
+            throw new IllegalArgumentException("invalid JSON number: " + token);
+        }
+        double value = Double.parseDouble(token);
+        if (!Double.isFinite(value)) throw new IllegalArgumentException("non-finite JSON number");
+        return value;
     }
 
     private static boolean isNumberChar(char c) {
@@ -182,7 +191,8 @@ final class JsonParser {
     }
 
     private void skipWhitespace() {
-        while (pos < text.length() && Character.isWhitespace(text.charAt(pos))) {
+        while (pos < text.length() && (text.charAt(pos) == ' ' || text.charAt(pos) == '\t'
+                || text.charAt(pos) == '\r' || text.charAt(pos) == '\n')) {
             pos++;
         }
     }

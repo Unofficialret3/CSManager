@@ -1,5 +1,7 @@
 package io.github.unofficialret3.cssim.engine.map;
 
+import io.github.unofficialret3.cssim.engine.data.JsonParser;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;

@@ -1,0 +1,419 @@
+{
+  "schemaVersion": 1,
+  "revision": "cs2-community-2026-07-20-v1",
+  "metadata": {
+    "origin": "User-supplied community aggregation; not a vdata extraction",
+    "sourceUrl": "https://tradeit.gg/blog/cs2-weapon-stats/",
+    "sourceReportedCheckedOn": "2026-07-20",
+    "userReportedBaseline": "2026-03-18",
+    "importedOn": "2026-09-07",
+    "verification": "Limited web spot-check; no in-game measurements; not certified current CS2 data",
+    "notesFile": "weapon-sources.md"
+  },
+  "weapons": [
+    {
+      "id": "glock_18",
+      "name": "Glock-18",
+      "category": "PISTOL",
+      "purchaseSides": [
+        "T"
+      ],
+      "price": 200,
+      "baseDamage": 30,
+      "armorPenetration": 0.47,
+      "rangeModifier": 0.85,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 400
+    },
+    {
+      "id": "usp_s",
+      "name": "USP-S",
+      "category": "PISTOL",
+      "purchaseSides": [
+        "CT"
+      ],
+      "price": 200,
+      "baseDamage": 35,
+      "armorPenetration": 0.505,
+      "rangeModifier": 0.91,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 353
+    },
+    {
+      "id": "p2000",
+      "name": "P2000",
+      "category": "PISTOL",
+      "purchaseSides": [
+        "CT"
+      ],
+      "price": 200,
+      "baseDamage": 35,
+      "armorPenetration": 0.505,
+      "rangeModifier": 0.91,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 353
+    },
+    {
+      "id": "p250",
+      "name": "P250",
+      "category": "PISTOL",
+      "purchaseSides": [
+        "T",
+        "CT"
+      ],
+      "price": 300,
+      "baseDamage": 38,
+      "armorPenetration": 0.64,
+      "rangeModifier": 0.9,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 400
+    },
+    {
+      "id": "dual_berettas",
+      "name": "Dual Berettas",
+      "category": "PISTOL",
+      "purchaseSides": [
+        "T",
+        "CT"
+      ],
+      "price": 300,
+      "baseDamage": 38,
+      "armorPenetration": 0.575,
+      "rangeModifier": 0.79,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 500
+    },
+    {
+      "id": "five_seven",
+      "name": "Five-SeveN",
+      "category": "PISTOL",
+      "purchaseSides": [
+        "CT"
+      ],
+      "price": 500,
+      "baseDamage": 32,
+      "armorPenetration": 0.9115,
+      "rangeModifier": 0.81,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 400
+    },
+    {
+      "id": "tec_9",
+      "name": "Tec-9",
+      "category": "PISTOL",
+      "purchaseSides": [
+        "T"
+      ],
+      "price": 500,
+      "baseDamage": 33,
+      "armorPenetration": 0.906,
+      "rangeModifier": 0.79,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 500
+    },
+    {
+      "id": "cz75_auto",
+      "name": "CZ75-Auto",
+      "category": "PISTOL",
+      "purchaseSides": [
+        "T",
+        "CT"
+      ],
+      "price": 500,
+      "baseDamage": 31,
+      "armorPenetration": 0.7765,
+      "rangeModifier": 0.85,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 600
+    },
+    {
+      "id": "desert_eagle",
+      "name": "Desert Eagle",
+      "category": "PISTOL",
+      "purchaseSides": [
+        "T",
+        "CT"
+      ],
+      "price": 700,
+      "baseDamage": 53,
+      "armorPenetration": 0.932,
+      "rangeModifier": 0.85,
+      "headshotMultiplier": 3.9,
+      "roundsPerMinute": 267
+    },
+    {
+      "id": "r8_revolver",
+      "name": "R8 Revolver",
+      "category": "PISTOL",
+      "purchaseSides": [
+        "T",
+        "CT"
+      ],
+      "price": 600,
+      "baseDamage": 86,
+      "armorPenetration": 0.932,
+      "rangeModifier": 0.94,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 120
+    },
+    {
+      "id": "mac_10",
+      "name": "MAC-10",
+      "category": "SMG",
+      "purchaseSides": [
+        "T"
+      ],
+      "price": 1050,
+      "baseDamage": 29,
+      "armorPenetration": 0.575,
+      "rangeModifier": 0.8,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 800
+    },
+    {
+      "id": "mp9",
+      "name": "MP9",
+      "category": "SMG",
+      "purchaseSides": [
+        "CT"
+      ],
+      "price": 1250,
+      "baseDamage": 26,
+      "armorPenetration": 0.6,
+      "rangeModifier": 0.87,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 857
+    },
+    {
+      "id": "ump_45",
+      "name": "UMP-45",
+      "category": "SMG",
+      "purchaseSides": [
+        "T",
+        "CT"
+      ],
+      "price": 1200,
+      "baseDamage": 35,
+      "armorPenetration": 0.65,
+      "rangeModifier": 0.75,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 667
+    },
+    {
+      "id": "mp7",
+      "name": "MP7",
+      "category": "SMG",
+      "purchaseSides": [
+        "T",
+        "CT"
+      ],
+      "price": 1400,
+      "baseDamage": 30,
+      "armorPenetration": 0.625,
+      "rangeModifier": 0.87,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 750
+    },
+    {
+      "id": "mp5_sd",
+      "name": "MP5-SD",
+      "category": "SMG",
+      "purchaseSides": [
+        "T",
+        "CT"
+      ],
+      "price": 1400,
+      "baseDamage": 28,
+      "armorPenetration": 0.625,
+      "rangeModifier": 0.87,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 750
+    },
+    {
+      "id": "pp_bizon",
+      "name": "PP-Bizon",
+      "category": "SMG",
+      "purchaseSides": [
+        "T",
+        "CT"
+      ],
+      "price": 1300,
+      "baseDamage": 27,
+      "armorPenetration": 0.63,
+      "rangeModifier": 0.8,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 750
+    },
+    {
+      "id": "p90",
+      "name": "P90",
+      "category": "SMG",
+      "purchaseSides": [
+        "T",
+        "CT"
+      ],
+      "price": 2350,
+      "baseDamage": 26,
+      "armorPenetration": 0.69,
+      "rangeModifier": 0.86,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 857
+    },
+    {
+      "id": "galil_ar",
+      "name": "Galil AR",
+      "category": "RIFLE",
+      "purchaseSides": [
+        "T"
+      ],
+      "price": 1800,
+      "baseDamage": 30,
+      "armorPenetration": 0.775,
+      "rangeModifier": 0.98,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 667
+    },
+    {
+      "id": "famas",
+      "name": "FAMAS",
+      "category": "RIFLE",
+      "purchaseSides": [
+        "CT"
+      ],
+      "price": 1950,
+      "baseDamage": 30,
+      "armorPenetration": 0.7,
+      "rangeModifier": 0.96,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 667
+    },
+    {
+      "id": "ak_47",
+      "name": "AK-47",
+      "category": "RIFLE",
+      "purchaseSides": [
+        "T"
+      ],
+      "price": 2700,
+      "baseDamage": 36,
+      "armorPenetration": 0.775,
+      "rangeModifier": 0.98,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 600
+    },
+    {
+      "id": "m4a4",
+      "name": "M4A4",
+      "category": "RIFLE",
+      "purchaseSides": [
+        "CT"
+      ],
+      "price": 2900,
+      "baseDamage": 33,
+      "armorPenetration": 0.7,
+      "rangeModifier": 0.97,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 667
+    },
+    {
+      "id": "m4a1_s",
+      "name": "M4A1-S",
+      "category": "RIFLE",
+      "purchaseSides": [
+        "CT"
+      ],
+      "price": 2900,
+      "baseDamage": 38,
+      "armorPenetration": 0.7,
+      "rangeModifier": 0.94,
+      "headshotMultiplier": 3.475,
+      "roundsPerMinute": 600
+    },
+    {
+      "id": "sg_553",
+      "name": "SG 553",
+      "category": "RIFLE",
+      "purchaseSides": [
+        "T"
+      ],
+      "price": 3000,
+      "baseDamage": 30,
+      "armorPenetration": 1.0,
+      "rangeModifier": 0.98,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 545
+    },
+    {
+      "id": "aug",
+      "name": "AUG",
+      "category": "RIFLE",
+      "purchaseSides": [
+        "CT"
+      ],
+      "price": 3300,
+      "baseDamage": 28,
+      "armorPenetration": 0.9,
+      "rangeModifier": 0.98,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 600
+    },
+    {
+      "id": "ssg_08",
+      "name": "SSG 08",
+      "category": "SNIPER",
+      "purchaseSides": [
+        "T",
+        "CT"
+      ],
+      "price": 1700,
+      "baseDamage": 88,
+      "armorPenetration": 0.85,
+      "rangeModifier": 0.98,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 48
+    },
+    {
+      "id": "awp",
+      "name": "AWP",
+      "category": "SNIPER",
+      "purchaseSides": [
+        "T",
+        "CT"
+      ],
+      "price": 4750,
+      "baseDamage": 115,
+      "armorPenetration": 0.975,
+      "rangeModifier": 0.99,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 41
+    },
+    {
+      "id": "g3sg1",
+      "name": "G3SG1",
+      "category": "SNIPER",
+      "purchaseSides": [
+        "T"
+      ],
+      "price": 5000,
+      "baseDamage": 80,
+      "armorPenetration": 0.825,
+      "rangeModifier": 0.98,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 240
+    },
+    {
+      "id": "scar_20",
+      "name": "SCAR-20",
+      "category": "SNIPER",
+      "purchaseSides": [
+        "CT"
+      ],
+      "price": 5000,
+      "baseDamage": 80,
+      "armorPenetration": 0.825,
+      "rangeModifier": 0.98,
+      "headshotMultiplier": 4.0,
+      "roundsPerMinute": 240
+    }
+  ]
+}

@@ -386,6 +386,13 @@ Quellenstatus, gerundete Feuerraten, fehlende In-Game-Checks und Granaten-Notize
 C3 muss Waffen explizit an Spieler/Setup anbinden, die Content-Revision für Replays
 bewahren und Schaden/Armor/Feuerintervalle selbst auswerten; C2 implementiert keine Duelle.
 
+**Offen aus C3/C4 (2026-09-07):** Das Schema hat kein Magazingröße-/Nachlade-Feld.
+`DuelModel` nimmt implizit unbegrenzte Munition für die Dauer eines Duells/Trades an.
+Sauber nachgerüstet werden muss: eine reale, sourcete Magazingröße pro Waffe (gleiche
+Sorgfalt wie die übrigen Felder, dokumentiert in `data/weapon-sources.md`) plus ein
+Nachlade-Zeit-Mechanismus. Bewusst nicht in der C3/C4-Nachschärfung mit erledigt —
+größerer, anders geschnittener Scope als der Rest dieser Aufräumrunde.
+
 **C1 implementiert (2026-09-07):** `Player`/`Side`/`Bomb`/`BombState`/`RoundRules`/
 `RoundState` (`engine.core`) implementieren Timer, Bombe aufnehmen/legen/entschärfen
 und alle vier Siegbedingungen (Explosion, Entschärfung, Elimination vor Plant,
@@ -428,6 +435,22 @@ macht das Traden leichter, aber nicht garantiert — `DuelModel`s Rauschen kann 
 Killer weiterhin gewinnen lassen. Multikills sind kein Sonderfall: `resolveChain`
 versucht einfach den nächsten eligiblen Trader mit der bereits reduzierten
 Killer-Gesundheit, bis der Killer stirbt oder die Liste endet.
+
+**C3/C4-Nachschärfung (2026-09-07):** Drei vom Nutzer identifizierte Lücken behoben.
+(1) `Player` trägt jetzt echte `health`; `RoundState.applyDamage` ergänzt
+`reportDeath` und teilt sich dieselbe Bomben-Fallout-Behandlung — noch nicht an eine
+laufende Runden-Schleife angebunden (das ist C5), aber der richtige Ort, damit
+Gesundheit über mehrere Kämpfe hinweg korrekt fortbesteht, sobald es die gibt. (2) Der
+Killer-`expectation`-Wert in `Trade` ist keine feste Zahl mehr, sondern skaliert mit
+`gameSense` (0,1 bis 0,75) — konsistent damit, dass GameSense überall sonst im
+Duellmodell genau diese Art von Erwartung/Positionierung steuert. (3) Trefferchance
+existiert jetzt: `DuelModel.effectiveIntervalMs` streckt die Zeit zwischen gelandeten
+Treffern statt den Schadenswert zu senken — ein erster Versuch, Fehlschüsse direkt in
+den Schaden pro Schuss einzurechnen, ließ die AWP-Dominanz aus der Scope-in-Korrektur
+oben kollabieren (0 % Winrate statt ~85–98 %), weil die knapp über 100 liegende
+Ein-Schuss-Schwelle einer AWP darunter rutschte. Volle Herleitung, inklusive des
+verworfenen ersten Versuchs, in `DECISIONS.md`. Magazingröße/Nachladen bleiben
+bewusst unmodelliert — C2s Waffenschema hat dafür noch kein Feld; siehe Notiz dort.
 
 **DoD:** Eine komplette Runde läuft headless durch. Der Round-Log liest sich wie ein Bericht: *„34.2s: p3 (CT) hört Schritte Mid, hält Connector — 36.8s: p7 (T) peekt Connector, tötet p3 (AK, 2 Schuss) — 37.4s: p4 tradet p7."*
 

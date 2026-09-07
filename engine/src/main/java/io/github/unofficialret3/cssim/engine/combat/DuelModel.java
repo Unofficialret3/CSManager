@@ -33,13 +33,19 @@ import io.github.unofficialret3.cssim.engine.core.Rng;
  * governs how effectively that anticipation turns into an actually well-placed
  * crosshair, not just a vague sense something might happen).
  *
- * <p><b>{@code t_damage}'s headshot contribution is an expected value, not a per-shot
- * roll.</b> Modeling it as a real per-bullet dice roll would need a variable, unbounded
- * number of RNG draws per duel depending on how many shots a kill takes — correctness
- * doesn't require that; blending {@code headshotMultiplier} into one expected
- * damage-per-shot figure (skill-scaled) keeps this model's RNG footprint fixed at
- * exactly one draw per combatant, which is far easier to reason about under the fixed
- * consumption-order rule (roadmap 1.1) as more callers appear later.
+ * <p><b>{@code t_damage}'s headshot chance and miss chance are both expected values,
+ * not per-shot rolls</b> — but they enter the model in different places, deliberately.
+ * Headshot chance scales the <em>magnitude</em> of a landed hit ({@link
+ * #effectiveDamagePerShot}); miss chance scales the <em>time</em> between landed hits
+ * ({@link #effectiveIntervalMs}), not the magnitude. An earlier draft folded both into
+ * one damage-per-shot figure, which quietly pushed weapons that rely on a one-shot
+ * threshold (an AWP body shot just clearing 100 health) back under it — turning a
+ * bolt-action rifle's single decisive hit into two, at its very slow fire rate, which
+ * is a wildly disproportionate time cost for what a miss should represent. Keeping
+ * {@link #shotsNeeded} itself miss-chance-independent avoids that. Both still cost
+ * exactly one RNG draw's worth of footprint per combatant (zero extra draws — this is
+ * all expected-value math, no per-bullet roll), which stays easy to reason about under
+ * the fixed consumption-order rule (roadmap 1.1) as more callers appear later.
  *
  * <p>All curve constants below are placeholders, deliberately not yet externalized into
  * a config record the way {@code RoundRules} externalizes bomb sites/timings — those are
@@ -75,6 +81,10 @@ public final class DuelModel {
     private static final double HEADSHOT_CHANCE_BASE = 0.05;
     private static final double HEADSHOT_CHANCE_SCALE = 0.35;
     private static final double HEADSHOT_CHANCE_EXPONENT = 1.5;
+
+    private static final double MISS_CHANCE_BASE = 0.35;
+    private static final double MISS_CHANCE_SKILL_REDUCTION = 0.9;
+    private static final double MISS_CHANCE_MAX = 0.9;
 
     private static final double SIGMA_BASE_MS = 20.0;
     private static final double SIGMA_SCALE_MS = 200.0;
@@ -128,7 +138,7 @@ public final class DuelModel {
         if (cutoffTimeMs <= firstShotTimeMs) {
             return 0.0;
         }
-        double intervalMs = 60_000.0 / attacker.weapon().roundsPerMinute();
+        double intervalMs = effectiveIntervalMs(attacker);
         int shotsLanded = (int) (Math.floor((cutoffTimeMs - firstShotTimeMs) / intervalMs) + 1);
         int maxShots = shotsNeeded(attacker, defender) - 1;
         shotsLanded = Math.min(shotsLanded, Math.max(maxShots, 0));
@@ -200,18 +210,26 @@ public final class DuelModel {
 
     static double tDamage(Combatant self, Combatant opponent) {
         int shots = shotsNeeded(self, opponent);
-        double secondsBetweenShots = 60.0 / self.weapon().roundsPerMinute();
-        return (shots - 1) * secondsBetweenShots * 1000.0;
+        return (shots - 1) * effectiveIntervalMs(self);
     }
 
     /**
      * How many shots {@code self} needs to bring {@code opponent} from their current
-     * {@link Combatant#health()} to zero.
+     * {@link Combatant#health()} to zero. Deliberately independent of miss chance — see
+     * {@link #effectiveIntervalMs} for why misses belong in timing, not this count.
      */
     static int shotsNeeded(Combatant self, Combatant opponent) {
         return (int) Math.ceil(opponent.health() / effectiveDamagePerShot(self, opponent));
     }
 
+    /**
+     * Expected damage from one <em>landed</em> hit — headshot/bodyshot blend, armor, and
+     * range falloff. Misses are handled separately (see {@link #effectiveIntervalMs}),
+     * not folded in here: reducing this figure directly would push weapons that rely on
+     * one-shot thresholds (an AWP body shot exceeding 100 health) back and forth across
+     * that threshold depending on distance/movement, which would corrupt exactly the
+     * property that makes them what they are, not just a smoothly reduced average.
+     */
     static double effectiveDamagePerShot(Combatant self, Combatant opponent) {
         double fallOff = Math.pow(self.weapon().rangeModifier(), self.distance() / 500.0);
         double armorFactor = opponent.armored() ? self.weapon().armorPenetration() : 1.0;
@@ -219,6 +237,47 @@ public final class DuelModel {
         double headshotChance = HEADSHOT_CHANCE_BASE + HEADSHOT_CHANCE_SCALE * Math.pow(aimFraction, HEADSHOT_CHANCE_EXPONENT);
         double expectedMultiplier = headshotChance * self.weapon().headshotMultiplier() + (1 - headshotChance);
         return self.weapon().baseDamage() * expectedMultiplier * armorFactor * fallOff;
+    }
+
+    /**
+     * Time between <em>landed</em> hits: the weapon's raw fire interval, stretched by
+     * how often a shot needs to be re-attempted to land one (roadmap C3, added after an
+     * earlier draft folded misses into damage instead — see {@code DECISIONS.md} for why
+     * that broke one-shot-kill thresholds). A shot that misses doesn't deal partial
+     * damage; it just means the next <em>landed</em> hit takes longer to arrive. This
+     * leaves {@link #shotsNeeded} — and therefore whether a weapon one-shots at all —
+     * completely unaffected by miss chance, exactly as before misses existed.
+     *
+     * @param self the shooter
+     * @return expected milliseconds between landed hits, at least the weapon's raw interval
+     */
+    static double effectiveIntervalMs(Combatant self) {
+        double baseIntervalMs = 60_000.0 / self.weapon().roundsPerMinute();
+        double hitChance = 1 - missChance(self, effectiveAim(self));
+        return baseIntervalMs / hitChance;
+    }
+
+    /**
+     * The chance a single shot misses entirely (zero damage) — a separate question from
+     * headshot vs. bodyshot, which only concerns shots that actually connect. Reuses
+     * {@link #DISTANCE_MAX_FACTOR}/{@link #DISTANCE_SATURATION_UNITS}, the same
+     * distance-difficulty curve {@link #tAim} already uses, rather than a second
+     * near-duplicate pair of constants.
+     *
+     * @param self          the shooter
+     * @param effectiveAim  {@code self}'s effective aim for their equipped weapon
+     *                      category (see {@link #effectiveAim(Combatant)})
+     * @return miss probability, in {@code [0, MISS_CHANCE_MAX]}
+     */
+    static double missChance(Combatant self, double effectiveAim) {
+        double skillFactor = 1 - effectiveAim * MISS_CHANCE_SKILL_REDUCTION;
+        double distanceFactor = 1 + DISTANCE_MAX_FACTOR * (1 - Math.exp(-self.distance() / DISTANCE_SATURATION_UNITS));
+        double movementFactor = switch (self.movementState()) {
+            case STANDING, JUST_STOPPED -> 1.0;
+            case WALKING -> 1.3;
+            case RUNNING -> 1.8;
+        };
+        return Math.min(MISS_CHANCE_BASE * skillFactor * distanceFactor * movementFactor, MISS_CHANCE_MAX);
     }
 
     static double sigma(int consistency) {

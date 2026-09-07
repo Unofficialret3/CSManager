@@ -164,7 +164,42 @@ class DuelModelTest {
         assertEquals(2.0, DuelModel.movementPenalty(MovementState.RUNNING), DELTA);
     }
 
+    // --- missChance ---------------------------------------------------------------
+
+    @Test
+    void missChanceAtZeroAimCloseRangeStandingIsExactlyTheBase() {
+        Combatant c = combatant(
+                Attributes.AVERAGE, weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1), 0, MovementState.STANDING, 0.0, false);
+
+        assertEquals(0.35, DuelModel.missChance(c, 0.0), DELTA);
+    }
+
+    @Test
+    void missChanceAtFullEffectiveAimIsReducedByTheSkillFactor() {
+        Combatant c = combatant(
+                Attributes.AVERAGE, weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1), 0, MovementState.STANDING, 0.0, false);
+
+        // skillFactor = 1 - 1.0*0.9 = 0.1; missChance = 0.35 * 0.1 = 0.035
+        assertEquals(0.035, DuelModel.missChance(c, 1.0), DELTA);
+    }
+
+    @Test
+    void missChanceIncreasesWithMovement() {
+        WeaponDefinition w = weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1);
+        Combatant standing = combatant(Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, false);
+        Combatant walking = combatant(Attributes.AVERAGE, w, 0, MovementState.WALKING, 0.0, false);
+        Combatant running = combatant(Attributes.AVERAGE, w, 0, MovementState.RUNNING, 0.0, false);
+
+        assertEquals(0.35, DuelModel.missChance(standing, 0.0), DELTA);
+        assertEquals(0.455, DuelModel.missChance(walking, 0.0), DELTA); // 0.35 * 1.3
+        assertEquals(0.63, DuelModel.missChance(running, 0.0), DELTA); // 0.35 * 1.8
+    }
+
     // --- tDamage ----------------------------------------------------------------
+    // Miss chance stretches effectiveIntervalMs (time between landed hits), not
+    // effectiveDamagePerShot - so shotsNeeded here is identical to what it was before
+    // misses existed (26.25/shot, unarmored; 13.125/shot, armored), and only the time
+    // between those shots grows. See DuelModel's class doc for why.
 
     @Test
     void tDamageWithZeroAimUsesOnlyTheHeadshotChanceFloor() {
@@ -175,8 +210,9 @@ class DuelModelTest {
 
         // headshotChance = 0.05, expectedMultiplier = 0.05*2 + 0.95 = 1.05
         // effectiveDamage = 25 * 1.05 = 26.25, shotsNeeded = ceil(100/26.25) = 4
-        // tDamage = (4-1) * (60/600) * 1000 = 3 * 100 = 300
-        assertEquals(300.0, DuelModel.tDamage(self, unarmoredOpponent), DELTA);
+        // missChance = 0.35 (zero aim, close range, standing) -> hitChance = 0.65
+        // effectiveInterval = (60/600*1000) / 0.65 = 100/0.65ms; tDamage = 3 * that
+        assertEquals(3 * (100.0 / 0.65), DuelModel.tDamage(self, unarmoredOpponent), DELTA);
     }
 
     @Test
@@ -186,10 +222,10 @@ class DuelModelTest {
         Combatant unarmoredOpponent = combatant(
                 Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, false);
 
-        // effectiveAim = 1.0 (full aim, full rifling); headshotChance = 0.4
-        // expectedMultiplier = 0.4*2 + 0.6 = 1.4, effectiveDamage = 25*1.4 = 35
-        // shotsNeeded = ceil(100/35) = 3, tDamage = (3-1) * 100 = 200
-        assertEquals(200.0, DuelModel.tDamage(self, unarmoredOpponent), DELTA);
+        // effectiveAim = 1.0; headshotChance = 0.4, effectiveDamage = 35, shotsNeeded = 3
+        // missChance = 0.35*0.1 = 0.035 (full skill) -> hitChance = 0.965
+        // effectiveInterval = 100/0.965ms; tDamage = 2 * that
+        assertEquals(2 * (100.0 / 0.965), DuelModel.tDamage(self, unarmoredOpponent), DELTA);
     }
 
     @Test
@@ -199,8 +235,8 @@ class DuelModelTest {
         Combatant armoredOpponent = combatant(Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, true);
 
         // effectiveDamage = 25 * 1.05 * 0.5 = 13.125, shotsNeeded = ceil(100/13.125) = 8
-        // tDamage = (8-1) * 100 = 700
-        assertEquals(700.0, DuelModel.tDamage(self, armoredOpponent), DELTA);
+        // hitChance = 0.65 (same zero-aim shooter as the unarmored case)
+        assertEquals(7 * (100.0 / 0.65), DuelModel.tDamage(self, armoredOpponent), DELTA);
     }
 
     @Test
@@ -210,8 +246,9 @@ class DuelModelTest {
         Combatant woundedOpponent = new Combatant(
                 Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, false, 20.0);
 
-        // effectiveDamage = 26.25 as in the full-health case, but shotsNeeded = ceil(20/26.25) = 1
-        // tDamage = (1-1) * 100 = 0 - a single shot already finishes a target this wounded
+        // effectiveDamage = 26.25 as in the full-health case, shotsNeeded = ceil(20/26.25) = 1
+        // tDamage = (1-1) * anything = 0 - a single shot already finishes a target this
+        // wounded, same threshold as before misses existed
         assertEquals(0.0, DuelModel.tDamage(self, woundedOpponent), DELTA);
     }
 
@@ -233,8 +270,9 @@ class DuelModelTest {
         Combatant attacker = combatant(new Attributes(0, 0, 0, 0, 0, 0), w, 0, MovementState.STANDING, 0.0, false);
         Combatant defender = combatant(Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, false);
 
-        // firstShotTime = 700ms, interval = 100ms; cutoff at 750ms is half an interval
-        // past the first shot - exactly 1 shot has landed. damage = 1 * 26.25
+        // firstShotTime = 700ms, effectiveInterval = 100/0.65 ~= 153.8ms; cutoff at 750ms
+        // is only 50ms past the first shot - still within that first interval, so
+        // exactly 1 shot has landed. damage = 1 * 26.25 (undiminished landed-hit damage)
         assertEquals(26.25, DuelModel.partialDamageDealt(attacker, defender, 750.0), DELTA);
     }
 
@@ -244,9 +282,9 @@ class DuelModelTest {
         Combatant attacker = combatant(new Attributes(0, 0, 0, 0, 0, 0), w, 0, MovementState.STANDING, 0.0, false);
         Combatant defender = combatant(Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, false);
 
-        // attacker's own shotsNeeded against a full-health defender is 4 (see
-        // tDamageWithZeroAimUsesOnlyTheHeadshotChanceFloor) - capped at 3 shots even
-        // with a huge cutoff, since a 4th shot would have been attacker's own kill.
+        // attacker's own shotsNeeded against a full-health defender is 4 (miss chance
+        // doesn't change shot counts) - capped at 3 shots even with a huge cutoff,
+        // since a 4th shot would have been attacker's own kill.
         assertEquals(3 * 26.25, DuelModel.partialDamageDealt(attacker, defender, 1_000_000.0), DELTA);
     }
 

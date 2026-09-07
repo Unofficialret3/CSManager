@@ -568,3 +568,93 @@ each time — already *is* a multikill chance, without inventing anything new. C
 with a statistical test (`chainingAgainstTwoTradersKillsTheKillerMoreOftenThanASingle
 TraderWould`) that a two-trader chain kills the same killer measurably more often than
 a single trader would alone.
+
+---
+
+## 2026-09-07 — Player carries live health; applyDamage joins reportDeath
+
+**Decision:** `engine.core.Player` gained a `health` field (starts at `FULL_HEALTH`
+every round) and a package-private `takeDamage(amount)`. `RoundState` gained
+`applyDamage(playerId, amount)` alongside the existing `reportDeath`, both now sharing
+one `handleDeathFallout` method for the bomb-carry/plant/defuse consequences.
+
+**Rationale:** User-identified gap: `Trade.resolveChain` already threaded a killer's
+health correctly *within* one chain call, but `Player` itself had no health at all, so
+the same killer walking into a completely separate later fight would incorrectly start
+that fight at full health. This is a deliberately partial fix, not full C5 integration:
+`Player` now has the correct place to record a duel's outcome, so whenever something
+(C5, next) resolves fights in sequence, health carries forward naturally — but nothing
+yet automatically calls `applyDamage` from a live round loop, since that loop doesn't
+exist yet. `reportDeath` (instant, health-independent) is kept alongside `applyDamage`
+(health-based) since both remain useful — direct test setup still wants an unconditional
+kill sometimes.
+
+---
+
+## 2026-09-07 — Killer's post-fight expectation scales with gameSense, not flat
+
+**Decision:** `Trade`'s killer-side expectation is no longer a flat `0.1` for everyone.
+It's `0.1 + 0.65 × gameSenseFraction` — floor 0.1 at zero game sense, up to 0.75 at
+100 (deliberately short of the trader's flat 1.0: even a great player can't be as
+certain as someone actively choosing this exact moment to engage).
+
+**Rationale:** User-identified inconsistency: `gameSense` already governs anticipation
+and crosshair placement everywhere else in `DuelModel` (`t_react`, `t_aim`'s pre-aim
+factor) — it would be incoherent for the *same* underlying skill (situational
+awareness, positioning discipline) to matter for "do I expect this contact" but not for
+"do I expect a second one right after winning the first." A player with strong game
+sense re-checking angles and resetting to cover after a kill is the same skill applied
+to a slightly different question, not a separate mechanic.
+
+---
+
+## 2026-09-07 — Misses exist, but as stretched time between hits, not reduced damage
+
+**Decision:** `DuelModel` now models missed shots via `effectiveIntervalMs` — the
+weapon's raw fire interval divided by hit chance — not by folding a miss factor into
+`effectiveDamagePerShot`. `shotsNeeded` (and therefore whether a weapon one-shots at
+all) is completely independent of miss chance.
+
+**What was tried and reverted first:** the initial implementation blended miss chance
+directly into `effectiveDamagePerShot`, the same "expected value" pattern already used
+for headshot chance. It compiled, passed all tests written against it, and was
+committed-ready — then a routine sanity re-run of the earlier AWP-vs-AK demo (kept from
+the C3 scope-in investigation) showed the AWP's win rate had collapsed from ~85-98% to
+**0%**. Traced to: the miss-chance-adjusted expected damage per AWP body shot dropped
+to ~80, just under the 100-health one-shot threshold, pushing `shotsNeeded` from 1 to 2
+— and at the AWP's ~41 RPM, a second shot costs ~1.46 seconds, completely erasing its
+speed advantage. A weapon's one-shot-kill identity is a discrete threshold; averaging a
+miss probability directly into the damage magnitude is fine for continuous quantities
+but corrupts threshold-crossing behavior in a way that's wildly disproportionate for
+slow-firing weapons specifically.
+
+**Rationale for the fix:** a missed shot doesn't deal partial damage in reality — it
+means the *next successful hit* takes longer to arrive, because you have to fire again.
+Modeling that as `interval / hitChance` (expected number of attempts per landed hit,
+applied to timing) keeps `effectiveDamagePerShot`/`shotsNeeded` exactly as they were
+before misses existed, so one-shot thresholds are untouched, while sustained multi-shot
+engagements do get measurably slower under heavier miss chance (distance, movement,
+low aim) — the realism this was meant to add in the first place, without the
+side effect. Re-confirmed the AWP demo afterward: back to ~99.8%.
+
+This is kept in the log specifically because it was caught *after* tests passed and
+*before* being reported as done — a reminder that passing unit tests validate the
+formulas you wrote, not necessarily that the emergent behavior those formulas produce
+together is still sane. The ad-hoc demo scripts, not the unit tests, caught this.
+
+---
+
+## 2026-09-07 — Magazine size and reloading remain unmodeled (deferred, not forgotten)
+
+**Decision:** No magazine capacity or reload-time mechanic was added. `shotsNeeded`
+still implicitly assumes unlimited ammunition for the duration of one duel/trade
+engagement.
+
+**Rationale:** User asked directly whether this was modeled; it isn't, and there's no
+data for it yet — C2's `WeaponDefinition` schema has no magazine-capacity field across
+any of the 28 weapons in `data/weapons.json`. Fixing it properly means extending C2's
+already-committed, sourced data file (each weapon's real magazine size, with the same
+sourcing/confidence discipline `data/weapon-sources.md` already applies) plus a reload-
+time mechanic, which is a meaningfully bigger and differently-scoped change than
+anything else in this session — deliberately not bundled into C3/C4's cleanup. Flagged
+in roadmap.md for whenever weapon data gets revisited.

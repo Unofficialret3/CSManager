@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -221,5 +222,31 @@ class RoundStateTest {
         round.reportDeath(defuser.id());
 
         assertEquals(new Planted(new GridPosition(1, 0), A_SITE, 10), round.bomb().state());
+    }
+
+    @Test
+    void applyDamageReducesHealthWithoutKillingIfSurvivable() {
+        GridMap map = testMap();
+        Player t = playerAt(map, 1, Side.T, new GridPosition(0, 0));
+        RoundRules rules = new RoundRules(100, 2, 2, 5, List.of(A_SITE));
+        RoundState round = new RoundState(rules, map, List.of(t), t.id());
+
+        round.applyDamage(t.id(), 40.0);
+
+        assertTrue(t.alive());
+        assertEquals(60.0, t.health());
+    }
+
+    @Test
+    void applyDamageKillsAndDropsTheBombAtZeroHealthJustLikeReportDeath() {
+        GridMap map = testMap();
+        Player t = playerAt(map, 1, Side.T, new GridPosition(0, 0));
+        RoundRules rules = new RoundRules(100, 2, 2, 5, List.of(A_SITE));
+        RoundState round = new RoundState(rules, map, List.of(t), t.id());
+
+        round.applyDamage(t.id(), Player.FULL_HEALTH);
+
+        assertFalse(t.alive());
+        assertEquals(new Dropped(t.mover().position()), round.bomb().state());
     }
 }

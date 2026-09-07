@@ -9,9 +9,11 @@ import java.util.List;
 /**
  * A round's rules: timer, bomb pickup/plant/defuse, win conditions (roadmap C1).
  * Standalone and tick-driven — like {@code Pathfinder}/{@code Mover}/{@code LineOfSight}
- * before it, not yet wired into {@link Engine}'s tick loop. That integration, and the
- * combat that actually kills players, are C2–C5's job; for now {@link #reportDeath} lets
- * tests (and later combat code) drive deaths directly.
+ * before it, not yet wired into {@link Engine}'s tick loop. That integration is C5's
+ * job; for now {@link #applyDamage} (health-based, e.g. from a resolved
+ * {@code engine.combat.DuelModel} fight) and {@link #reportDeath} (outright) let tests
+ * and later combat code drive deaths directly, both sharing the same bomb-fallout
+ * handling.
  */
 public final class RoundState {
 
@@ -164,9 +166,9 @@ public final class RoundState {
     }
 
     /**
-     * Marks a player dead and handles bomb fallout: drops it if they were carrying or
-     * planting it, cancels an in-progress defuse (without dropping the already-planted
-     * bomb) if they were the defuser.
+     * Marks a player dead outright (regardless of remaining health) and handles bomb
+     * fallout: drops it if they were carrying or planting it, cancels an in-progress
+     * defuse (without dropping the already-planted bomb) if they were the defuser.
      *
      * @param playerId the player who died
      * @throws IllegalArgumentException if {@code playerId} is unknown
@@ -175,7 +177,29 @@ public final class RoundState {
     public void reportDeath(PlayerId playerId) {
         Player player = playerById(playerId);
         player.kill();
+        handleDeathFallout(player);
+    }
 
+    /**
+     * Applies damage to a player — e.g. the result of a resolved
+     * {@code engine.combat.DuelModel} fight — killing them and handling the same bomb
+     * fallout as {@link #reportDeath} if it brings their health to zero.
+     *
+     * @param playerId the player taking damage
+     * @param amount   the damage to apply, must be positive
+     * @throws IllegalArgumentException if {@code playerId} is unknown or {@code amount}
+     *                                   is not positive
+     * @throws IllegalStateException    if that player is already dead
+     */
+    public void applyDamage(PlayerId playerId, double amount) {
+        Player player = playerById(playerId);
+        if (player.takeDamage(amount)) {
+            handleDeathFallout(player);
+        }
+    }
+
+    private void handleDeathFallout(Player player) {
+        PlayerId playerId = player.id();
         if (bomb.state() instanceof Carried carried && carried.carrierId().equals(playerId)) {
             bomb.drop(player.mover().position());
         } else if (bomb.state() instanceof Planting planting && planting.planterId().equals(playerId)) {

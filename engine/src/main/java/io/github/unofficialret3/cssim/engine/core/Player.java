@@ -9,11 +9,15 @@ import io.github.unofficialret3.cssim.engine.map.Mover;
  */
 public final class Player {
 
+    /** CS's fixed starting health — a game rule, not a skill attribute. */
+    public static final double FULL_HEALTH = 100.0;
+
     private final PlayerId id;
     private final Side side;
     private final Mover mover;
     private final Attributes attributes;
     private boolean alive = true;
+    private double health = FULL_HEALTH;
 
     /**
      * Creates a player, alive, at whatever position its {@link Mover} starts at.
@@ -76,8 +80,19 @@ public final class Player {
     }
 
     /**
-     * Marks this player dead. Package-private: only {@link RoundState#reportDeath} calls
-     * this, so bomb-carry/plant/defuse fallout is always handled alongside it.
+     * Returns this player's current health. Fresh at {@link #FULL_HEALTH} for every new
+     * round — health doesn't carry between rounds, only within one life.
+     *
+     * @return the current health, in {@code [0, FULL_HEALTH]}
+     */
+    public double health() {
+        return health;
+    }
+
+    /**
+     * Marks this player dead outright, regardless of remaining health. Package-private:
+     * only {@link RoundState} calls this, so bomb-carry/plant/defuse fallout is always
+     * handled alongside it.
      *
      * @throws IllegalStateException if this player is already dead
      */
@@ -86,5 +101,29 @@ public final class Player {
             throw new IllegalStateException(id + " is already dead");
         }
         alive = false;
+        health = 0;
+    }
+
+    /**
+     * Reduces this player's health, killing them if it reaches zero. Package-private:
+     * only {@link RoundState} calls this, for the same reason as {@link #kill()}.
+     *
+     * @param amount damage to apply, must be positive
+     * @return {@code true} if this damage killed the player
+     * @throws IllegalStateException    if this player is already dead
+     * @throws IllegalArgumentException if {@code amount} is not positive
+     */
+    boolean takeDamage(double amount) {
+        if (!alive) {
+            throw new IllegalStateException(id + " is already dead");
+        }
+        if (!Double.isFinite(amount) || amount <= 0) {
+            throw new IllegalArgumentException("amount must be positive, was " + amount);
+        }
+        health = Math.max(0, health - amount);
+        if (health <= 0) {
+            alive = false;
+        }
+        return !alive;
     }
 }

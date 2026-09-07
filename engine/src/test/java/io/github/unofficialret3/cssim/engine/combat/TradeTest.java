@@ -18,6 +18,31 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TradeTest {
 
+    private static final double DELTA = 1e-9;
+
+    // --- postFightKillerExpectation --------------------------------------------------
+
+    @Test
+    void postFightKillerExpectationAtZeroGameSenseIsExactlyTheFloor() {
+        Combatant killer = combatant(new Attributes(50, 50, 50, 50, 0, 50), Combatant.FULL_HEALTH);
+
+        assertEquals(0.1, Trade.postFightKillerExpectation(killer), DELTA);
+    }
+
+    @Test
+    void postFightKillerExpectationAtMaxGameSenseIsFloorPlusBonus() {
+        Combatant killer = combatant(new Attributes(50, 50, 50, 50, 100, 50), Combatant.FULL_HEALTH);
+
+        assertEquals(0.75, Trade.postFightKillerExpectation(killer), DELTA); // 0.1 + 0.65
+    }
+
+    @Test
+    void postFightKillerExpectationNeverReachesTheTradersFullOne() {
+        Combatant killer = combatant(new Attributes(100, 100, 100, 100, 100, 100), Combatant.FULL_HEALTH);
+
+        assertTrue(Trade.postFightKillerExpectation(killer) < Trade.TRADER_EXPECTATION);
+    }
+
     private static GridMap wideOpenMap() {
         String json = """
                 {

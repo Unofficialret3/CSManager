@@ -23,9 +23,10 @@ import java.util.List;
  * plain {@link DuelModel#resolve}, where every input is caller-supplied): a trader's
  * {@link Combatant#expectation()} is forced to {@link #TRADER_EXPECTATION} — the death
  * notification tells them exactly where to look, so they don't need to discover the
- * target the way a normal engagement would. The killer's is forced down to
- * {@link #POST_FIGHT_KILLER_EXPECTATION} — they just won a fight and aren't braced for
- * an immediate second one. Combined with the killer's reduced
+ * target the way a normal engagement would. The killer's is forced down toward
+ * {@link #postFightKillerExpectation}, scaled by their own {@code gameSense} rather than
+ * a flat number: a player with strong game sense re-checks angles and half-expects a
+ * trade coming, a player with none doesn't. Combined with the killer's reduced
  * {@link Combatant#health()} after each survived engagement, this is what makes trading
  * easier without being guaranteed — {@link DuelModel}'s noise can still let the killer
  * win. <b>Not yet accounted for:</b> the "perfect info" buff assumes the trader can see
@@ -43,7 +44,17 @@ public final class Trade {
     private static final double TRADE_RANGE_UNITS = 1200.0;
 
     static final double TRADER_EXPECTATION = 1.0;
-    static final double POST_FIGHT_KILLER_EXPECTATION = 0.1;
+
+    /** Killer's post-fight expectation floor, at zero {@code gameSense}. */
+    private static final double POST_FIGHT_KILLER_EXPECTATION_FLOOR = 0.1;
+
+    /**
+     * How much {@code gameSense} can raise the killer's post-fight expectation above
+     * the floor — capped below {@link #TRADER_EXPECTATION} on purpose: even a killer
+     * with perfect game sense can't be as certain a trade is coming as the trader, who
+     * is actively choosing this exact moment to engage.
+     */
+    private static final double POST_FIGHT_KILLER_EXPECTATION_GAMESENSE_BONUS = 0.65;
 
     private Trade() {
     }
@@ -85,7 +96,7 @@ public final class Trade {
      */
     public static TradeChainResult resolveChain(Combatant killer, List<Combatant> eligibleTraders, Rng rng) {
         List<DuelResult> engagements = new ArrayList<>();
-        Combatant currentKiller = withExpectation(killer, POST_FIGHT_KILLER_EXPECTATION);
+        Combatant currentKiller = withExpectation(killer, postFightKillerExpectation(killer));
 
         for (Combatant traderInput : eligibleTraders) {
             Combatant trader = withExpectation(traderInput, TRADER_EXPECTATION);
@@ -95,11 +106,24 @@ public final class Trade {
             if (result.aWon()) {
                 return new TradeChainResult(List.copyOf(engagements), true, 0.0);
             }
-            currentKiller = withExpectation(
-                    withHealth(currentKiller, result.winnerHealthRemaining()), POST_FIGHT_KILLER_EXPECTATION);
+            Combatant woundedKiller = withHealth(currentKiller, result.winnerHealthRemaining());
+            currentKiller = withExpectation(woundedKiller, postFightKillerExpectation(woundedKiller));
         }
 
         return new TradeChainResult(List.copyOf(engagements), false, currentKiller.health());
+    }
+
+    /**
+     * The killer's post-fight expectation: a floor plus a bonus scaled by their own
+     * {@code gameSense} — a more game-sense-aware player half-expects a trade and resets
+     * accordingly, rather than everyone sharing one flat vulnerability.
+     *
+     * @param killer the killer, for their {@code gameSense}
+     * @return expectation in {@code [POST_FIGHT_KILLER_EXPECTATION_FLOOR, FLOOR + BONUS]}
+     */
+    static double postFightKillerExpectation(Combatant killer) {
+        double gameSenseFraction = killer.attributes().gameSense() / 100.0;
+        return POST_FIGHT_KILLER_EXPECTATION_FLOOR + POST_FIGHT_KILLER_EXPECTATION_GAMESENSE_BONUS * gameSenseFraction;
     }
 
     private static Combatant withExpectation(Combatant c, double expectation) {

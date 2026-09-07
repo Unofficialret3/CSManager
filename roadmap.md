@@ -332,8 +332,33 @@ Das fühlt sich nach nichts an. Es ist das Fundament, auf dem alles andere steht
 | B4 | Bewegung: Geschwindigkeit, Pfadverfolgung, Kollision | S+D |
 | B5 | LOS-Raycast über Zellen, mit Interface für dynamische Occluder | S (Interface), D (Impl) |
 | B6 | JavaFX-Viewer: Zonen, Spielerpunkte, LOS-Linien, Play/Pause/Step, Speed-Slider, Tick-Anzeige | D |
+| B7 | Blickrichtung unabhängig von Bewegung, konfigurierbarer Sichtkegel + geometrische Sichtprüfung (Kegel ∧ LOS), Darstellung im Viewer | S+D |
+
+**B6 implementiert (2026-09-07):** `./gradlew :viewer:run` startet die pausierte
+`arena_01`-Patrouillen-Demo mit zehn Punkten, Zonenlegende und auswählbarem
+LOS-Beobachter. Bedienung und Desktop-Smoke-Check: `README.md`. Bis echte
+Spieler-Events existieren, verbindet ein viewer-lokaler Adapter Tick-Events mit den
+vorhandenen Bewegungs-/LOS-Utilities (Begründung in `DECISIONS.md`).
+
+**B7 implementiert (2026-09-07):** `SightCone` prüft kontinuierliche Zielrichtung
+und vorhandenen Grid-LOS. Blickrichtung ist unabhängig vom Bewegungspfad. Die Demo
+nutzt tick-basierte Blickwechsel und 90° als veränderbaren Startwert (keine
+Kalibrierungsbehauptung). Der Viewer zeigt Blickmarker, Kegel und nur tatsächlich
+geometrisch sichtbare Ziele; der FOV-Regler verändert keine Positionen oder Ticks.
+Kegelkeile sind verkürzte Winkelhilfen, keine Sichtweite oder an Wänden beschnittene
+Sichtflächen. Die bestehende LOS-Abfrage bleibt unverändert und ohne Blickrichtung.
 
 **DoD:** 10 Punkte laufen über `arena_01`, du siehst im Viewer wer wen sieht, und du kannst Tick für Tick durchsteppen.
+Ziele hinter dem Beobachter werden trotz freier LOS nicht gesehen; ein Blickwechsel
+kann Sicht ändern, ohne die Bewegung zu ändern. Tests decken Kegelgrenzen,
+Winkel-Wraparound sowie statische und dynamische Sichtblocker ab.
+
+**Abgrenzung und Folgearbeit:** B7 liefert nur geometrische Sicht, noch keine
+Aufmerksamkeit oder Überraschungsstrafe. Außerhalb des Kegels bedeutet ungesehen,
+nicht automatisch unerwartet. C3 nutzt gerichtete Sicht als Kontaktvoraussetzung und
+modelliert Reaktionszeit; E1/E2 ergänzen Erwartung durch Sichtgeschichte, Sound und
+Comms. F1 entscheidet später anhand des Wissens, wohin ein Spieler schaut, und
+modelliert Blickwechsel/Turn-Timing. Die Demo-Blickskripte werden dabei ersetzt.
 
 **Warum eine erfundene Map und nicht Mirage:** Du weißt noch nicht, welche Daten eine Map braucht. Und zum AI-Debuggen willst du eine kleine, kontrollierbare Map. Mirage kommt in Block J.
 
@@ -345,7 +370,7 @@ Das fühlt sich nach nichts an. Es ist das Fundament, auf dem alles andere steht
 |---|---|---|
 | C1 | Rundenregeln: Timer, Bombe aufnehmen/legen/entschärfen, Siegbedingungen | S+D |
 | C2 | Waffen-Datentabelle als JSON (Schaden, Feuerrate, Falloff, Armor-Penetration, Preis) | D |
-| C3 | **Duellmodell nach 1.6** | **S** |
+| C3 | **Duellmodell nach 1.6**: gerichtete Sicht aus B7 für Kontakt, Reaktionszeit abhängig von Erwartung (später E1/E2); ungesehen ≠ automatisch überrascht | **S** |
 | C4 | Trade-Mechanik | **S** |
 | C5 | Platzhalter-AI: feste Befehle (`GO_A`, `GO_B`, `HOLD`), nur damit Runden durchlaufen | S+D |
 
@@ -381,7 +406,7 @@ Ohne Block D tunest du die AI blind und merkst drei Monate später, dass deine R
 | # | Aufgabe | Wer |
 |---|---|---|
 | E1 | `BeliefState` pro Spieler nach 1.7 | **S** |
-| E2 | Wahrnehmung: Sicht-Update, Sound-Events (Schritte, Schüsse, Plant), Todesinfo | **S** |
+| E2 | Wahrnehmung: Sicht-Update über B7 (Blickkegel ∧ LOS), Sound-Events (Schritte, Schüsse, Plant), Todesinfo; Wissen auch außerhalb des Sichtkegels erhalten | **S** |
 | E3 | Kommunikations-Kanal mit Latenz + Fehlerrate, moduliert durch `Communication` | **S** |
 | E4 | Confidence-Decay und Inferenz-Regeln, moduliert durch `GameSense` | **S** |
 | E5 | Viewer-Toggle: „Ground Truth" ↔ „was p3 gerade glaubt" | D |
@@ -396,7 +421,7 @@ E5 ist ein enorm starkes Debug-Werkzeug. Investier die Zeit.
 
 | # | Aufgabe | Wer |
 |---|---|---|
-| F1 | Action-Set: `Hold`, `Peek`, `Rotate(zone)`, `Push(zone)`, `Fallback`, `Trade(mate)`, `Reposition`, `Plant`, `Defuse`, `PickupBomb` | S |
+| F1 | Action-Set: `Hold`, `Peek`, `Rotate(zone)`, `Push(zone)`, `Fallback`, `Trade(mate)`, `Reposition`, `Plant`, `Defuse`, `PickupBomb`; wissensbasierte Blickziele unabhängig von Bewegung und explizites Turn-Timing (B7-Demo ersetzen) | S |
 | F2 | Utility-Framework: Considerations mit Response-Kurven, Gewichte aus JSON | S (Design), D (Impl) |
 | F3 | Rauschen auf Scores, moduliert durch `GameSense` / `Consistency` / Druck | **S** |
 | F4 | **Hysterese / Commitment**: Aktion für N Ticks halten oder bis ein Trigger-Event kommt | **S** |

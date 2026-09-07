@@ -189,3 +189,48 @@ adding a JSON library felt like the natural move, but it would be the first crac
 rule that's been literally true and load-bearing for five backlog items running; a
 hand-rolled parser (~180 lines, standard recursive descent, handles the full JSON
 grammar including string escapes) keeps the rule intact at a bounded, one-time cost.
+
+---
+
+## 2026-09-07 — B6 uses a viewer-local patrol fixture until player events exist
+
+**Decision:** `ArenaDemo` consumes engine `Tick` events and advances ten fixed patrols
+through the existing `Mover`, `Pathfinder` and `LineOfSight` APIs. The JavaFX renderer
+reads this adapter. The fixture is package-private, uses no RNG and updates IDs 0–9
+in order. Playback controls only change JavaFX cadence.
+
+**Alternatives:** Add a player model, movement events and route commands to the engine
+as part of B6; or animate independent points with JavaFX interpolation.
+
+**Rationale:** B4 provides standalone movement, while the engine currently emits only
+`Tick` and has no roster. A small disposable fixture demonstrates Block B's spatial
+DoD without prematurely designing Block C's player state or bypassing the existing
+movement rules. When player events land, replace the fixture with their projection.
+The viewer does not append events to the engine stream. Observer selection queries
+LOS in the selected direction because the existing Bresenham implementation must
+not be assumed symmetric. These lines show geometry, not Block E perception.
+
+The arena JSON is copied into viewer resources by Gradle so a packaged distribution
+works from any working directory while `data/maps/arena_01.json` stays authoritative.
+
+---
+
+## 2026-09-07 — B7 separates angular geometry from LOS and awareness
+
+**Decision:** `engine.map.SightCone` stores normalized facing and full FOV in degrees,
+independent of any mover. It tests continuous positions before invoking the unchanged
+grid raycast with the caller's static and dynamic blockers. Zero degrees faces east;
+positive angles turn toward positive map y (south). StrictMath computes bearings for
+cross-platform reproducibility; inclusive edges allow 1e-10 degrees of rounding.
+Coincident positions pass the angular test because they have no bearing; the demo
+excludes self-visibility by player ID. There is no range cutoff.
+
+**Alternatives:** Add facing to Mover or bake cones into LineOfSight; implement
+awareness and automatic look-target choices now.
+
+**Rationale:** Strafing and holding angles need movement and facing to vary separately.
+LOS remains useful for pure geometry regardless of an observer's attention. Keeping
+this primitive in map makes it reusable without introducing perception state. B7
+prepares combat to use directional contact while later sound/comms can still convey
+knowledge outside the cone. Demo gaze alternates on ticks, consumes no RNG and is
+explicitly temporary. The 90° default is a demo setting, not a tuned CS parameter.

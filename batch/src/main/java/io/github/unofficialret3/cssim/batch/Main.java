@@ -1,5 +1,9 @@
 package io.github.unofficialret3.cssim.batch;
 
+import io.github.unofficialret3.cssim.engine.core.Controller;
+import io.github.unofficialret3.cssim.engine.core.Decision;
+import io.github.unofficialret3.cssim.engine.core.DecisionPoint;
+import io.github.unofficialret3.cssim.engine.core.DummyController;
 import io.github.unofficialret3.cssim.engine.core.Engine;
 import io.github.unofficialret3.cssim.engine.core.MatchSetup;
 import io.github.unofficialret3.cssim.engine.map.MapId;
@@ -25,6 +29,15 @@ public final class Main {
     public static void main(String[] args) {
         MatchSetup setup = new MatchSetup(new MapId("arena_01"));
         Engine engine = new Engine(setup, SEED);
+        Controller controller = new DummyController();
+
+        // Roadmap 1.9's loop, verbatim in shape - today this handles exactly one
+        // decision point (MatchStart) before isFinished() is already true.
+        while (!engine.isFinished()) {
+            DecisionPoint decisionPoint = engine.advanceToNextDecisionPoint();
+            Decision decision = controller.decide(decisionPoint);
+            engine.submit(decision);
+        }
 
         for (int i = 0; i < TICK_COUNT; i++) {
             engine.advanceOneTick();

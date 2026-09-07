@@ -46,6 +46,16 @@ import io.github.unofficialret3.cssim.engine.core.Rng;
  * legitimate per-match setup, these are calibration constants nobody can tune correctly
  * before Block D6/G3 produce real reference data to fit them against. Revisit once that
  * data exists.
+ *
+ * <p><b>{@link DuelResult#winnerHealthRemaining()} is derived, not simulated</b>
+ * (roadmap C4). The loser never actually "fires" a discrete sequence of shots in this
+ * model — but their {@code t_react}/{@code t_aim}/{@code t_damage} breakdown already
+ * implies exactly when each of their shots *would* have landed. Asking "how many of
+ * those landed before the winner's kill did" falls straight out of the same timing
+ * model with no new mechanic and no new RNG draw — see {@link #partialDamageDealt}.
+ * {@code shotsNeeded} targets the opponent's actual current {@link Combatant#health()},
+ * not a fixed 100, so a fight against an already-wounded opponent (a trade's killer)
+ * costs fewer shots for exactly the same reason it would in a real round.
  */
 public final class DuelModel {
 
@@ -62,7 +72,6 @@ public final class DuelModel {
     private static final double DISTANCE_MAX_FACTOR = 0.6;
     private static final double DISTANCE_SATURATION_UNITS = 700.0;
 
-    private static final double HEALTH = 100.0;
     private static final double HEADSHOT_CHANCE_BASE = 0.05;
     private static final double HEADSHOT_CHANCE_SCALE = 0.35;
     private static final double HEADSHOT_CHANCE_EXPONENT = 1.5;
@@ -83,14 +92,47 @@ public final class DuelModel {
      * @param a   the first combatant
      * @param b   the second combatant
      * @param rng the match's single RNG instance
-     * @return the result: who won, and both computed times
+     * @return the result: who won, both computed times, and the winner's remaining health
      */
     public static DuelResult resolve(Combatant a, Combatant b, Rng rng) {
         double aBaseTime = totalTime(a, b);
         double bBaseTime = totalTime(b, a);
         double aTime = aBaseTime + rng.nextGaussian() * sigma(a.attributes().consistency());
         double bTime = bBaseTime + rng.nextGaussian() * sigma(b.attributes().consistency());
-        return new DuelResult(aTime <= bTime, aTime, bTime);
+        boolean aWon = aTime <= bTime;
+
+        Combatant winner = aWon ? a : b;
+        Combatant loser = aWon ? b : a;
+        double winnerFinalTimeMs = aWon ? aTime : bTime;
+        double damageTaken = partialDamageDealt(loser, winner, winnerFinalTimeMs);
+
+        return new DuelResult(aWon, aTime, bTime, winner.health() - damageTaken);
+    }
+
+    /**
+     * How much damage {@code attacker} managed to deal to {@code defender} before
+     * {@code defender}'s kill landed at {@code cutoffTimeMs} — i.e. how many of
+     * {@code attacker}'s shots (per their own {@code t_react}/{@code t_aim}/fire-rate
+     * timeline) would have fired by then, capped one shot short of what would have been
+     * {@code attacker}'s own killing blow, since {@code attacker} died first and so
+     * cannot have gotten that far.
+     *
+     * @param attacker    the losing combatant, whose shot timeline is being replayed
+     * @param defender    the winning combatant, whose kill ends {@code attacker}'s shots
+     * @param cutoffTimeMs the winner's final (noise-included) total time
+     * @return damage dealt to {@code defender}, always strictly less than
+     *         {@code defender.health()}
+     */
+    static double partialDamageDealt(Combatant attacker, Combatant defender, double cutoffTimeMs) {
+        double firstShotTimeMs = tReact(attacker) + tAim(attacker);
+        if (cutoffTimeMs <= firstShotTimeMs) {
+            return 0.0;
+        }
+        double intervalMs = 60_000.0 / attacker.weapon().roundsPerMinute();
+        int shotsLanded = (int) (Math.floor((cutoffTimeMs - firstShotTimeMs) / intervalMs) + 1);
+        int maxShots = shotsNeeded(attacker, defender) - 1;
+        shotsLanded = Math.min(shotsLanded, Math.max(maxShots, 0));
+        return shotsLanded <= 0 ? 0.0 : shotsLanded * effectiveDamagePerShot(attacker, defender);
     }
 
     static double totalTime(Combatant self, Combatant opponent) {
@@ -157,17 +199,26 @@ public final class DuelModel {
     }
 
     static double tDamage(Combatant self, Combatant opponent) {
+        int shots = shotsNeeded(self, opponent);
+        double secondsBetweenShots = 60.0 / self.weapon().roundsPerMinute();
+        return (shots - 1) * secondsBetweenShots * 1000.0;
+    }
+
+    /**
+     * How many shots {@code self} needs to bring {@code opponent} from their current
+     * {@link Combatant#health()} to zero.
+     */
+    static int shotsNeeded(Combatant self, Combatant opponent) {
+        return (int) Math.ceil(opponent.health() / effectiveDamagePerShot(self, opponent));
+    }
+
+    static double effectiveDamagePerShot(Combatant self, Combatant opponent) {
         double fallOff = Math.pow(self.weapon().rangeModifier(), self.distance() / 500.0);
         double armorFactor = opponent.armored() ? self.weapon().armorPenetration() : 1.0;
         double aimFraction = effectiveAim(self);
         double headshotChance = HEADSHOT_CHANCE_BASE + HEADSHOT_CHANCE_SCALE * Math.pow(aimFraction, HEADSHOT_CHANCE_EXPONENT);
         double expectedMultiplier = headshotChance * self.weapon().headshotMultiplier() + (1 - headshotChance);
-
-        double effectiveDamagePerShot = self.weapon().baseDamage() * expectedMultiplier * armorFactor * fallOff;
-        double shotsNeeded = Math.ceil(HEALTH / effectiveDamagePerShot);
-        double secondsBetweenShots = 60.0 / self.weapon().roundsPerMinute();
-
-        return (shotsNeeded - 1) * secondsBetweenShots * 1000.0;
+        return self.weapon().baseDamage() * expectedMultiplier * armorFactor * fallOff;
     }
 
     static double sigma(int consistency) {

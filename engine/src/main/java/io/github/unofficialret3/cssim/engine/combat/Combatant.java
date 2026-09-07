@@ -19,6 +19,9 @@ import java.util.Objects;
  *                       supplied on purpose: see {@link DuelModel}'s class doc
  * @param armored        whether this combatant is wearing armor — read by the
  *                       <em>opponent's</em> damage calculation, not this combatant's own
+ * @param health         this combatant's current health entering this fight, in
+ *                       {@code (0, FULL_HEALTH]} — less than full if already wounded
+ *                       from an earlier fight in the same life (roadmap C4: trades)
  */
 public record Combatant(
         Attributes attributes,
@@ -26,15 +29,20 @@ public record Combatant(
         double distance,
         MovementState movementState,
         double expectation,
-        boolean armored) {
+        boolean armored,
+        double health) {
+
+    /** CS's fixed starting health — a game rule, not a skill attribute. */
+    public static final double FULL_HEALTH = 100.0;
 
     /**
      * Validates this combatant's inputs.
      *
      * @throws NullPointerException     if {@code attributes}, {@code weapon}, or
      *                                   {@code movementState} is null
-     * @throws IllegalArgumentException if {@code distance} is negative or non-finite, or
-     *                                   {@code expectation} is outside {@code [0, 1]}
+     * @throws IllegalArgumentException if {@code distance} is negative or non-finite,
+     *                                   {@code expectation} is outside {@code [0, 1]}, or
+     *                                   {@code health} is outside {@code (0, FULL_HEALTH]}
      */
     public Combatant {
         Objects.requireNonNull(attributes, "attributes");
@@ -46,5 +54,24 @@ public record Combatant(
         if (!Double.isFinite(expectation) || expectation < 0 || expectation > 1) {
             throw new IllegalArgumentException("expectation must be in [0, 1], was " + expectation);
         }
+        if (!Double.isFinite(health) || health <= 0 || health > FULL_HEALTH) {
+            throw new IllegalArgumentException("health must be in (0, " + FULL_HEALTH + "], was " + health);
+        }
+    }
+
+    /**
+     * Creates a combatant at full health — the common case for a fresh, unwounded fight.
+     *
+     * @param attributes    this combatant's skill attributes
+     * @param weapon        this combatant's weapon
+     * @param distance      distance to the opponent, in game units
+     * @param movementState this combatant's own movement state
+     * @param expectation   how much this combatant expects contact right now, {@code [0, 1]}
+     * @param armored       whether this combatant is wearing armor
+     */
+    public Combatant(
+            Attributes attributes, WeaponDefinition weapon, double distance, MovementState movementState,
+            double expectation, boolean armored) {
+        this(attributes, weapon, distance, movementState, expectation, armored, FULL_HEALTH);
     }
 }

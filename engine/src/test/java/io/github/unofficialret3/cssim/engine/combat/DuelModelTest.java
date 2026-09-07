@@ -203,6 +203,101 @@ class DuelModelTest {
         assertEquals(700.0, DuelModel.tDamage(self, armoredOpponent), DELTA);
     }
 
+    @Test
+    void tDamageAgainstAWoundedOpponentNeedsFewerShots() {
+        WeaponDefinition w = weapon(WeaponCategory.RIFLE, 25, 0.5, 1.0, 2.0, 600);
+        Combatant self = combatant(new Attributes(0, 0, 0, 0, 0, 0), w, 0, MovementState.STANDING, 0.0, false);
+        Combatant woundedOpponent = new Combatant(
+                Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, false, 20.0);
+
+        // effectiveDamage = 26.25 as in the full-health case, but shotsNeeded = ceil(20/26.25) = 1
+        // tDamage = (1-1) * 100 = 0 - a single shot already finishes a target this wounded
+        assertEquals(0.0, DuelModel.tDamage(self, woundedOpponent), DELTA);
+    }
+
+    // --- partialDamageDealt (C4: how wounded a trade's killer ends up) --------------
+
+    @Test
+    void partialDamageDealtIsZeroWhenCutoffIsBeforeTheAttackersFirstShot() {
+        WeaponDefinition w = weapon(WeaponCategory.RIFLE, 25, 0.5, 1.0, 2.0, 600);
+        Combatant attacker = combatant(new Attributes(0, 0, 0, 0, 0, 0), w, 0, MovementState.STANDING, 0.0, false);
+        Combatant defender = combatant(Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, false);
+
+        // attacker's firstShotTime = tReact(500) + tAim(200) = 700ms
+        assertEquals(0.0, DuelModel.partialDamageDealt(attacker, defender, 100.0), DELTA);
+    }
+
+    @Test
+    void partialDamageDealtCountsExactlyOneShotJustAfterTheFirstShotTime() {
+        WeaponDefinition w = weapon(WeaponCategory.RIFLE, 25, 0.5, 1.0, 2.0, 600);
+        Combatant attacker = combatant(new Attributes(0, 0, 0, 0, 0, 0), w, 0, MovementState.STANDING, 0.0, false);
+        Combatant defender = combatant(Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, false);
+
+        // firstShotTime = 700ms, interval = 100ms; cutoff at 750ms is half an interval
+        // past the first shot - exactly 1 shot has landed. damage = 1 * 26.25
+        assertEquals(26.25, DuelModel.partialDamageDealt(attacker, defender, 750.0), DELTA);
+    }
+
+    @Test
+    void partialDamageDealtIsCappedOneShotShortOfTheAttackersOwnKillingBlow() {
+        WeaponDefinition w = weapon(WeaponCategory.RIFLE, 25, 0.5, 1.0, 2.0, 600);
+        Combatant attacker = combatant(new Attributes(0, 0, 0, 0, 0, 0), w, 0, MovementState.STANDING, 0.0, false);
+        Combatant defender = combatant(Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, false);
+
+        // attacker's own shotsNeeded against a full-health defender is 4 (see
+        // tDamageWithZeroAimUsesOnlyTheHeadshotChanceFloor) - capped at 3 shots even
+        // with a huge cutoff, since a 4th shot would have been attacker's own kill.
+        assertEquals(3 * 26.25, DuelModel.partialDamageDealt(attacker, defender, 1_000_000.0), DELTA);
+    }
+
+    @Test
+    void partialDamageDealtCapAdjustsForAnAlreadyWoundedDefender() {
+        WeaponDefinition w = weapon(WeaponCategory.RIFLE, 25, 0.5, 1.0, 2.0, 600);
+        Combatant attacker = combatant(new Attributes(0, 0, 0, 0, 0, 0), w, 0, MovementState.STANDING, 0.0, false);
+        Combatant woundedDefender = new Combatant(
+                Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, false, 30.0);
+
+        // shotsNeeded(attacker, woundedDefender) = ceil(30/26.25) = 2, capped at 1 shot
+        assertEquals(26.25, DuelModel.partialDamageDealt(attacker, woundedDefender, 1_000_000.0), DELTA);
+    }
+
+    // --- resolve(): winnerHealthRemaining --------------------------------------------
+
+    @Test
+    void winnerHealthRemainingIsFullHealthOnAnOverwhelmingCleanWin() {
+        WeaponDefinition w = weapon(WeaponCategory.RIFLE, 25, 0.5, 1.0, 2.0, 600);
+        Attributes max = new Attributes(100, 100, 100, 100, 100, 100);
+        Attributes min = new Attributes(0, 0, 0, 0, 0, 0);
+        Combatant fast = combatant(max, w, 0, MovementState.STANDING, 1.0, false);
+        Combatant slow = combatant(min, w, 0, MovementState.STANDING, 0.0, false);
+
+        // fast's worst-case total is far below slow's fixed firstShotTime (700ms,
+        // unaffected by noise), across many seeds - slow never lands a single shot.
+        for (long seed = 1; seed <= 20; seed++) {
+            DuelResult result = DuelModel.resolve(fast, slow, new Rng(seed));
+            assertTrue(result.aWon(), "expected the overwhelmingly stronger combatant to win, seed " + seed);
+            assertEquals(Combatant.FULL_HEALTH, result.winnerHealthRemaining(), DELTA);
+        }
+    }
+
+    @Test
+    void winnerHealthRemainingIsSometimesReducedInAnEvenFight() {
+        WeaponDefinition w = weapon(WeaponCategory.RIFLE, 30, 0.7, 0.97, 4.0, 600);
+        Combatant a = combatant(Attributes.AVERAGE, w, 300, MovementState.STANDING, 0.5, false);
+        Combatant b = combatant(Attributes.AVERAGE, w, 300, MovementState.STANDING, 0.5, false);
+
+        boolean sawReducedHealth = false;
+        Rng rng = new Rng(123L);
+        for (int i = 0; i < 200; i++) {
+            DuelResult result = DuelModel.resolve(a, b, rng);
+            if (result.winnerHealthRemaining() < Combatant.FULL_HEALTH) {
+                sawReducedHealth = true;
+                assertTrue(result.winnerHealthRemaining() > 0, "winner must survive");
+            }
+        }
+        assertTrue(sawReducedHealth, "expected at least one close fight to leave the winner wounded over 200 trials");
+    }
+
     // --- sigma ------------------------------------------------------------------
 
     @Test

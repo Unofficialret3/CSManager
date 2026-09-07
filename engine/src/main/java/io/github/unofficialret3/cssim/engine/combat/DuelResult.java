@@ -4,9 +4,16 @@ package io.github.unofficialret3.cssim.engine.combat;
  * The outcome of a resolved duel (roadmap C3). Both times are reported, win or lose —
  * "why did X win" should always be answerable directly from this, not just the boolean.
  *
- * @param aWon     {@code true} if {@code a} had the lower total time (ties go to {@code a})
- * @param aTimeMs  {@code a}'s total time-to-kill, including noise, in milliseconds
- * @param bTimeMs  {@code b}'s total time-to-kill, including noise, in milliseconds
+ * @param aWon                 {@code true} if {@code a} had the lower total time (ties
+ *                             go to {@code a})
+ * @param aTimeMs              {@code a}'s total time-to-kill, including noise, in
+ *                             milliseconds
+ * @param bTimeMs              {@code b}'s total time-to-kill, including noise, in
+ *                             milliseconds
+ * @param winnerHealthRemaining the winner's health after the fight (roadmap C4: how
+ *                             wounded a trade's killer still is) — derived from how many
+ *                             of the loser's shots would have landed before the winner's
+ *                             kill did, always strictly greater than zero
  */
-public record DuelResult(boolean aWon, double aTimeMs, double bTimeMs) {
+public record DuelResult(boolean aWon, double aTimeMs, double bTimeMs, double winnerHealthRemaining) {
 }

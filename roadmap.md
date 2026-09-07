@@ -408,6 +408,27 @@ nicht schlechter. `Aim` wurde dabei in drei Attribute aufgeteilt (siehe die
 (~75 % der Rifle-Geschwindigkeit) — braucht Spieler↔Waffe↔Bewegungs-Verdrahtung, die
 noch nicht existiert; festgehalten für sobald sie es tut.
 
+**C4 implementiert (2026-09-07):** `Trade` (`engine.combat`), Variante „echtes
+Health-Tracking" (gegen zwei einfachere Alternativen abgewogen — eine reine
+`expectation`-Wiederverwendung ohne neues Feld, und ein pauschaler
+„Nachkampf-Malus"; beide in `DECISIONS.md` verworfen). `Combatant` trägt jetzt
+`health`; `DuelModel.shotsNeeded` zielt auf die tatsächliche aktuelle Gesundheit des
+Gegners statt auf einen festen Wert von 100, und `DuelResult.winnerHealthRemaining`
+ergibt sich direkt aus dem bestehenden Timing-Modell (wie viele Schüsse des
+Verlierers vor dem tödlichen Treffer des Gewinners gelandet wären) — ganz ohne
+neuen RNG-Zug oder eigene Simulation. `Trade.isEligible` prüft Reichweite + LOS als
+Momentaufnahme zum Zeitpunkt des Kills (keine Suche über mehrere Ticks — das
+Repositionieren *für* einen Trade ist eine Entscheidung, F1s `Trade(mate)`-Aktion,
+nicht dieser Mechanismus). `Trade.resolveChain` erzwingt zwei Werte, die der
+Aufrufer nicht selbst setzen muss: Trader bekommen `expectation = 1.0`
+("perfekte Information" durch die Todesmeldung — Einschränkung siehe Block H oben),
+der Killer wird auf `expectation = 0.1` heruntergesetzt (frisch aus dem letzten
+Gefecht, nicht auf ein zweites gefasst). Zusammen mit der verbliebenen Gesundheit
+macht das Traden leichter, aber nicht garantiert — `DuelModel`s Rauschen kann den
+Killer weiterhin gewinnen lassen. Multikills sind kein Sonderfall: `resolveChain`
+versucht einfach den nächsten eligiblen Trader mit der bereits reduzierten
+Killer-Gesundheit, bis der Killer stirbt oder die Liste endet.
+
 **DoD:** Eine komplette Runde läuft headless durch. Der Round-Log liest sich wie ein Bericht: *„34.2s: p3 (CT) hört Schritte Mid, hält Connector — 36.8s: p7 (T) peekt Connector, tötet p3 (AK, 2 Schuss) — 37.4s: p4 tradet p7."*
 
 C3 ist das wichtigste Item des gesamten Projekts. Nimm dir dafür Zeit und schreib mehrere Varianten auf, bevor du eine implementierst.
@@ -570,6 +591,14 @@ optionale HE/Beschuss-Öffnungen; H2 definiert die Flash-Kurve mit B7-Blickricht
 H3 prüft getrennte Feuerdauer, Ausbreitung und Schadensrampe für T/CT. Vor HE/Decoy
 in H4 müssen Blast-Falloff/Armor bzw. Sound/Expiry spezifiziert werden. Keine
 Wirkungskurve aus einem einzelnen Maximalwert erfinden. J1 prüft die Kauf-/Carry-Regeln.
+
+**Offen aus C4:** `engine.combat.Trade` gibt einem Trader pauschal `expectation = 1.0`
+("perfekte Information" — die Death-Notification zeigt genau, wo der Killer steht).
+Das ist nur korrekt, solange der Killer für den Trader tatsächlich sichtbar/bekannt
+ist. Sobald H1 Smokes als dynamische Occluder einführt, muss dieser Bonus entfallen
+oder abgeschwächt werden, wenn Smoke zwischen Trader und der zuletzt bekannten
+Killer-Position liegt — sonst "weiß" ein Trader durch Smoke hindurch, wo der Killer
+steht, was nicht realistisch ist. Volle Begründung: `DECISIONS.md`.
 
 **DoD:** Ein CT-Anchor smoket sich raus, wenn er allein gegen drei steht. Ein T-Team wirft Utility vor einem Execute. Beides ohne dass du es explizit skriptest.
 

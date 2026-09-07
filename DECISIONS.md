@@ -475,3 +475,96 @@ speed at construction with no per-weapon or per-state modulation. Building that 
 now would be scope creep well beyond "implement the duel model" — captured here so it
 isn't lost, for whenever Player↔weapon↔movement integration actually happens (likely
 around C5 or later action-execution work).
+
+---
+
+## 2026-09-07 — C4 trades use real health tracking, not a post-fight penalty flag
+
+**Decision:** `Combatant` gained a `health` field. `DuelModel.shotsNeeded` targets the
+opponent's actual current health, not a fixed 100. `DuelResult` gained
+`winnerHealthRemaining`, derived from the existing timing model (how many of the
+loser's shots would have landed, by their own `t_react`/`t_aim`/fire-rate timeline,
+before the winner's kill did) — no new RNG draw, no separate damage simulation.
+
+**Alternatives considered:** (A) reuse `expectation` alone to represent post-fight
+vulnerability — rejected earlier in this same conversation, before C4 was scoped, for
+conflating two genuinely different concepts (anticipation of *this* contact vs. fatigue
+from a *previous* one) that would collide once E1/E2 computes real expectation values.
+(B) A new, separate `postFightPenalty` multiplier on `Combatant`, externally supplied
+like `expectation` — kept the "external input" philosophy clean, cheaper to build than
+real health tracking, but the user explicitly preferred real health as more realistic
+("you can win a fight without taking damage but more often than not you're hurt").
+
+**Rationale:** This was the user's explicit call, made after weighing that (B) is
+cheaper but (C) is more realistic and directly answers a question (B) can't: how
+wounded is the killer, specifically, not just "how penalized." It reuses 100% of C3's
+existing timing formulas — no new mechanic, just asking an already-implied question
+("how far did the loser get through their own attack before dying") that the model's
+existing structure already answers. Mathematically guaranteed sound: since
+`shotsNeeded` is a ceiling function, `(shotsNeeded - 1) * damagePerShot < opponent's
+health` always holds, so `winnerHealthRemaining` can never reach zero or go negative —
+no clamping needed, no possible mutual-kill edge case to special-case.
+
+**Not built:** full `Player`-level health persisted across an entire life outside of a
+trade chain (e.g. surviving a duel elsewhere, later dying to unrelated damage). `Trade`
+threads health only within one `resolveChain` call. Wiring `Player` itself to carry
+live health across a whole round is the same deferred integration noted in the
+scoped-AWP-movement entry above — needs weapon/armor on `Player`, which doesn't exist
+yet, and is scope beyond "implement the trade mechanic."
+
+---
+
+## 2026-09-07 — Trade explicitly overrides expectation for both sides, not left to the caller
+
+**Decision:** `Trade.resolveChain` forces the trader's `expectation` to `1.0` and the
+killer's to `0.1`, regardless of what the input `Combatant`s carried. Unlike
+`DuelModel.resolve`, where every input is caller-supplied on principle, `Trade` bakes
+in these two specific values as part of what "a trade" *means*.
+
+**Rationale:** The user asked for a "slight buff" representing the trader having
+"perfect information... on the guy who killed his teammate" via the death notification
+— that's a concrete domain rule about what a trade is, not a generic tunable the caller
+should have to remember to set correctly every time. Baking it into `Trade` means every
+future caller (a test, later the real combat loop) gets it right automatically instead
+of risking a forgotten or wrong `expectation` value at each call site.
+
+**Known gap, captured for Block H:** the "perfect info" buff currently ignores smoke
+entirely — a trader gets `expectation = 1.0` even if a smoke would actually be
+obscuring the killer's position by the time H1 exists. Flagged in roadmap.md under
+Block H so it isn't forgotten when smokes land as dynamic occluders.
+
+---
+
+## 2026-09-07 — Trade eligibility is a snapshot at the kill, not a search
+
+**Decision:** `Trade.isEligible` checks range + LOS once, at the position each side
+occupies at the instant of the kill. It does not search forward in time for a teammate
+who could reposition into range within some window.
+
+**Alternatives:** A multi-tick eligibility window, letting a teammate who reacts
+quickly reposition into LOS/range shortly after the kill.
+
+**Rationale:** Repositioning *toward* a trade opportunity is a decision a player or AI
+makes, not a raw mechanic — that's explicitly F1's `Trade(mate)` action (Block F),
+which doesn't exist yet. Building a time-window search into C4 would mean guessing at
+decision-making logic that's scoped to a much later block. The roadmap's own wording
+("Teamkollegen in Reichweite mit LOS") reads as a snapshot condition, not a search, and
+keeping it that way keeps `Trade` a pure mechanic C5/F1 can build real decisions on top
+of later, rather than something that already half-contains a decision of its own.
+
+---
+
+## 2026-09-07 — Multikills are chaining, not a separate mechanic
+
+**Decision:** `Trade.resolveChain` takes an ordered list of eligible traders and
+resolves them one at a time against the killer's health as it stands after each
+survived engagement, stopping the moment the killer dies. There is no distinct
+"multikill" code path.
+
+**Rationale:** The user asked for "a chance for multikills." Given health already
+threads through consecutive engagements (previous entry), a killer surviving one
+trader and immediately facing a second, third, etc. — with cumulatively less health
+each time — already *is* a multikill chance, without inventing anything new. Confirmed
+with a statistical test (`chainingAgainstTwoTradersKillsTheKillerMoreOftenThanASingle
+TraderWould`) that a two-trader chain kills the same killer measurably more often than
+a single trader would alone.

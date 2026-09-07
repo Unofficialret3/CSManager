@@ -22,3 +22,63 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Gradle
+.gradle/
+build/
+
+# Keep the Gradle Wrapper in Git!
+!gradlew
+!gradlew.bat
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+Desktop.ini
+$RECYCLE.BIN/
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+.cache/
+
+# Local environment/configuration files
+.env
+.env.*
+!.env.example
+
+# Local savegames
+saves/
+savegames/
+
+# Local development databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Test / generated output
+test-output/
+generated/
+
+# IDE / editor history
+.history/
+
+# VS Code (in case the project is opened with VS Code)
+.vscode/

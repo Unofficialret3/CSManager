@@ -37,7 +37,7 @@ class RoundStateTest {
     }
 
     private static Player playerAt(GridMap map, int id, Side side, GridPosition cell) {
-        return new Player(new PlayerId(id), side, new Mover(map, map.cellCenter(cell), 100.0));
+        return new Player(new PlayerId(id), side, new Mover(map, map.cellCenter(cell), 100.0), Attributes.AVERAGE);
     }
 
     @Test

@@ -1,0 +1,168 @@
+# DECISIONS.md
+
+ADR-lite log: date, decision, alternatives considered, rationale. Purpose is purely
+practical (roadmap Teil 5) — after months away from this project, this is where you find
+out *why* something is the way it is instead of accidentally reverting it. Only decisions
+that aren't already fully explained by re-reading `roadmap.md` go here; things the
+roadmap itself already pins down and justifies aren't duplicated.
+
+---
+
+## 2026-09-07 — Gradle Kotlin DSL over Groovy DSL
+
+**Decision:** All build scripts (`build.gradle.kts`, `settings.gradle.kts`) use Gradle's
+Kotlin DSL.
+
+**Alternatives:** Groovy DSL (`build.gradle`) — the older convention, more examples
+online historically.
+
+**Rationale:** Kotlin DSL is the modern Gradle default, type-safe, and has better
+IntelliJ support. Roadmap doesn't specify either way; picked as the unambiguous better
+default for a new project in 2026.
+
+---
+
+## 2026-09-07 — Base package `io.github.unofficialret3.cssim`
+
+**Decision:** All Java code lives under `io.github.unofficialret3.cssim`, derived from
+the GitHub remote (`github.com/Unofficialret3/CSManager`).
+
+**Alternatives:** `com.csmanager` (matches repo name), `com.csmanager.cssim`.
+
+**Rationale:** Reverse-domain convention tied to the actual GitHub identity — standard
+for a Java project that might eventually be public/open-source.
+
+---
+
+## 2026-09-07 — Repo root used directly, no nested `cs-sim/` folder
+
+**Decision:** `CSManager/` (the repo root) *is* the project root. The roadmap's
+`cs-sim/` tree (Teil 2) is not a literal folder name to create.
+
+**Alternatives:** Nest everything under `CSManager/cs-sim/`.
+
+**Rationale:** The repo already exists and is already named `CSManager`; an extra
+nesting level buys nothing and the roadmap's tree reads as illustrative.
+
+---
+
+## 2026-09-07 — CI matrix covers ubuntu + windows + macos
+
+**Decision:** GitHub Actions `build+test` job runs on all three OSes, not just Linux.
+
+**Alternatives:** ubuntu-only (faster, cheaper).
+
+**Rationale:** The project's core claim is "byte-identical on Windows and Mac"
+(roadmap 1.1). A CI matrix covering both is the natural way to actually check that
+claim continuously, not just assert it once locally.
+
+---
+
+## 2026-09-07 — `MatchState` is mutable, not an immutable snapshot per tick
+
+**Decision:** `MatchState` mutates in place (`tickIndex++` via a package-private
+`advanceTick()`), rather than `Engine.advanceOneTick()` returning a new `MatchState`
+each call.
+
+**Alternatives:** Immutable snapshot rebuilt every tick — easier to reason about in
+isolation, trivial to keep full history for free.
+
+**Rationale:** Batch-performance requirements are explicit and early in the roadmap
+(Block D: 10,000 matches in under 5 minutes; Block M's own perf math assumes ~2µs per
+player-update). Rebuilding a growing state tree (players, rounds, economy, beliefs)
+every 100ms tick, 600 ticks/round, at that scale gets expensive fast without hand-rolled
+structural sharing (Java has no built-in persistent collections). Also consistent with
+why roadmap 1.1 explicitly bans parallelism *inside* a match but allows it *across*
+matches — that rule only matters if there's one shared mutable thing being threaded
+through a sequence.
+
+---
+
+## 2026-09-07 — `Rng` wraps `java.util.Random` with a narrow surface
+
+**Decision:** `engine.core.Rng` wraps a private `java.util.Random`, exposing only
+`nextDouble()`/`nextInt(bound)`/`nextBoolean()`/`nextGaussian()`. No `ints()`/`doubles()`/
+`longs()` stream methods.
+
+**Alternatives:** Use `java.util.Random` directly as a field on `MatchState`, no
+wrapper class.
+
+**Rationale:** The single easiest determinism rule to violate as the codebase grows
+through Blocks C–I is "fixed RNG consumption order per tick" (roadmap 1.1) — a raw
+`Random`'s stream methods invite lazy or `.parallel()` consumption that silently breaks
+that guarantee. A wrapper costs one file and forces every future call site through an
+audited surface. Also gives a single seam if the underlying algorithm ever needs
+swapping later.
+
+---
+
+## 2026-09-07 — `MapId` lives in `engine.map`, not `engine.core`
+
+**Decision:** `MapId` (record wrapping a `String`) is in the `engine.map` package,
+even though right now it's only used by `engine.core.MatchSetup`.
+
+**Alternatives:** Keep it in `engine.core` next to `MatchSetup`/`MatchState`/`Engine`,
+since that's the only place using it today.
+
+**Rationale:** `engine.map`'s own `package-info.java` already documents it as "Grid,
+Zonen, Pathfinding, LOS" (roadmap Teil 2) — real map types land there starting Block B.
+Placing `MapId` there from the start avoids a forced move later once other code depends
+on its current location, which is exactly the kind of "cheap now, refactor-through-
+everything later" pattern roadmap 1.10 warns about for `mapId` generally.
+
+---
+
+## 2026-09-07 — `Event` is a sealed interface
+
+**Decision:** `engine.core.Event` is `sealed`, explicitly `permits`-listing every
+implementing event type (currently just `Tick`).
+
+**Alternatives:** A plain (non-sealed) interface or marker interface.
+
+**Rationale:** Every new event type must be added to `permits`, which forces every
+exhaustive `switch` over `Event` (e.g. the round-log formatter) to be updated too — the
+compiler rejects a build that silently ignores a new event type, instead of failing at
+runtime or, worse, not failing at all.
+
+---
+
+## 2026-09-07 — Round-log text formatting lives in `batch`, not `engine`
+
+**Decision:** `RoundLogFormatter` is in the `batch` module.
+
+**Alternatives:** Put formatting helpers inside `engine` for convenience.
+
+**Rationale:** Roadmap 1.2 is explicit: the engine "rendert nichts" and knows nothing
+about consumers. The round-log is one of three external consumers of the event stream
+(alongside the viewer and stats). Keeping formatting out of `engine` keeps that
+boundary real, not just documented.
+
+---
+
+## 2026-09-07 — Text formatting uses `Locale.ROOT` explicitly
+
+**Decision:** `RoundLogFormatter` uses `String.format(Locale.ROOT, ...)`, not
+`String.formatted(...)` (which uses the JVM default locale).
+
+**Alternatives:** Default locale formatting (simpler code).
+
+**Rationale:** Caught in testing: `%.1f` with the default locale printed `3,4s`
+(comma) instead of `3.4s` on a machine with a German locale. Silent, machine-dependent
+output differences are exactly the kind of thing this project's determinism focus
+should never allow to sneak in via a text formatter, even though `EventStream` itself
+(the actual determinism-relevant output) was never affected.
+
+---
+
+## 2026-09-07 — `EventStream.contentHash()` uses SHA-256, not `List.hashCode()`
+
+**Decision:** The determinism fingerprint (A5) is a SHA-256 digest over each event's
+canonical `toString()`, not Java's built-in 32-bit `List.hashCode()`.
+
+**Alternatives:** `events.hashCode()` — built in, zero extra code.
+
+**Rationale:** A 32-bit hash collides at roughly the square root of its space (~65,000
+comparisons) — squarely within reach of Block D's batch runs (10,000+ matches, and
+Block D5's variant comparisons on top of that). A collision there would falsely read as
+"identical result." SHA-256's 256-bit space and avalanche property make that
+practically impossible, at the cost of one small utility method.

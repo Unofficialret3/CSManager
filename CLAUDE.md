@@ -68,3 +68,7 @@ restricted (see `MatchState.advanceTick()` for the pattern).
 `roadmap.md` is authoritative for architecture, module structure, the attribute
 model, the backlog, and all Definition-of-Done criteria. When in doubt, it wins over
 this file.
+
+`DECISIONS.md` logs the *why* behind project-specific choices the roadmap leaves open
+(build tooling, package layout, naming) — check it before re-litigating something that
+looks arbitrary at first glance.

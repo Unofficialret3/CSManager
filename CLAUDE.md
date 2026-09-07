@@ -47,6 +47,15 @@ The engine emits a typed `EventStream` (`Tick`, `PlayerMoved`, `Damage`, `Kill`,
 Live / Fast-Forward / Instant are not engine features — they're just how fast a
 consumer drains the stream.
 
+## Documentation
+
+Every public class, method, and record component gets a Javadoc comment. For methods:
+document what it does, `@param` for every parameter, `@return` for non-void methods,
+`@throws` for any exception a caller could reasonably hit (including unchecked ones
+worth knowing about, e.g. `IllegalArgumentException` from a bounds check). Package-
+private/internal members get at least a one-line comment explaining why they're
+restricted (see `MatchState.advanceTick()` for the pattern).
+
 ## Stack
 
 - Java 25 toolchain (Gradle Kotlin DSL), JUnit 5

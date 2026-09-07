@@ -452,7 +452,33 @@ Ein-Schuss-Schwelle einer AWP darunter rutschte. Volle Herleitung, inklusive des
 verworfenen ersten Versuchs, in `DECISIONS.md`. Magazingröße/Nachladen bleiben
 bewusst unmodelliert — C2s Waffenschema hat dafür noch kein Feld; siehe Notiz dort.
 
-**DoD:** Eine komplette Runde läuft headless durch. Der Round-Log liest sich wie ein Bericht: *„34.2s: p3 (CT) hört Schritte Mid, hält Connector — 36.8s: p7 (T) peekt Connector, tötet p3 (AK, 2 Schuss) — 37.4s: p4 tradet p7."*
+**C5 implementiert (2026-09-07):** `PlaceholderAi` + `RoundSimulator` (`engine.core`)
+verdrahten C1–C4 zu einer echten Runde. `PlaceholderAi` weist jedem Spieler beim Bau
+deterministisch (kein RNG, Rundenreihenfolge) `GO_A`/`GO_B`/`HOLD` zu, zyklisch über
+das Roster; `HOLD` bewegt sich nie, die beiden `GO_*` pfaden einmalig über
+`Pathfinder` zum jeweiligen Ziel und versuchen jeden Tick Plant/Defuse. Die für B7s
+`SightCone` nötige Blickrichtung gibt es noch nicht wirklich — sie wird aus dem
+Bewegungsdelta abgeleitet (default Osten, wenn stillstehend), explizit auf F1
+verschoben, mit demselben Vorbehalt wie B7s eigene Notiz dazu.
+`RoundSimulator.runToCompletion` tickt `Engine` und `RoundState` im Gleichschritt,
+lässt die AI vor jedem Tick ziehen, prüft danach jedes T/CT-Paar auf Kontakt
+(`SightCone.isVisible` in beide Richtungen — gesehen werden reicht), löst Kontakt
+über `DuelModel` auf, wendet das Ergebnis über `RoundState.applyDamage`/`reportDeath`
+an und versucht anschließend `Trade.resolveChain` gegen alle nach `Trade.isEligible`
+in Frage kommenden Teammates. Kontakt-Expectation ist pauschal 0,5 (Platzhalter für
+E1/E2s echten Belief State) und jeder Spieler trägt dieselbe feste Testwaffe — keine
+Ökonomie vor Block J. Bekannte Vereinfachung: `Trade.resolveChain` nimmt eine feste
+Killer-Distanz für die ganze Chain (zur nächsten eligiblen Trader-Position), statt
+sie pro Gefecht neu zu messen — Ändern hieße `Trade`s eigene Signatur anzufassen,
+außerhalb dieses Scopes. `RoundSimulator` nimmt eine fertig gebaute `PlaceholderAi`
+per Konstruktor entgegen statt sie selbst zu bauen, extra für kontrollierbare Tests.
+`RoundState.livingPlayers(Side)` ist neu — Tote bleiben im Roster (stabile
+Buchhaltung, keine Listenmutation mitten in der Iteration), werden aber über diese
+Methode aus Kontakt-/Trade-/Siegbedingungs-Prüfungen ausgeschlossen. `batch:run`
+simuliert jetzt ein volles 5v5 auf `arena_01` und druckt das Round-Log (Tick-Events
+gefiltert, sonst ertrinkt der Bericht in 1150 Zeilen Rauschen).
+
+**DoD:** Eine komplette Runde läuft headless durch. Der Round-Log liest sich wie ein Bericht: *„34.2s: p3 (CT) hört Schritte Mid, hält Connector — 36.8s: p7 (T) peekt Connector, tötet p3 (AK, 2 Schuss) — 37.4s: p4 tradet p7."* Erfüllt (2026-09-07) via `batch:run`, siehe C5-Notiz oben — kein Schritte-hören/Halten-Bericht (keine Sound-/Positions-AI vor F1), aber Kills/Trades/Rundenende laufen headless durch und lesen sich als Zeitleiste.
 
 C3 ist das wichtigste Item des gesamten Projekts. Nimm dir dafür Zeit und schreib mehrere Varianten auf, bevor du eine implementierst.
 

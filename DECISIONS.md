@@ -658,3 +658,104 @@ sourcing/confidence discipline `data/weapon-sources.md` already applies) plus a 
 time mechanic, which is a meaningfully bigger and differently-scoped change than
 anything else in this session — deliberately not bundled into C3/C4's cleanup. Flagged
 in roadmap.md for whenever weapon data gets revisited.
+
+---
+
+## 2026-09-07 — Dead players stay in the roster, filtered at every read site
+
+**Decision:** `RoundState` never removes a dead `Player` from its internal list. All
+decision-relevant reads (contact checks, trade eligibility, elimination win condition)
+go through the new `RoundState.livingPlayers(Side)`, which filters `alive()` fresh on
+every call, rather than maintaining a separate mutated "alive roster" list.
+
+**Alternatives:** removing dead players from the list on death.
+
+**Rationale:** roadmap 1.1's determinism rules forbid decision-relevant mid-iteration
+list mutation — removing an entry from a list `RoundSimulator`'s own tick loop is
+actively iterating over is exactly the kind of thing that's easy to get subtly wrong
+(index shifting, concurrent-modification-shaped bugs) for zero benefit; the roster is
+small (10) so re-filtering every tick is free. `players()` on `RoundState` is kept
+separate and returns the *full* roster including corpses, for anything that legitimately
+needs dead players too (a future round-log summary, "who died this round" reporting).
+
+---
+
+## 2026-09-07 — `PlaceholderAi`: deterministic command cycling, facing derived from movement
+
+**Decision:** `PlaceholderAi` (roadmap C5) assigns every player one of `GO_A`/`GO_B`/
+`HOLD` at construction time by cycling `PlaceholderCommand.values()` over the roster in
+list order — no RNG draw. A player's `SightCone` facing isn't a real look-direction
+decision; it's derived every tick from the delta between their current and previous
+position (`atan2(dy, dx)`), defaulting to due-east (0°) while stationary.
+
+**Alternatives considered:**
+- Randomized command assignment — rejected outright: roadmap 1.1 requires the RNG to be
+  consumed in a fixed, predictable order, and "which of 10 players goes where" pulling
+  from the shared RNG stream would shift every subsequent duel/trade roll downstream of
+  it for no gameplay benefit this block needs.
+- A real look-direction/aim-target model for facing — this is F1's job (actual
+  decision-making, target selection, turning). B7's own note already flagged that its
+  `SightCone` needs *a* facing source without specifying one; movement-delta is the
+  cheapest placeholder that isn't nonsense (players do generally look where they're
+  walking) and is trivially replaced later — `PlaceholderAi.facingDegrees` is the only
+  thing `RoundSimulator` reads, so swapping the implementation touches nothing else.
+
+**Rationale:** C5's own scope is "just enough that rounds run to completion", not
+tactical realism. Cycling deterministically means a fixed seed still fully determines
+who does what, and the demo/tests can assert exact command assignment by index instead
+of by RNG outcome.
+
+---
+
+## 2026-09-07 — `RoundSimulator` contact expectation is a flat placeholder, not derived
+
+**Decision:** Every contact `RoundSimulator` resolves into a `DuelModel` fight uses a
+fixed `Combatant.expectation` of 0.5 for both sides (`PLACEHOLDER_EXPECTATION`), same as
+`Trade`'s own combatant-construction philosophy from C4: never inferred from geometry or
+history inside the class that resolves the fight.
+
+**Rationale:** matches the C3 decision that `expectation` is always caller-supplied
+(`DuelModel` itself never estimates it) — extending that same discipline to
+`RoundSimulator` means E1/E2's real Belief State, once it exists, only has to change
+`RoundSimulator`'s `toCombatant` conversion, not `DuelModel` or `Trade`. A flat 0.5
+(neither side favored) was picked over asymmetric guesses like "whoever's moving is
+surprised" specifically to avoid quietly encoding a fake Belief State inside what's
+supposed to be a placeholder.
+
+---
+
+## 2026-09-07 — `RoundSimulator` takes a pre-built `PlaceholderAi`, doesn't construct one
+
+**Decision:** `RoundSimulator`'s constructor accepts an already-built `PlaceholderAi`
+rather than the site-target `GridPosition`s needed to build one internally.
+
+**What was tried first:** the initial design took `(GridPosition siteATarget,
+GridPosition siteBTarget)` directly and constructed its own `PlaceholderAi` inside the
+constructor. Reworked before any test was written against it, once it became clear this
+made `RoundSimulator` tests unable to control or inspect AI assignment independently of
+round simulation.
+
+**Rationale:** dependency injection here isn't philosophical — it's the difference
+between `RoundSimulatorTest` being able to build a `PlaceholderAi` once, assert things
+about it in isolation (`PlaceholderAiTest` does exactly that), and reuse the identical
+instance when constructing `RoundSimulator`, versus every `RoundSimulator` test being
+unable to see or influence command assignment at all.
+
+---
+
+## 2026-09-07 — Trade chain reuses one fixed killer distance across the whole chain
+
+**Decision:** `RoundSimulator.attemptTrade` builds a single killer `Combatant` (fixed
+distance: to the *nearest* eligible trader) and passes it once to `Trade.resolveChain`,
+which reuses it for every engagement in the chain rather than recomputing killer
+distance per trader.
+
+**Rationale:** this is a known simplification, not an oversight — `Trade.resolveChain`'s
+existing signature (established in C4) takes one killer `Combatant`, not a list or a
+supplier; changing that to support per-engagement distance means changing `Trade`'s own
+API, which is outside C5's scope (C5 is "wire C1-C4 into a running round", not "revise
+C4"). In practice the error this introduces is small — a multi-kill chain plays out over
+a few duels within `Trade`'s own eligibility range (1200 units), so the *distance to the
+next-nearest trader after one dies* rarely differs enough from the *first* nearest
+trader's distance to change an engagement's outcome. Flagged in roadmap.md's C5 note
+for whenever `Trade`'s signature gets revisited.

@@ -2,6 +2,8 @@ package io.github.unofficialret3.cssim.batch;
 
 import io.github.unofficialret3.cssim.engine.core.Engine;
 import io.github.unofficialret3.cssim.engine.core.Event;
+import io.github.unofficialret3.cssim.engine.core.Kill;
+import io.github.unofficialret3.cssim.engine.core.RoundEnded;
 import io.github.unofficialret3.cssim.engine.core.Tick;
 
 import java.util.Locale;
@@ -36,6 +38,24 @@ public final class RoundLogFormatter {
                     "[tick %4d] %.1fs",
                     tick.tickIndex(),
                     tick.tickIndex() * Engine.TICK_MS / 1000.0);
+            case Kill kill -> String.format(
+                    Locale.ROOT,
+                    "%.1fs: p%d kills p%d (%s%s)",
+                    seconds(kill.tickIndex()),
+                    kill.killer().value(),
+                    kill.victim().value(),
+                    kill.weapon().name(),
+                    kill.wasTrade() ? ", trade" : "");
+            case RoundEnded roundEnded -> String.format(
+                    Locale.ROOT,
+                    "%.1fs: round over - %s wins (%s)",
+                    seconds(roundEnded.tickIndex()),
+                    roundEnded.outcome().winner(),
+                    roundEnded.outcome().reason());
         };
+    }
+
+    private static double seconds(int tickIndex) {
+        return tickIndex * Engine.TICK_MS / 1000.0;
     }
 }

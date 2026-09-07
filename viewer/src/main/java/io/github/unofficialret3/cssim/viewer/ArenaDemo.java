@@ -64,6 +64,12 @@ final class ArenaDemo {
                         players.get(id).advanceOneTick();
                     }
                 }
+                // This demo's own Engine only ever emits Tick - Kill/RoundEnded come
+                // from RoundSimulator (C5), which this fixed-route demo doesn't use.
+                case Kill ignored -> {
+                }
+                case RoundEnded ignored -> {
+                }
             }
         }
     }

@@ -1,0 +1,140 @@
+package io.github.unofficialret3.cssim.engine.core;
+
+import io.github.unofficialret3.cssim.engine.combat.WeaponCategory;
+import io.github.unofficialret3.cssim.engine.combat.WeaponDefinition;
+import io.github.unofficialret3.cssim.engine.map.GridMap;
+import io.github.unofficialret3.cssim.engine.map.GridMapLoader;
+import io.github.unofficialret3.cssim.engine.map.GridPosition;
+import io.github.unofficialret3.cssim.engine.map.Mover;
+import io.github.unofficialret3.cssim.engine.map.SightBlocker;
+import io.github.unofficialret3.cssim.engine.map.StaticSightBlocker;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class RoundSimulatorTest {
+
+    private static GridMap openMap(int width) {
+        String json = """
+                {
+                  "mapId": "test",
+                  "cellSize": 32,
+                  "width": %d,
+                  "height": 1,
+                  "legend": { ".": { "walkable": true, "blocksSight": false } },
+                  "cells": ["%s"],
+                  "zoneLegend": { ".": null },
+                  "zones": ["%s"]
+                }
+                """.formatted(width, ".".repeat(width), ".".repeat(width));
+        return GridMapLoader.load(json);
+    }
+
+    private static GridMap wallSeparatedMap() {
+        String json = """
+                {
+                  "mapId": "test",
+                  "cellSize": 32,
+                  "width": 5,
+                  "height": 1,
+                  "legend": {
+                    ".": { "walkable": true, "blocksSight": false },
+                    "#": { "walkable": false, "blocksSight": true }
+                  },
+                  "cells": ["..#.."],
+                  "zoneLegend": { ".": null, "#": null },
+                  "zones": ["....."]
+                }
+                """;
+        return GridMapLoader.load(json);
+    }
+
+    private static WeaponDefinition weapon() {
+        return new WeaponDefinition(
+                "test_weapon", "Test Weapon", WeaponCategory.RIFLE, List.of(Side.T, Side.CT), 0,
+                30, 0.7, 0.97, 4.0, 600);
+    }
+
+    private static Player player(GridMap map, int id, Side side, GridPosition at, Attributes attributes) {
+        Mover mover = new Mover(map, map.cellCenter(at), 100.0);
+        return new Player(new PlayerId(id), side, mover, attributes);
+    }
+
+    @Test
+    void adjacentPlayersFightAndTheRoundEndsByElimination() {
+        GridMap map = openMap(10);
+        List<SightBlocker> blockers = List.of(new StaticSightBlocker(map));
+        Player t = player(map, 1, Side.T, new GridPosition(4, 0), Attributes.AVERAGE);
+        Player ct = player(map, 2, Side.CT, new GridPosition(5, 0), Attributes.AVERAGE);
+        List<Player> players = List.of(t, ct);
+
+        RoundRules rules = new RoundRules(300, 32, 100, 400, List.of());
+        RoundState round = new RoundState(rules, map, players, t.id());
+        PlaceholderAi ai = new PlaceholderAi(map, players, new GridPosition(9, 0), new GridPosition(0, 0));
+        Engine engine = new Engine(new MatchSetup(map.mapId()), 7L);
+        RoundSimulator simulator = new RoundSimulator(engine, round, map, blockers, weapon(), ai);
+
+        simulator.runToCompletion();
+
+        assertTrue(round.isOver());
+        assertEquals(RoundEndReason.ELIMINATION, round.outcome().reason());
+        // exactly one of the two is alive - the round couldn't end by elimination otherwise
+        assertTrue(t.alive() != ct.alive());
+
+        List<Event> events = engine.state().eventStream().events();
+        assertTrue(events.stream().anyMatch(Kill.class::isInstance), "expected at least one Kill event");
+        assertEquals(1, events.stream().filter(RoundEnded.class::isInstance).count());
+        // the RoundEnded event must be the very last one emitted
+        assertTrue(events.get(events.size() - 1) instanceof RoundEnded);
+    }
+
+    @Test
+    void aClusterOfTeammatesCanProduceMultipleKillsInOneRound() {
+        GridMap map = openMap(10);
+        List<SightBlocker> blockers = List.of(new StaticSightBlocker(map));
+        Attributes strong = new Attributes(100, 100, 100, 100, 100, 100);
+        Attributes weak = new Attributes(0, 0, 0, 0, 0, 0);
+        Player t = player(map, 1, Side.T, new GridPosition(4, 0), strong);
+        Player ct1 = player(map, 2, Side.CT, new GridPosition(5, 0), weak);
+        Player ct2 = player(map, 3, Side.CT, new GridPosition(6, 0), weak);
+        List<Player> players = List.of(t, ct1, ct2);
+
+        RoundRules rules = new RoundRules(300, 32, 100, 400, List.of());
+        RoundState round = new RoundState(rules, map, players, t.id());
+        PlaceholderAi ai = new PlaceholderAi(map, players, new GridPosition(9, 0), new GridPosition(0, 0));
+        Engine engine = new Engine(new MatchSetup(map.mapId()), 3L);
+        RoundSimulator simulator = new RoundSimulator(engine, round, map, blockers, weapon(), ai);
+
+        simulator.runToCompletion();
+
+        assertTrue(round.isOver());
+        long kills = engine.state().eventStream().events().stream().filter(Kill.class::isInstance).count();
+        assertTrue(kills >= 2, "expected at least 2 kills (original engagement + a trade attempt), got " + kills);
+    }
+
+    @Test
+    void timeExpiresWhenAWallPreventsAnyContact() {
+        GridMap map = wallSeparatedMap();
+        List<SightBlocker> blockers = List.of(new StaticSightBlocker(map));
+        Player t = player(map, 1, Side.T, new GridPosition(0, 0), Attributes.AVERAGE);
+        Player ct = player(map, 2, Side.CT, new GridPosition(4, 0), Attributes.AVERAGE);
+        List<Player> players = List.of(t, ct);
+
+        RoundRules rules = new RoundRules(20, 32, 100, 400, List.of());
+        RoundState round = new RoundState(rules, map, players, t.id());
+        // Both HOLD (index 0 -> GO_A normally, but with a wall between start/site there
+        // may be no path at all; either way neither can ever see past the wall).
+        PlaceholderAi ai = new PlaceholderAi(map, players, new GridPosition(0, 0), new GridPosition(4, 0));
+        Engine engine = new Engine(new MatchSetup(map.mapId()), 11L);
+        RoundSimulator simulator = new RoundSimulator(engine, round, map, blockers, weapon(), ai);
+
+        simulator.runToCompletion();
+
+        assertTrue(round.isOver());
+        assertEquals(RoundEndReason.TIME_EXPIRED, round.outcome().reason());
+        assertTrue(t.alive() && ct.alive(), "neither should have died - they never had contact");
+    }
+}

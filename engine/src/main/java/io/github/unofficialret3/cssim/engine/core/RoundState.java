@@ -4,6 +4,7 @@ import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.GridPosition;
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -47,6 +48,36 @@ public final class RoundState {
      */
     public Bomb bomb() {
         return bomb;
+    }
+
+    /**
+     * Returns every player in the round, dead or alive — the full roster is kept for
+     * the round's lifetime (roadmap C5: removing on death would be exactly the kind of
+     * mid-iteration list mutation the determinism rules exist to avoid). Filter by
+     * {@link Player#alive()} yourself, or use {@link #livingPlayers(Side)}.
+     *
+     * @return an unmodifiable view of every player
+     */
+    public List<Player> players() {
+        return List.copyOf(players);
+    }
+
+    /**
+     * Returns the living players on one side, in roster order. The natural input for
+     * anything that must not act through a corpse — targeting, movement, trade
+     * eligibility.
+     *
+     * @param side the side to filter to
+     * @return a new list of that side's currently-alive players
+     */
+    public List<Player> livingPlayers(Side side) {
+        List<Player> living = new ArrayList<>();
+        for (Player player : players) {
+            if (player.side() == side && player.alive()) {
+                living.add(player);
+            }
+        }
+        return living;
     }
 
     /**
@@ -211,12 +242,7 @@ public final class RoundState {
     }
 
     private boolean allDead(Side side) {
-        for (Player player : players) {
-            if (player.side() == side && player.alive()) {
-                return false;
-            }
-        }
-        return true;
+        return livingPlayers(side).isEmpty();
     }
 
     private Player playerById(PlayerId id) {

@@ -1,0 +1,50 @@
+package io.github.unofficialret3.cssim.engine.combat;
+
+import io.github.unofficialret3.cssim.engine.core.Attributes;
+
+import java.util.Objects;
+
+/**
+ * One side of a duel (roadmap C3/1.6): everything {@link DuelModel} needs to compute
+ * that combatant's time-to-kill, deliberately decoupled from {@code engine.core.Player}
+ * so the duel model stays a pure, directly testable function — not tied to how
+ * positions/weapons/armor get tracked in a live match (that wiring is later work).
+ *
+ * @param attributes     this combatant's skill attributes
+ * @param weapon         this combatant's weapon
+ * @param distance       distance to the opponent, in game units
+ * @param movementState  this combatant's own movement state
+ * @param expectation    how much this combatant expects contact right now, {@code [0, 1]}
+ *                       — {@code 0} fully surprised, {@code 1} fully expected. Externally
+ *                       supplied on purpose: see {@link DuelModel}'s class doc
+ * @param armored        whether this combatant is wearing armor — read by the
+ *                       <em>opponent's</em> damage calculation, not this combatant's own
+ */
+public record Combatant(
+        Attributes attributes,
+        WeaponDefinition weapon,
+        double distance,
+        MovementState movementState,
+        double expectation,
+        boolean armored) {
+
+    /**
+     * Validates this combatant's inputs.
+     *
+     * @throws NullPointerException     if {@code attributes}, {@code weapon}, or
+     *                                   {@code movementState} is null
+     * @throws IllegalArgumentException if {@code distance} is negative or non-finite, or
+     *                                   {@code expectation} is outside {@code [0, 1]}
+     */
+    public Combatant {
+        Objects.requireNonNull(attributes, "attributes");
+        Objects.requireNonNull(weapon, "weapon");
+        Objects.requireNonNull(movementState, "movementState");
+        if (!Double.isFinite(distance) || distance < 0) {
+            throw new IllegalArgumentException("distance must be finite and nonnegative, was " + distance);
+        }
+        if (!Double.isFinite(expectation) || expectation < 0 || expectation > 1) {
+            throw new IllegalArgumentException("expectation must be in [0, 1], was " + expectation);
+        }
+    }
+}

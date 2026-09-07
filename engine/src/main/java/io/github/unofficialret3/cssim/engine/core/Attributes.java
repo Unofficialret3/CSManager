@@ -11,18 +11,33 @@ package io.github.unofficialret3.cssim.engine.core;
  * (Block F), Communication (Block E), and Composure (Block G) each join once their
  * mechanic exists to read them.
  *
- * @param aim         reads {@code t_aim} and hitzone distribution in the duel model (C3)
+ * {@code Aim} splits into three related attributes rather than one (a C3 refinement,
+ * not yet in roadmap.md's original 1.8 table — see DECISIONS.md): {@code Aim} is the
+ * universal crosshair-tracking skill and the *only* one that matters for pistols;
+ * {@code Rifling} and {@code Awping} are weapon-family-specific mastery that scales
+ * {@code Aim} up or down for rifles/SMGs and sniper rifles respectively, never used
+ * alone. This exists because Block Q's real-player attribute-fitting explicitly lists
+ * "AWP-Kills/Runde" as a statline target — there has to be something distinct from
+ * general aim to fit that against.
+ *
+ * @param aim         universal crosshair-tracking skill; the only aim-family attribute
+ *                    pistols read. Reads {@code t_aim} and hitzone distribution in the
+ *                    duel model (C3)
+ * @param rifling     rifle/SMG-specific mastery (spray control and the like); scales
+ *                    {@code aim}'s effect for those categories in the duel model (C3)
+ * @param awping      sniper-specific mastery; scales {@code aim}'s effect for that
+ *                    category in the duel model (C3)
  * @param reaction    reads {@code t_react} in the duel model (C3)
  * @param gameSense   reads crosshair placement / expectation quality, lowering
- *                    {@code t_react} in the duel model (C3); later also inference
- *                    quality (E4) and utility-score noise (F3)
+ *                    {@code t_react} and {@code t_aim} in the duel model (C3); later
+ *                    also inference quality (E4) and utility-score noise (F3)
  * @param consistency reads the baseline standard deviation (σ) on duels (C3), and later
  *                    on decisions generally
  */
-public record Attributes(int aim, int reaction, int gameSense, int consistency) {
+public record Attributes(int aim, int rifling, int awping, int reaction, int gameSense, int consistency) {
 
     /** A neutral 50-everywhere baseline, useful for tests and early demos. */
-    public static final Attributes AVERAGE = new Attributes(50, 50, 50, 50);
+    public static final Attributes AVERAGE = new Attributes(50, 50, 50, 50, 50, 50);
 
     /**
      * Validates that every attribute is in range.
@@ -31,6 +46,8 @@ public record Attributes(int aim, int reaction, int gameSense, int consistency) 
      */
     public Attributes {
         requireRange("aim", aim);
+        requireRange("rifling", rifling);
+        requireRange("awping", awping);
         requireRange("reaction", reaction);
         requireRange("gameSense", gameSense);
         requireRange("consistency", consistency);

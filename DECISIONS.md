@@ -341,3 +341,137 @@ reads Aim, t_react reads Reaction and GameSense, σ reads Consistency) — built
 own small step so duel-model variants can be drafted and tested against real
 `Player`/`Attributes` objects before any one variant is chosen or implemented, per
 C3's own instruction to write multiple variants first.
+
+---
+
+## 2026-09-07 — C3: `expectation` is an external input, never computed by DuelModel
+
+**Decision:** `Combatant.expectation()` is supplied entirely by whoever calls
+`DuelModel.resolve()`. The model never inspects geometry, LOS, or visibility history to
+guess how surprised a combatant is.
+
+**Alternatives considered (three variants were drafted and compared before this one was
+picked, per C3's own instruction not to jump straight to an implementation):** (A) a
+caller-supplied boolean/scalar flag — what was chosen; (B) a geometric heuristic baked
+into the duel model itself, e.g. "how many ticks has the defender already had LOS on the
+attacker" derived from B7's SightCone/LineOfSight; (C) a hybrid — an optional override
+falling back to (B)'s heuristic by default.
+
+**Rationale:** C3's own roadmap line says expectation is a placeholder "für jetzt...
+später E1/E2" — the real Belief State replaces it once E1/E2 exist. (A) makes that swap
+touch only the caller, never `DuelModel`; (B) and (C) would need their geometric
+heuristic ripped back out of the model's internals when Belief State lands. Confirmed in
+conversation as the right call specifically because it's cheap to retrofit later — the
+same reasoning already applied to `mapId` (1.10) and the RNG wrapper. Peeker's advantage
+falls out for free from the same design: the caller gives the peeker an expectation near
+1.0 (they chose the moment); no "who initiated" flag exists anywhere in the API.
+
+---
+
+## 2026-09-07 — C3 uses "curve-based" modulator shapes, not linear
+
+**Decision:** `t_react`/`t_aim`/noise-σ use easing/saturating curves (power and
+exponential functions), not straight linear interpolation, to translate attributes and
+distance into time.
+
+**Alternatives:** Linear scaling throughout (simplest, cheapest, easiest to hold in your
+head); noise applied independently per sub-component instead of once on the total.
+
+**Rationale:** Matches the response-curve approach F2 already plans for utility AI, so
+it's not throwaway complexity. Traded off explicitly against linear's advantages
+(fewer free parameters to mistune blind, easier to debug) — accepted the extra curve
+parameters now, with the explicit understanding they're placeholders Block D6/G3 will
+refit against real data, not tuned values. All curve constants are private to
+`DuelModel`, not externalized into a config record the way `RoundRules` externalizes
+bomb sites/timings — those are legitimate per-match setup, these are calibration
+constants nobody can tune correctly before real reference data exists.
+
+---
+
+## 2026-09-07 — Sniper scope-in is ~5ms, not ~300ms
+
+**Decision:** `DuelModel`'s `SCOPE_IN_MS` constant is 5, not the 300 an earlier draft
+used.
+
+**Rationale:** Factual correction, not a tuning choice — real CS scoping is close to
+instant; you're briefly less accurate for a few milliseconds during the transition, not
+meaningfully delayed. The original 300ms guess was wrong, and it was wrong in a way that
+was easy to catch empirically: running the model (AWP vs. AK at 800 units, otherwise
+equal) showed the AWP losing 98% of the time, the exact opposite of roadmap 1.6/1.9's
+stated goal that "AWP-Dominanz auf Distanz fällt heraus." Traced to the 300ms tax not
+being offset by anything — the AWP's one-shot-kill `t_damage` advantage was only worth
+about 100ms in this model. Fixing the constant alone (without adding any sniper-specific
+distance-curve mechanism) restored AWP dominance at range: re-running the same scenario
+afterward showed 82-98% AWP win rates depending on distance and `awping` skill. No
+special-cased "AWP bonus" was added — the dominance now falls out of the existing
+mechanics once the input constant is honest, exactly as 1.6 intends.
+
+---
+
+## 2026-09-07 — Counter-strafing: `JUST_STOPPED` is not worse than `STANDING`
+
+**Decision:** `DuelModel.movementPenalty()` gives `JUST_STOPPED` the same factor as
+`STANDING` (1.0), not a worse one.
+
+**Rationale:** An earlier draft penalized `JUST_STOPPED` at 1.15x, treating "just
+stopped" as less stable than "been standing." That's wrong for CS specifically:
+counter-strafing (tapping the opposite movement key to cancel momentum) is a real,
+learnable technique that gives full accuracy the instant you actually stop, not a moment
+later. This engine doesn't model counter-strafe execution quality (that would require
+tracking real movement-input sequences, well beyond this model's scope) — it simply
+assumes stopping means stopping, matching how the mechanic works when executed
+correctly. `WALKING`/`RUNNING` remain penalized; moving inaccuracy while actually moving
+is real and significant in CS.
+
+---
+
+## 2026-09-07 — `Aim` splits into `Aim` / `Rifling` / `Awping`
+
+**Decision:** Roadmap 1.8's single `Aim` attribute becomes three: `Aim` (universal
+crosshair-tracking skill, the only one pistols read), `Rifling` (rifle/SMG-specific
+mastery), `Awping` (sniper-specific mastery). `DuelModel.effectiveAim()` combines them:
+for pistols, effective aim = `Aim` alone; for rifle/SMG, effective aim = `Aim` ×
+`categoryFactor(Rifling)`; for sniper, effective aim = `Aim` × `categoryFactor(Awping)`,
+where `categoryFactor` ranges from 0.6 (zero mastery) to 1.0 (full mastery) — mastery
+scales `Aim`'s effect, it never works alone or replaces it.
+
+**Alternatives considered:** (A) keep a single `Aim` attribute, unchanged; (B) a full
+4-way split matching C2's `WeaponCategory` exactly (separate Pistol/SMG/Rifle/Sniper aim
+attributes, no shared general `Aim`).
+
+**Rationale:** Real evidence, not just intuition: Block Q's real-player attribute-fitting
+section explicitly lists "AWP-Kills/Runde" as a statline to fit against — that only
+makes sense if the model has something distinct from general aim to fit it to. (A) was
+rejected on that basis. (B) was rejected against roadmap 1.8's own rule ("ein Attribut
+existiert nur, wenn genau eine Mechanik es liest") — with only the duel model exercising
+these attributes so far, a 4-way split would likely leave 3 of the 4 under-exercised for
+a long time (most early testing naturally centers on rifles), which is exactly the
+"numbers that do nothing yet" smell 1.8 warns players notice immediately. The chosen
+design keeps pistols simple (skill is skill, no spray pattern or scope to master) while
+giving rifle- and sniper-specific mastery genuine, separately-testable weight — see
+`DuelModelTest`'s `higherRiflingWinsMoreOftenOnRiflesEvenWithEqualAim` and
+`higherAwpingWinsMoreOftenOnSnipersEvenWithEqualAim`, which directly prove each category
+attribute matters independently of raw `Aim`.
+
+This also incidentally fixed the AWP-dominance bug from the scope-in entry above in a
+principled way: a specialized `Awping` value now genuinely differentiates AWP
+performance, rather than every combatant sharing one undifferentiated aim number
+regardless of weapon.
+
+---
+
+## 2026-09-07 — Captured, not built: scoped AWPers should move slower
+
+**Decision:** Documented as a known requirement, not implemented: a player who is
+already scoped in with a sniper rifle should move at roughly 75% of a rifle-holder's
+speed (matching real CS's significant movement penalty while zoomed).
+
+**Rationale:** This is a movement mechanic (would live in `engine.map.Mover`'s speed
+handling, weapon-aware), not a duel-timing mechanic — `DuelModel` already treats
+scope-in as near-instant (previous entry), so this is about positioning/rotation
+tradeoffs, not `t_aim`. Not implemented now because the supporting infrastructure
+doesn't exist yet: `Player` doesn't carry an equipped weapon, and `Mover` takes a flat
+speed at construction with no per-weapon or per-state modulation. Building that wiring
+now would be scope creep well beyond "implement the duel model" — captured here so it
+isn't lost, for whenever Player↔weapon↔movement integration actually happens (likely
+around C5 or later action-execution work).

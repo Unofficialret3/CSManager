@@ -139,15 +139,19 @@ Start mit fünf:
 
 Die Regel ist ausdrücklich **nicht** „möglichst wenige Attribute". Sie ist „kein Attribut ohne Mechanik". Die Zahl darf wachsen, solange jedes neue Attribut die Prüfung besteht.
 
-**Start (Block C–G) — 5 Attribute:**
+**Start (Block C–G) — ursprünglich 5, nach der C3-Verfeinerung unten 7 Attribute:**
 
 | Attribut | Liest welche Mechanik |
 |---|---|
-| `Aim` | `t_aim` und Trefferzonen-Verteilung im Duell |
+| `Aim` | Universeller Ziel-Skill; `t_aim` und Trefferzonen-Verteilung im Duell; für Pistolen die einzig maßgebliche Zielgröße |
+| `Rifling` | Sturmgewehr-/SMG-spezifische Meisterschaft; skaliert `Aim`s Wirkung im Duell für diese Kategorien |
+| `Awping` | Scharfschützengewehr-spezifische Meisterschaft; skaliert `Aim`s Wirkung im Duell für diese Kategorie |
 | `Reaction` | `t_react` im Duell |
-| `GameSense` | Crosshair Placement (senkt `t_react`), Inferenz-Qualität, Rauschen auf Utility-Scores |
+| `GameSense` | Crosshair Placement (senkt `t_react` und `t_aim`), Inferenz-Qualität, Rauschen auf Utility-Scores |
 | `Discipline` | Wie stark der Spieler von Gameplan und zugewiesener Rolle abweicht |
 | `Consistency` | **Grundniveau** von σ auf Duelle und Entscheidungen |
+
+**C3-Verfeinerung (2026-09-07):** `Aim` wurde beim Bau des Duellmodells in drei Attribute aufgeteilt statt eins — `Aim` bleibt der universelle Ziel-Skill (und bleibt für Pistolen die einzige maßgebliche Zielgröße), `Rifling` und `Awping` sind waffenfamilien-spezifische Meisterschaft, die `Aim`s Wirkung für ihre jeweilige Kategorie skalieren (0 Meisterschaft → 60 % von `Aim`s roher Wirkung, 100 → volle Wirkung; siehe `engine.combat.DuelModel.effectiveAim`). Grund: Block Q listet „AWP-Kills/Runde" explizit als Ziel-Statline für das spätere Attribut-Fitting — dafür braucht es etwas, das sich von allgemeinem Aim unterscheidet, sonst gibt es nichts, wogegen man das fitten könnte. Volle Begründung in `DECISIONS.md`.
 
 **Kommen dazu, sobald ihre Mechanik existiert:**
 
@@ -157,7 +161,7 @@ Die Regel ist ausdrücklich **nicht** „möglichst wenige Attribute". Sie ist �
 | `Composure` | Druck als modellierter Zustand (siehe unten) | G/J |
 | `Leadership` | IGL-Mechanik | I |
 
-Endstand also acht, jedes mit klarem Angriffspunkt. Deine ursprünglichen zehn minus die Dopplungen, plus `Reaction`, das dir gefehlt hat.
+Endstand also zehn (nach der C3-Verfeinerung), jedes mit klarem Angriffspunkt. Deine ursprünglichen zehn minus die Dopplungen, plus `Reaction`, das dir gefehlt hat — plus die spätere Aufspaltung von `Aim`.
 
 #### `Composure` vs. `Consistency` — Achsenabschnitt und Steigung
 
@@ -381,6 +385,28 @@ Quellenstatus, gerundete Feuerraten, fehlende In-Game-Checks und Granaten-Notize
 `data/weapon-sources.md`. Community-Snapshot, kein verifizierter aktueller Valve-Build.
 C3 muss Waffen explizit an Spieler/Setup anbinden, die Content-Revision für Replays
 bewahren und Schaden/Armor/Feuerintervalle selbst auswerten; C2 implementiert keine Duelle.
+
+**C1 implementiert (2026-09-07):** `Player`/`Side`/`Bomb`/`BombState`/`RoundRules`/
+`RoundState` (`engine.core`) implementieren Timer, Bombe aufnehmen/legen/entschärfen
+und alle vier Siegbedingungen (Explosion, Entschärfung, Elimination vor Plant,
+Zeitablauf ohne Plant). Timings sind gängige CS-Richtwerte, nicht kalibriert
+(Block D6/G3). Noch nicht in `Engine`s Tick-Loop verdrahtet — das, und die
+Kampflogik, die tatsächlich Spieler tötet, sind C2–C5.
+
+**C3 implementiert (2026-09-07):** `DuelModel` (`engine.combat`), „kurvenbasierte"
+Variante nach 1.6: `t_react`/`t_aim`/`t_damage`, Sieger = niedrigere Gesamtzeit +
+Rauschen. `expectation` ist ein von außen übergebener Wert — dieses Modell fragt
+selbst nie Geometrie oder Historie ab, um ihn zu schätzen; wenn E1/E2 den echten
+Belief State liefern, ändert sich nur der Aufrufer, nie diese Klasse. Peeker's
+Advantage fällt darüber automatisch heraus: der Peeker bekommt schlicht eine
+`expectation` nahe 1.0. Scope-in ist ~instant (5 ms; eine erste Annahme von 300 ms
+war schlicht falsch — reales CS-Scoping hat keine nennenswerte Verzögerung).
+Counter-Strafe wird nicht bestraft: `JUST_STOPPED` ist gleichwertig zu `STANDING`,
+nicht schlechter. `Aim` wurde dabei in drei Attribute aufgeteilt (siehe die
+1.8-Verfeinerung oben) — volle Herleitung und die verworfenen Alternativen in
+`DECISIONS.md`. Offen: ein bereits eingescopter AWPer sollte sich langsamer bewegen
+(~75 % der Rifle-Geschwindigkeit) — braucht Spieler↔Waffe↔Bewegungs-Verdrahtung, die
+noch nicht existiert; festgehalten für sobald sie es tut.
 
 **DoD:** Eine komplette Runde läuft headless durch. Der Round-Log liest sich wie ein Bericht: *„34.2s: p3 (CT) hört Schritte Mid, hält Connector — 36.8s: p7 (T) peekt Connector, tötet p3 (AK, 2 Schuss) — 37.4s: p4 tradet p7."*
 

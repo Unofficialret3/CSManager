@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "name": "Team A",
+  "players": [
+    {
+      "name": "A1",
+      "attributes": {
+        "aim": 50,
+        "rifling": 50,
+        "awping": 50,
+        "reaction": 50,
+        "gameSense": 50,
+        "consistency": 50
+      }
+    },
+    {
+      "name": "A2",
+      "attributes": {
+        "aim": 50,
+        "rifling": 50,
+        "awping": 50,
+        "reaction": 50,
+        "gameSense": 50,
+        "consistency": 50
+      }
+    },
+    {
+      "name": "A3",
+      "attributes": {
+        "aim": 50,
+        "rifling": 50,
+        "awping": 50,
+        "reaction": 50,
+        "gameSense": 50,
+        "consistency": 50
+      }
+    },
+    {
+      "name": "A4",
+      "attributes": {
+        "aim": 50,
+        "rifling": 50,
+        "awping": 50,
+        "reaction": 50,
+        "gameSense": 50,
+        "consistency": 50
+      }
+    },
+    {
+      "name": "A5",
+      "attributes": {
+        "aim": 50,
+        "rifling": 50,
+        "awping": 50,
+        "reaction": 50,
+        "gameSense": 50,
+        "consistency": 50
+      }
+    }
+  ]
+}

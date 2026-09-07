@@ -9,5 +9,5 @@ package io.github.unofficialret3.cssim.engine.core;
  * formatter) to be updated too — the compiler rejects a build that silently ignores a
  * new event type instead of failing at runtime or, worse, not at all.
  */
-public sealed interface Event permits Tick, Kill, RoundEnded {
+public sealed interface Event permits Tick, Kill, RoundEnded, Damage, BombPlanted {
 }

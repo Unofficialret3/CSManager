@@ -1,7 +1,7 @@
 package io.github.unofficialret3.cssim.engine.core;
 
 /**
- * A player's stable skill attributes (roadmap 1.8). Values are 0–100, matching the
+ * A player's stable skill attributes (roadmap 1.8). Values are finite fractional numbers in 0–100, matching the
  * roadmap's own casual references ("Aim 85", "GameSense 50 vs. 90").
  *
  * Deliberately not the full 8-attribute roster from 1.8's "Start (Block C–G)" table:
@@ -34,7 +34,7 @@ package io.github.unofficialret3.cssim.engine.core;
  * @param consistency reads the baseline standard deviation (σ) on duels (C3), and later
  *                    on decisions generally
  */
-public record Attributes(int aim, int rifling, int awping, int reaction, int gameSense, int consistency) {
+public record Attributes(double aim, double rifling, double awping, double reaction, double gameSense, double consistency) {
 
     /** A neutral 50-everywhere baseline, useful for tests and early demos. */
     public static final Attributes AVERAGE = new Attributes(50, 50, 50, 50, 50, 50);
@@ -42,7 +42,7 @@ public record Attributes(int aim, int rifling, int awping, int reaction, int gam
     /**
      * Validates that every attribute is in range.
      *
-     * @throws IllegalArgumentException if any attribute is outside [0, 100]
+     * @throws IllegalArgumentException if any attribute is non-finite or outside [0, 100]
      */
     public Attributes {
         requireRange("aim", aim);
@@ -53,8 +53,8 @@ public record Attributes(int aim, int rifling, int awping, int reaction, int gam
         requireRange("consistency", consistency);
     }
 
-    private static void requireRange(String name, int value) {
-        if (value < 0 || value > 100) {
+    private static void requireRange(String name, double value) {
+        if (!Double.isFinite(value) || value < 0 || value > 100) {
             throw new IllegalArgumentException(name + " must be in [0, 100], was " + value);
         }
     }

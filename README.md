@@ -32,3 +32,15 @@ of movement. Select one observer to inspect its cone and visible-target list. Co
 wedges are shortened angle guides, not sight range or wall-clipped visibility areas.
 Targets behind the observer are unseen even through open space. Awareness and
 surprise will be added in C/E; AI look targets and turn timing belong to F1.
+
+
+## Batch statistics and sweeps (D1–D4)
+
+Open the visual workbench with `./gradlew :viewer:batchRun`. It starts idle with a
+batch size of 10; adjust **Rounds / point**, choose inputs and press **Run**.
+It includes win-rate confidence curves, duration histograms, player stats and CSV export.
+
+For the CLI: `./gradlew :batch:run --args='--n 10 --seed 42 --out generated/rounds.csv'`.
+One sample is one independent 5v5 round; full matches remain Block J.
+See [batch/README.md](batch/README.md) for roster formats, sweeps, precise metric
+definitions and current simulation limits. Use `--demo` for the original C5 text log.

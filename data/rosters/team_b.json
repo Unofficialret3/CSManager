@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "name": "Team B",
+  "players": [
+    {
+      "name": "B1",
+      "attributes": {
+        "aim": 50,
+        "rifling": 50,
+        "awping": 50,
+        "reaction": 50,
+        "gameSense": 50,
+        "consistency": 50
+      }
+    },
+    {
+      "name": "B2",
+      "attributes": {
+        "aim": 50,
+        "rifling": 50,
+        "awping": 50,
+        "reaction": 50,
+        "gameSense": 50,
+        "consistency": 50
+      }
+    },
+    {
+      "name": "B3",
+      "attributes": {
+        "aim": 50,
+        "rifling": 50,
+        "awping": 50,
+        "reaction": 50,
+        "gameSense": 50,
+        "consistency": 50
+      }
+    },
+    {
+      "name": "B4",
+      "attributes": {
+        "aim": 50,
+        "rifling": 50,
+        "awping": 50,
+        "reaction": 50,
+        "gameSense": 50,
+        "consistency": 50
+      }
+    },
+    {
+      "name": "B5",
+      "attributes": {
+        "aim": 50,
+        "rifling": 50,
+        "awping": 50,
+        "reaction": 50,
+        "gameSense": 50,
+        "consistency": 50
+      }
+    }
+  ]
+}

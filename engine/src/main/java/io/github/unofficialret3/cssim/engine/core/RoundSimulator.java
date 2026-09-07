@@ -88,8 +88,12 @@ public final class RoundSimulator {
         while (!round.isOver()) {
             ai.advanceOneTick(round);
             resolveContacts();
+            BombState beforeBombTick = round.bomb().state();
             round.advanceOneTick();
             engine.advanceOneTick();
+            if (beforeBombTick instanceof Planting planting && round.bomb().state() instanceof Planted) {
+                engine.state().eventStream().add(new BombPlanted(engine.state().tickIndex(), planting.planterId(), planting.site()));
+            }
         }
         engine.state().eventStream().add(new RoundEnded(engine.state().tickIndex(), round.outcome()));
     }
@@ -123,10 +127,11 @@ public final class RoundSimulator {
         Player winner = result.aWon() ? a : b;
         Player loser = result.aWon() ? b : a;
 
+        recordLethalDamage(winner, loser);
         round.reportDeath(loser.id());
         engine.state().eventStream()
                 .add(new Kill(engine.state().tickIndex(), winner.id(), loser.id(), defaultWeapon, false));
-        applyWound(winner, result.winnerHealthRemaining());
+        applyWound(winner, loser, result.winnerHealthRemaining());
 
         attemptTrade(winner, loser);
     }
@@ -156,23 +161,36 @@ public final class RoundSimulator {
             DuelResult engagement = chain.engagements().get(i);
             Player trader = eligible.get(i);
             if (engagement.aWon()) {
+                recordLethalDamage(trader, killer);
                 round.reportDeath(killer.id());
                 engine.state().eventStream()
                         .add(new Kill(engine.state().tickIndex(), trader.id(), killer.id(), defaultWeapon, true));
+                applyWound(trader, killer, engagement.winnerHealthRemaining());
                 return;
             }
+            recordLethalDamage(killer, trader);
             round.reportDeath(trader.id());
             engine.state().eventStream()
                     .add(new Kill(engine.state().tickIndex(), killer.id(), trader.id(), defaultWeapon, true));
+            applyWound(killer, trader, engagement.winnerHealthRemaining());
         }
-        applyWound(killer, chain.finalKillerHealth());
+
     }
 
-    private void applyWound(Player player, double healthRemaining) {
+    private void applyWound(Player player, Player attacker, double healthRemaining) {
         double damageTaken = player.health() - healthRemaining;
         if (damageTaken > 0) {
+            recordDamage(attacker, player, damageTaken);
             round.applyDamage(player.id(), damageTaken);
         }
+    }
+
+    private void recordLethalDamage(Player attacker, Player victim) {
+        recordDamage(attacker, victim, victim.health());
+    }
+
+    private void recordDamage(Player attacker, Player victim, double amount) {
+        engine.state().eventStream().add(new Damage(engine.state().tickIndex(), attacker.id(), victim.id(), amount, defaultWeapon));
     }
 
     private Combatant toCombatant(Player self, Player opponent) {

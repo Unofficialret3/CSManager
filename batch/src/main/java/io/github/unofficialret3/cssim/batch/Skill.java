@@ -1,0 +1,27 @@
+package io.github.unofficialret3.cssim.batch;
+
+import io.github.unofficialret3.cssim.engine.core.Attributes;
+
+/** Only attributes with implemented mechanics may be swept. */
+public enum Skill {
+    /** Universal tracking skill. */ AIM,
+    /** Rifle and SMG mastery. */ RIFLING,
+    /** Sniper mastery. */ AWPING,
+    /** Reaction speed. */ REACTION,
+    /** Contact expectation quality. */ GAME_SENSE,
+    /** Stability of performance. */ CONSISTENCY;
+
+    /**
+     * Replaces exactly one skill while preserving every other input.
+     * @param original baseline attributes
+     * @param value replacement in [0, 100]
+     * @return new attributes
+     * @throws IllegalArgumentException if value is out of range
+     * @throws NullPointerException if original is null
+     */
+    public Attributes replace(Attributes original, double value) {
+        return new Attributes(this == AIM ? value : original.aim(), this == RIFLING ? value : original.rifling(),
+                this == AWPING ? value : original.awping(), this == REACTION ? value : original.reaction(),
+                this == GAME_SENSE ? value : original.gameSense(), this == CONSISTENCY ? value : original.consistency());
+    }
+}

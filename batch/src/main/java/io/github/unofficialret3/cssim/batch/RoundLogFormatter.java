@@ -1,6 +1,8 @@
 package io.github.unofficialret3.cssim.batch;
 
 import io.github.unofficialret3.cssim.engine.core.Engine;
+import io.github.unofficialret3.cssim.engine.core.Damage;
+import io.github.unofficialret3.cssim.engine.core.BombPlanted;
 import io.github.unofficialret3.cssim.engine.core.Event;
 import io.github.unofficialret3.cssim.engine.core.Kill;
 import io.github.unofficialret3.cssim.engine.core.RoundEnded;
@@ -46,6 +48,10 @@ public final class RoundLogFormatter {
                     kill.victim().value(),
                     kill.weapon().name(),
                     kill.wasTrade() ? ", trade" : "");
+            case Damage damage -> String.format(Locale.ROOT, "%.1fs: p%d damages p%d for %.2f (%s)",
+                    seconds(damage.tickIndex()), damage.attacker().value(), damage.victim().value(), damage.amount(), damage.weapon().name());
+            case BombPlanted plant -> String.format(Locale.ROOT, "%.1fs: p%d plants at %s", seconds(plant.tickIndex()),
+                    plant.player().value(), plant.site().value());
             case RoundEnded roundEnded -> String.format(
                     Locale.ROOT,
                     "%.1fs: round over - %s wins (%s)",

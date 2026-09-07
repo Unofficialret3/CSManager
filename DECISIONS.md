@@ -759,3 +759,118 @@ a few duels within `Trade`'s own eligibility range (1200 units), so the *distanc
 next-nearest trader after one dies* rarely differs enough from the *first* nearest
 trader's distance to change an engagement's outcome. Flagged in roadmap.md's C5 note
 for whenever `Trade`'s signature gets revisited.
+
+---
+
+## 2026-09-08 — D1–D4 samples are independent rounds until Block J
+
+**Decision:** One batch sample runs the existing C5 `RoundSimulator` once. Team JSON
+contains five ordered names and the six implemented attributes. Team A's side is an
+explicit input, fixed within a batch; fresh IDs 1–5 belong to A, 6–10 to B. Map spawn
+cells are discovered in row-major order and spread across each spawn zone; no arena
+coordinates are hardcoded in the new runner. All players use the chosen shared weapon,
+matching C5. The old single-round text demo remains available as `--demo`.
+
+**Rationale:** Full matches require J's economy/halves/overtime and would make D1 a
+premature second match engine. Reports say rounds explicitly. Side and command-order
+bias remain visible and reproducible; the runner does not try to rebalance the AI.
+
+## 2026-09-08 — Deterministic parallel sampling and explicit statistic denominators
+
+**Decision:** Use `parallelStream` only over round indices, seed+i with overflow
+validation. Workers own mutable state and RNG; immutable content is shared. Collect
+in encounter order and reduce statistics sequentially. Export actual seeds, event
+hashes, content fingerprints and catalog revision. Sweeps vary one of the six skills
+for all A players and reuse seeds across points without changing B.
+
+**Rationale:** Scheduling must not alter output row order, floating-point sum order,
+or RNG consumption. Ten-round serial/parallel equality tests cover reports and CSVs.
+Content hashes identify inputs but do not replace retaining the JSON and code revision.
+
+Winrate intervals use Wilson 95%, suitable for small-sample displays; reference and
+all metric definitions are in `batch/README.md`. Damage assists require 20 health
+damage before a teammate's kill; causal traded deaths use a five-second window.
+Opening success excludes rounds/players without an opening attempt; undefined values
+export blank. KAST uses logical OR, and team ADR/KAST use five player-rounds per round.
+The `wasTrade` flag alone cannot define KAST because C5 also sets it on failed-trade
+multikills. Completed plant events prevent interrupted attempts from inflating plant rate.
+
+## 2026-09-08 — Add telemetry without silently repairing C5's wound bookkeeping
+
+**Decision:** Add typed Damage/BombPlanted events in `engine.core.RoundSimulator`.
+Record actual capped health loss and completed plant transitions; do not change
+DuelModel, Trade, AI decisions, state-update order or RNG draws. Wounds on a successful
+trader and on a killer who later dies within the chain remain the pre-existing C5 gaps.
+They are called out in the roadmap, workbench and metric documentation.
+
+**Rationale:** D3 needs trustworthy reporting of what the current engine applies.
+Repairing the missing wounds would change round outcomes, so it was raised separately
+for user input and was not assumed authorized as a reporting change. Until corrected,
+ADR and assists describe the current implementation, not all wounds predicted by
+individual duel results. New event types intentionally change event hashes; they do
+not change the outcome or health state themselves.
+
+## 2026-09-08 — Batch workbench reuses batch APIs from viewer
+
+**Decision:** `viewer` now also depends on `batch`; `batch` still depends only on
+`engine`, and `engine` retains zero external/project dependencies. The optional
+`:viewer:batchRun` window calls the same runner, reductions and CSV exporter as the CLI.
+It runs work on a background thread, supports cancellation between rounds and starts
+idle. User-adjustable batch count defaults to ten; development checks use batches of
+at most ten. Large performance validation was not run.
+
+**Rationale:** Reusing the non-UI batch API prevents a second, subtly different stats
+implementation. This introduces no cycle and no JavaFX dependency into engine/batch.
+The original spatial viewer remains independently launchable. No automatic exports
+or large batch jobs happen when a window opens.
+
+
+## 2026-09-08 — Fractional attributes and explicitly authorized trade-wound correction
+
+**Decision:** All six Attributes components are finite doubles in [0,100]. Roster
+JSON, CLI and workbench accept fractional values, including 0.01 and 99.9. Sweep
+points use decimal arithmetic, include the final endpoint even when the last step
+is shorter, and cap point count at 10,001. Existing integer inputs remain valid.
+
+**Why:** A fractional UI over an integer engine would silently lose the precision
+needed for later fitting. Decimal stepping prevents repeated binary additions from
+losing endpoints. No skill-response formula or random draw is changed.
+
+**Trade correction:** Supersedes the earlier D1 telemetry limitation: the user now
+explicitly requested fixing it. RoundSimulator persists winner wounds after each
+trade engagement. A later killer death no longer discards earlier attackers' damage,
+and a successful trader no longer receives implicit healing. Standalone-model versus
+round-state regression tests cover both cases, including chronological damage credit.
+The intentional fixed killer-distance simplification remains separate.
+
+**Diagnosis:** Side comparisons currently conflate side with placeholder commands.
+A controlled diagnostic using T-first/CT-second AI assignments removes the A/B label
+asymmetry (identical 10,000-seed T win totals after relabeling). Production AI remains
+unchanged during this investigation; a pre-D5 correction is recorded in the roadmap.
+Measurements and limitations are in BALANCE.md. Scenario fingerprints advance to D1-v2
+because persisted health behavior and attribute representation changed.
+
+
+## 2026-09-08 — D5 seed-paired comparisons and label-independent batch tactics
+
+**Decision:** Add an explicit two-scenario comparison API and `--compare-a` CLI mode.
+Both arms use seed+i, fresh engines and the same count. Report the mean paired A-win
+indicator difference plus gained/lost/unchanged counts; export aligned observations
+and both fingerprints/hashes. Reject mismatched report seeds/indices. Existing sweeps
+already implement CRN at seed level and retain their behavior.
+
+**Why:** Manually running two batches can accidentally change the seed range; an API
+contract prevents that. Paired outcome counts expose how a net change arises rather
+than merely subtracting rounded headline percentages. Individual Wilson intervals
+are not repurposed as a paired-difference interval. Branch-dependent RNG consumption
+means CRN is not guaranteed to reduce variance, and this feature must not introduce
+extra engine RNGs or silently redesign the deterministic random stream.
+
+**Prerequisite correction:** The batch runner supplies PlaceholderAi with T slots
+first, then CT slots, leaving player IDs and round roster order unchanged. This
+promotes the tested diagnostic policy to production. It keeps the prior A=T tactics
+as the baseline and removes the accidental HOLD bomb carrier caused by A/B labeling.
+A regression uses unequal rosters swapped between labels while preserving physical
+sides and checks individual round outcomes and damage. No engine/combat formula or
+AI implementation is modified. The fixed policy enters scenario fingerprints as D5-v1.
+The earlier notes about leaving production assignment unchanged are superseded here.

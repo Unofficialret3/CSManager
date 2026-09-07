@@ -8,6 +8,18 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /** Field order: {@code (aim, rifling, awping, reaction, gameSense, consistency)}. */
 class AttributesTest {
 
+    @Test void acceptsFractionsAndRejectsNonFiniteValues() {
+        assertEquals(0.01,new Attributes(0.01,99.9,50,50,50,50).aim());
+        for (double invalid : new double[]{Double.NaN,Double.POSITIVE_INFINITY,Double.NEGATIVE_INFINITY}) {
+            assertThrows(IllegalArgumentException.class,()->new Attributes(invalid,50,50,50,50,50));
+            assertThrows(IllegalArgumentException.class,()->new Attributes(50,invalid,50,50,50,50));
+            assertThrows(IllegalArgumentException.class,()->new Attributes(50,50,invalid,50,50,50));
+            assertThrows(IllegalArgumentException.class,()->new Attributes(50,50,50,invalid,50,50));
+            assertThrows(IllegalArgumentException.class,()->new Attributes(50,50,50,50,invalid,50));
+            assertThrows(IllegalArgumentException.class,()->new Attributes(50,50,50,50,50,invalid));
+        }
+    }
+
     @Test
     void acceptsBoundaryValues() {
         Attributes attributes = new Attributes(0, 100, 0, 100, 0, 100);

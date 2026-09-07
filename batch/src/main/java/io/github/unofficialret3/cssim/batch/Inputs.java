@@ -1,0 +1,112 @@
+package io.github.unofficialret3.cssim.batch;
+
+import io.github.unofficialret3.cssim.engine.combat.WeaponCatalog;
+import io.github.unofficialret3.cssim.engine.combat.WeaponCatalogLoader;
+import io.github.unofficialret3.cssim.engine.core.Attributes;
+import io.github.unofficialret3.cssim.engine.data.JsonParser;
+import io.github.unofficialret3.cssim.engine.map.GridMap;
+import io.github.unofficialret3.cssim.engine.map.GridMapLoader;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/** Explicit file inputs with bundled defaults for installed CLI and desktop distributions. */
+public final class Inputs {
+    private Inputs() { }
+
+    /**
+     * Loads a roster from disk, or a bundled default when path is blank.
+     * @param path file path or blank
+     * @param teamA whether to choose default team A instead of B
+     * @return immutable roster
+     * @throws IllegalArgumentException if JSON/schema is invalid
+     * @throws UncheckedIOException if the file/resource cannot be read
+     */
+    public static Roster roster(String path, boolean teamA) {
+        return parseRoster(path.isBlank() ? resource("/rosters/team_" + (teamA ? "a" : "b") + ".json") : read(path));
+    }
+
+    /**
+     * Parses the strict version-one roster format.
+     * @param json JSON document
+     * @return validated roster in input order
+     * @throws IllegalArgumentException if the document has missing, unknown or invalid fields
+     * @throws NullPointerException if json is null
+     */
+    public static Roster parseRoster(String json) {
+        Map<?, ?> root = object(JsonParser.parse(json), List.of("schemaVersion", "name", "players"));
+        if (integer(root, "schemaVersion") != 1) throw new IllegalArgumentException("Unsupported roster schemaVersion");
+        if (!(root.get("players") instanceof List<?> rows)) throw new IllegalArgumentException("players must be an array");
+        List<Roster.Member> players = new ArrayList<>();
+        for (Object row : rows) {
+            Map<?, ?> member = object(row, List.of("name", "attributes"));
+            Map<?, ?> skills = object(member.get("attributes"), List.of("aim", "rifling", "awping", "reaction", "gameSense", "consistency"));
+            players.add(new Roster.Member(string(member, "name"), new Attributes(number(skills, "aim"), number(skills, "rifling"),
+                    number(skills, "awping"), number(skills, "reaction"), number(skills, "gameSense"), number(skills, "consistency"))));
+        }
+        return new Roster(string(root, "name"), players);
+    }
+
+    /**
+     * Loads a map ID from resources or an explicit JSON path.
+     * @param idOrPath bundled ID (arena_01) or filesystem path
+     * @return immutable map
+     * @throws IllegalArgumentException if map JSON is invalid
+     * @throws UncheckedIOException if the file/resource cannot be read
+     */
+    public static GridMap map(String idOrPath) {
+        return GridMapLoader.load(idOrPath.matches("[a-zA-Z0-9_]+") ? resource("/maps/" + idOrPath + ".json") : read(idOrPath));
+    }
+
+    /**
+     * Loads the weapon snapshot from disk or the bundled default.
+     * @param path file path or blank
+     * @return immutable catalog
+     * @throws IllegalArgumentException if weapon JSON is invalid
+     * @throws UncheckedIOException if the file/resource cannot be read
+     */
+    public static WeaponCatalog weapons(String path) {
+        return WeaponCatalogLoader.load(path.isBlank() ? resource("/weapons.json") : read(path));
+    }
+
+    private static String read(String path) {
+        try { return Files.readString(Path.of(path)); }
+        catch (IOException error) { throw new UncheckedIOException("Cannot read " + path, error); }
+    }
+
+    private static String resource(String path) {
+        try (var stream = Inputs.class.getResourceAsStream(path)) {
+            if (stream == null) throw new IOException("Missing resource " + path);
+            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException error) { throw new UncheckedIOException(error); }
+    }
+
+    private static Map<?, ?> object(Object value, List<String> fields) {
+        if (!(value instanceof Map<?, ?> map)) throw new IllegalArgumentException("Expected object with fields " + fields);
+        for (Object key : map.keySet()) if (!fields.contains(key)) throw new IllegalArgumentException("Unknown field: " + key);
+        for (String field : fields) if (!map.containsKey(field)) throw new IllegalArgumentException("Missing field: " + field);
+        return map;
+    }
+
+    private static String string(Map<?, ?> map, String field) {
+        if (!(map.get(field) instanceof String text)) throw new IllegalArgumentException(field + " must be text");
+        return text;
+    }
+
+    private static double number(Map<?, ?> map, String field) {
+        if (!(map.get(field) instanceof Double number) || !Double.isFinite(number))
+            throw new IllegalArgumentException(field + " must be a finite number");
+        return number;
+    }
+
+    private static int integer(Map<?, ?> map, String field) {
+        if (!(map.get(field) instanceof Double number) || !Double.isFinite(number) || number != StrictMath.rint(number)
+                || number < Integer.MIN_VALUE || number > Integer.MAX_VALUE) throw new IllegalArgumentException(field + " must be an integer");
+        return number.intValue();
+    }
+}

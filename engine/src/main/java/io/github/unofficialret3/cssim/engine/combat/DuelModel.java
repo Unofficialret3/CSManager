@@ -193,7 +193,7 @@ public final class DuelModel {
         return aimFraction * categoryFactor;
     }
 
-    private static double categoryMasteryFactor(int masteryAttribute) {
+    private static double categoryMasteryFactor(double masteryAttribute) {
         return CATEGORY_SKILL_FLOOR + (1 - CATEGORY_SKILL_FLOOR) * (masteryAttribute / 100.0);
     }
 
@@ -280,7 +280,7 @@ public final class DuelModel {
         return Math.min(MISS_CHANCE_BASE * skillFactor * distanceFactor * movementFactor, MISS_CHANCE_MAX);
     }
 
-    static double sigma(int consistency) {
+    static double sigma(double consistency) {
         double consistencyFraction = consistency / 100.0;
         return SIGMA_BASE_MS + SIGMA_SCALE_MS * Math.pow(1 - consistencyFraction, SIGMA_EXPONENT);
     }

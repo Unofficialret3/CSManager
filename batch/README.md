@@ -1,0 +1,180 @@
+# Batch runner and measurement workbench (D1–D5)
+
+One sample is **one independent 5v5 round** driven by the existing C5 round simulator.
+Full matches, halves, economy and overtime remain Block J. Defaults are ten rounds,
+seed 42, average rosters, Team A on T, and the same AK-47 for every player.
+
+From the repository root:
+
+```sh
+./gradlew :batch:run --args='--a data/rosters/team_a.json --b data/rosters/team_b.json --map arena_01 --n 10 --seed 42 --out generated/rounds.csv'
+./gradlew :batch:run --args='--sweep AIM --from 50 --to 90 --step 5 --n 1 --seed 42 --out generated/aim.csv'
+./gradlew :viewer:batchRun
+```
+
+The second example runs nine rounds total (one at each of nine attribute values).
+Batch size is adjustable with `--n` or **Rounds / point** in the workbench, from 1 to
+100,000. `--n` is per sweep point: a nine-point sweep with `--n 10` runs 90 rounds.
+Larger diagnostic batches are now authorized. Side-bias measurements and their limits
+are recorded in [BALANCE.md](../BALANCE.md); full-match performance remains a Block J dependency.
+
+Use `--help` for all options. `--serial` disables the default parallel execution;
+`--parallel` is also explicit. `--seed` accepts signed 64-bit seeds, using seed+i
+for index i; ranges that overflow are rejected. `--a-side CT` swaps team sides.
+`--weapon awp` is useful for an AWPING sweep (that skill cannot affect AK duels).
+`--weapons path.json` replaces the catalog. `--demo` retains C5's one-round text log.
+
+`./gradlew :batch:installDist` builds a portable CLI under
+`batch/build/install/batch/bin/` (use `batch.bat` on Windows). Bundled default rosters,
+weapons and arena load independently of the working directory. An external map JSON
+must supply T_SPAWN and CT_SPAWN with at least five walkable cells each, plus walkable
+A_SITE and B_SITE cells. Spawn slots are spread evenly through each spawn zone's
+row-major walkable cells; site targets use the first walkable cell of each site.
+
+## Input rosters
+
+`data/rosters/team_a.json` and `team_b.json` are editable examples. Each roster has
+`schemaVersion: 1`, a nonblank team `name`, and five `players` in fixed slot order.
+Each member has a distinct nonblank `name` and `attributes` with finite fractional `aim`,
+`rifling`, `awping`, `reaction`, `gameSense`, `consistency` values in [0,100]. Missing
+or unknown fields fail before simulation. IDs 1–5 belong to A, 6–10 to B even when
+sides switch. The batch runner gives C5 the T roster first, then CT, preserving
+within-side slot order. Commands therefore stay fixed by side when A/B labels change.
+
+Every round receives new mutable players, AI, round state and exactly one engine/RNG.
+Only immutable scenario inputs are shared. `parallelStream` runs across seeds;
+results return in index order and all floating-point aggregates are reduced serially.
+No combat formula, RNG draw count, or AI decision rule is changed by this runner.
+
+## Reports and metric definitions
+
+A run writes three UTF-8 CSV files, replacing those selected output paths:
+
+- The chosen file: one row per round, with actual seed, outcome, ticks, duration,
+  plant flag and event hash. These rows are also the full duration distribution.
+- `<stem>-summary.csv`: team A/B aggregates per batch or sweep point, including
+  win-rate confidence bounds and duration mean/min/p50/p90/max.
+- `<stem>-players.csv`: per-player K/D/A per round, ADR, KAST and opening statistics.
+
+All files include skill/value (blank for a plain batch), a setup-content hash, map ID,
+weapon revision/ID, team names and A's side. Quotes/newlines/commas in names are escaped;
+numbers always use a decimal point. Empty rate cells mean **undefined**, not zero.
+Keep the source JSON and code revision for replay; hashes verify identity but cannot
+reconstruct missing inputs. The setup hash covers geometry, attributes, ordering,
+weapon definition and the documented fixed scenario policy. Event hashes intentionally
+change with the newly emitted Damage/BombPlanted events.
+
+- **Win rate:** team round wins / sampled rounds. 95% **Wilson score interval**, using
+  z=1.959963984540054; see [NIST](https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm).
+  These are round-trial intervals, not claims about a full-match win probability.
+- **Kills/round:** team total kills / rounds; player rows use the individual kills.
+- **ADR:** actual enemy health removed, capped at remaining health, divided by rounds
+  for a player or by five × rounds for a team. No overkill, armor damage or imaginary
+  damage inferred from weapon base damage is counted.
+- **Assist:** at least 20 accumulated damage to an enemy before a teammate kills
+  them; killer excluded. No flash assists or time decay before those mechanics exist.
+- **KAST:** fraction of player-rounds with at least one kill, assist, survival, or a
+  traded death (logical OR, never a sum). Team KAST averages all five player-rounds.
+- **Traded death:** a teammate kills your killer within 50 ticks (5 seconds), inclusive.
+  This is derived from chronological kills, not `Kill.wasTrade`: C5 marks failed-trade
+  multikills as trade-chain kills too. Same-tick ties follow event order.
+- **Opening:** the first Kill in event order represents the opening duel. Team opening
+  rate = rounds with any opening / all rounds; opening win rate excludes no-kill rounds.
+  Player attempt rate = opening kills + deaths / rounds; player success excludes rounds
+  without their participation. Undefined success rates display N/A and export blank.
+- **Plant rate:** completed BombPlanted events / rounds for the planting team (T).
+  Attempts or interrupted plants do not count. CT's plant rate is structurally zero.
+- **Duration:** engine ticks × 0.1 seconds. Median/p90 use nearest rank in sorted values.
+
+Assist/trade thresholds are explicit project definitions, not asserted HLTV formulas.
+The sweep changes one selected skill for **all five A players**; everything else,
+including B's attributes and the seed list, remains fixed. All six implemented skills
+are supported; no Discipline/Communication/Composure fields are invented.
+
+## Current simulation limitations
+
+The data describes C5: one shared weapon, no armor, fixed 200-unit movement speed,
+placeholder command cycling, movement-derived facing, expectation 0.5, and one
+fixed killer distance per trade chain. Analytic duel durations are not advanced into
+the round clock by C5; a rapid multi-kill chain can share a single tick.
+
+The September 8 trade correction persists wounds after every engagement, including
+successful traders and killers who die later in the same chain. Damage/ADR/assists
+therefore include those wounds. Duel formulas and RNG consumption within a chain
+are unchanged; subsequent fights can change because survivors now retain their injuries.
+
+The D5 follow-up fixes label-dependent command assignment: T slots always receive
+GO_A/GO_B/HOLD/GO_A/GO_B, CT slots HOLD/GO_A/GO_B/HOLD/GO_A. The first T carries the
+bomb and now always receives GO_A. Geometry and tactics can still favor a side;
+bomb pickup remains unimplemented. See [the diagnosis and follow-up](../BALANCE.md).
+
+Small batches are for checking the tools, not tuning balance. D6's real-data targets remain open, as does the 10,000-match performance validation.
+
+## Visual interface and checks
+
+The workbench opens idle and exposes the same files, seed, side, shared weapon,
+parallel flag, batch size and sweep bounds as the CLI. Run executes off the JavaFX
+thread. Cancel prevents further round starts and waits for in-flight rounds; partial
+runs are not exported. The plot shows the win rate and both Wilson bounds. Select a
+sweep point to inspect its team summary, duration histogram and player table.
+**Export CSV** writes the same three reports as the CLI.
+
+Small checks, excluding the older 2,000/4,000-duel statistical tests:
+
+```sh
+./gradlew :batch:test :viewer:test
+./gradlew :engine:test --tests '*RoundSimulatorTest' --tests '*RoundTelemetryTest'
+./gradlew :viewer:batchDesktopSmokeCheck
+```
+
+The desktop check opens a temporary window, validates bad input, runs two rounds,
+a three-point one-round sweep, and checks cancellation. It is separate from headless
+CI. The original B6/B7 viewer remains available via `./gradlew :viewer:run`.
+
+## Fractional sweeps
+
+The workbench defaults to `From 0.01`, `To 99.9`, `Step 10`. All six attributes accept
+finite values throughout [0,100], including the requested 0.01–99.9 range, in both
+JSON rosters and sweeps. Use a decimal point in the UI/CLI and JSON.
+
+```sh
+./gradlew :batch:run --args='--sweep AIM --from 0.01 --to 99.9 --step 10 --n 1000 --out generated/full-aim.csv'
+```
+
+Both endpoints are included; the final increment may be shorter. This example has
+11 points and runs 11,000 rounds. Decimal stepping avoids accumulated rounding drift.
+A sweep is limited to 10,001 points; rounds per point remain adjustable independently.
+
+## D5: compare two variants with Common Random Numbers
+
+```sh
+./gradlew :batch:run --args='--a data/rosters/team_a.json --compare-a path/to/variant-a.json --n 10000 --seed 42 --out generated/paired.csv'
+```
+
+`--compare-a` replaces only A's roster in the second arm. B, map, weapon, side and
+rules remain fixed. It is mutually exclusive with `--sweep`. Here `--n` means seed
+pairs: 10,000 pairs run 20,000 independent rounds. Each arm receives seeds 42–10041,
+with a fresh engine/RNG for each round. `--serial` and `--parallel` preserve pairing,
+report values and CSV bytes. Batch size remains adjustable; the default is ten pairs.
+
+The CLI prints full summaries for each arm plus **variant minus baseline** A win-rate
+change in percentage points. Gained wins are baseline losses becoming variant wins;
+lost wins are the reverse. Their difference divided by pair count is the reported
+win-rate change. Unchanged pairs include both shared wins and shared losses.
+
+Comparison mode writes one paired CSV at `--out` (instead of the normal three files).
+It contains actual seeds, both setup fingerprints, sides, win indicators, signed
+deltas, durations, end reasons and event hashes. Preserve the input JSON and code
+revision as well. No independent-arm confidence interval is presented as an interval
+for the paired difference; arm summaries retain their individual Wilson intervals.
+
+The Java API `BatchRunner.compare(baseline, variant, count, seed, parallel)` accepts
+any two scenarios. Keep team A's identity consistent if interpreting a change in its
+win rate. `ComparisonReport` rejects unequal lengths or misaligned indices/seeds.
+D4 sweeps and the visual workbench already reuse this same seed schedule at every point.
+
+**Limit:** Common seeds start the same RNG sequence. Branching can change how many
+random draws a round consumes, so later events need not stay aligned. This is seed-level
+CRN, not event-indexed randomness; variance reduction is possible, not guaranteed.
+It requires no extra RNG or changes to engine draw order. Identical variants must
+still produce identical event hashes and exactly zero paired differences.

@@ -1,132 +1,126 @@
 package io.github.unofficialret3.cssim.batch;
 
-import io.github.unofficialret3.cssim.engine.combat.WeaponCatalog;
-import io.github.unofficialret3.cssim.engine.combat.WeaponCatalogLoader;
-import io.github.unofficialret3.cssim.engine.combat.WeaponDefinition;
-import io.github.unofficialret3.cssim.engine.core.Attributes;
-import io.github.unofficialret3.cssim.engine.core.Controller;
-import io.github.unofficialret3.cssim.engine.core.Decision;
-import io.github.unofficialret3.cssim.engine.core.DecisionPoint;
-import io.github.unofficialret3.cssim.engine.core.DummyController;
-import io.github.unofficialret3.cssim.engine.core.Engine;
-import io.github.unofficialret3.cssim.engine.core.Event;
-import io.github.unofficialret3.cssim.engine.core.MatchSetup;
-import io.github.unofficialret3.cssim.engine.core.PlaceholderAi;
-import io.github.unofficialret3.cssim.engine.core.Player;
-import io.github.unofficialret3.cssim.engine.core.PlayerId;
-import io.github.unofficialret3.cssim.engine.core.RoundRules;
-import io.github.unofficialret3.cssim.engine.core.RoundSimulator;
-import io.github.unofficialret3.cssim.engine.core.RoundState;
 import io.github.unofficialret3.cssim.engine.core.Side;
-import io.github.unofficialret3.cssim.engine.core.Tick;
-import io.github.unofficialret3.cssim.engine.map.GridMap;
-import io.github.unofficialret3.cssim.engine.map.GridMapLoader;
-import io.github.unofficialret3.cssim.engine.map.GridPosition;
-import io.github.unofficialret3.cssim.engine.map.Mover;
-import io.github.unofficialret3.cssim.engine.map.SightBlocker;
-import io.github.unofficialret3.cssim.engine.map.StaticSightBlocker;
-import io.github.unofficialret3.cssim.engine.map.ZoneId;
-
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
+import java.io.PrintStream;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
-/**
- * Smoke-test entry point for Block C: runs one full 5v5 round on {@code arena_01} via
- * {@link RoundSimulator} and prints the resulting round-log (roadmap C5's DoD: "Eine
- * komplette Runde läuft headless durch. Der Round-Log liest sich wie ein Bericht").
- * Not the real batch CLI — {@code --a/--b/--map/--n/--seed/--out} argument parsing and
- * running many seeds is Block D's D1, once there's a roster/economy worth pointing at.
- */
+/** D1–D5 CLI for independent rounds, deterministic parallel batches and attribute sweeps. */
 public final class Main {
+    private Main() { }
 
-    private static final long SEED = 42L;
-    private static final String WEAPON_ID = "ak_47";
-
-    private Main() {
+    /**
+     * Runs the CLI with concise errors and nonzero exit status for invalid input.
+     * @param args CLI options; --help documents defaults
+     */
+    public static void main(String[] args) {
+        int status = execute(args, System.out, System.err);
+        if (status != 0) System.exit(status);
     }
 
     /**
-     * Runs one round and prints its round-log to standard out.
-     *
-     * @param args unused for now
+     * Executes without exiting the JVM, so argument/error behavior is testable.
+     * @param args command options
+     * @param out status output
+     * @param err error output
+     * @return zero on success, two on invalid input or I/O failure
      */
-    public static void main(String[] args) {
-        GridMap map = loadMap();
-        WeaponCatalog weapons = loadWeapons();
-        WeaponDefinition weapon = weapons.require(WEAPON_ID);
-
-        MatchSetup setup = new MatchSetup(map.mapId());
-        Engine engine = new Engine(setup, SEED);
-        Controller controller = new DummyController();
-
-        // Roadmap 1.9's loop, verbatim in shape - today this handles exactly one
-        // decision point (MatchStart) before isFinished() is already true.
-        while (!engine.isFinished()) {
-            DecisionPoint decisionPoint = engine.advanceToNextDecisionPoint();
-            Decision decision = controller.decide(decisionPoint);
-            engine.submit(decision);
-        }
-
-        List<Player> players = buildRoster(map);
-        List<SightBlocker> blockers = List.of(new StaticSightBlocker(map));
-        RoundRules rules = new RoundRules(
-                RoundRules.DEFAULT_ROUND_TIME_TICKS, RoundRules.DEFAULT_PLANT_TICKS,
-                RoundRules.DEFAULT_DEFUSE_TICKS, RoundRules.DEFAULT_BOMB_FUSE_TICKS,
-                List.of(new ZoneId("A_SITE"), new ZoneId("B_SITE")));
-        RoundState round = new RoundState(rules, map, players, players.get(0).id());
-        PlaceholderAi ai = new PlaceholderAi(map, players, new GridPosition(28, 3), new GridPosition(28, 15));
-        RoundSimulator simulator = new RoundSimulator(engine, round, map, blockers, weapon, ai);
-
-        simulator.runToCompletion();
-
-        RoundLogFormatter formatter = new RoundLogFormatter();
-        for (Event event : engine.state().eventStream().events()) {
-            if (event instanceof Tick) {
-                continue; // one tick every 100ms would drown the report in noise
+    public static int execute(String[] args, PrintStream out, PrintStream err) {
+        try {
+            Map<String,String> options = parse(args);
+            if (options.containsKey("help")) { out.println(help()); return 0; }
+            if (options.containsKey("demo")) { RoundDemo.main(new String[0]); return 0; }
+            Scenario scenario = new Scenario(Inputs.roster(options.getOrDefault("a", ""), true), Inputs.roster(options.getOrDefault("b", ""), false),
+                    Inputs.map(options.getOrDefault("map", "arena_01")), Inputs.weapons(options.getOrDefault("weapons", "")), options.getOrDefault("weapon", "ak_47"),
+                    Side.valueOf(options.getOrDefault("a-side", "T").toUpperCase(Locale.ROOT)));
+            int count = Integer.parseInt(options.getOrDefault("n", "10"));
+            long seed = Long.parseLong(options.getOrDefault("seed", "42"));
+            boolean parallel = !options.containsKey("serial");
+            Path path = Path.of(options.getOrDefault("out", "batch-results.csv"));
+            if (options.containsKey("compare-a")) {
+                var variant = new Scenario(Inputs.roster(options.get("compare-a"),true),scenario.b(),scenario.map(),
+                        scenario.weapons(),scenario.weaponId(),scenario.aSide());
+                var comparison = BatchRunner.compare(scenario,variant,count,seed,parallel);
+                out.println("Baseline\n" + describe(comparison.baseline()));
+                out.println("Variant\n" + describe(comparison.variant()));
+                out.printf(Locale.ROOT,"Paired A win-rate change: %+.2f percentage points; gained %d, lost %d, unchanged %d (%d shared seeds, %d total rounds)%n",
+                        100*comparison.winRateChange(),comparison.gainedWins(),comparison.lostWins(),comparison.unchanged(),count,2*count);
+                ComparisonCsv.write(path,scenario,variant,comparison);
+                out.println("Paired CSV: " + path);
+            } else if (options.containsKey("sweep")) {
+                Skill skill = Skill.valueOf(options.get("sweep").replace('-', '_').toUpperCase(Locale.ROOT));
+                double from = Double.parseDouble(options.getOrDefault("from", "50")), to = Double.parseDouble(options.getOrDefault("to", "90")), step = Double.parseDouble(options.getOrDefault("step", "5"));
+                var points = BatchRunner.sweep(scenario, skill, from, to, step, count, seed, parallel, ignored -> { }, () -> false);
+                for (SweepPoint point : points) {
+                    out.println(skill + "=" + point.value());
+                    out.println(describe(point.report()));
+                }
+                out.println("CSV files: " + CsvReports.writeSweep(path, scenario, points));
+            } else {
+                var report = BatchRunner.run(scenario, count, seed, parallel);
+                out.println(describe(report));
+                out.println("CSV files: " + CsvReports.write(path, scenario, report));
             }
-            System.out.println(formatter.format(event));
+            out.println("Independent rounds with C5 placeholder AI, one shared weapon, no armor/economy. Retain input files and code revision for replay.");
+            return 0;
+        } catch (IllegalArgumentException | IOException | java.io.UncheckedIOException error) {
+            err.println("Batch error: " + error.getMessage() + "\nUse --help for usage.");
+            return 2;
         }
     }
 
-    /** Ten average-attribute players, five T (site spawn) and five CT (site spawn). */
-    private static List<Player> buildRoster(GridMap map) {
-        List<Player> players = new ArrayList<>();
-        int[] tRows = {2, 4, 8, 14, 16};
-        for (int i = 0; i < 5; i++) {
-            players.add(spawn(map, i + 1, Side.T, new GridPosition(3, tRows[i])));
+    /**
+     * Formats principal metrics for both teams.
+     * @param report completed batch
+     * @return locale-independent human-readable summary
+     */
+    public static String describe(BatchReport report) {
+        var text = new StringBuilder(report.rounds().size() + " independent rounds\n");
+        for (TeamSummary team : report.teams()) text.append(String.format(Locale.ROOT,
+                "%s: wins %d | win %.1f%% [95%% CI %.1f–%.1f%%] | kills/round %.2f | ADR %.2f | KAST %.1f%% | opening win %s | plant %.1f%%%n",
+                team.team(), team.wins(), team.winRate().estimate()*100, team.winRate().low()*100, team.winRate().high()*100,
+                team.killsPerRound(), team.adr(), team.kast()*100, Double.isNaN(team.openingWinRate()) ? "N/A" : String.format(Locale.ROOT,"%.1f%%",team.openingWinRate()*100),team.plantRate()*100));
+        var d = report.duration();
+        text.append(String.format(Locale.ROOT, "Duration: mean %.1fs | min %.1fs | p50 %.1fs | p90 %.1fs | max %.1fs",d.mean(),d.min(),d.median(),d.p90(),d.max()));
+        return text.toString();
+    }
+
+    private static Map<String,String> parse(String[] args) {
+        List<String> flags = List.of("help", "serial", "parallel", "demo");
+        List<String> values = List.of("a", "b", "map", "weapons", "weapon", "n", "seed", "out", "a-side", "compare-a", "sweep", "from", "to", "step");
+        Map<String,String> options = new LinkedHashMap<>();
+        for (int i = 0; i < args.length; i++) {
+            if (!args[i].startsWith("--")) throw new IllegalArgumentException("Expected option, got " + args[i]);
+            String key = args[i].substring(2);
+            if (options.containsKey(key)) throw new IllegalArgumentException("Duplicate option --"+key);
+            if (flags.contains(key)) options.put(key,"true");
+            else if (values.contains(key) && i+1 < args.length && !args[i+1].startsWith("--")) options.put(key,args[++i]);
+            else throw new IllegalArgumentException("Unknown option or missing value: --"+key);
         }
-        int[] ctRows = {6, 7, 8, 9, 10};
-        for (int i = 0; i < 5; i++) {
-            players.add(spawn(map, i + 6, Side.CT, new GridPosition(29, ctRows[i])));
-        }
-        return players;
+        if (options.containsKey("compare-a") && options.containsKey("sweep")) throw new IllegalArgumentException("Choose --compare-a or --sweep");
+        if (options.containsKey("serial") && options.containsKey("parallel")) throw new IllegalArgumentException("Choose serial or parallel");
+        if (!options.containsKey("sweep") && (options.containsKey("from") || options.containsKey("to") || options.containsKey("step"))) throw new IllegalArgumentException("Sweep bounds require --sweep");
+        if (options.containsKey("demo") && options.size() != 1) throw new IllegalArgumentException("--demo is standalone");
+        return options;
     }
 
-    private static Player spawn(GridMap map, int id, Side side, GridPosition at) {
-        Mover mover = new Mover(map, map.cellCenter(at), 200.0);
-        return new Player(new PlayerId(id), side, mover, Attributes.AVERAGE);
-    }
-
-    private static GridMap loadMap() {
-        return GridMapLoader.load(readResource("/maps/arena_01.json"));
-    }
-
-    private static WeaponCatalog loadWeapons() {
-        return WeaponCatalogLoader.load(readResource("/weapons.json"));
-    }
-
-    private static String readResource(String path) {
-        try (InputStream stream = Main.class.getResourceAsStream(path)) {
-            if (stream == null) {
-                throw new IOException("Missing bundled resource: " + path);
-            }
-            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+    private static String help() {
+        return """
+                batch --a teamA.json --b teamB.json --map arena_01 --n 10 --seed 42 --out r.csv
+                Options: --a/--b roster JSON (default bundled average teams), --map ID or JSON path
+                         --weapons catalog path, --weapon ID (default ak_47), --a-side T|CT (default T)
+                         --n rounds per batch/point (1–100000, default 10), --seed first seed (default 42)
+                         --serial | --parallel (default parallel), --out raw CSV (default batch-results.csv)
+                Sweep:   --sweep AIM|RIFLING|AWPING|REACTION|GAME_SENSE|CONSISTENCY
+                         --from 50 --to 90 --step 5 (team A only; same seeds per point)
+                Compare: --compare-a variantA.json (same seeds; --n pairs, 2*n rounds; paired CSV at --out)
+                Outputs: raw rounds, sibling -summary.csv and -players.csv. Undefined rates are blank.
+                         One sample is one independent round; full matches arrive in Block J.
+                --demo retains the C5 single-round text log. --help prints this text.
+                """;
     }
 }

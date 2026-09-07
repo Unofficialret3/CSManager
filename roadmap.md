@@ -497,9 +497,54 @@ Das war in deinem ursprünglichen Plan Phase 6. Es muss **vor** die intelligente
 | D5 | **Common Random Numbers**: beim Vergleich zweier Varianten dieselben Seeds verwenden | S+D |
 | D6 | Referenzwerte aus echten Profi-Daten sammeln (HLTV-Statistiken, öffentliche Demo-Datensätze) und als Zielverteilungen dokumentieren | **S** |
 
+**D1–D4 implementiert (2026-09-08):** `batch` lädt zwei versionierte Fünfer-Roster
+(`data/rosters/`), eine Map und den Waffenkatalog. `--n` ist einstellbar (Default 10),
+`--seed` definiert die geordnete Seed-Folge, `--serial`/`--parallel` wechseln nur die
+Ausführung über Runden. Ergebnisse und CSVs bleiben in Seed-Reihenfolge identisch.
+Ein Sample ist derzeit **eine unabhängige 5v5-Runde**, kein vollständiges Match vor J.
+D3 emittiert zusätzlich `Damage` und `BombPlanted` und liefert Winrate mit Wilson-95%-KI,
+Kills/Runde, tatsächliche ADR, KAST, Opening-/Plant-Raten und Dauerverteilung.
+Definitionen (Assist ab 20 Schaden, Trade-Fenster 5 Sekunden) und Einheiten stehen in
+`batch/README.md`. D4 verändert genau ein vorhandenes Attribut für alle fünf A-Spieler
+bei gleichen Seeds; B bleibt fest. CSV: Roh-Runden, Team-Zusammenfassung und Spieler.
+
+**Optionaler Workbench-Viewer:** `./gradlew :viewer:batchRun` bietet dieselben Inputs,
+einstellbare Batchgröße, Fortschritt/Abbruch, Sweep-Kurve mit Konfidenzgrenzen,
+Dauer-Histogramm, Spielertabelle und CSV-Export. B6/B7 bleibt unter `:viewer:run`.
+
+**Follow-up 2026-09-08:** Attribute unterstützen end-to-end endliche Dezimalwerte in
+[0,100], insbesondere 0.01–99.9; Sweep-Schritte sind frei wählbar (max. 10.001 Punkte,
+beide Endpunkte enthalten). Batchgröße bleibt einstellbar. Größere Diagnose-Batches
+sind vom Nutzer freigegeben; Ergebnisse siehe `BALANCE.md`. D6 bleibt offen.
+
+**C5-Wundkorrektur erledigt:** Wunden werden nach jedem Trade-Gefecht persistiert,
+auch beim erfolgreichen Trader und vor dem späteren Tod des Killers. Regressionen
+prüfen Modell-vs.-Runden-Health und Schadenszuordnung. Duellzeiten werden weiterhin
+nicht zur Round-Clock addiert.
+
+**D5 implementiert (2026-09-08):** `BatchRunner.compare` führt zwei Varianten mit
+identischer Seed-Folge und frischen Engines pro Arm aus. CLI: `--compare-a variant.json`,
+`--n` zählt Seed-Paare (2*n Runden). Report: gepaarte Gewinne/Verluste/unveränderte
+A-Ausgänge und Winrate-Differenz (Variante minus Baseline); CSV enthält beide
+Setup-Hashes, Event-Hashes und die Seed-Paare. D4/Workbench-Sweeps verwenden weiterhin
+dieselben Seeds je Punkt. Tests prüfen Paarung, identische Varianten, Serial/Parallel-
+Gleichheit und fehlerhafte Paarzuordnung.
+
+**D5-Voraussetzung erledigt:** Batch vergibt Placeholder-Kommandos in stabiler
+T-dann-CT-Reihenfolge mit unveränderter Slot-Reihenfolge innerhalb der Seiten.
+A/B-Relabeling ändert damit nicht mehr die Taktik; Regression mit ungleichen Rostern
+prüft Rundenausgänge und Spieler-Schaden pro Seed. Der T-Bombenträger erhält GO_A.
+Bombenaufnahme bleibt als echte AI-Aktion bei F1. Keine Combat-Koeffizienten geändert.
+Messungen und Begründung: `BALANCE.md`, `DECISIONS.md`.
+
+**CRN-Grenze:** Identische Seeds bedeuten denselben initialen Zufallsstrom, nicht
+notwendig identische spätere Zufallsereignisse: unterschiedliche Branches können
+unterschiedlich viele RNG-Züge verbrauchen. Varianzreduktion ist nicht garantiert.
+D6 und die Zielverteilungen bleiben offen; D5 ist keine Combat-Kalibrierung.
+
 **DoD:** `batch -n 10000` läuft in unter 5 Minuten und spuckt einen Report aus. Du kennst deine Ist-Verteilungen und deine Ziel-Verteilungen und siehst, wie weit sie auseinanderliegen.
 
-**Statistik-Hinweis, den du brauchen wirst:** Bei n = 10.000 ist der Standardfehler einer Winrate ≈ √(0,25/10.000) = 0,5 Prozentpunkte, das 95 %-Intervall also ungefähr ±1 pp. Deine „58,32 %" sind in Wahrheit „58,3 % ± 1". Um einen Effekt von 1 pp zwischen zwei Varianten sauber aufzulösen, brauchst du grob 20.000 Matches **pro Arm** — oder du nutzt Common Random Numbers (D5), was die Varianz drastisch senkt, weil beide Varianten dieselben Zufallsereignisse sehen.
+**Statistik-Hinweis, den du brauchen wirst:** Bei n = 10.000 ist der Standardfehler einer Winrate ≈ √(0,25/10.000) = 0,5 Prozentpunkte, das 95 %-Intervall also ungefähr ±1 pp. Deine „58,32 %" sind in Wahrheit „58,3 % ± 1". Um einen Effekt von 1 pp zwischen zwei Varianten sauber aufzulösen, brauchst du grob 20.000 Matches **pro Arm** — oder du nutzt Common Random Numbers (D5), was bei positiv korrelierten gepaarten Ergebnissen die Varianz senken kann; die Seed-Level-Grenze steht oben.
 
 Ohne Block D tunest du die AI blind und merkst drei Monate später, dass deine Rotationslogik CTs systematisch bevorteilt.
 

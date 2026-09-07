@@ -23,9 +23,27 @@ tasks.processResources {
 
 dependencies {
     implementation(project(":engine"))
+    implementation(project(":batch"))
 }
 
 javafx {
     version = "25.0.4"
     modules = listOf("javafx.controls", "javafx.graphics")
+}
+
+// Optional statistics UI shares the batch runner and its bundled input resources.
+tasks.register<JavaExec>("batchRun") {
+    dependsOn(tasks.classes)
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("io.github.unofficialret3.cssim.viewer.BatchLauncher")
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
+// Opens a real window and checks small runs; intentionally excluded from headless CI.
+tasks.register<JavaExec>("batchDesktopSmokeCheck") {
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("io.github.unofficialret3.cssim.viewer.BatchWorkbenchSmokeCheck")
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    if (project.hasProperty("batchSnapshot")) args(project.property("batchSnapshot").toString())
 }

@@ -234,3 +234,44 @@ this primitive in map makes it reusable without introducing perception state. B7
 prepares combat to use directional contact while later sound/comms can still convey
 knowledge outside the cone. Demo gaze alternates on ticks, consumes no RNG and is
 explicitly temporary. The 90° default is a demo setting, not a tuned CS parameter.
+
+---
+
+## 2026-09-07 — C1's round rules live in `engine.core`, not a new package
+
+**Decision:** `Player`, `Bomb`, `BombState` and its variants, `RoundRules`, and
+`RoundState` are all in `engine.core`, not a new `engine.round` (or similar) package.
+
+**Alternatives:** A dedicated `engine.round` package; putting `Bomb`/`RoundState` in
+`engine.combat` instead, since C1 sits right before C2/C3 (weapons, duels).
+
+**Rationale:** The roadmap's own module tree (Teil 2) names exactly six `engine`
+subpackages — `core`, `map`, `combat`, `perception`, `ai`, `tactics` — and none of them
+is described as "rounds." Round/timer/win-condition bookkeeping is match-progression
+state, the same category as `MatchState` (already in `core`), not weapon/duel logic
+(`combat`'s actual stated scope: "Duellmodell, Waffen, Schaden"). Adding a seventh
+package wasn't something the roadmap asked for, so `core` was the better fit of the two
+that already exist. `Player` composes a `Mover` (`engine.map`) rather than duplicating
+movement — exactly the shape anticipated in B4's own commit message.
+
+---
+
+## 2026-09-07 — Defuse wins a tie against the bomb's fuse expiring
+
+**Decision:** If a defuse's remaining ticks and the bomb's remaining fuse ticks would
+both reach zero on the same tick, `Bomb.advanceOneTick()` resolves it as `Defused`, not
+`Exploded` — the defuse-completion check runs first.
+
+**Alternatives:** Let the explosion win ties; make it configurable.
+
+**Rationale:** A tie is an edge case that will almost never occur in practice (defuse
+and fuse countdowns rarely align to the exact tick), so the choice mostly doesn't
+matter — but it needs to be *some* fixed, documented rule for determinism (roadmap 1.1),
+not incidental behavior. Defuse-wins matches the common intuition that the defuse
+action, once its countdown completes, disarms the bomb at that instant.
+
+Also decided alongside C1: `RoundRules`' default tick counts (round 115s, plant 3.2s,
+defuse 10s with no kit, fuse 40s) are commonly cited CS values used as reasonable
+placeholders, not calibrated — that calibration is explicitly Block D6/G3's job, once
+reference data exists. Defuse kits aren't modeled (no distinct faster defuse time)
+since they're an economy item and the economy doesn't exist until Block J.

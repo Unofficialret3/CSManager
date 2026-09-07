@@ -1,0 +1,220 @@
+package io.github.unofficialret3.cssim.engine.core;
+
+import io.github.unofficialret3.cssim.engine.map.GridMap;
+import io.github.unofficialret3.cssim.engine.map.GridPosition;
+import io.github.unofficialret3.cssim.engine.map.ZoneId;
+
+import java.util.List;
+
+/**
+ * A round's rules: timer, bomb pickup/plant/defuse, win conditions (roadmap C1).
+ * Standalone and tick-driven — like {@code Pathfinder}/{@code Mover}/{@code LineOfSight}
+ * before it, not yet wired into {@link Engine}'s tick loop. That integration, and the
+ * combat that actually kills players, are C2–C5's job; for now {@link #reportDeath} lets
+ * tests (and later combat code) drive deaths directly.
+ */
+public final class RoundState {
+
+    private final RoundRules rules;
+    private final GridMap map;
+    private final List<Player> players;
+    private final Bomb bomb;
+    private int roundTicksRemaining;
+    private RoundOutcome outcome;
+
+    /**
+     * Starts a new round.
+     *
+     * @param rules         the round's timings and bomb sites
+     * @param map           the map being played, for zone/position lookups
+     * @param players       every player in the round
+     * @param bombCarrierId the T who starts the round carrying the bomb
+     */
+    public RoundState(RoundRules rules, GridMap map, List<Player> players, PlayerId bombCarrierId) {
+        this.rules = rules;
+        this.map = map;
+        this.players = players;
+        this.bomb = new Bomb(rules, bombCarrierId);
+        this.roundTicksRemaining = rules.roundTimeTicks();
+    }
+
+    /**
+     * Returns the bomb's current state.
+     *
+     * @return the {@link Bomb}
+     */
+    public Bomb bomb() {
+        return bomb;
+    }
+
+    /**
+     * Returns whether the round has ended.
+     *
+     * @return {@code true} if a win condition has been met
+     */
+    public boolean isOver() {
+        return outcome != null;
+    }
+
+    /**
+     * Returns the finished round's result.
+     *
+     * @return the {@link RoundOutcome}
+     * @throws IllegalStateException if the round is not over yet
+     */
+    public RoundOutcome outcome() {
+        if (outcome == null) {
+            throw new IllegalStateException("round is not over yet");
+        }
+        return outcome;
+    }
+
+    /**
+     * Advances the round by one tick: the bomb's timers, then whichever win condition
+     * that unlocks. Does nothing once {@link #isOver()}.
+     */
+    public void advanceOneTick() {
+        if (isOver()) {
+            return;
+        }
+
+        bomb.advanceOneTick();
+
+        if (bomb.state() instanceof Exploded) {
+            outcome = new RoundOutcome(Side.T, RoundEndReason.BOMB_EXPLODED);
+            return;
+        }
+        if (bomb.state() instanceof Defused) {
+            outcome = new RoundOutcome(Side.CT, RoundEndReason.BOMB_DEFUSED);
+            return;
+        }
+
+        boolean bombPlanted = bomb.state() instanceof Planted || bomb.state() instanceof Defusing;
+        if (bombPlanted) {
+            return; // once planted, only a defuse or detonation end the round
+        }
+
+        roundTicksRemaining--;
+        if (roundTicksRemaining <= 0) {
+            outcome = new RoundOutcome(Side.CT, RoundEndReason.TIME_EXPIRED);
+            return;
+        }
+        if (allDead(Side.T)) {
+            outcome = new RoundOutcome(Side.CT, RoundEndReason.ELIMINATION);
+        } else if (allDead(Side.CT)) {
+            outcome = new RoundOutcome(Side.T, RoundEndReason.ELIMINATION);
+        }
+    }
+
+    /**
+     * Starts planting. The bomb site is read from the planter's current position, not
+     * passed in — a player can only plant where they actually stand.
+     *
+     * @param planterId the player attempting to plant
+     * @throws IllegalStateException if {@code planterId} isn't alive, isn't T, isn't
+     *                                carrying the bomb, or isn't standing on a bomb site
+     */
+    public void startPlant(PlayerId planterId) {
+        Player planter = requireAlivePlayer(planterId);
+        requireSide(planter, Side.T, "plant");
+        GridPosition cell = map.gridPositionOf(planter.mover().position());
+        ZoneId zone = map.cellAt(cell.x(), cell.y()).zoneId();
+        if (zone == null || !rules.isBombSite(zone)) {
+            throw new IllegalStateException(planterId + " is not standing on a bomb site");
+        }
+        bomb.startPlant(planterId, cell, zone);
+    }
+
+    /**
+     * Starts defusing.
+     *
+     * @param defuserId the player attempting to defuse
+     * @throws IllegalStateException if {@code defuserId} isn't alive, isn't CT, the bomb
+     *                                isn't planted, or they're not standing on it
+     */
+    public void startDefuse(PlayerId defuserId) {
+        Player defuser = requireAlivePlayer(defuserId);
+        requireSide(defuser, Side.CT, "defuse");
+        if (!(bomb.state() instanceof Planted planted)) {
+            throw new IllegalStateException("bomb is not planted");
+        }
+        if (!map.gridPositionOf(defuser.mover().position()).equals(planted.position())) {
+            throw new IllegalStateException(defuserId + " is not at the bomb");
+        }
+        bomb.startDefuse(defuserId);
+    }
+
+    /**
+     * Picks up a dropped bomb.
+     *
+     * @param playerId the player attempting to pick up the bomb
+     * @throws IllegalStateException if {@code playerId} isn't alive, isn't T, the bomb
+     *                                isn't dropped, or they're not standing on it
+     */
+    public void pickupBomb(PlayerId playerId) {
+        Player player = requireAlivePlayer(playerId);
+        requireSide(player, Side.T, "carry the bomb");
+        if (!(bomb.state() instanceof Dropped dropped)) {
+            throw new IllegalStateException("bomb is not dropped");
+        }
+        if (!map.gridPositionOf(player.mover().position()).equals(map.gridPositionOf(dropped.position()))) {
+            throw new IllegalStateException(playerId + " is not at the bomb");
+        }
+        bomb.pickup(playerId);
+    }
+
+    /**
+     * Marks a player dead and handles bomb fallout: drops it if they were carrying or
+     * planting it, cancels an in-progress defuse (without dropping the already-planted
+     * bomb) if they were the defuser.
+     *
+     * @param playerId the player who died
+     * @throws IllegalArgumentException if {@code playerId} is unknown
+     * @throws IllegalStateException    if that player is already dead
+     */
+    public void reportDeath(PlayerId playerId) {
+        Player player = playerById(playerId);
+        player.kill();
+
+        if (bomb.state() instanceof Carried carried && carried.carrierId().equals(playerId)) {
+            bomb.drop(player.mover().position());
+        } else if (bomb.state() instanceof Planting planting && planting.planterId().equals(playerId)) {
+            bomb.cancelPlant();
+            bomb.drop(player.mover().position());
+        } else if (bomb.state() instanceof Defusing defusing && defusing.defuserId().equals(playerId)) {
+            bomb.cancelDefuse();
+        }
+    }
+
+    private boolean allDead(Side side) {
+        for (Player player : players) {
+            if (player.side() == side && player.alive()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private Player playerById(PlayerId id) {
+        for (Player player : players) {
+            if (player.id().equals(id)) {
+                return player;
+            }
+        }
+        throw new IllegalArgumentException("unknown player " + id);
+    }
+
+    private Player requireAlivePlayer(PlayerId id) {
+        Player player = playerById(id);
+        if (!player.alive()) {
+            throw new IllegalStateException(id + " is not alive");
+        }
+        return player;
+    }
+
+    private static void requireSide(Player player, Side side, String action) {
+        if (player.side() != side) {
+            throw new IllegalStateException(player.id() + " is not " + side + ", can't " + action);
+        }
+    }
+}

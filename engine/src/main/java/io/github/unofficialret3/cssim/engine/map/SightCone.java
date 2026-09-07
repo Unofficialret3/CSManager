@@ -68,7 +68,8 @@ public record SightCone(double facingDegrees, double fieldOfViewDegrees) {
         for (SightBlocker blocker : blockers) Objects.requireNonNull(blocker, "blocker");
         requireInMap(map, observer);
         requireInMap(map, target);
-        return contains(observer, target) && LineOfSight.isVisible(cell(map, observer), cell(map, target), blockers);
+        return contains(observer, target)
+                && LineOfSight.isVisible(map.gridPositionOf(observer), map.gridPositionOf(target), blockers);
     }
 
     private static void requireFinite(Position position) {
@@ -85,9 +86,5 @@ public record SightCone(double facingDegrees, double fieldOfViewDegrees) {
                 || position.y() >= (double) map.height() * map.cellSize()) {
             throw new IllegalArgumentException("Position is outside the map");
         }
-    }
-
-    private static GridPosition cell(GridMap map, Position position) {
-        return new GridPosition((int) (position.x() / map.cellSize()), (int) (position.y() / map.cellSize()));
     }
 }

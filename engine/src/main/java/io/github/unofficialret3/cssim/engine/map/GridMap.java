@@ -94,6 +94,21 @@ public final class GridMap {
         return new Position((position.x() + 0.5) * cellSize, (position.y() + 0.5) * cellSize);
     }
 
+    /**
+     * Converts a continuous position to the grid cell containing it — the inverse of
+     * {@link #cellCenter(GridPosition)}.
+     *
+     * @param position the position to convert
+     * @return the cell containing {@code position}
+     * @throws IndexOutOfBoundsException if the resulting cell is outside the grid
+     */
+    public GridPosition gridPositionOf(Position position) {
+        int x = (int) (position.x() / cellSize);
+        int y = (int) (position.y() / cellSize);
+        checkBounds(x, y);
+        return new GridPosition(x, y);
+    }
+
     private void checkBounds(int x, int y) {
         if (x < 0 || x >= width || y < 0 || y >= height) {
             throw new IndexOutOfBoundsException("(" + x + ", " + y + ") is outside " + width + "x" + height);

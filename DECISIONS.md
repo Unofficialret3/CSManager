@@ -275,3 +275,69 @@ defuse 10s with no kit, fuse 40s) are commonly cited CS values used as reasonabl
 placeholders, not calibrated — that calibration is explicitly Block D6/G3's job, once
 reference data exists. Defuse kits aren't modeled (no distinct faster defuse time)
 since they're an economy item and the economy doesn't exist until Block J.
+
+---
+
+## 2026-09-07 — C2 is a versioned firearm snapshot, not a damage model
+
+**Decision:** `data/weapons.json` stores the user's 28-firearm community table with
+explicit units, per-weapon headshot multipliers, purchase sides, schema version and
+content revision. `WeaponDefinition`/`WeaponCatalog` are immutable; the loader rejects
+invalid or ambiguous rows. `combat` changes are limited to C2 data types/loading,
+authorized by the user's C2 request. No player equipment, shots or duel logic is added.
+
+**Alternatives:** Hardcode an AK/M4/AWP subset, treat HS as always 4×, or implement
+weapon damage and grenade curves along with the table.
+
+**Rationale:** Content belongs in JSON and C3 needs explicit, reproducible inputs.
+Percentages become fractions; range loss becomes retained damage per 500 units.
+M4A1-S 3.475× and Deagle 3.9× remain separate data. Supplied integer RPM is preserved
+as approximate nominal default-mode data, not misrepresented as exact cycle timing.
+Burst scheduling, R8 charge delay, armor depletion and damage rounding belong to C3.
+The source claims a July 20, 2026 check and the user reports a March 18 baseline;
+neither is a verified game build. Limited primary-source spot-checks and unverified
+grenade estimates are recorded in `data/weapon-sources.md`. Unknown effect curves
+stay out of runnable data until H. This does not mark Block C's round DoD complete.
+
+## 2026-09-07 — Share JSON decoding in a small `engine.data` support package
+
+**Decision:** Move the existing map-private parser to `engine.data.JsonParser` and
+expose its parse entry point for both loaders. No external dependency is added.
+Unlike the six simulation-domain packages, this package only provides decoding.
+Reject duplicate keys, non-JSON number spellings/non-finite values, unescaped control
+characters and incomplete Unicode escapes rather than accepting ambiguous content.
+
+**Alternatives:** Duplicate the parser inside combat, expose a map-specific parser
+as combat's dependency, or introduce a third-party JSON library.
+
+**Rationale:** C2 is the second data format; one shared decoder avoids divergence and
+keeps weapon loading independent of map implementation details. Domain validation
+remains in each loader. Tightening JSON parsing prevents silent overrides or numeric
+coercions from hiding data errors; existing map fixtures remain valid.
+
+---
+
+## 2026-09-07 — `Attributes` is 4 fields, not 1.8's full "Start" table of 5
+
+**Decision:** `engine.core.Attributes` has `aim`, `reaction`, `gameSense`,
+`consistency` — not `discipline`, even though roadmap 1.8's own "Start (Block C–G)"
+table lists all five together.
+
+**Alternatives:** Add all 5 now, matching the table's grouping; leave `discipline` as
+a documented placeholder field that no mechanic reads yet.
+
+**Rationale:** 1.8 states a stricter rule than that table implies: "Ein Attribut
+existiert nur, wenn genau eine Mechanik es liest." `discipline`'s mechanic is Block
+F's role/discipline friction, which doesn't exist yet — adding the field now would
+mean shipping exactly the "a number that does nothing" smell 1.8 itself warns players
+notice immediately. The table's "Start (Block C–G)" phrasing reads better as "these
+five attributes each start existing somewhere across C through G, as their mechanics
+land" than "all five appear simultaneously at C3." `discipline` (Block F),
+`communication` (Block E), and `composure` (Block G) each join when something reads
+them.
+
+This is a deliberate prerequisite for C3 (the duel model, roadmap 1.6/1.8: t_aim
+reads Aim, t_react reads Reaction and GameSense, σ reads Consistency) — built as its
+own small step so duel-model variants can be drafted and tested against real
+`Player`/`Attributes` objects before any one variant is chosen or implemented, per
+C3's own instruction to write multiple variants first.

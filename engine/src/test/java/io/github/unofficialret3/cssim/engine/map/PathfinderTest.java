@@ -12,36 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PathfinderTest {
 
-    private static GridMap openMap(String... rows) {
-        int height = rows.length;
-        int width = rows[0].length();
-        StringBuilder cells = new StringBuilder("[");
-        for (int i = 0; i < rows.length; i++) {
-            cells.append('"').append(rows[i]).append('"');
-            if (i < rows.length - 1) {
-                cells.append(',');
-            }
-        }
-        cells.append(']');
-
-        String json = """
-                {
-                  "mapId": "test",
-                  "cellSize": 32,
-                  "width": %d,
-                  "height": %d,
-                  "legend": {
-                    ".": { "walkable": true,  "blocksSight": false },
-                    "#": { "walkable": false, "blocksSight": true }
-                  },
-                  "cells": %s,
-                  "zoneLegend": { ".": null, "#": null },
-                  "zones": %s
-                }
-                """.formatted(width, height, cells, cells.toString().replace('.', '.').replace('#', '.'));
-        return GridMapLoader.load(json);
-    }
-
     // Every consecutive pair is a valid single step (adjacent, destination walkable,
     // and - for diagonals - not cutting through two orthogonal walls); first/last match.
     private static void assertValidPath(GridMap map, GridPosition start, GridPosition goal, List<GridPosition> path) {
@@ -69,7 +39,7 @@ class PathfinderTest {
 
     @Test
     void straightDiagonalPathInOpenGrid() {
-        GridMap map = openMap("...", "...", "...");
+        GridMap map = TestMaps.openMap("...", "...", "...");
 
         Optional<List<GridPosition>> path = Pathfinder.findPath(map, new GridPosition(0, 0), new GridPosition(2, 2));
 
@@ -79,7 +49,7 @@ class PathfinderTest {
 
     @Test
     void startEqualsGoalReturnsSingleCellPath() {
-        GridMap map = openMap("...", "...", "...");
+        GridMap map = TestMaps.openMap("...", "...", "...");
         GridPosition point = new GridPosition(1, 1);
 
         Optional<List<GridPosition>> path = Pathfinder.findPath(map, point, point);
@@ -89,21 +59,21 @@ class PathfinderTest {
 
     @Test
     void unwalkableStartReturnsEmpty() {
-        GridMap map = openMap("#..", "...", "...");
+        GridMap map = TestMaps.openMap("#..", "...", "...");
 
         assertTrue(Pathfinder.findPath(map, new GridPosition(0, 0), new GridPosition(2, 2)).isEmpty());
     }
 
     @Test
     void unwalkableGoalReturnsEmpty() {
-        GridMap map = openMap("...", "...", "..#");
+        GridMap map = TestMaps.openMap("...", "...", "..#");
 
         assertTrue(Pathfinder.findPath(map, new GridPosition(0, 0), new GridPosition(2, 2)).isEmpty());
     }
 
     @Test
     void noPathWhenGoalIsFullyWalledOff() {
-        GridMap map = openMap(
+        GridMap map = TestMaps.openMap(
                 "....",
                 ".##.",
                 ".#.#",
@@ -120,14 +90,14 @@ class PathfinderTest {
         // .#
         // Moving (1,0) -> (0,1) diagonally would cut through both wall corners; with no
         // room to detour in a 2x2 grid, that makes the goal unreachable.
-        GridMap map = openMap("#.", ".#");
+        GridMap map = TestMaps.openMap("#.", ".#");
 
         assertTrue(Pathfinder.findPath(map, new GridPosition(1, 0), new GridPosition(0, 1)).isEmpty());
     }
 
     @Test
     void pathDetoursAroundCornerCutWall() {
-        GridMap map = openMap("...", ".#.", "...");
+        GridMap map = TestMaps.openMap("...", ".#.", "...");
         GridPosition start = new GridPosition(0, 0);
         GridPosition goal = new GridPosition(2, 2);
 

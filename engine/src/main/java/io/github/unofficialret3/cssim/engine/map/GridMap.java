@@ -77,9 +77,26 @@ public final class GridMap {
      * @throws IndexOutOfBoundsException if {@code x} or {@code y} is outside the grid
      */
     public Cell cellAt(int x, int y) {
+        checkBounds(x, y);
+        return cells[y][x];
+    }
+
+    /**
+     * Converts a grid cell to its center point in continuous game units — the point a
+     * {@link Mover} following a path actually travels through.
+     *
+     * @param position the cell to convert
+     * @return the cell's center, in game units
+     * @throws IndexOutOfBoundsException if {@code position} is outside the grid
+     */
+    public Position cellCenter(GridPosition position) {
+        checkBounds(position.x(), position.y());
+        return new Position((position.x() + 0.5) * cellSize, (position.y() + 0.5) * cellSize);
+    }
+
+    private void checkBounds(int x, int y) {
         if (x < 0 || x >= width || y < 0 || y >= height) {
             throw new IndexOutOfBoundsException("(" + x + ", " + y + ") is outside " + width + "x" + height);
         }
-        return cells[y][x];
     }
 }

@@ -14,6 +14,7 @@ public final class MatchState {
 
     private final MatchSetup setup;
     private final Rng rng;
+    private final EventStream eventStream;
     private int tickIndex;
 
     /**
@@ -26,6 +27,7 @@ public final class MatchState {
     MatchState(MatchSetup setup, long seed) {
         this.setup = setup;
         this.rng = new Rng(seed);
+        this.eventStream = new EventStream();
         this.tickIndex = 0;
     }
 
@@ -54,6 +56,15 @@ public final class MatchState {
      */
     public int tickIndex() {
         return tickIndex;
+    }
+
+    /**
+     * Returns this match's event output.
+     *
+     * @return the match's {@link EventStream}
+     */
+    public EventStream eventStream() {
+        return eventStream;
     }
 
     /**

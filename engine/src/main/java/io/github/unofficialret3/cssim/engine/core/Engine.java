@@ -29,13 +29,15 @@ public final class Engine {
     }
 
     /**
-     * Advances the match by exactly one tick. The caller controls cadence — this is a
-     * single-step primitive, not a blocking run-to-completion call (roadmap 1.9).
+     * Advances the match by exactly one tick and emits a {@link Tick} event for it. The
+     * caller controls cadence — this is a single-step primitive, not a blocking
+     * run-to-completion call (roadmap 1.9).
      *
      * @return the mutated {@link MatchState}, same instance as {@link #state()}
      */
     public MatchState advanceOneTick() {
         state.advanceTick();
+        state.eventStream().add(new Tick(state.tickIndex()));
         return state;
     }
 

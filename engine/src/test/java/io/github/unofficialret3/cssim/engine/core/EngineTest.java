@@ -3,6 +3,8 @@ package io.github.unofficialret3.cssim.engine.core;
 import io.github.unofficialret3.cssim.engine.map.MapId;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class EngineTest {
@@ -31,5 +33,18 @@ class EngineTest {
             b.advanceOneTick();
             assertEquals(a.state().rng().nextDouble(), b.state().rng().nextDouble());
         }
+    }
+
+    @Test
+    void advanceOneTickEmitsOneTickEventPerCallInOrder() {
+        Engine engine = new Engine(setup(), 1L);
+
+        engine.advanceOneTick();
+        engine.advanceOneTick();
+        engine.advanceOneTick();
+
+        assertEquals(
+                List.of(new Tick(1), new Tick(2), new Tick(3)),
+                engine.state().eventStream().events());
     }
 }

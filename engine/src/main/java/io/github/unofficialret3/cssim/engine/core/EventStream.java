@@ -1,7 +1,11 @@
 package io.github.unofficialret3.cssim.engine.core;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HexFormat;
 import java.util.List;
 
 /**
@@ -44,5 +48,34 @@ public final class EventStream {
      */
     public List<Event> events() {
         return Collections.unmodifiableList(events);
+    }
+
+    /**
+     * Computes a fingerprint of everything recorded so far, in emission order (roadmap
+     * 1.1/1.3: "gleicher Seed ⇒ byte-identisches Ergebnis"). Two streams produced by
+     * identical {@code (MatchSetup, Seed)} runs must return equal hashes; this is what
+     * A5's determinism test and, later, cheap replay/regression comparisons rely on.
+     *
+     * Built from each event's canonical {@link Record#toString()} (records derive it
+     * from their components, not object identity), digested with SHA-256 — deliberately
+     * not {@link List#hashCode()}, whose 32-bit result collides far too easily once
+     * batch runs are comparing thousands of streams (Block D).
+     *
+     * @return the lowercase hex-encoded SHA-256 digest of the recorded events
+     */
+    public String contentHash() {
+        MessageDigest digest;
+        try {
+            digest = MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            // Every conforming JVM must provide SHA-256 (JDK algorithm spec) - this
+            // can't actually happen, so surface it as a programming-environment error.
+            throw new IllegalStateException("SHA-256 not available", e);
+        }
+        for (Event event : events) {
+            digest.update(event.toString().getBytes(StandardCharsets.UTF_8));
+            digest.update((byte) '\n');
+        }
+        return HexFormat.of().formatHex(digest.digest());
     }
 }

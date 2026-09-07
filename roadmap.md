@@ -1,0 +1,786 @@
+# CS Match Engine — Roadmap
+
+**Ziel:** Lernprojekt/Portfolio. Kein Release-Druck, keine Deadline.
+**Stack:** Engine headless in Java, UI-Entscheidung bewusst offen.
+**Leitsatz:** Das Backlog ist geordnet. Du machst immer das oberste offene Item. Wenn du nicht weißt, was als Nächstes dran ist, war das Item zu groß geschnitten — zerlege es.
+
+---
+
+## Teil 1 — Kernentscheidungen, die vor der ersten Zeile Code feststehen
+
+Diese acht Punkte sind teuer nachzurüsten. Alles andere darfst du später umwerfen.
+
+### 1.1 Determinismus ist ein Feature, kein Nebeneffekt
+
+Die Engine ist eine reine Funktion `(MatchSetup, Seed) → EventStream`. Gleicher Seed ⇒ byte-identisches Ergebnis, auf Windows und Mac.
+
+Harte Regeln, die du nie brichst:
+
+- **Eine** RNG-Instanz pro Match, explizit durchgereicht. Nie `Math.random()`, nie `ThreadLocalRandom`, nie ein statisches `Random`-Feld.
+- RNG wird pro Tick in **fester Reihenfolge** konsumiert (z.B. immer Spieler 0…9 aufsteigend). Sonst verschiebt eine harmlose Änderung den ganzen Stream.
+- Kein `HashMap`/`HashSet` in entscheidungsrelevantem Code. Iterationsreihenfolge ist nicht garantiert stabil. Nimm `ArrayList`, `LinkedHashMap` oder sortiere explizit.
+- Kein `System.currentTimeMillis()` / `nanoTime()` im Engine-Modul. Zeit ist ausschließlich `tickIndex`.
+- Keine Parallelisierung *innerhalb* eines Matches. Parallelisiert wird über Matches hinweg im Batch-Runner.
+
+Gute Nachricht für Windows+Mac: Seit Java 17 (JEP 306) sind alle Fließkommaoperationen wieder strikt IEEE-754. `double` ist damit plattformübergreifend reproduzierbar — du brauchst kein `strictfp` und keine Fixed-Point-Arithmetik.
+
+**Versionshinweis:** Java 25 ist seit September 2025 der aktuelle LTS. Java 21 bleibt supported und ist völlig okay — nimm 25, wenn du bei null anfängst, es gibt keinen Grund für die ältere Version.
+
+### 1.2 Der Output der Engine ist ein Event-Stream, kein Bild
+
+Die Engine rendert nichts und weiß nicht, dass es einen Renderer gibt. Sie emittiert typisierte Events:
+
+```
+Tick
+PlayerMoved(player, from, to)
+PlayerSpotted(observer, target, confidence)
+SoundHeard(listener, kind, zone)
+EngagementStarted(a, b, context)
+Damage(attacker, victim, amount, weapon, hitbox)
+Kill(killer, victim, weapon, wasTrade)
+UtilityThrown(player, type, target)
+UtilityActive(id, type, zone, ticksLeft)
+BombPlanted(player, site) / BombDefused(player)
+DecisionChanged(player, from, to, topReasons[])
+RoundEnded(winner, reason)
+```
+
+Drei Konsumenten desselben Streams:
+
+```
+                 ENGINE (headless, deterministisch)
+                        │  EventStream
+        ┌───────────────┼───────────────┐
+        │               │               │
+   2D-Viewer      Round-Log         Statistik
+   (JavaFX)       (Text)            (CSV)
+```
+
+Live / Fast Forward / Instant sind damit **kein Engine-Feature**, sondern nur die Frage, wie schnell der Viewer den Stream abarbeitet. Instant = niemand konsumiert visuell.
+
+`DecisionChanged` mit den Top-3-Gründen ist das wichtigste Debug-Feature des ganzen Projekts. Ohne das kannst du eine Utility AI nicht verstehen.
+
+### 1.3 Replays sind Seed + Setup, nicht gespeicherte Frames
+
+Direkte Folge aus 1.1. Ein Replay ist ein paar hundert Bytes. Bug-Reports an dich selbst sind exakt reproduzierbar.
+
+### 1.4 Fixed Timestep, 100 ms
+
+`TICK_MS = 100` als Konstante, im Replay mitgespeichert. Sub-Tick-Timing (Peeker's Advantage liegt im Bereich 20–80 ms) wird **nicht** über die Tickrate abgebildet, sondern analytisch im Duellmodell. Das entkoppelt Auflösung von Genauigkeit und hält Batch-Sims schnell.
+
+### 1.5 Map = Grid, nicht Polygone
+
+- Zelle ≈ 32 Units. Eine CS-Map (~4000×4000 Units) sind ~128×128 Zellen.
+- Pro Zelle: `walkable`, `blocksSight`, `zoneId`, optional `cover`.
+- Zonen sind benannt (`A_SITE`, `RAMP`, `MID`, `CONNECTOR`, …). Zonen brauchst du für Taktik, für den Round-Log und für den Belief State.
+- Line of Sight = Raycast über Grid-Zellen. Billig genug für 10.000 Matches.
+- **2D-Vereinfachung:** CS-Maps sind 3D, LOS hängt an Höhe. Du ignorierst das bewusst. Es kostet dich Sprünge, erhöhte Winkel und Mirage-Palace-vs-Ramp-Feinheiten. Akzeptiere es, schreib es in `DECISIONS.md`, geh weiter.
+
+**Kritisch:** Das LOS-System muss **dynamische Occluder** von Anfang an vorsehen (Interface `isBlocked(cell)` fragt statische *und* dynamische Blocker ab). Wenn du LOS als precomputed Visibility-Matrix baust, kannst du Smokes später nicht nachrüsten — und CS ohne Utility ist kein CS.
+
+### 1.6 Duelle werden probabilistisch aufgelöst, Positionen und Timing aber echt simuliert
+
+Kein Bullet-für-Bullet mit Recoil-Pattern. Das ist für einen Solo-Dev eine Falle und für Batch-Sims viel zu teuer.
+
+Vorschlag für das Modell — pro Kämpfer wird eine Zeit bis zum Kill geschätzt:
+
+```
+t_total = t_react + t_aim + t_damage
+
+t_react   Reaktionszeit. Nahe null, wenn der Spieler den Winkel erwartet
+          (→ Belief State!). 300–500 ms, wenn er überrascht wird.
+          Moduliert durch: Reaktion, Game Sense (Crosshair Placement),
+          Flash-Status, ob Kontakt erwartet wurde.
+
+t_aim     Zeit aufs Ziel. Moduliert durch: Distanz, Waffe, Bewegungszustand
+          (stehend / laufend / gerade gestoppt), Aim-Attribut.
+
+t_damage  Schüsse × Feuerrate bis Kill. Moduliert durch: Waffe, Armor,
+          Distanz-Falloff, Trefferzone-Verteilung (wieder Aim).
+```
+
+Gewinner = niedrigere Gesamtzeit, plus Rauschen. Die Streuung σ hängt an `Consistency` und Form.
+
+Warum dieses Modell gut ist: Peeker's Advantage fällt **automatisch** heraus (der Peeker weiß, wann der Kampf beginnt, der Haltende muss reagieren). AWP-Dominanz auf Distanz fällt heraus. Entry-Fragging fällt heraus. Du musst nichts davon von Hand einbauen.
+
+Trades sind eine eigene Mechanik: Nach einem Kill bekommen Teamkollegen in Reichweite mit LOS eine Engagement-Chance gegen den Killer, der jetzt in einem Nachkampf-Zustand ist (repositioniert, nachlädt, evtl. angeschlagen).
+
+Wenn du Peeker's Advantage und Trades **nicht** modellierst, ist dein CS kein CS, sondern ein Stat-Vergleich mit Karte drumherum.
+
+### 1.7 Der Belief State ist das Herzstück, nicht die Utility AI
+
+Pro Spieler:
+
+```java
+record EnemyBelief(
+    int enemyId,
+    ZoneId lastKnownZone,
+    int lastUpdatedTick,
+    double confidence,
+    InfoSource source   // SIGHT | SOUND | COMM | DEATH_INFO | INFERENCE
+) {}
+```
+
+Update-Quellen:
+- **Sicht**: hohe Confidence, exakte Position
+- **Sound**: Schritte/Schüsse im Radius → Zonen-Granularität, mittlere Confidence
+- **Comms**: verzögert um Kommunikations-Latenz, verrauscht durch `Communication` von Sender *und* Empfänger
+- **Todesinfo**: wo und wodurch ein Teamkollege starb
+- **Inferenz**: „3 Gegner auf A gesehen, also sind höchstens 2 woanders" — Qualität hängt an `Game Sense`
+- **Decay**: Confidence fällt über Zeit
+
+Erst wenn Information veralten, unvollständig sein und verzögert ankommen kann, *tun* `Game Sense` und `Communication` überhaupt etwas. Das Utility-Scoring darauf sind vielleicht 200 Zeilen. Der Belief State ist die eigentliche Arbeit.
+
+### 1.8 Attribute folgen Mechaniken, nicht umgekehrt
+
+**Regel: Ein Attribut existiert nur, wenn genau eine Mechanik es liest.**
+
+Start mit fünf:
+
+Die Regel ist ausdrücklich **nicht** „möglichst wenige Attribute". Sie ist „kein Attribut ohne Mechanik". Die Zahl darf wachsen, solange jedes neue Attribut die Prüfung besteht.
+
+**Start (Block C–G) — 5 Attribute:**
+
+| Attribut | Liest welche Mechanik |
+|---|---|
+| `Aim` | `t_aim` und Trefferzonen-Verteilung im Duell |
+| `Reaction` | `t_react` im Duell |
+| `GameSense` | Crosshair Placement (senkt `t_react`), Inferenz-Qualität, Rauschen auf Utility-Scores |
+| `Discipline` | Wie stark der Spieler von Gameplan und zugewiesener Rolle abweicht |
+| `Consistency` | **Grundniveau** von σ auf Duelle und Entscheidungen |
+
+**Kommen dazu, sobald ihre Mechanik existiert:**
+
+| Attribut | Voraussetzung | Block |
+|---|---|---|
+| `Communication` | Comm-Kanal mit Latenz und Fehlerrate | E |
+| `Composure` | Druck als modellierter Zustand (siehe unten) | G/J |
+| `Leadership` | IGL-Mechanik | I |
+
+Endstand also acht, jedes mit klarem Angriffspunkt. Deine ursprünglichen zehn minus die Dopplungen, plus `Reaction`, das dir gefehlt hat.
+
+#### `Composure` vs. `Consistency` — Achsenabschnitt und Steigung
+
+Das ist eine berechtigte Ergänzung, aber nur mit dieser präzisen Abgrenzung, sonst dopple ich `Consistency`:
+
+```
+σ(Situation) = σ_base(Consistency) + pressure × slope(Composure)
+                    ↑ Achsenabschnitt        ↑ Steigung
+```
+
+- `Consistency` = wie schwankend ist er **grundsätzlich**
+- `Composure` = wie stark schlägt **Druck** zusätzlich durch
+
+Beides ist unabhängig und beides existiert real: der generell schwankende Spieler, der in Clutches aufblüht, und der Metronom, der bei Matchpoint zumacht.
+
+Voraussetzung ist ein modellierter `pressure`-Wert. Speisen ihn: Clutch-Situation (1vX), Rundenwichtigkeit (Matchpoint, Verlängerung), Turnierstufe/LAN, Punktestand. Das meiste davon existiert erst mit Block J — deshalb kommt `Composure` dort dazu, nicht früher.
+
+Messbar ist es auch, damit besteht es die zweite Hälfte der Prüfung: Clutch-Winrate gegen Erwartungswert, Leistung in Highstakes-Runden gegen Baseline.
+
+**`Experience` ist kein Attribut, sondern eine abgeleitete Karrierestatistik** (Matches, LAN-Matches, Big-Match-Anzahl). Sie dämpft die Druckwirkung: `effectiveComposure = f(Composure, bigMatchExperience)`. Ein junger Spieler mit gutem `Composure` ist trotzdem anfälliger als ein Veteran mit demselben Wert. Das kostet dich kein Attribut und gibt Karrieredauer automatisch Bedeutung.
+
+#### Was ausdrücklich kein Match-Attribut ist
+
+| Konzept | Wohin es gehört | Warum |
+|---|---|---|
+| `Aggressiveness` | `Disposition` (F-A) | Neigung, nicht Fähigkeit |
+| `Confidence` | Form + `Composure` | keine eigene Mechanik übrig |
+| `Experience` | abgeleitete Karrierestatistik | ergibt sich aus gespielten Matches |
+| `Determination`, `Professionalism`, `Ambition` | **Personality-Layer**, Block K | wird von der Match-Engine nie gelesen |
+
+Der letzte Punkt ist wichtig genug für eine eigene Ebene.
+
+#### Personality-Layer: Karriere-Eigenschaften, die die Match-Engine nie anfasst
+
+Entwicklungsgeschwindigkeit, Trainingsfleiß, Ehrgeiz, Anpassung an ein neues Team, Burnout-Neigung — die gehören **nicht** in die Attributliste, weil die Match-Engine sie niemals liest. Sie sind eine dritte, getrennte Gruppe neben Attributen und Disposition:
+
+```java
+record Personality(
+    double determination,   // Entwicklungsgeschwindigkeit, Trainingsertrag
+    double professionalism, // Formstabilität, Verhalten außerhalb des Servers
+    double ambition         // Vertragsverhalten, Wechselwilligkeit
+) {}
+```
+
+Gelesen ausschließlich von Block K (Entwicklung) und Block L (Transfers, Weltsimulation). Kostet die Simulation exakt nichts.
+
+Damit ist die Antwort auf „brauche ich ein Attribut für Entwicklungsgeschwindigkeit": ja — aber nicht in dieser Liste. Football Manager macht das übrigens genauso, mit versteckten Persönlichkeitsattributen getrennt von den sichtbaren Fähigkeitsattributen.
+
+Attribute ohne Mechanik sind Zahlen, die nichts tun. Spieler merken das sofort — es ist genau die Kritik, die Manager-Spiele regelmäßig kassieren.
+
+### 1.9 Die Engine wird von außen getrieben und kann an Entscheidungspunkten anhalten
+
+**Anlass:** Der Spieler soll pro Runde eine von fünf selbst gebauten Taktiken wählen können (oder den IGL entscheiden lassen). Das Feature liegt weit hinten — die architektonische Voraussetzung dafür nicht.
+
+Falsch wäre:
+
+```java
+MatchResult result = engine.simulateMatch(setup, seed);   // ← nicht rückholbar
+```
+
+Richtig ist eine Engine, die von außen getaktet wird und an definierten Stellen stehenbleibt:
+
+```java
+Engine e = new Engine(setup, seed);
+while (!e.isFinished()) {
+    DecisionPoint dp = e.advanceToNextDecisionPoint();   // z.B. ROUND_START
+    Decision d = controller.decide(dp);                   // Mensch ODER IGL-AI
+    e.submit(d);
+}
+```
+
+`controller` ist im Instant-Sim die IGL-AI, im Live-Match der Spieler. Beides derselbe Code-Pfad, dieselbe Engine.
+
+Zwei Konsequenzen, die du jetzt mitnehmen musst:
+
+1. **Die IGL-AI ist keine Alternative zum Spieler-Feature, sondern dessen Voraussetzung.** Instant Sim braucht sie, Fast Forward braucht sie, und jedes der ~hundert AI-Teams in der späteren Weltsimulation braucht sie sowieso. Der Spieler-Override ist der billige Teil obendrauf.
+2. **Replay = Seed + Input-Sequenz**, nicht mehr nur Seed. Sobald ein Mensch Entscheidungen trifft, ist der Seed allein nicht mehr ausreichend. Speicher die Entscheidungen mit — jetzt ist das ein Feld, später ein Refactoring.
+
+Und ein schöner Nebeneffekt fürs Spieldesign: wenn der IGL per Default entscheidet, werden `Leadership` und `GameSense` deines IGL **direkt fühlbar**. Ein schlechter IGL ruft erkennbar schlechte Calls. Das ist genau die Attribut-Sichtbarkeit, die du eigentlich willst — und ein Grund, einen guten IGL zu verpflichten.
+
+### 1.10 Map-Pool: warten — außer an zwei Stellen
+
+Das Feature (Map-Pool, Veto, Main Map vs. Perma Ban) gehört komplett in Block J/L. Du kannst es bis dahin ignorieren. **Zwei Dinge musst du aber jetzt richtig machen, sonst wird es ein Refactoring durch Block E und H.**
+
+#### Die eigentliche Frage: woran hängt Map-Stärke?
+
+Die naheliegende Lösung wäre eine Zahl „Spieler X ist 82 auf Mirage", die als Multiplikator auf die Leistung geht. Das ist genau der magische Modifikator, den du an anderen Managern kritisierst. Tu das nicht.
+
+Die richtige Antwort: **Map-Stärke ist Wissen, nicht Können.** Dein Aim ändert sich nicht, wenn du die Map wechselst — deine Priors ändern sich. Auf einer Map, die du in- und auswendig kennst, weißt du wo Gegner typischerweise stehen, wie lange sie brauchen um irgendwo zu sein, und welche Utility-Lineups funktionieren.
+
+Damit greift Map-Wissen an genau drei Stellen an, die du sowieso baust:
+
+| Wirkung | System | Block |
+|---|---|---|
+| Qualität der Inferenz über Gegnerpositionen | Belief State | E |
+| Genauigkeit von Timing-Schätzungen („wie lange bis er auf A sein kann") | Belief State | E |
+| Präzision von Utility-Lineups | Utility-Nutzung | H |
+
+Kein Multiplikator auf `Aim`, kein Bonus auf Duelle. Ein Spieler auf einer fremden Map trifft genauso gut — er steht nur öfter falsch und wirft ungenauer. Das ist realistisch **und** es fällt aus vorhandenen Systemen heraus, statt danebengerechnet zu werden.
+
+#### Was du jetzt tun musst (Kosten: nahezu null)
+
+1. **`mapId` von Anfang an im Datenmodell**, überall. Du startest mit einer einzigen synthetischen Map — die Versuchung, das wegzulassen, ist groß. Tu es nicht.
+2. **Inferenz- und Utility-Qualität als Funktion schreiben, nicht als Feldzugriff.** Also `effectiveGameSense(player, map)` statt `player.gameSense` an den Call-Sites in Block E und H. Der Map-Parameter darf bis Block J konstant 1,0 zurückgeben.
+
+Das ist heute eine Zeile pro Call-Site. Später ist es eine Änderung an jeder Stelle, die je eine Inferenz macht.
+
+#### Was warten kann
+
+Alles andere: Map-Pool pro Team, Veto-System (J4), Trainingszeit auf Maps, Map-Wissen als Entwicklungsziel (Block K), strategische Map-Pool-Planung bei Transfers (Block L). Das sind Features, keine Architektur.
+
+Ein Teil davon fällt sogar gratis heraus: die Taktik-Bibliothek ist **pro Map** (Taktiken referenzieren Zonen einer konkreten Map). „Wir sind gut auf Mirage" entsteht also teilweise von selbst dadurch, dass ihr für Mirage mehr und bessere Taktiken habt.
+
+---
+
+## Teil 2 — Modulstruktur
+
+```
+cs-sim/
+├── engine/          Reines Java. Keine UI, keine DB, kein Netzwerk.
+│   ├── core/        Tick-Loop, MatchState, RNG, Events
+│   ├── map/         Grid, Zonen, Pathfinding, LOS
+│   ├── combat/      Duellmodell, Waffen, Schaden
+│   ├── perception/  Belief State, Sound, Comms
+│   ├── ai/          Utility-Framework, Actions, Considerations
+│   └── tactics/     Gameplans
+├── data/            JSON: Maps, Waffen, Rosters, AI-Gewichte
+├── batch/           CLI-Batch-Runner, CSV-Export, Statistik
+├── viewer/          JavaFX Debug-Renderer  (hängt von engine ab)
+└── tools/           Map-Editor, Analyse-Skripte
+```
+
+**Die eine Abhängigkeitsregel:** `engine` hängt von nichts ab. Alles andere hängt von `engine` ab. Erzwinge das über Gradle-Modulgrenzen, nicht über Disziplin — dann kann ein Coding-Agent es nicht versehentlich verletzen.
+
+Damit bleibt deine UI-Entscheidung wirklich offen: der Viewer ist ein austauschbarer Konsument des Event-Streams.
+
+---
+
+## Teil 3 — Das Backlog
+
+Geordnet. Immer oben anfangen. Jedes Item hat ein Definition of Done — wenn du das nicht erfüllst, ist das Item nicht fertig, auch wenn der Code „läuft".
+
+Legende: **S** = mach das selbst · **D** = delegierbar an Claude Code / Codex · **S+D** = du entwirfst, Agent implementiert
+
+---
+
+### Block A — Fundament
+
+| # | Aufgabe | Wer |
+|---|---|---|
+| A1 | Repo, Gradle Multi-Module (`engine`, `batch`, `viewer`), Java 25, JUnit 5, GitHub Actions (build + test) | D |
+| A2 | `CLAUDE.md` im Repo mit den Determinismus-Regeln aus 1.1 | S |
+| A3 | `MatchState`, `TICK_MS`, Tick-Loop, RNG-Durchreichung | S |
+| A4 | Event-Typen + `EventStream` + Text-Formatter für den Round-Log | S+D |
+| A5 | Determinismus-Test: gleicher Seed zweimal → gleicher Event-Hash | S |
+| A6 | `DECISIONS.md` anlegen (ADR-lite: Datum, Entscheidung, Alternativen, Begründung) | S |
+| A7 | `DecisionPoint` / `Controller`-Konzept nach 1.9: `advanceToNextDecisionPoint()` + `submit()`, vorerst mit einem Dummy-Controller | **S** |
+
+**DoD:** `./gradlew :batch:run` simuliert 100 leere Ticks, gibt ein Textlog aus, der Determinismus-Test ist grün und läuft in CI.
+
+Das fühlt sich nach nichts an. Es ist das Fundament, auf dem alles andere steht.
+
+---
+
+### Block B — Raum
+
+| # | Aufgabe | Wer |
+|---|---|---|
+| B1 | Grid-Map-JSON-Format definieren + Loader | S (Format), D (Loader) |
+| B2 | Synthetische Testmap `arena_01` von Hand schreiben: 2 Sites, 3 Lanes, ein paar Sichtblocker | S |
+| B3 | A*-Pathfinding auf dem Grid | D |
+| B4 | Bewegung: Geschwindigkeit, Pfadverfolgung, Kollision | S+D |
+| B5 | LOS-Raycast über Zellen, mit Interface für dynamische Occluder | S (Interface), D (Impl) |
+| B6 | JavaFX-Viewer: Zonen, Spielerpunkte, LOS-Linien, Play/Pause/Step, Speed-Slider, Tick-Anzeige | D |
+
+**DoD:** 10 Punkte laufen über `arena_01`, du siehst im Viewer wer wen sieht, und du kannst Tick für Tick durchsteppen.
+
+**Warum eine erfundene Map und nicht Mirage:** Du weißt noch nicht, welche Daten eine Map braucht. Und zum AI-Debuggen willst du eine kleine, kontrollierbare Map. Mirage kommt in Block J.
+
+---
+
+### Block C — Eine echte Runde
+
+| # | Aufgabe | Wer |
+|---|---|---|
+| C1 | Rundenregeln: Timer, Bombe aufnehmen/legen/entschärfen, Siegbedingungen | S+D |
+| C2 | Waffen-Datentabelle als JSON (Schaden, Feuerrate, Falloff, Armor-Penetration, Preis) | D |
+| C3 | **Duellmodell nach 1.6** | **S** |
+| C4 | Trade-Mechanik | **S** |
+| C5 | Platzhalter-AI: feste Befehle (`GO_A`, `GO_B`, `HOLD`), nur damit Runden durchlaufen | S+D |
+
+**DoD:** Eine komplette Runde läuft headless durch. Der Round-Log liest sich wie ein Bericht: *„34.2s: p3 (CT) hört Schritte Mid, hält Connector — 36.8s: p7 (T) peekt Connector, tötet p3 (AK, 2 Schuss) — 37.4s: p4 tradet p7."*
+
+C3 ist das wichtigste Item des gesamten Projekts. Nimm dir dafür Zeit und schreib mehrere Varianten auf, bevor du eine implementierst.
+
+---
+
+### Block D — Messen (bewusst früh!)
+
+Das war in deinem ursprünglichen Plan Phase 6. Es muss **vor** die intelligente AI.
+
+| # | Aufgabe | Wer |
+|---|---|---|
+| D1 | Batch-Runner CLI: `batch --a teamA.json --b teamB.json --map arena_01 --n 10000 --seed 42 --out r.csv` | D |
+| D2 | Parallelisierung über Matches (`parallelStream` über Seeds), Determinismus bleibt erhalten | D |
+| D3 | Stat-Aggregation: Winrate + Konfidenzintervall, Kills/Runde, ADR, KAST, Opening-Duell-Rate, Plant-Rate, Rundendauer-Verteilung | D |
+| D4 | Sweep-Tool: ein Attribut variieren, Winrate-Kurve ausgeben | D |
+| D5 | **Common Random Numbers**: beim Vergleich zweier Varianten dieselben Seeds verwenden | S+D |
+| D6 | Referenzwerte aus echten Profi-Daten sammeln (HLTV-Statistiken, öffentliche Demo-Datensätze) und als Zielverteilungen dokumentieren | **S** |
+
+**DoD:** `batch -n 10000` läuft in unter 5 Minuten und spuckt einen Report aus. Du kennst deine Ist-Verteilungen und deine Ziel-Verteilungen und siehst, wie weit sie auseinanderliegen.
+
+**Statistik-Hinweis, den du brauchen wirst:** Bei n = 10.000 ist der Standardfehler einer Winrate ≈ √(0,25/10.000) = 0,5 Prozentpunkte, das 95 %-Intervall also ungefähr ±1 pp. Deine „58,32 %" sind in Wahrheit „58,3 % ± 1". Um einen Effekt von 1 pp zwischen zwei Varianten sauber aufzulösen, brauchst du grob 20.000 Matches **pro Arm** — oder du nutzt Common Random Numbers (D5), was die Varianz drastisch senkt, weil beide Varianten dieselben Zufallsereignisse sehen.
+
+Ohne Block D tunest du die AI blind und merkst drei Monate später, dass deine Rotationslogik CTs systematisch bevorteilt.
+
+---
+
+### Block E — Wissen
+
+| # | Aufgabe | Wer |
+|---|---|---|
+| E1 | `BeliefState` pro Spieler nach 1.7 | **S** |
+| E2 | Wahrnehmung: Sicht-Update, Sound-Events (Schritte, Schüsse, Plant), Todesinfo | **S** |
+| E3 | Kommunikations-Kanal mit Latenz + Fehlerrate, moduliert durch `Communication` | **S** |
+| E4 | Confidence-Decay und Inferenz-Regeln, moduliert durch `GameSense` | **S** |
+| E5 | Viewer-Toggle: „Ground Truth" ↔ „was p3 gerade glaubt" | D |
+
+**DoD:** E5 funktioniert. Du kannst im Viewer sehen, dass p3 einen Gegner auf A vermutet, der längst auf B ist — und nachvollziehen, warum.
+
+E5 ist ein enorm starkes Debug-Werkzeug. Investier die Zeit.
+
+---
+
+### Block F — Entscheiden
+
+| # | Aufgabe | Wer |
+|---|---|---|
+| F1 | Action-Set: `Hold`, `Peek`, `Rotate(zone)`, `Push(zone)`, `Fallback`, `Trade(mate)`, `Reposition`, `Plant`, `Defuse`, `PickupBomb` | S |
+| F2 | Utility-Framework: Considerations mit Response-Kurven, Gewichte aus JSON | S (Design), D (Impl) |
+| F3 | Rauschen auf Scores, moduliert durch `GameSense` / `Consistency` / Druck | **S** |
+| F4 | **Hysterese / Commitment**: Aktion für N Ticks halten oder bis ein Trigger-Event kommt | **S** |
+| F5 | **`Disposition`-Vektor pro Spieler** (siehe F-A) | **S** |
+| F6 | **Rollen-Zuweisung** als Gewichts-Target, kombiniert mit Disposition über `Discipline` (siehe F-B) | **S** |
+| F7 | Gewichte tunen gegen die Metriken aus Block D | **S** |
+
+**DoD:** Der Sweep aus D4 zeigt: `GameSense` 50 vs. 90 ergibt einen messbaren, sinnvoll gerichteten Winrate-Unterschied. Und die Round-Logs lesen sich plausibel, wenn du 20 zufällige Runden durchliest. Zwei Spieler mit identischen Attributen, aber unterschiedlicher Disposition, verhalten sich sichtbar verschieden.
+
+**Praktische Falle, die Anfänger immer treffen:** Ohne F4 flippen deine Spieler jeden Tick zwischen Rotate und Hold hin und her und laufen sinnlos auf der Stelle. Bau das Commitment gleich mit ein, nicht als Bugfix hinterher.
+
+---
+
+#### F-A: Rollen sind weder Stats noch Tags — sondern eine dritte Ebene
+
+Die Frage „implementiert man Rollen über Stats oder über Tags" hat eine dritte Antwort, weil hier drei Dinge zusammengeworfen werden, die getrennt gehören:
+
+| Ebene | Was es beantwortet | Form | Ändert sich |
+|---|---|---|---|
+| **Attribute** | Wie *gut* bin ich? | 5 Zahlen (1.8) | langsam, alters- und potentialgebunden |
+| **Disposition** | Was *will* ich tun? | Vektor, 3 Achsen | mittelfristig, durch Training |
+| **Rolle** | Was *soll* ich tun? | Zuweisung pro Runde/Seite | sofort, vom IGL/Manager |
+
+Warum keine der beiden einfachen Antworten funktioniert:
+
+- **Nur Stats:** Attribute beschreiben Fähigkeit, nicht Neigung. `Aim 85` sagt dir nichts darüber, ob der Spieler Raum nehmen *will*. Ein Lurker und ein Anchor können nahezu identische Attributprofile haben und sich völlig unterschiedlich verhalten. Außerdem könnte der Manager dann keine Rollen zuweisen — und das ist ein Kern-Feature.
+- **Nur Tags:** Wenn der Tag das Verhalten vollständig bestimmt, hört das Attribut auf zu zählen. Ein `LURKER`-Tag auf einem Spieler mit schlechtem Game Sense muss einen *schlechten* Lurker ergeben, nicht ein anderes Verhaltensmuster.
+
+Die Disposition ist der fehlende Teil:
+
+```java
+record Disposition(
+    double aggression,     // Raum nehmen ↔ Raum halten
+    double independence,   // allein arbeiten ↔ im Verbund bleiben
+    double utilityFocus    // eigene Frags ↔ Team-Setup   (Baiter ↔ Support)
+) {}
+```
+
+**Drei Achsen zum Start, nicht acht.** Gleiche Regel wie bei Attributen und IGL-Stil: eine Achse existiert nur, wenn eine Mechanik sie liest *und* eine Statistik sie zeigt.
+
+Der elegante Nebeneffekt: **Rollennamen werden zu abgeleiteten Beschreibungen, nicht zu harten Kategorien.** „Lurker" ist einfach ein Name für eine Region in diesem Raum (hohe `independence`, niedrige bis mittlere `aggression`). Die UI kann sagen „dieser Spieler spielt wie ein Lurker", indem sie den nächstgelegenen Archetyp sucht. Du brauchst keine Enum-Taxonomie und keine Sonderfälle für Mischtypen.
+
+#### F-B: Die eigentliche Mechanik ist die Reibung zwischen Rolle und Disposition
+
+Das ist der Punkt, an dem das interessant wird.
+
+```
+finalWeights = lerp(dispositionBias, roleTarget, effectiveDiscipline)
+```
+
+- Hohe `Discipline` → der Spieler spielt die zugewiesene Rolle, auch gegen seine Neigung
+- Niedrige `Discipline` → seine eigene Tendenz blutet durch; er lurkt, obwohl er Support spielen sollte
+- Zusätzlich sinkt `effectiveDiscipline` unter Druck (Eco, hinten liegend, Clutch) — dann fallen Spieler in ihre Natur zurück
+
+Damit tut `Discipline` endlich echte Arbeit, und es entsteht eine Sache, die Manager-Spiele fast nie haben: **Rollenbesetzung, die schiefgehen kann, ohne dass du einen Malus draufrechnest.** Setzt du einen naturgemäß passiven Spieler als Entry ein, zögert er im Round-Log sichtbar, kommt zu spät in den Site-Hit, und die Utility ist verpufft. Kein „Unhappiness-Modifikator" nötig — es fällt aus der Simulation heraus.
+
+#### F-C: Disposition ist der zweite Entwicklungspfad
+
+Direkt relevant für den Manager-Teil (Block K), deshalb gehört die Datenstruktur schon in F5.
+
+Zwei getrennte Entwicklungsachsen:
+
+| | Attribute | Disposition |
+|---|---|---|
+| Ändert sich | langsam | mittelschnell |
+| Grenze | `Potential`, Alterskurve | Persönlichkeit, Gewohnheit |
+| Steuerung | Training, Spielzeit, Coach | gezieltes Rollen-Coaching |
+| Kann scheitern | selten (nur langsam) | **ja, dauerhaft** |
+
+„Kann man einen Entry dazu umerziehen, weniger zu pushen?" → Ja, aber es ist ein Projekt, es kostet Zeit, und es kann teilweise scheitern. Ein 17-Jähriger ist formbar. Ein 28-Jähriger mit zehn Jahren Entry-Fragging ist es kaum noch.
+
+Das gibt jungen Spielern einen Wert **jenseits von rohem Potential** — sie sind formbar. Und es macht Coaching-Staff zu einer echten Investition statt zu einem Prozentbonus.
+
+#### F-D: Jeder Spieler hat ein IGL-Profil, auch die schlechten Leader
+
+Bestätigt und wichtig für die Konsistenz: `IglProfile` (Block I-A) ist bei **jedem** Spieler vorhanden, nicht nur bei ausgewiesenen IGLs. Es liegt brach, solange er nicht IGL ist. `Leadership` entscheidet über die Qualität und darf katastrophal sein.
+
+Folge: Du kannst jeden zum IGL machen und live sehen, wie es scheitert — und du kannst einen jungen Spieler mit schwachem `Leadership`, aber hohem Potential gezielt zum IGL entwickeln. Das ist eine gute Langzeit-Manager-Entscheidung.
+
+**Generierungs-Hinweis:** Erzeuge `IglProfile` **korreliert mit `Disposition`**, nicht unabhängig. Ein naturgemäß aggressiver Spieler sollte selten ein Slow-Default-Caller sein. Korreliert, aber nicht determiniert — die Ausreißer (der ruhige Caller, der selbst aggressiv spielt) sind genau die interessanten Spieler. Ohne diese Korrelation fühlen sich generierte Spieler zusammengewürfelt an.
+
+---
+
+### Block G — Attribute kalibrieren
+
+| # | Aufgabe | Wer |
+|---|---|---|
+| G1 | Für jedes Attribut einen Einzel-Sweep fahren (50 → 90 in 5er-Schritten) | S |
+| G2 | Attribute ohne messbaren Effekt: entweder streichen oder die fehlende Mechanik bauen | **S** |
+| G3 | Gegen die Referenzverteilungen aus D6 kalibrieren | **S** |
+| G4 | `BALANCE.md`: Log jeder Änderung mit Vorher/Nachher-Zahlen | S |
+
+**DoD:** Jedes Attribut hat eine dokumentierte Winrate-Kurve. Deine Stat-Verteilungen liegen in derselben Größenordnung wie echte Profi-Daten.
+
+Das ist die eigentliche Spielentwicklung. Alles davor war Infrastruktur.
+
+---
+
+### Block H — Utility (Nades)
+
+| # | Aufgabe | Wer |
+|---|---|---|
+| H1 | Smoke als dynamischer Occluder im LOS-System | S+D |
+| H2 | Flash: Zustand am Spieler, wirkt auf `t_react` und Sicht | S+D |
+| H3 | Molotov: temporäre Kostenzone im Pathfinding + Schaden | D |
+| H4 | Utility-Nutzung in die Utility AI integrieren (Wann werfe ich was wohin?) | **S** |
+| H5 | Nach H1–H4: komplette Neukalibrierung (Block G nochmal) | S |
+
+**DoD:** Ein CT-Anchor smoket sich raus, wenn er allein gegen drei steht. Ein T-Team wirft Utility vor einem Execute. Beides ohne dass du es explizit skriptest.
+
+Ab hier fühlt sich die Sim das erste Mal nach CS an.
+
+---
+
+### Block I — Taktik
+
+| # | Aufgabe | Wer |
+|---|---|---|
+| I1 | Gameplan-Format: Ziele + Prioritäten statt Laufwege, **mit Archetyp-Tags** (siehe unten) | **S** |
+| I2 | Conditional Calls („wenn B schwach → B Execute") | S |
+| I3 | IGL als besetzbare Rolle: jeder Spieler kann es sein, genau einer muss es sein | S |
+| I4 | **IGL-Kosten**: die Rolle kostet den Träger eigene Leistung | **S** |
+| I5 | `IglProfile`: Präferenzvektor über Archetyp-Tags + Risikobereitschaft + Adaptivität | **S** |
+| I6 | IGL-AI als Default-Controller am `ROUND_START`: wählt aus dem Pool, gewichtet nach Profil × Situation, begründet die Wahl im Log | **S** |
+| I7 | `Discipline` steuert, wie stark Spieler vom Call abweichen | S |
+| I8 | Spieler-Override: Taktik-Auswahl im Viewer, IGL-Vorschlag vorausgewählt | S+D |
+| I9 | Gegner-Read: der IGL baut über das Match eine Belief über Gegnertendenzen auf und verschiebt seine Calls | **S** |
+
+**DoD:** Zwei IGLs mit unterschiedlichem Profil und identischen Attributen produzieren im Batch-Lauf **messbar unterschiedliche Tempo- und Stat-Profile** (Rundendauer, Opening-Duell-Rate, Plant-Zeitpunkt). Ein schwacher IGL wählt messbar schlechter als ein starker mit demselben Profil.
+
+---
+
+#### I-A: Stil und Qualität sind zwei verschiedene Dinge
+
+Der wichtigste Fehler, den du hier machen könntest, ist beides zu vermischen.
+
+- **Qualität** = wie gut sind die Calls. Das sind Attribute: `Leadership`, `GameSense`.
+- **Stil** = welche Calls mag er überhaupt. Das ist ein Präferenzprofil, **kein Attribut**.
+
+Gleiche Regel wie bei den Attributen in 1.8: `Aggressiveness` ist kein Attribut, sondern ein Profil. Für den IGL gilt dasselbe.
+
+Nur wenn du das trennst, kannst du einen *guten* aggressiven IGL und einen *schlechten* aggressiven IGL haben. Vermischst du es, wird „aggressiv" implizit zu „schlecht" oder „gut" und das ganze Konzept kollabiert.
+
+```java
+record IglProfile(
+    Map<TacticArchetype, Double> preference,  // was ruft er gern
+    double riskTolerance,                     // Force-Buys, Aggro-Reads
+    double adaptability                       // wie schnell weicht er vom Lieblingsstil ab
+) {}
+```
+
+`adaptability` ist der interessante Regler: ein IGL mit niedriger Adaptivität spielt sein Ding durch, auch wenn es nicht funktioniert. Einer mit hoher Adaptivität wechselt — aber nur so gut, wie sein `GameSense` ihm erlaubt zu erkennen, *dass* es nicht funktioniert.
+
+#### I-B: Taktiken brauchen Tags, sonst generalisiert Stil nicht
+
+Das ist die Design-Entscheidung, die in I1 landet und danach teuer wird.
+
+Wenn Taktiken nur benannte Pläne sind, ist „Stil" eine Präferenz über eine flache Liste. Sobald der Spieler eine *eigene* Taktik baut, weiß der IGL nicht, ob sie zu ihm passt.
+
+Lösung: jede Taktik trägt Archetyp-Tags, auch die selbstgebauten:
+
+```
+DEFAULT · EXECUTE · SPLIT · RUSH · CONTACT_PLAY
+LURK_HEAVY · UTILITY_HEAVY · SLOW_TEMPO · FAST_TEMPO
+MID_CONTROL · RETAKE_ORIENTED · ECO_ADAPTED
+```
+
+Der IGL-Präferenzvektor läuft über Tags, nicht über Taktik-IDs. Damit funktioniert er automatisch für alles, was der Spieler jemals baut. Und der Taktik-Editor kann dem Spieler direkt anzeigen: *„Diese Taktik passt schlecht zu deinem IGL."*
+
+#### I-C: Stil muss messbar sein, sonst ist er Flavor-Text
+
+Gleiche Härte wie bei Attributen (Block G): Wenn „bevorzugt Defaults" nichts an messbaren Ergebnissen ändert, ist es ein Label.
+
+Ein default-lastiges Team sollte im Batch-Lauf sichtbar anders aussehen als ein hit-lastiges: längere durchschnittliche Rundendauer, mehr Mid-Round-Informationsgewinnung, spätere Plants, niedrigere Varianz. Ein hit-lastiges Team: kürzere Runden, mehr Opening-Duelle pro Runde, höhere Varianz im Rundenergebnis.
+
+Das ist gleichzeitig ein starker Validierungs-Hook: **echte Teams haben messbar unterschiedliche Tempo-Profile**, und das siehst du in Demos. Du kannst also prüfen, ob deine Stil-Achsen dieselbe Art von Unterschied erzeugen wie reale Stilunterschiede.
+
+Starte mit drei Achsen, nicht acht: **Tempo** (slow/default ↔ fast/hit), **Risiko**, **Struktur** (durchgeplante Executes ↔ freies Spiel). Eine Achse kommt erst dazu, wenn eine Mechanik sie liest *und* eine Statistik sie zeigt.
+
+#### I-D: Die IGL-Rolle muss etwas kosten (I4)
+
+Sonst ist „wer ist dein IGL" eine Checkbox statt einer Entscheidung. Du würdest immer einfach deinen besten Spieler nehmen.
+
+In echtem CS ist die IGL-Bürde real: geteilte Aufmerksamkeit kostet eigene Fragging-Leistung. Modelliere das — der IGL bekommt einen Malus auf sein eigenes Duellverhalten (z.B. auf den `GameSense`-Anteil in `t_react`, weil sein Kopf beim Team ist), während `Leadership` bestimmt, wie gut er den Job dafür macht.
+
+Damit entsteht ein echter Trade-off und eine gute Manager-Entscheidung: Opferst du 15 % Leistung deines Stars, oder nimmst du einen schwächeren Fragger mit hohem `Leadership`?
+
+#### I-E: Roster-Fit ist die eigentliche Manager-Mechanik
+
+Das ist der Grund, warum sich der ganze Aufwand lohnt — vermutlich der stärkste Gameplay-Hebel im ganzen Projekt.
+
+Ein IGL mit `LURK_HEAVY`-Präferenz braucht einen Spieler, der lurken kann (Geduld, Game Sense, Einzelduelle). Ein IGL mit `EXECUTE`/`FAST_TEMPO`-Präferenz braucht Entry-Fragger und Utility-Disziplin. Wenn dein Roster nicht zum Stil deines IGL passt, unterperformt das Team — **auch wenn alle Einzelattribute gut sind**.
+
+Damit werden Transfers echte Entscheidungen statt „hol den mit den höchsten Zahlen". Genau das fehlt schwachen Manager-Spielen.
+
+Wichtig: das muss aus der Simulation *herausfallen*, nicht als expliziter „Chemie-Bonus" draufgerechnet werden. Wenn dein Lurk-Call an einen Spieler geht, der schlecht allein spielt, verliert er das Duell — fertig. Kein Modifikator nötig. Das ist der Unterschied zwischen einer echten Simulation und einer Tabellenkalkulation mit Grafik.
+
+#### I-F: Spielerstil ≠ IGL-Stil
+
+Zwei getrennte Ebenen, nicht verwechseln:
+
+- **Spielerstil** = `Disposition` + Rollen-Zuweisung in der Utility AI (F5/F6) plus `Discipline`. Steht schon im Plan.
+- **IGL-Stil** = Präferenz über Taktik-Archetypen. Neue, team-weite Ebene obendrauf.
+
+#### I-G: Der Gegner-Read (I9) ist der Belief State auf Teamebene
+
+Der IGL sammelt über das Match Beobachtungen über den Gegner (aggressives Mid? A-Stack? Force-Buy-Tendenz?) und verschiebt seine Calls. Das ist strukturell dasselbe wie der Belief State aus Block E, nur auf Team- statt Spielerebene — du kannst dieselbe Architektur wiederverwenden.
+
+Qualität dieses Reads hängt an `GameSense` + `Leadership`, Geschwindigkeit an `adaptability`. Erst damit wird ein IGL über 24 Runden sichtbar, nicht nur pro Runde.
+
+#### Design-Warnung zu I8
+
+Fünf Taktiken × 24+ Runden manuell wählen ist viel Klickarbeit. Der IGL-Vorschlag muss vorausgewählt sein, damit „einfach weiter" der Normalfall ist und die eigene Wahl die Ausnahme. Und: ein Mensch, der pro Runde mit vollem Informationsstand wählt, hat einen Vorteil, den AI-Teams nicht haben — entweder du beschränkst seine Informationen auf das, was sein Team wissen könnte, oder du balancierst die Asymmetrie bewusst ein. Entscheidung kann bis Block I warten, aber nicht länger.
+
+---
+
+### Block J — Vollständiges Match
+
+| # | Aufgabe | Wer |
+|---|---|---|
+| J1 | Economy: Startgeld, Rundenprämien, Kill-Rewards, Verlustserie | D |
+| J2 | Buy-Entscheidungen: Full Buy / Force / Eco / Save, teamkoordiniert | S+D |
+| J3 | Halbzeit, Seitenwechsel, Overtime | D |
+| J4 | BO1 / BO3 / BO5, Map-Veto | D |
+| J5 | Match-Statistiken vollständig (Rating, Clutches, Utility-Damage, Multi-Kills) | D |
+| J6 | Echte Map: Mirage-Grid aus Radar-Bild ableiten + kleiner Map-Editor | D (Editor), S (Map) |
+
+**DoD:** Du kannst ein vollständiges BO3 auf Mirage simulieren, live zuschauen oder instant rechnen — mit identischem Ergebnis bei gleichem Seed.
+
+**Das ist der Entscheidungspunkt.** Hier hast du ein eigenständiges Ding: *CS Tactical Simulator*. Wenn das keinen Spaß macht, wird ein Manager drumherum es nicht retten. Wenn es Spaß macht, geht es weiter.
+
+J6 ist übrigens der eine Block, den du jederzeit vorziehen darfst, wenn du Motivation brauchst — sobald das Map-Format aus B1 stabil ist.
+
+---
+
+### Block K+ — Manager (erst nach der Entscheidung bei J)
+
+Grob, bewusst noch nicht ausgeplant:
+
+- **K** Spielerentwicklung: **drei Pfade** — Attribute (Alter, Potential, Entwicklungsrate, Peak, Decline), Disposition (Rollen-Coaching, altersabhängige Formbarkeit, kann scheitern) und Map-Wissen (Trainingszeit pro Map). Gesteuert vom `Personality`-Layer aus 1.8. Dazu Form und Moral. Siehe F-C.
+- **L** Weltsimulation: AI-Teams, Transfers, Prospect-Generierung, Saisons, Turniere
+- **M** Performance-Arbeit: Level-of-Detail für Hintergrundmatches — **plus Nachweis**, dass die LOD-Variante statistisch dieselben Verteilungen liefert wie die volle Sim
+- **N** Persistenz: jetzt erst SQLite. Bis dahin reicht JSON, und es koppelt dich nicht.
+- **O** Manager-UI: hier fällt die UI-Entscheidung endgültig
+- **P** Content und Polish
+- **Q** *Optional, sehr spät:* Import echter Spieler — siehe Teil 7
+
+**Performance-Vorwarnung für Block M** (Größenordnung, mit Annahmen): Tick 100 ms, Runde ~60 s effektiv = 600 Ticks × 10 Spieler = 6.000 Spieler-Updates. Bei ~2 µs pro Update inklusive LOS-Raycast sind das ~12 ms pro Runde, ~300 ms pro Match. 10.000 Matches ≈ 50 Minuten single-threaded, ~7 Minuten auf 8 Kernen — für Balancing völlig okay.
+
+Aber: eine Manager-Woche mit 50 Hintergrundmatches wären ~15 Sekunden Wartezeit pro Klick auf „Weiter". Das ist der Punkt, an dem dein „eine Engine für alles"-Prinzip unter Druck gerät. Die saubere Antwort ist LOD **mit statistischer Validierung**, nicht eine zweite, unabhängige Formel. Plane es ein, statt in Block L überrascht zu werden.
+
+---
+
+## Teil 4 — Was du selbst machst und was du delegierst
+
+### Selbst — ohne Ausnahme
+
+Alles, wo „richtig" durch Spielgefühl definiert ist, und alles, was du später debuggen musst:
+
+- Duellmodell (C3) und Trades (C4)
+- Belief State und Wahrnehmung (Block E komplett)
+- Utility-Gewichte, Kurven, Rauschen, Commitment, Kalibrierung (F3, F4, F7)
+- `Disposition` und die Rolle↔Disposition-Reibung (F5, F6)
+- Attribut-Kalibrierung (Block G komplett)
+- IGL-Rolle, -Kosten, -Stilprofil und Gegner-Read (I3–I6, I9)
+- Der Tick-Loop, die Kern-Datenstrukturen und das `DecisionPoint`-Konzept (A3, A7) — da lebst du jahrelang drin
+- Jede Entscheidung, die schwer zu revidieren ist
+
+Der Grund ist nicht Prinzipienreiterei: **Emergentes Verhalten kann nur debuggen, wer das Modell im Kopf hat.** Wenn deine fünf CTs sich alle gleichzeitig in die Ecke stellen, hilft dir kein Stacktrace. Du musst das Modell so gut kennen, dass du die Hypothese direkt hast.
+
+### Delegieren — gerne und viel
+
+Alles, wo „richtig" durch eine Spezifikation definiert ist:
+
+- Gradle-Setup, CI, Multi-Module-Struktur, Packaging (A1)
+- JSON-Formate, Loader, Serialisierung
+- A*, Grid-Raycast — klassische Algorithmen mit klarer Definition (B3, B5)
+- Der komplette JavaFX-Viewer (B6, E5) — und später der Map-Editor (J6)
+- Batch-Runner, CSV, Statistik-Aggregation, Sweeps, Plot-Skripte (Block D fast komplett)
+- Waffen-/Economy-Tabellen und -Regeln (C2, J1, J3, J4, J5)
+- Test-Scaffolding
+- Refactorings mit klarer Spezifikation
+- Später: SQLite-Schema, DAO-Layer, Manager-UI-Screens
+
+### Delegieren als Werkzeug, nicht als Autor
+
+Drei Muster, die bei diesem Projekt besonders gut funktionieren:
+
+1. **„Kritisiere mein Duellmodell und nenn mir drei Alternativen."** Du behältst die Entscheidung, bekommst aber Optionen, auf die du allein nicht kommst.
+2. **„Implementier mir Variante A, B und C hinter demselben Interface."** Dann misst du mit Block D, welche gewinnt — statt zu glauben.
+3. **Code-Review** vor jedem Merge in `engine`.
+
+### Das Anti-Pattern
+
+Lass dir nicht die AI-Architektur schreiben. Nicht weil es technisch nicht ginge — sondern weil du dann ein System hast, das du nicht verstehst, und dessen emergentes Verhalten du nicht mehr korrigieren kannst. Genau da liegt aber der ganze Wert deines Projekts.
+
+### Praktischer Tipp: Grenzen im Repo verankern
+
+Leg eine `CLAUDE.md` an mit:
+
+- den Determinismus-Regeln aus 1.1 (sonst schreibt dir ein Agent irgendwann `Math.random()` in die Engine)
+- der Abhängigkeitsregel „`engine` hängt von nichts ab"
+- der Notiz: „Änderungen in `engine/combat`, `engine/perception` und `engine/ai` nur nach ausdrücklicher Ansage"
+
+Dann kannst du `viewer`, `tools` und `batch` weitgehend freilaufend delegieren und behältst den Kern.
+
+---
+
+## Teil 5 — Arbeitsweise ohne Deadline
+
+Du hast keinen Zeitdruck. Das ist gut, macht aber ein anderes Problem wahrscheinlicher: nach drei Wochen Pause nicht mehr zu wissen, wo du warst.
+
+Drei Dinge dagegen:
+
+1. **Items klein schneiden.** Wenn ein Backlog-Item mehr als 2–3 Sitzungen braucht, zerlege es. „B5: LOS-Raycast" ist eine Sitzung. „Block B" ist keine Aufgabe.
+2. **`DECISIONS.md` pflegen.** Über Jahre vergisst du sonst, warum du dich für das Grid statt Polygone entschieden hast, und drehst es aus Versehen zurück.
+3. **`BALANCE.md` pflegen.** Jede Kalibrierungsänderung mit Zahlen davor/danach. Das ist bei einem Sim-Projekt bares Geld und nebenbei die beste Portfolio-Story, die du haben kannst.
+
+**Nächster Schritt:** A1 delegieren, A2/A3 selbst schreiben. Ziel der ersten Sitzung: ein Repo, das 100 leere Ticks simuliert und dabei zweimal denselben Hash produziert.
+
+---
+
+## Teil 6 — Design-Fragen, die noch offen sind
+
+Die musst du selbst beantworten, aber nicht heute:
+
+1. **Wie viele Maps willst du am Ende?** Das bestimmt, wie viel Aufwand ins Map-Editor-Tool fließt. Bei einer Map reicht Handarbeit, bei zehn brauchst du ein gutes Tool.
+2. **Wie sichtbar sollen Attribute für den Spieler sein?** Football Manager zeigt Zahlen, andere Manager zeigen nur Scout-Berichte. Das ist eine Design-Entscheidung mit großer Wirkung, aber sie kommt erst in Block K.
+3. **Bekommt der Spieler zusätzlich Mid-Round-Eingriffe?** Die Taktikwahl pro Runde ist entschieden (siehe 1.9 und I5/I6). Offen ist, ob es darüber hinaus Timeouts oder Eingriffe während der Runde gibt. Die Architektur unterstützt beides über weitere `DecisionPoint`-Typen — es ist eine reine Design-Frage.
+4. **Informationsasymmetrie zwischen Spieler und AI-Teams** — siehe Design-Warnung bei I6.
+
+**Entschieden (Sept 2026):**
+
+- Spieler wählt pro Runde eine von mehreren selbst gebauten Taktiken, IGL-Vorschlag ist Default. → 1.9, I6, I8, A7
+- Fiktive Spieler zum Start, echte Daten zur Kalibrierung, echte Spieler frühestens ganz am Ende. → Teil 7
+- IGL ist eine besetzbare Rolle (jeder Spieler kann es sein) mit eigenem Stilprofil, getrennt von seiner Qualität. Jeder Spieler hat ein IGL-Profil, auch schlechte Leader. → Block I, insb. I-A bis I-E, sowie F-D
+- Rollen laufen über drei getrennte Ebenen: Attribute (Können) / Disposition (Wollen) / Rollen-Zuweisung (Sollen), verbunden durch `Discipline`. → F-A bis F-C
+- Attributliste wächst von 5 auf 8, jedes erst wenn seine Mechanik existiert. `Composure` ja, aber als Druck-Steigung neben `Consistency` als Grundniveau. Karriere-Eigenschaften (`Determination` etc.) liegen in einem eigenen Personality-Layer, den die Match-Engine nie liest. → 1.8
+- Map-Pool wartet bis Block J/L. Ausnahme: `mapId` gehört ab sofort ins Datenmodell, und Inferenz-/Utility-Qualität werden als Funktion `(player, map)` geschrieben. Map-Stärke ist Wissen, nicht Können. → 1.10
+
+---
+
+## Teil 7 — Echte Spieler vs. fiktive Szene
+
+Hier werden drei Dinge oft vermischt, die eigentlich getrennt sind:
+
+| | Was | Braucht echte Daten? | Wann |
+|---|---|---|---|
+| 1 | **Kalibrierung** — reproduziert meine Sim realistische Verteilungen? | **Ja** | Block D6, früh, nicht optional |
+| 2 | **Realistische fiktive Szene** — Attributverteilungen so, dass sich die erzeugte Welt wie echtes CS anfühlt | Nur die Ergebnisse aus 1 | Block K/L |
+| 3 | **Echte Namen und Rosters** | Ja | Block Q, ganz am Ende, rein optional |
+
+Punkt 1 machst du sowieso — das ist keine Entscheidung, sondern eine Voraussetzung. Punkt 3 ist ein Content-Feature und technisch das kleinste Problem von den dreien.
+
+**Also: fiktive Spieler bauen.** Das ist die richtige Wahl, und zwar nicht nur weil es einfacher ist, sondern weil es dich zwingt, die Attribut-Semantik sauber zu definieren, statt sie aus einer HLTV-Zahl herbeizuinterpretieren.
+
+Ein Ratschlag, der heute nichts kostet: **lade Spieler von Anfang an aus JSON/DB** und lass einen Generator die fiktiven erzeugen. Der Importer für echte Spieler ist dann später ein separates Tool, das dasselbe Format schreibt. Damit bleibt die Tür offen, ohne dass du heute irgendetwas dafür baust.
+
+### Datenquellen — Stand September 2026
+
+**HLTV hat keine offizielle API.** Es existieren inoffizielle Scraper (`gigobyte/HLTV` für Node, mehrere Python-Varianten) sowie kommerzielle Scraping-Dienste. Die brechen regelmäßig, weil HLTV Bots aktiv blockt, und du solltest HLTVs Nutzungsbedingungen prüfen, bevor du etwas Veröffentlichtes darauf aufbaust. Für ein Lernprojekt ist das entspannt, als Release-Grundlage wäre es fragil.
+
+**Für dein Projekt sind Demo-Files die deutlich bessere Quelle.** `awpy` (Python) und `demoparser2` (Rust-Kern mit Python- und JS-Bindings) parsen CS2-`.dem`-Dateien auf Tick-Ebene: Positionen, Blickrichtungen, Kills, Utility, Timings.
+
+Der Grund ist wichtig: **Deine Sim ist räumlich und zeitlich, HLTV-Aggregate sind es nicht.** HLTV gibt dir Ergebnisverteilungen (ADR, Rating, KAST). Demos geben dir die *Mechanismen* — wo Duelle tatsächlich stattfinden, wie lange Rotationen dauern, wie oft ein Trade innerhalb von zwei Sekunden fällt, wann im Rundenverlauf Smokes geworfen werden, wie die Rundendauer verteilt ist. Genau das brauchst du für D6, für das Duellmodell (C3) und für die Utility-AI-Kalibrierung (F7).
+
+Ein paar Dutzend Demos von einem Turnier auf einer Map reichen dafür völlig. Du brauchst keine Zehntausende.
+
+### Block Q — Attribut-Fitting als inverses Problem
+
+Das ist der eigentlich interessante Weg zu echten Spielern, und nebenbei das stärkste Portfolio-Stück im ganzen Projekt.
+
+Das naive Vorgehen wäre: „HLTV-Rating 1,15 → Aim 82, GameSense 74". Das ist unterbestimmt — eine Zahl kann fünf nicht festlegen, du würdest die Abbildung frei erfinden.
+
+Das saubere Vorgehen ist die Umkehrung:
+
+> Gegeben die reale Statline eines Spielers (ADR, KAST, Opening-Duell-Winrate, AWP-Kills/Runde, Clutch-Rate, Trade-Beteiligung …), finde den Attributvektor, mit dem *meine Sim* diese Statline reproduziert.
+
+Zielfunktion = Abstand zwischen simulierten und echten Statverteilungen, Optimierung über den 5-dimensionalen Attributraum (Least Squares, Simulated Annealing oder CMA-ES). Jede Auswertung der Zielfunktion ist ein Batch-Lauf aus Block D.
+
+Warum das gut ist:
+
+- Es funktioniert nur, wenn deine Sim vorher sauber kalibriert ist — es ist also automatisch ein **Validierungstest** für dein Modell. Wenn kein Attributvektor die Statline eines echten Spielers reproduzieren kann, fehlt deiner Sim eine Mechanik. Das ist eine harte, ehrliche Rückmeldung.
+- Es ist gleichzeitig der Import-Mechanismus für echte Spieler.
+- Es ist ein echtes Optimierungsproblem mit teurer, verrauschter Zielfunktion — genau die Sorte Aufgabe, die in einem Portfolio auffällt.
+
+Deshalb steht es ganz hinten: es setzt praktisch alles davor voraus. Aber es ist ein gutes Fernziel, und es ist ein Argument dafür, Block D und Block G ernst zu nehmen.

@@ -1134,6 +1134,11 @@ Q until confounders and fitting design are addressed. No calibration coefficient
 
 ## 2026-09-08 — J6 pulled forward; a new `tools` module for the map editor
 
+**Superseded (2026-09-08, same day):** the "actual Mirage grid data" framing below is
+outdated — see the later "Custom maps replace official CS maps" entry. Everything
+about the editor itself (the `tools` module, `MapEditorApp`, its design) still
+stands unchanged.
+
 **Decision:** J6 was pulled forward out of sequence (Blocks D–I are still unstarted)
 and split along its own "Wer" column: the editor tool was built now; the actual
 Mirage grid data was not. A new Gradle module, `tools`, was added — depending only on
@@ -1297,3 +1302,55 @@ The manifest explicitly sets 24 regulation rounds for this MR12 cohort. Report
 regulation and OT separately, while retaining both in the descriptive per-hit snapshot.
 Store v2 beside the final-only v1; v2 includes v1's demo once and supersedes its sample
 for this cohort. Raw demos/events remain local, with explicit `.dem` ignore protection.
+
+---
+
+## 2026-09-08 — Custom maps replace official CS maps as the target
+
+**Decision:** The game's maps are purpose-designed, original 2D maps built with the
+J6 editor — not faithful recreations of official CS maps, Mirage first among them.
+`arena_01`-style invented test maps were always the pattern for engine development
+(B1); this makes that pattern permanent for the actual game too, not a placeholder
+until "real" maps arrive in Block J.
+
+**Alternatives considered:**
+- Faithfully flatten real CS maps (Mirage first) into the existing 2D grid format —
+  J6's original plan.
+- Extend the engine to a genuine multi-level model so real maps' verticality could be
+  preserved, then still target official maps.
+
+**Rationale:** written up in `Überlegung.md` (drafted with the user and Codex,
+2026-09-08) once the real Mirage/Cologne demo work made the tradeoff concrete. Core
+argument: a real CS map can't be faithfully flattened into a single-elevation 2D
+grid — connections, travel time, and sightline/exposure fidelity can't all survive
+flattening at once (Underpass running under B Apartments/Short/Ladder Room is the
+concrete case that surfaced this — see the "2D-only maps" entry above). The
+compromise middle ground is worse than committing either way: calling a distorted
+2D map "Mirage" and tuning combat parameters until its stats resemble real Mirage
+would launder geometry errors into weapon/attribute values, which then resurface
+wrong on every other map. Real multi-level 3D was rejected as disproportionate for
+a solo project right now, and revisiting B1's 2D-simplification decision was never
+meant to happen incidentally alongside a map-strategy question.
+
+**What stays unaffected:** the real-demo pipeline (D6/`tools/refstats`) — real pro
+demos remain useful for combat-mechanic calibration (weapon damage/distance curves,
+hit patterns, engagement timing), since those are map-independent once conditioned
+on distance/weapon/armor. They stop being useful for anything map-specific: Mirage's
+own routes, rotation timings, and position frequencies don't transfer to a different
+map's geometry. The J6 editor (`tools`, `MapEditorApp`) is unaffected — same tool,
+now aimed at designing original maps instead of tracing a real one; its
+reference-image underlay still works for sketching from a hand-drawn layout or loose
+inspiration, just not for pixel-tracing a real radar.
+
+**What changes in `roadmap.md`:** J6's table entry (was "derive Mirage's grid from a
+radar image"), Block J's DoD (was "simulate a BO3 on Mirage"), and B1's "why an
+invented map" note (the "Mirage comes in Block J" pointer is gone — there's no more
+"not yet" here, invented maps are the permanent pattern).
+
+**Left open, deliberately:** the actual map designs (a symmetric control map plus at
+least two structurally different play maps, geometry validated — reachability, travel
+time, sightlines, bombsite access — before combat parameters are touched) are a
+concrete design task for whoever builds them, not something this entry decides. Per
+Teil 4's ownership split, that's "S" — a "richtig ist durch Spielgefühl definiert"
+task, same category J6's Map half always was. Full reasoning, including what's
+transferable from real-demo attribute/weapon inference and what isn't: `Überlegung.md`.

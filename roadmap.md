@@ -273,7 +273,7 @@ Das ist heute eine Zeile pro Call-Site. Später ist es eine Änderung an jeder S
 
 Alles andere: Map-Pool pro Team, Veto-System (J4), Trainingszeit auf Maps, Map-Wissen als Entwicklungsziel (Block K), strategische Map-Pool-Planung bei Transfers (Block L). Das sind Features, keine Architektur.
 
-Ein Teil davon fällt sogar gratis heraus: die Taktik-Bibliothek ist **pro Map** (Taktiken referenzieren Zonen einer konkreten Map). „Wir sind gut auf Mirage" entsteht also teilweise von selbst dadurch, dass ihr für Mirage mehr und bessere Taktiken habt.
+Ein Teil davon fällt sogar gratis heraus: die Taktik-Bibliothek ist **pro Map** (Taktiken referenzieren Zonen einer konkreten Map). „Wir sind gut auf unserer Hauptmap" entsteht also teilweise von selbst dadurch, dass ihr dafür mehr und bessere Taktiken habt.
 
 ---
 
@@ -364,7 +364,10 @@ modelliert Reaktionszeit; E1/E2 ergänzen Erwartung durch Sichtgeschichte, Sound
 Comms. F1 entscheidet später anhand des Wissens, wohin ein Spieler schaut, und
 modelliert Blickwechsel/Turn-Timing. Die Demo-Blickskripte werden dabei ersetzt.
 
-**Warum eine erfundene Map und nicht Mirage:** Du weißt noch nicht, welche Daten eine Map braucht. Und zum AI-Debuggen willst du eine kleine, kontrollierbare Map. Mirage kommt in Block J.
+**Warum eine erfundene Map:** Du weißt noch nicht, welche Daten eine Map braucht, und
+zum AI-Debuggen willst du eine kleine, kontrollierbare Map. Das bleibt auch das Muster
+für die eigentlichen Spiel-Maps — eigene, zweckgebaute Entwürfe statt Nachbauten
+offizieller CS-Maps, siehe `DECISIONS.md`.
 
 ---
 
@@ -402,81 +405,40 @@ Kampflogik, die tatsächlich Spieler tötet, sind C2–C5.
 
 **C3 implementiert (2026-09-07):** `DuelModel` (`engine.combat`), „kurvenbasierte"
 Variante nach 1.6: `t_react`/`t_aim`/`t_damage`, Sieger = niedrigere Gesamtzeit +
-Rauschen. `expectation` ist ein von außen übergebener Wert — dieses Modell fragt
-selbst nie Geometrie oder Historie ab, um ihn zu schätzen; wenn E1/E2 den echten
-Belief State liefern, ändert sich nur der Aufrufer, nie diese Klasse. Peeker's
-Advantage fällt darüber automatisch heraus: der Peeker bekommt schlicht eine
-`expectation` nahe 1.0. Scope-in ist ~instant (5 ms; eine erste Annahme von 300 ms
-war schlicht falsch — reales CS-Scoping hat keine nennenswerte Verzögerung).
-Counter-Strafe wird nicht bestraft: `JUST_STOPPED` ist gleichwertig zu `STANDING`,
-nicht schlechter. `Aim` wurde dabei in drei Attribute aufgeteilt (siehe die
-1.8-Verfeinerung oben) — volle Herleitung und die verworfenen Alternativen in
-`DECISIONS.md`. Offen: ein bereits eingescopter AWPer sollte sich langsamer bewegen
-(~75 % der Rifle-Geschwindigkeit) — braucht Spieler↔Waffe↔Bewegungs-Verdrahtung, die
-noch nicht existiert; festgehalten für sobald sie es tut.
+Rauschen. `Aim` wurde dabei in drei Attribute aufgeteilt (siehe die 1.8-Verfeinerung
+oben). Design-Entscheidungen (expectation als externer Input, Kurvenform, Scope-in
+~5ms, Counter-Strafe-Behandlung, Aim-Aufspaltung): `DECISIONS.md`. Offen: ein bereits
+eingescopter AWPer sollte sich langsamer bewegen (~75 % der Rifle-Geschwindigkeit) —
+braucht Spieler↔Waffe↔Bewegungs-Verdrahtung, die noch nicht existiert; festgehalten
+für sobald sie es tut.
 
 **C4 implementiert (2026-09-07):** `Trade` (`engine.combat`), Variante „echtes
-Health-Tracking" (gegen zwei einfachere Alternativen abgewogen — eine reine
-`expectation`-Wiederverwendung ohne neues Feld, und ein pauschaler
-„Nachkampf-Malus"; beide in `DECISIONS.md` verworfen). `Combatant` trägt jetzt
-`health`; `DuelModel.shotsNeeded` zielt auf die tatsächliche aktuelle Gesundheit des
-Gegners statt auf einen festen Wert von 100, und `DuelResult.winnerHealthRemaining`
-ergibt sich direkt aus dem bestehenden Timing-Modell (wie viele Schüsse des
-Verlierers vor dem tödlichen Treffer des Gewinners gelandet wären) — ganz ohne
-neuen RNG-Zug oder eigene Simulation. `Trade.isEligible` prüft Reichweite + LOS als
-Momentaufnahme zum Zeitpunkt des Kills (keine Suche über mehrere Ticks — das
-Repositionieren *für* einen Trade ist eine Entscheidung, F1s `Trade(mate)`-Aktion,
-nicht dieser Mechanismus). `Trade.resolveChain` erzwingt zwei Werte, die der
-Aufrufer nicht selbst setzen muss: Trader bekommen `expectation = 1.0`
-("perfekte Information" durch die Todesmeldung — Einschränkung siehe Block H oben),
-der Killer wird auf `expectation = 0.1` heruntergesetzt (frisch aus dem letzten
-Gefecht, nicht auf ein zweites gefasst). Zusammen mit der verbliebenen Gesundheit
-macht das Traden leichter, aber nicht garantiert — `DuelModel`s Rauschen kann den
-Killer weiterhin gewinnen lassen. Multikills sind kein Sonderfall: `resolveChain`
-versucht einfach den nächsten eligiblen Trader mit der bereits reduzierten
-Killer-Gesundheit, bis der Killer stirbt oder die Liste endet.
+Health-Tracking". `Combatant` trägt jetzt `health`; `DuelModel.shotsNeeded` zielt
+auf die tatsächliche aktuelle Gesundheit des Gegners statt auf einen festen Wert von
+100. Design-Entscheidungen (Health-Tracking vs. einfachere Alternativen,
+`winnerHealthRemaining`-Herleitung, Trade-Eligibility als Momentaufnahme,
+erzwungene Trader-/Killer-Expectation, Multikills als Chaining statt Sonderfall):
+`DECISIONS.md`.
 
-**C3/C4-Nachschärfung (2026-09-07):** Drei vom Nutzer identifizierte Lücken behoben.
-(1) `Player` trägt jetzt echte `health`; `RoundState.applyDamage` ergänzt
-`reportDeath` und teilt sich dieselbe Bomben-Fallout-Behandlung — noch nicht an eine
-laufende Runden-Schleife angebunden (das ist C5), aber der richtige Ort, damit
-Gesundheit über mehrere Kämpfe hinweg korrekt fortbesteht, sobald es die gibt. (2) Der
-Killer-`expectation`-Wert in `Trade` ist keine feste Zahl mehr, sondern skaliert mit
-`gameSense` (0,1 bis 0,75) — konsistent damit, dass GameSense überall sonst im
-Duellmodell genau diese Art von Erwartung/Positionierung steuert. (3) Trefferchance
-existiert jetzt: `DuelModel.effectiveIntervalMs` streckt die Zeit zwischen gelandeten
-Treffern statt den Schadenswert zu senken — ein erster Versuch, Fehlschüsse direkt in
-den Schaden pro Schuss einzurechnen, ließ die AWP-Dominanz aus der Scope-in-Korrektur
-oben kollabieren (0 % Winrate statt ~85–98 %), weil die knapp über 100 liegende
-Ein-Schuss-Schwelle einer AWP darunter rutschte. Volle Herleitung, inklusive des
-verworfenen ersten Versuchs, in `DECISIONS.md`. Magazingröße/Nachladen bleiben
-bewusst unmodelliert — C2s Waffenschema hat dafür noch kein Feld; siehe Notiz dort.
+**C3/C4-Nachschärfung (2026-09-07):** Drei vom Nutzer identifizierte Lücken behoben:
+(1) `Player` trägt jetzt echte `health` über mehrere Kämpfe hinweg fort, (2) Killer-
+`expectation` in `Trade` skaliert mit `gameSense` statt fest zu sein, (3)
+Trefferchance existiert jetzt (`DuelModel.effectiveIntervalMs`). Alle drei inkl. der
+verworfenen ersten Trefferchance-Implementierung (kollabierte die AWP-Winrate von
+~85–98 % auf 0 %): `DECISIONS.md`. Magazingröße/Nachladen bleiben bewusst
+unmodelliert — C2s Waffenschema hat dafür noch kein Feld; siehe Notiz dort.
 
 **C5 implementiert (2026-09-07):** `PlaceholderAi` + `RoundSimulator` (`engine.core`)
-verdrahten C1–C4 zu einer echten Runde. `PlaceholderAi` weist jedem Spieler beim Bau
-deterministisch (kein RNG, Rundenreihenfolge) `GO_A`/`GO_B`/`HOLD` zu, zyklisch über
-das Roster; `HOLD` bewegt sich nie, die beiden `GO_*` pfaden einmalig über
-`Pathfinder` zum jeweiligen Ziel und versuchen jeden Tick Plant/Defuse. Die für B7s
-`SightCone` nötige Blickrichtung gibt es noch nicht wirklich — sie wird aus dem
-Bewegungsdelta abgeleitet (default Osten, wenn stillstehend), explizit auf F1
-verschoben, mit demselben Vorbehalt wie B7s eigene Notiz dazu.
-`RoundSimulator.runToCompletion` tickt `Engine` und `RoundState` im Gleichschritt,
-lässt die AI vor jedem Tick ziehen, prüft danach jedes T/CT-Paar auf Kontakt
-(`SightCone.isVisible` in beide Richtungen — gesehen werden reicht), löst Kontakt
-über `DuelModel` auf, wendet das Ergebnis über `RoundState.applyDamage`/`reportDeath`
-an und versucht anschließend `Trade.resolveChain` gegen alle nach `Trade.isEligible`
-in Frage kommenden Teammates. Kontakt-Expectation ist pauschal 0,5 (Platzhalter für
-E1/E2s echten Belief State) und jeder Spieler trägt dieselbe feste Testwaffe — keine
-Ökonomie vor Block J. Bekannte Vereinfachung: `Trade.resolveChain` nimmt eine feste
-Killer-Distanz für die ganze Chain (zur nächsten eligiblen Trader-Position), statt
-sie pro Gefecht neu zu messen — Ändern hieße `Trade`s eigene Signatur anzufassen,
-außerhalb dieses Scopes. `RoundSimulator` nimmt eine fertig gebaute `PlaceholderAi`
-per Konstruktor entgegen statt sie selbst zu bauen, extra für kontrollierbare Tests.
-`RoundState.livingPlayers(Side)` ist neu — Tote bleiben im Roster (stabile
-Buchhaltung, keine Listenmutation mitten in der Iteration), werden aber über diese
-Methode aus Kontakt-/Trade-/Siegbedingungs-Prüfungen ausgeschlossen. `batch:run`
-simuliert jetzt ein volles 5v5 auf `arena_01` und druckt das Round-Log (Tick-Events
-gefiltert, sonst ertrinkt der Bericht in 1150 Zeilen Rauschen).
+verdrahten C1–C4 zu einer echten Runde: feste `GO_A`/`GO_B`/`HOLD`-Befehle,
+Pathfinder-Bewegung, Kontaktprüfung über `SightCone`, Duellauflösung über
+`DuelModel`, Trade-Versuche über `Trade.resolveChain`. Kontakt-Expectation ist
+pauschal 0,5 (Platzhalter für E1/E2s echten Belief State), jeder Spieler trägt
+dieselbe feste Testwaffe — keine Ökonomie vor Block J. Design-Entscheidungen
+(deterministisches Befehls-Zyklieren, Blickrichtung aus Bewegungsdelta, Dependency
+Injection statt Selbstbau der AI, feste Trade-Distanz als bekannte Vereinfachung,
+`livingPlayers` für tote Spieler): `DECISIONS.md`. `batch:run` simuliert jetzt ein
+volles 5v5 auf `arena_01` und druckt das Round-Log (Tick-Events gefiltert, sonst
+ertrinkt der Bericht in 1150 Zeilen Rauschen).
 
 **DoD:** Eine komplette Runde läuft headless durch. Der Round-Log liest sich wie ein Bericht: *„34.2s: p3 (CT) hört Schritte Mid, hält Connector — 36.8s: p7 (T) peekt Connector, tötet p3 (AK, 2 Schuss) — 37.4s: p4 tradet p7."* Erfüllt (2026-09-07) via `batch:run`, siehe C5-Notiz oben — kein Schritte-hören/Halten-Bericht (keine Sound-/Positions-AI vor F1), aber Kills/Trades/Rundenende laufen headless durch und lesen sich als Zeitleiste.
 
@@ -916,34 +878,26 @@ Fünf Taktiken × 24+ Runden manuell wählen ist viel Klickarbeit. Der IGL-Vorsc
 | J3 | Halbzeit, Seitenwechsel, Overtime | D |
 | J4 | BO1 / BO3 / BO5, Map-Veto | D |
 | J5 | Match-Statistiken vollständig (Rating, Clutches, Utility-Damage, Multi-Kills) | D |
-| J6 | Echte Map: Mirage-Grid aus Radar-Bild ableiten + kleiner Map-Editor | D (Editor), S (Map) |
+| J6 | Eigene 2D-Maps: Kontrollmap + Spielmaps mit dem Map-Editor entwerfen | D (Editor), S (Map-Design) |
 
 **J6 (Editor-Hälfte) vorgezogen und implementiert (2026-09-08):** Neues Modul `tools`
-(genau die in Teil 2 vorgesehene Position: `engine`, `batch`, `viewer` und jetzt
-`tools`, kein anderes Modul hängt davon ab). `MapEditorApp` (JavaFX) malt B1s
-`cells`/`zones`-Grids per Maus (Freihand oder Rechteck-Fill), mit einem
-Referenzbild-Layer (Radar-Screenshot, Opacity/Skalierung/Offset einstellbar) darunter
-zum Abpausen — genau die Voraussetzung, die dir fürs eigentliche Mirage-Grid (die
-„S"-Hälfte von J6) fehlte. `MapDocument`/`MapDocumentIo` sind ein eigenes,
-mutables Modell statt eines Wrappers um `engine.map.GridMap`: `GridMap` ist
-unveränderlich und hat nach dem Laden die ursprünglichen Legend-Zeichen schon
-verworfen, die der Editor aber braucht (sonst würde jedes Neu-Speichern nach einer
-Kleinigkeit alle Zeichen neu vergeben und einen bedeutungslosen Diff erzeugen).
-Jedes `save`/`toJson` validiert sein eigenes Ergebnis durch den echten
-`GridMapLoader`, bevor es zurückgegeben wird — der Editor kann also nie eine Datei
-schreiben, die die Engine selbst ablehnen würde. Undo/Redo deckt nur Grid-Änderungen
-ab (Pinselstriche, Rechteck-Fill, Resize), nicht Identitätsfelder (`mapId`,
-`cellSize`) oder Palette-Bearbeitung — das sind seltene, bewusste Aktionen, die
-niemand versehentlich mit einem Pinselstrich zurückrollen will. Volle Abwägung
-(eigenes Modell vs. GridMap-Wrapper, Undo-Scope, Farb-/Namens-Behandlung) in
+(`engine`, `batch`, `viewer`, `tools` — kein anderes Modul hängt davon ab). `MapEditorApp`
+(JavaFX, `./gradlew :tools:run`) malt B1s `cells`/`zones`-Grids per Maus (Freihand oder
+Rechteck-Fill), mit einem optionalen Referenzbild-Layer darunter. `MapDocument`/
+`MapDocumentIo` sind ein eigenes Modell statt eines `GridMap`-Wrappers; jedes Speichern
+validiert sich selbst gegen den echten `GridMapLoader`. Design und Abwägungen:
 `DECISIONS.md`.
 
-Offen bleibt die „S"-Hälfte: das eigentliche Mirage-Grid aus einem echten
-Radar-Bild abpausen und kalibrieren — das macht der Nutzer selbst mit diesem Editor,
-nicht der Agent (siehe Teil 4: „richtig" ist hier durch Spielgefühl definiert, nicht
-durch eine Spezifikation).
+**Kurswechsel (2026-09-08): eigene Maps statt Nachbau offizieller CS-Maps.** J6 zielte
+ursprünglich auf ein aus Mirage abgeleitetes Grid. Nach Auswertung echter Mirage-Demos
+und einer gemeinsam mit Codex erarbeiteten Empfehlung fällt diese Zielsetzung weg: die
+Hauptmaps sind eigene, zweckgebaute 2D-Entwürfe, keine Nachbauten echter CS-Maps.
+Voller Beschluss und Begründung: `DECISIONS.md`, Ausgangsüberlegung: `Überlegung.md`.
+Der Editor bleibt unverändert nutzbar, nur wofür er eingesetzt wird, ändert sich. Das
+konkrete Map-Design (Kontrollmap + mehrere unterschiedlich aufgebaute Spielmaps)
+bleibt „S" — eine Spielgefühl-Entscheidung, kein delegierbarer Task (Teil 4).
 
-**DoD:** Du kannst ein vollständiges BO3 auf Mirage simulieren, live zuschauen oder instant rechnen — mit identischem Ergebnis bei gleichem Seed.
+**DoD:** Du kannst ein vollständiges BO3 auf einer eigenen Map simulieren, live zuschauen oder instant rechnen — mit identischem Ergebnis bei gleichem Seed.
 
 **Das ist der Entscheidungspunkt.** Hier hast du ein eigenständiges Ding: *CS Tactical Simulator*. Wenn das keinen Spaß macht, wird ein Manager drumherum es nicht retten. Wenn es Spaß macht, geht es weiter.
 

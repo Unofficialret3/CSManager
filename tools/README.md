@@ -6,4 +6,8 @@ Map editor, analysis scripts. See `roadmap.md` Teil 2 and Block J6.
 metric implementation shared with `batch`, and the Level A duel-model fit). Specified in
 [refstats/README.md](refstats/README.md), not yet implemented.
 
-The map editor arrives with J6.
+The map editor (J6, editor half only — see `roadmap.md`'s J6 note and `DECISIONS.md`)
+is `MapEditorApp` (JavaFX): `./gradlew :tools:run`. It paints B1 map JSON's
+`cells`/`zones` grids by hand, with an optional reference-image underlay (e.g. a radar
+screenshot) for tracing a real map's geometry. Every save round-trips through the real
+`engine.map.GridMapLoader`, so it can never write a file the engine would reject.

@@ -918,6 +918,31 @@ Fünf Taktiken × 24+ Runden manuell wählen ist viel Klickarbeit. Der IGL-Vorsc
 | J5 | Match-Statistiken vollständig (Rating, Clutches, Utility-Damage, Multi-Kills) | D |
 | J6 | Echte Map: Mirage-Grid aus Radar-Bild ableiten + kleiner Map-Editor | D (Editor), S (Map) |
 
+**J6 (Editor-Hälfte) vorgezogen und implementiert (2026-09-08):** Neues Modul `tools`
+(genau die in Teil 2 vorgesehene Position: `engine`, `batch`, `viewer` und jetzt
+`tools`, kein anderes Modul hängt davon ab). `MapEditorApp` (JavaFX) malt B1s
+`cells`/`zones`-Grids per Maus (Freihand oder Rechteck-Fill), mit einem
+Referenzbild-Layer (Radar-Screenshot, Opacity/Skalierung/Offset einstellbar) darunter
+zum Abpausen — genau die Voraussetzung, die dir fürs eigentliche Mirage-Grid (die
+„S"-Hälfte von J6) fehlte. `MapDocument`/`MapDocumentIo` sind ein eigenes,
+mutables Modell statt eines Wrappers um `engine.map.GridMap`: `GridMap` ist
+unveränderlich und hat nach dem Laden die ursprünglichen Legend-Zeichen schon
+verworfen, die der Editor aber braucht (sonst würde jedes Neu-Speichern nach einer
+Kleinigkeit alle Zeichen neu vergeben und einen bedeutungslosen Diff erzeugen).
+Jedes `save`/`toJson` validiert sein eigenes Ergebnis durch den echten
+`GridMapLoader`, bevor es zurückgegeben wird — der Editor kann also nie eine Datei
+schreiben, die die Engine selbst ablehnen würde. Undo/Redo deckt nur Grid-Änderungen
+ab (Pinselstriche, Rechteck-Fill, Resize), nicht Identitätsfelder (`mapId`,
+`cellSize`) oder Palette-Bearbeitung — das sind seltene, bewusste Aktionen, die
+niemand versehentlich mit einem Pinselstrich zurückrollen will. Volle Abwägung
+(eigenes Modell vs. GridMap-Wrapper, Undo-Scope, Farb-/Namens-Behandlung) in
+`DECISIONS.md`.
+
+Offen bleibt die „S"-Hälfte: das eigentliche Mirage-Grid aus einem echten
+Radar-Bild abpausen und kalibrieren — das macht der Nutzer selbst mit diesem Editor,
+nicht der Agent (siehe Teil 4: „richtig" ist hier durch Spielgefühl definiert, nicht
+durch eine Spezifikation).
+
 **DoD:** Du kannst ein vollständiges BO3 auf Mirage simulieren, live zuschauen oder instant rechnen — mit identischem Ergebnis bei gleichem Seed.
 
 **Das ist der Entscheidungspunkt.** Hier hast du ein eigenständiges Ding: *CS Tactical Simulator*. Wenn das keinen Spaß macht, wird ein Manager drumherum es nicht retten. Wenn es Spaß macht, geht es weiter.

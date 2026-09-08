@@ -1107,3 +1107,112 @@ base/scale/exponent coefficients simultaneously. Real demo confounders and shot-
 assignment remain extraction requirements. The schema now actually rejects scalar
 Level A targets as the contract promises. The example's anchor uses the already-decided
 80/80/80 assumption. Real targets and Python validation remain outstanding D6 work.
+
+---
+
+## 2026-09-08 — J6 pulled forward; a new `tools` module for the map editor
+
+**Decision:** J6 was pulled forward out of sequence (Blocks D–I are still unstarted)
+and split along its own "Wer" column: the editor tool was built now; the actual
+Mirage grid data was not. A new Gradle module, `tools`, was added — depending only on
+`engine`, matching exactly the tree roadmap.md's Teil 2 already laid out
+(`engine`/`batch`/`viewer`/`tools`), rather than folding the editor into `viewer`.
+
+**Alternatives considered:** adding the map editor as another screen inside
+`viewer` (which already hosts `ViewerApp` and `BatchApp`/`BatchLauncher`).
+
+**Rationale:** the user asked directly whether J6 could be done now; roadmap.md
+itself explicitly permits this ("J6 ist übrigens der eine Block, den du jederzeit
+vorziehen darfst … sobald das Map-Format aus B1 stabil ist" — true since Block B).
+Splitting the task along J6's own "D (Editor), S (Map)" column rather than doing all
+of J6 follows Teil 4's "Selbst — ohne Ausnahme" boundary: deriving an accurate
+Mirage grid from a radar image is a "richtig ist durch Spielgefühl definiert" task
+(correct sightlines, correct callout boundaries), the same category as the duel
+model — not something to delegate. A separate module over a `viewer` tab: Teil 2's
+own tree already reserves `tools/` for exactly this ("Map-Editor, Analyse-Skripte"),
+and the editor's own lifecycle (open arbitrary map files, no simulation running) has
+nothing in common with `viewer`'s playback-fixture design.
+
+---
+
+## 2026-09-08 — `MapDocument` is its own model, not a `GridMap` wrapper
+
+**Decision:** The editor's mutable document (`MapDocument`) is a standalone class
+mirroring the B1 JSON schema directly (parallel `char[][]` grids plus an ordered
+legend/zoneLegend), not a wrapper or subtype of `engine.map.GridMap`.
+
+**Alternatives:** load into a real `GridMap` via `GridMapLoader` and mutate a
+parallel "dirty cell" overlay, reusing `engine.map.Cell` for storage.
+
+**Rationale:** `GridMap` is immutable by design (package-private constructor, built
+only by `GridMapLoader`) and, critically, its `Cell` record only stores resolved
+`walkable`/`blocksSight`/`zoneId`/`cover` booleans — the original legend *character*
+each cell was painted with is thrown away during loading. An editor needs that
+character back: re-saving a file after a one-cell edit must not silently reassign
+every legend character and produce a diff touching the entire file. Keeping the
+editor's model schema-shaped instead (and converting only at the `MapDocumentIo`
+boundary) also means loading round-trips byte-stable — confirmed by
+`MapDocumentIoTest.realArena01FileRoundTripsThroughTheEditorUnchanged`, which loads
+the actual committed `arena_01.json` and checks every cell survives a save/reload
+cycle unchanged.
+
+---
+
+## 2026-09-08 — Every editor save is validated through the real `GridMapLoader`
+
+**Decision:** `MapDocumentIo.toJson`/`save` always call `engine.map.GridMapLoader.load`
+on their own freshly rendered JSON before returning, discarding the result and only
+checking that it didn't throw.
+
+**Rationale:** cheap and structurally guarantees the editor can never hand back (or
+write to disk) a file the engine itself would reject — the same self-checking
+instinct as C4's `winnerHealthRemaining` being mathematically incapable of going
+negative, applied to file I/O instead of a formula. `MapDocument`'s own API already
+makes an invalid legend character impossible to paint onto the grid (every
+`paintCell`/`paintZone`/`fillCellRect`/`fillZoneRect`/`resize` call validates the
+symbol against the registered palette first), so this check is a defensive backstop
+that should never actually fire — but it's a one-line call against a real
+"trusted" format enforcer that already exists, so there's no reason not to have it.
+
+---
+
+## 2026-09-08 — Editor undo/redo covers grid edits only, not identity or palette
+
+**Decision:** `MapDocument.undo()`/`redo()` snapshot and restore only the
+`cellGrid`/`zoneGrid`/`width`/`height` state (covering paint strokes, rectangle
+fills, and resizes). Renaming the map, changing `cellSize`, and adding/removing a
+palette entry (`CellType`/`ZoneType`) are not undoable actions.
+
+**Alternatives:** a single undo stack covering every mutation, including palette and
+identity fields.
+
+**Rationale:** palette/identity edits are rare, deliberate actions a user makes
+consciously (typically once, via a dialog) — bundling them into the same undo stack
+as "oops, wrong brush stroke" would mean an innocuous Ctrl+Z during painting could
+silently un-name a zone type mid-edit, or worse, delete a palette entry while cells
+still reference it (an inconsistent state `MapDocument`'s own API is otherwise
+designed to make unreachable — `removeCellType`/`removeZoneType` refuse to remove a
+symbol still painted anywhere). Scoping undo to exactly what a paint stroke can
+touch keeps that invariant intact without needing undo to know about it.
+
+---
+
+## 2026-09-08 — Cell-type/zone-type names and colors aren't part of the B1 schema
+
+**Decision:** `CellType.name()` (a display label) and every rendering color in
+`MapEditorApp` are derived at runtime (a synthesized name on load, an
+index-derived HSB color), never serialized into the map JSON and never read back
+out of it.
+
+**Rationale:** B1's actual schema (`engine.map.GridMapLoader`) has no name or color
+field on a legend entry — only `walkable`/`blocksSight`/`cover` are engine-relevant,
+matching `engine.map.Cell`'s own fields exactly. Adding cosmetic fields to the real
+file format only to satisfy an editor UI would mean every hand-written or externally
+generated map JSON (like the existing `arena_01.json`) becomes technically
+non-canonical unless it also carries UI metadata it has no use for — the same
+"engine renders nothing" boundary that already keeps `RoundLogFormatter` in `batch`
+instead of `engine` applies here to "what color is this legend entry," just at the
+file-format layer instead of the event-stream layer. A loaded file's three B1
+convention characters (`.`/`#`/`o`) get their familiar names back on load; anything
+else gets a generic placeholder the user can rename freely without it ever touching
+the saved file.

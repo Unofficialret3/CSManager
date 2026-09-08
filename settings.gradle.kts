@@ -1,3 +1,3 @@
 rootProject.name = "cssim"
 
-include("engine", "batch", "viewer")
+include("engine", "batch", "viewer", "tools")

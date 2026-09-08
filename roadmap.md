@@ -897,6 +897,13 @@ eingesetzt wird, ändert sich. Das konkrete Map-Design (Kontrollmap + mehrere
 unterschiedlich aufgebaute Spielmaps) bleibt „S" — eine Spielgefühl-Entscheidung, kein
 delegierbarer Task (Teil 4).
 
+**Größenentscheidung (2026-09-08, vorgezogen im Rahmen von Block E):** Die erste echte
+Spielmap zielt auf reale CS-Größenordnung (~4000×4000 Einheiten, ~125×125 Zellen bei
+unveränderter Zellgröße), damit Rotationen bei der bestehenden Bewegungsgeschwindigkeit
+(200 Einheiten/s) tatsächlich ~15–20s dauern statt wie auf `arena_01` wenige Sekunden.
+`arena_01` selbst bleibt unverändert die kleine Engine-/Test-Fixture aus B2 — zu viele
+Tests hängen an ihrer exakten Geometrie. Begründung und Perf-Einordnung: `DECISIONS.md`.
+
 **DoD:** Du kannst ein vollständiges BO3 auf einer eigenen Map simulieren, live zuschauen oder instant rechnen — mit identischem Ergebnis bei gleichem Seed.
 
 **Das ist der Entscheidungspunkt.** Hier hast du ein eigenständiges Ding: *CS Tactical Simulator*. Wenn das keinen Spaß macht, wird ein Manager drumherum es nicht retten. Wenn es Spaß macht, geht es weiter.

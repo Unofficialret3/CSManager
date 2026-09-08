@@ -1376,3 +1376,42 @@ fresh vs. stale information) that must be explainable from the round-log; and co
 attribute/map changes with matched seed sets, documented before/after — remembering
 that a shared seed means the same *initial* RNG stream, not identical downstream draws
 once a changed decision actually diverges (the same caveat D5 documents for CRN).
+
+---
+
+## 2026-09-08 — First real play map targets full CS scale; `arena_01` stays the engine fixture
+
+**Decision:** `arena_01` is not resized and not reused as a play map. It keeps its
+current small footprint (33×19 cells) as the engine/AI-debugging fixture B2 always
+intended it as — `BatchRunnerTest`, `EventExportTest`, `DeterminismTest`,
+`GridMapLoaderTest`, `LineOfSightTest`, `PathfinderTest`, `Main`/`Inputs`' defaults, and
+both viewer demos all hardcode its geometry today, and none of that needs to change to
+get real rotation timing. The first real play map (J6's "Spielmap," pulled forward
+alongside the control map per J6's standing permission to jump the queue) targets
+roadmap 1.5's own real-CS-map reference scale: ~4000×4000 units, ~125×125 cells, at the
+existing 32-unit cell size.
+
+**Rationale:** at the existing move speed (200 units/s, `BatchRunner`'s real game path),
+`arena_01`'s ~1056-unit width crosses in ~5s — too fast for a rotation to read as a
+rotation rather than a lunge. At ~4000 units, a straight crossing takes ~20s, matching
+real CS rotation times, without touching the speed constant or cell size — the fix is
+purely the map's footprint and corridor length. This doesn't reopen the D6 distance-fit
+question either: `DuelModel`'s distance term (`DISTANCE_MAX_FACTOR = 0.6`,
+`DISTANCE_SATURATION_UNITS = 700`) is already ~94–99% saturated by 2000–3000 units, so
+longer real-map-style sightlines sit on the same plateau real CS's own
+corridor-constrained sightlines do — bigger geometry doesn't push the curve into new,
+unvalidated territory. No structural size limit stands in the way either:
+`GridMapLoader` just allocates `Cell[height][width]`, `Pathfinder.findPath` runs once
+per player per round rather than per tick (`PlaceholderAi.ensurePath` caches the
+assigned path), and the J6 map editor's canvas is already scrollable and zoomable
+(6–64 px/cell), so a 125×125 grid is a non-issue there too.
+
+**Noted, not acted on:** `RoundSimulator.resolveContacts()` checks every T×CT pair each
+tick with no distance cutoff, and a pair that passes the (cheap, distance-independent)
+bearing check pays for a `LineOfSight` raycast whose cost scales with cell-distance. A
+bigger map means occasional longer raycasts — still nowhere near the batch time budget
+at 5v5/1150 ticks, so this is a future optimization candidate, not a blocker now.
+
+**What stays open:** actual lane layout, site placement, cover, and the map's ID/name
+are a design task for whoever builds it — same "S" ownership as the entry above. This
+entry only fixes scale and confirms `arena_01` isn't touched.

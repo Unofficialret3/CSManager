@@ -57,6 +57,50 @@ public final class MapEditorSmokeCheck {
                 app.afterGridChangeForTest();
                 check(app.document().cellAt(0, 0) == '#', "redo reapplied the paint");
 
+                // Symmetry: a control map (J6) needs T_SPAWN/CT_SPAWN and A_SITE/B_SITE
+                // to occupy exactly mirrored cells, so exercise all three mirror modes.
+                int width = app.document().width();
+                int height = app.document().height();
+
+                app.setSymmetryForTest(MapEditorApp.Symmetry.POINT_180);
+                app.document().beginStroke();
+                app.paintCurrentForTest(2, 3);
+                check(app.document().cellAt(width - 1 - 2, height - 1 - 3) == app.currentCellSymbolForTest(),
+                        "point symmetry mirrors a freehand cell paint");
+
+                app.setSymmetryForTest(MapEditorApp.Symmetry.LEFT_RIGHT);
+                app.document().beginStroke();
+                app.paintCurrentForTest(1, 4);
+                check(app.document().cellAt(width - 1 - 1, 4) == app.currentCellSymbolForTest(),
+                        "left-right symmetry mirrors only across x");
+
+                app.setSymmetryForTest(MapEditorApp.Symmetry.TOP_BOTTOM);
+                app.document().beginStroke();
+                app.paintCurrentForTest(1, 4);
+                check(app.document().cellAt(1, height - 1 - 4) == app.currentCellSymbolForTest(),
+                        "top-bottom symmetry mirrors only across y");
+
+                app.setSymmetryForTest(MapEditorApp.Symmetry.POINT_180);
+                app.fillRectWithMirrorForTest(0, 0, 2, 1);
+                check(app.document().cellAt(width - 1, height - 1) == app.currentCellSymbolForTest(),
+                        "mirrored rectangle fill reaches the opposite corner");
+                app.document().undo();
+                check(app.document().cellAt(width - 1, height - 1) == '.',
+                        "a mirrored rectangle fill undoes in a single step (mirror half reverted too)");
+
+                // Zone mirror pairing: T_SPAWN's mirror must paint CT_SPAWN, not T_SPAWN.
+                app.setZoneToolForTest();
+                char tSpawn = app.document().addZoneType("T_SPAWN");
+                char ctSpawn = app.document().addZoneType("CT_SPAWN");
+                app.pairZonesForTest(tSpawn, ctSpawn);
+                app.setSymmetryForTest(MapEditorApp.Symmetry.POINT_180);
+                app.setCurrentZoneSymbolForTest(tSpawn);
+                app.document().beginStroke();
+                app.paintCurrentForTest(0, 0);
+                check(app.document().zoneAt(0, 0) == tSpawn, "zone paint used T_SPAWN at the source cell");
+                check(app.document().zoneAt(width - 1, height - 1) == ctSpawn,
+                        "T_SPAWN's mirror painted CT_SPAWN, not another T_SPAWN");
+
                 // A short delay before exit, same as ViewerSmokeCheck: giving the FX
                 // toolkit at least one real pulse avoids a benign but noisy teardown
                 // race (NPE from QuantumToolkit) when exiting immediately after startup.

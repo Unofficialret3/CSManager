@@ -11,6 +11,7 @@ import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -36,6 +37,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
 import javafx.util.converter.DoubleStringConverter;
 
 import java.io.File;
@@ -58,6 +60,16 @@ public final class MapEditorApp extends Application {
     private enum Tool { CELL, ZONE }
 
     private enum Brush { FREEHAND, RECTANGLE }
+
+    /**
+     * Live paint-mirroring mode for symmetric maps (e.g. J6's control map, where
+     * T_SPAWN/CT_SPAWN and A_SITE/B_SITE must occupy exactly mirrored cells so a
+     * measured winrate gap can only come from code, never from geometry). Every paint
+     * also paints the mirrored cell — see {@link #mirrorOf(int, int)}. Package-private,
+     * not private: {@code MapEditorSmokeCheck} drives it directly via
+     * {@link #setSymmetryForTest(Symmetry)}.
+     */
+    enum Symmetry { NONE, LEFT_RIGHT, TOP_BOTTOM, POINT_180 }
 
     private static final double MIN_ZOOM = 6;
     private static final double MAX_ZOOM = 64;
@@ -82,6 +94,15 @@ public final class MapEditorApp extends Application {
 
     private Tool tool = Tool.CELL;
     private Brush brush = Brush.FREEHAND;
+    private Symmetry symmetry = Symmetry.NONE;
+    /**
+     * Which zone symbol a mirrored paint uses for each source zone symbol — e.g.
+     * T_SPAWN's mirror partner is CT_SPAWN, not T_SPAWN again. Defaults to "mirrors to
+     * itself" for any zone without an explicit entry (right for zones like MID that
+     * straddle the symmetry axis under one name). Editing-session state only, never
+     * written to the B1 map file — {@link MapDocumentIo} knows nothing about it.
+     */
+    private final Map<Character, Character> zoneMirrorPartner = new LinkedHashMap<>();
     private char currentCellSymbol = CellType.DEFAULT_WALL.symbol();
     private char currentZoneSymbol = ZoneType.NONE.symbol();
     private Image backgroundImage;
@@ -155,7 +176,7 @@ public final class MapEditorApp extends Application {
         var scrollingCanvas = new ScrollPane(canvas);
         scrollingCanvas.setPannable(false);
         var root = new BorderPane();
-        root.setTop(new VBox(menuBar(), toolbar()));
+        root.setTop(new VBox(menuBar(), toolbar(), symmetryBar()));
         root.setLeft(palette());
         root.setCenter(scrollingCanvas);
         root.setBottom(statusBar());
@@ -191,7 +212,9 @@ public final class MapEditorApp extends Application {
         var toolsMenu = new Menu("Tools");
         var validate = new MenuItem("Validate…");
         validate.setOnAction(event -> validateNow());
-        toolsMenu.getItems().add(validate);
+        var symmetryPairs = new MenuItem("Symmetry Pairs…");
+        symmetryPairs.setOnAction(event -> configureSymmetryPairs());
+        toolsMenu.getItems().addAll(validate, symmetryPairs);
         return new MenuBar(file, edit, toolsMenu);
     }
 
@@ -241,6 +264,37 @@ public final class MapEditorApp extends Application {
                 new Label("Zoom"), zoom, new javafx.scene.control.Separator(),
                 importImage);
         bar.setPadding(new Insets(8, 12, 8, 12));
+        return bar;
+    }
+
+    /**
+     * Second toolbar row: live paint-mirroring for symmetric maps. A stroke painted
+     * with one of these active also paints its mirror image every time — see
+     * {@link #mirrorOf(int, int)} and {@link #paintCurrent(int, int)}.
+     *
+     * @return the symmetry control row
+     */
+    private HBox symmetryBar() {
+        var none = new RadioButton("No symmetry");
+        var leftRight = new RadioButton("Mirror ↔");
+        var topBottom = new RadioButton("Mirror ↕");
+        var point = new RadioButton("Point ↻ (180°)");
+        var group = new ToggleGroup();
+        for (RadioButton button : List.of(none, leftRight, topBottom, point)) {
+            button.setToggleGroup(group);
+        }
+        none.setSelected(true);
+        none.setOnAction(event -> { symmetry = Symmetry.NONE; render(); });
+        leftRight.setOnAction(event -> { symmetry = Symmetry.LEFT_RIGHT; render(); });
+        topBottom.setOnAction(event -> { symmetry = Symmetry.TOP_BOTTOM; render(); });
+        point.setOnAction(event -> { symmetry = Symmetry.POINT_180; render(); });
+
+        var pairs = new Button("Symmetry Pairs…");
+        pairs.setOnAction(event -> configureSymmetryPairs());
+
+        var bar = new HBox(14, none, leftRight, topBottom, point,
+                new javafx.scene.control.Separator(), pairs);
+        bar.setPadding(new Insets(0, 12, 8, 12));
         return bar;
     }
 
@@ -318,6 +372,7 @@ public final class MapEditorApp extends Application {
         document = newDocument;
         currentCellSymbol = document.cellTypes().get(0).symbol();
         currentZoneSymbol = document.zoneTypes().get(0).symbol();
+        zoneMirrorPartner.clear(); // symbols are per-map; a new/loaded map starts unpaired
         refreshPalette();
         afterGridChange();
     }
@@ -555,6 +610,11 @@ public final class MapEditorApp extends Application {
             if (currentZoneSymbol == selected.symbol()) {
                 currentZoneSymbol = document.zoneTypes().get(0).symbol();
             }
+            // Drop any mirror pairing that named this now-freed symbol - a later "Add…"
+            // can reassign the character to an unrelated zone, and a stale pairing would
+            // silently mirror onto it.
+            zoneMirrorPartner.values().remove(selected.symbol());
+            zoneMirrorPartner.remove(selected.symbol());
             refreshPalette();
             afterGridChange();
         } catch (IllegalStateException error) {
@@ -627,11 +687,7 @@ public final class MapEditorApp extends Application {
 
     private void handleRelease(MouseEvent event) {
         if (brush == Brush.RECTANGLE && strokeStartX != null && rectPreviewX != null) {
-            if (tool == Tool.CELL) {
-                document.fillCellRect(strokeStartX, strokeStartY, rectPreviewX, rectPreviewY, currentCellSymbol);
-            } else {
-                document.fillZoneRect(strokeStartX, strokeStartY, rectPreviewX, rectPreviewY, currentZoneSymbol);
-            }
+            fillRectWithMirror(strokeStartX, strokeStartY, rectPreviewX, rectPreviewY);
             dirty = true;
         }
         strokeStartX = null;
@@ -644,11 +700,85 @@ public final class MapEditorApp extends Application {
     }
 
     private void paintCurrent(int x, int y) {
-        if (tool == Tool.CELL) {
-            document.paintCell(x, y, currentCellSymbol);
-        } else {
-            document.paintZone(x, y, currentZoneSymbol);
+        char symbol = tool == Tool.CELL ? currentCellSymbol : currentZoneSymbol;
+        paintOne(x, y, symbol);
+        if (symmetry != Symmetry.NONE) {
+            int[] mirror = mirrorOf(x, y);
+            if (mirror[0] != x || mirror[1] != y) { // skip a cell sitting on the axis itself
+                paintOne(mirror[0], mirror[1], tool == Tool.ZONE ? mirroredZoneSymbol(symbol) : symbol);
+            }
         }
+    }
+
+    /**
+     * Fills a rectangle and, if {@link #symmetry} is active, its mirror image — both in
+     * one undo step. Reimplements the rectangle-clamping {@link MapDocument#fillCellRect}
+     * and {@link MapDocument#fillZoneRect} already do, rather than calling them twice,
+     * so a symmetric rectangle undoes in a single press instead of two.
+     *
+     * @param x0 one corner's column
+     * @param y0 one corner's row
+     * @param x1 the opposite corner's column
+     * @param y1 the opposite corner's row
+     */
+    private void fillRectWithMirror(int x0, int y0, int x1, int y1) {
+        char symbol = tool == Tool.CELL ? currentCellSymbol : currentZoneSymbol;
+        document.beginStroke();
+        paintRect(x0, y0, x1, y1, symbol);
+        if (symmetry != Symmetry.NONE) {
+            int[] m0 = mirrorOf(x0, y0);
+            int[] m1 = mirrorOf(x1, y1);
+            paintRect(m0[0], m0[1], m1[0], m1[1], tool == Tool.ZONE ? mirroredZoneSymbol(symbol) : symbol);
+        }
+    }
+
+    private void paintRect(int x0, int y0, int x1, int y1, char symbol) {
+        int fromX = Math.max(0, Math.min(x0, x1));
+        int toX = Math.min(document.width() - 1, Math.max(x0, x1));
+        int fromY = Math.max(0, Math.min(y0, y1));
+        int toY = Math.min(document.height() - 1, Math.max(y0, y1));
+        for (int y = fromY; y <= toY; y++) {
+            for (int x = fromX; x <= toX; x++) {
+                paintOne(x, y, symbol);
+            }
+        }
+    }
+
+    private void paintOne(int x, int y, char symbol) {
+        if (tool == Tool.CELL) {
+            document.paintCell(x, y, symbol);
+        } else {
+            document.paintZone(x, y, symbol);
+        }
+    }
+
+    /**
+     * Maps a grid cell to the cell {@link #symmetry} mirrors it onto.
+     *
+     * @param x the column to mirror
+     * @param y the row to mirror
+     * @return {@code {mirroredX, mirroredY}} — equal to {@code {x, y}} when
+     *         {@link #symmetry} is {@link Symmetry#NONE}, or when the cell sits exactly
+     *         on the mirror axis
+     */
+    private int[] mirrorOf(int x, int y) {
+        int mirroredX = symmetry == Symmetry.LEFT_RIGHT || symmetry == Symmetry.POINT_180
+                ? document.width() - 1 - x : x;
+        int mirroredY = symmetry == Symmetry.TOP_BOTTOM || symmetry == Symmetry.POINT_180
+                ? document.height() - 1 - y : y;
+        return new int[] {mirroredX, mirroredY};
+    }
+
+    /**
+     * Looks up which zone symbol a mirrored zone-paint should use, per
+     * {@link #zoneMirrorPartner}, e.g. {@code T_SPAWN}'s mirror is {@code CT_SPAWN}.
+     * Defaults to {@code symbol} itself when no explicit pairing was configured.
+     *
+     * @param symbol the zone symbol being painted at the source cell
+     * @return the zone symbol to paint at the mirrored cell
+     */
+    private char mirroredZoneSymbol(char symbol) {
+        return zoneMirrorPartner.getOrDefault(symbol, symbol);
     }
 
     private void pick(int x, int y) {
@@ -721,6 +851,28 @@ public final class MapEditorApp extends Application {
             g.setLineWidth(2);
             g.strokeRect(x0 * cell, y0 * cell, (x1 - x0 + 1) * cell, (y1 - y0 + 1) * cell);
         }
+
+        drawSymmetryAxes(g, cell);
+    }
+
+    /** Draws a dashed guide line along whichever axis {@link #symmetry} mirrors across. */
+    private void drawSymmetryAxes(GraphicsContext g, double cell) {
+        if (symmetry == Symmetry.NONE) {
+            return;
+        }
+        g.save();
+        g.setStroke(Color.web("#ffcc00cc"));
+        g.setLineWidth(1.5);
+        g.setLineDashes(8, 6);
+        if (symmetry == Symmetry.LEFT_RIGHT || symmetry == Symmetry.POINT_180) {
+            double x = document.width() / 2.0 * cell;
+            g.strokeLine(x, 0, x, canvas.getHeight());
+        }
+        if (symmetry == Symmetry.TOP_BOTTOM || symmetry == Symmetry.POINT_180) {
+            double y = document.height() / 2.0 * cell;
+            g.strokeLine(0, y, canvas.getWidth(), y);
+        }
+        g.restore();
     }
 
     private <T> Map<Character, Color> paletteColors(
@@ -769,8 +921,68 @@ public final class MapEditorApp extends Application {
                 ? "Cell brush: '" + currentCellSymbol + "' (" + document.cellType(currentCellSymbol).name() + ")"
                 : "Zone brush: '" + currentZoneSymbol + "' (" + zoneLabel(document.zoneType(currentZoneSymbol)) + ")";
         status.setText(String.format(
-                "%s · %dx%d cells, cellSize=%d · %s · right-click to pick",
-                position, document.width(), document.height(), document.cellSize(), brushInfo));
+                "%s · %dx%d cells, cellSize=%d · %s%s · right-click to pick",
+                position, document.width(), document.height(), document.cellSize(), brushInfo, symmetrySuffix()));
+    }
+
+    private String symmetrySuffix() {
+        return switch (symmetry) {
+            case NONE -> "";
+            case LEFT_RIGHT -> " · symmetry: mirror ↔";
+            case TOP_BOTTOM -> " · symmetry: mirror ↕";
+            case POINT_180 -> " · symmetry: point (180°)";
+        };
+    }
+
+    /**
+     * Opens a dialog to configure, per zone type, which zone symbol a mirrored paint
+     * uses ({@link #zoneMirrorPartner}) — e.g. pairing {@code T_SPAWN} with
+     * {@code CT_SPAWN} so painting one spawn under symmetry lays down the other, not a
+     * second copy of itself. Any zone left on "(itself)" mirrors to its own symbol,
+     * right for zones like MID that straddle the axis under one name. Saving a pairing
+     * sets it in both directions, so configuring either side of a pair is enough.
+     */
+    private void configureSymmetryPairs() {
+        List<ZoneType> zones = document.zoneTypes();
+        Map<Character, ComboBox<ZoneType>> combos = new LinkedHashMap<>();
+        var grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(8);
+        int row = 0;
+        for (ZoneType zone : zones) {
+            var combo = new ComboBox<ZoneType>();
+            combo.getItems().addAll(zones);
+            combo.setConverter(new StringConverter<>() {
+                @Override
+                public String toString(ZoneType type) {
+                    return type == null ? "" : zoneLabel(type);
+                }
+
+                @Override
+                public ZoneType fromString(String string) {
+                    throw new UnsupportedOperationException("not editable");
+                }
+            });
+            combo.getSelectionModel().select(document.zoneType(mirroredZoneSymbol(zone.symbol())));
+            combos.put(zone.symbol(), combo);
+            grid.addRow(row++, new Label(zoneLabel(zone) + " mirrors to"), combo);
+        }
+
+        var dialog = new Dialog<ButtonType>();
+        dialog.setTitle("Symmetry pairs");
+        dialog.getDialogPane().setContent(grid);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        dialog.showAndWait().ifPresent(button -> {
+            if (button != ButtonType.OK) {
+                return;
+            }
+            for (Map.Entry<Character, ComboBox<ZoneType>> entry : combos.entrySet()) {
+                char self = entry.getKey();
+                char partner = entry.getValue().getValue().symbol();
+                zoneMirrorPartner.put(self, partner);
+                zoneMirrorPartner.put(partner, self);
+            }
+        });
     }
 
     private static int spinnerValue(Spinner<Integer> spinner) {
@@ -793,5 +1005,41 @@ public final class MapEditorApp extends Application {
     /** Re-runs the same refresh a real paint/undo/redo action triggers. */
     void afterGridChangeForTest() {
         afterGridChange();
+    }
+
+    /** Sets the active symmetry mode without going through the toolbar's radio buttons. */
+    void setSymmetryForTest(Symmetry symmetry) {
+        this.symmetry = symmetry;
+    }
+
+    /** Sets which tool (cell/zone) painting affects, without clicking the toolbar. */
+    void setZoneToolForTest() {
+        this.tool = Tool.ZONE;
+    }
+
+    /** Registers a mirror pairing directly, without opening the "Symmetry Pairs…" dialog. */
+    void pairZonesForTest(char a, char b) {
+        zoneMirrorPartner.put(a, b);
+        zoneMirrorPartner.put(b, a);
+    }
+
+    /** @return the cell symbol {@link #paintCurrent} would paint right now */
+    char currentCellSymbolForTest() {
+        return currentCellSymbol;
+    }
+
+    /** Sets which zone symbol {@link #paintCurrent} paints, without clicking the palette. */
+    void setCurrentZoneSymbolForTest(char symbol) {
+        this.currentZoneSymbol = symbol;
+    }
+
+    /** Exercises one freehand paint (with mirroring, if active) without a real mouse event. */
+    void paintCurrentForTest(int x, int y) {
+        paintCurrent(x, y);
+    }
+
+    /** Exercises one rectangle fill (with mirroring, if active) without a real mouse event. */
+    void fillRectWithMirrorForTest(int x0, int y0, int x1, int y1) {
+        fillRectWithMirror(x0, y0, x1, y1);
     }
 }

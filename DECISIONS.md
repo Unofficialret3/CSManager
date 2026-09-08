@@ -1238,3 +1238,35 @@ file-format layer instead of the event-stream layer. A loaded file's three B1
 convention characters (`.`/`#`/`o`) get their familiar names back on load; anything
 else gets a generic placeholder the user can rename freely without it ever touching
 the saved file.
+
+---
+
+## 2026-09-08 — 2D-only maps, confirmed while building the J6 editor
+
+**Decision:** `GridMap` stays a flat, single-elevation 2D grid. No Z-coordinate, no
+layered/multi-level cell representation, no attempt to model a cell being
+simultaneously "under" and "over" another cell at the same `(x, y)`.
+
+**Rationale:** this is not a new decision — roadmap.md 1.5 already named it
+explicitly: *"2D-Vereinfachung: CS-Maps sind 3D, LOS hängt an Höhe. Du ignorierst
+das bewusst. Es kostet dich Sprünge, erhöhte Winkel und Mirage-Palace-vs-Ramp-
+Feinheiten. Akzeptiere es, schreib es in `DECISIONS.md`, geh weiter."* That note
+asked for exactly this log entry and never got one — closing the gap now, prompted
+by hitting the concrete case while actually tracing Mirage: Underpass runs
+underneath B Apartments/Short/Ladder Room, three genuinely different playable
+spaces sharing one `(x, y)` footprint.
+
+**Practical consequence for the J6 map editor:** a `MapDocument` cell can hold
+exactly one `CellType`/`ZoneType` pair — there is no way to paint "Underpass" and
+"the room above it" onto the same coordinates. For a real overlap, paint whichever
+elevation is tactically load-bearing at that spot (usually the chokepoint itself,
+e.g. the Underpass tunnel) and accept that the other layer simply isn't represented
+there — consistent with the accepted cost above (no elevated-angle LOS, no
+Palace-vs-Ramp height nuance).
+
+**Alternatives considered:** a `layer`/`z` field per cell, or a fully separate
+per-elevation `GridMap` stitched together at runtime. Rejected for now, not
+forever — roadmap 1.5's own framing is "accept it and move on," not "never
+revisit it." A layered model is a real, scoped redesign (grid, `Pathfinder`,
+`LineOfSight`, `SightCone`, every consumer that reads a `Cell` by `(x, y)`), not
+something to bolt on incidentally while building an editor tool for J6.

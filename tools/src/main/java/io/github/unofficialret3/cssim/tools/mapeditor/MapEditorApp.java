@@ -173,9 +173,9 @@ public final class MapEditorApp extends Application {
         var file = new Menu("File");
         file.getItems().addAll(
                 menuItem("New…", "Ctrl+N", event -> newMap()),
-                menuItem("Open…", "Ctrl+O", event -> openMap()),
-                menuItem("Save", "Ctrl+S", event -> saveMap()),
-                menuItem("Save As…", "Ctrl+Shift+S", event -> saveMapAs()),
+                menuItem("Open Map…", "Ctrl+O", event -> openMap()),
+                menuItem("Save Map", "Ctrl+S", event -> saveMap()),
+                menuItem("Save Map As…", "Ctrl+Shift+S", event -> saveMapAs()),
                 new MenuItem("Import Background Image…"),
                 new MenuItem("Exit"));
         file.getItems().get(4).setOnAction(event -> importBackgroundImage());
@@ -231,11 +231,15 @@ public final class MapEditorApp extends Application {
         redoButton.setDisable(true);
         zoom.setPrefWidth(140);
 
+        var importImage = new Button("Import Background Image…");
+        importImage.setOnAction(event -> importBackgroundImage());
+
         var bar = new HBox(14,
                 cellTool, zoneTool, new javafx.scene.control.Separator(),
                 freehand, rectangle, new javafx.scene.control.Separator(),
                 undoButton, redoButton, new javafx.scene.control.Separator(),
-                new Label("Zoom"), zoom);
+                new Label("Zoom"), zoom, new javafx.scene.control.Separator(),
+                importImage);
         bar.setPadding(new Insets(8, 12, 8, 12));
         return bar;
     }
@@ -437,12 +441,24 @@ public final class MapEditorApp extends Application {
 
     private void importBackgroundImage() {
         var chooser = new FileChooser();
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg"));
+        chooser.setTitle("Import background image (e.g. a radar screenshot)");
+        chooser.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"),
+                new FileChooser.ExtensionFilter("All files", "*.*"));
         File file = chooser.showOpenDialog(stage);
         if (file == null) {
             return;
         }
-        backgroundImage = new Image(file.toURI().toString());
+        // The single-String-URL constructor loads synchronously, so isError() is
+        // reliable immediately - no need to poll getProgress().
+        Image image = new Image(file.toURI().toString());
+        if (image.isError()) {
+            new Alert(AlertType.ERROR, "Could not load " + file.getName() + ":\n" + image.getException()
+                    + "\n\nJavaFX has no built-in WebP decoder - convert to PNG or JPEG first if that's the format.")
+                    .showAndWait();
+            return;
+        }
+        backgroundImage = image;
         backgroundScale.getValueFactory().setValue(1.0);
         backgroundOffsetX.getValueFactory().setValue(0.0);
         backgroundOffsetY.getValueFactory().setValue(0.0);

@@ -74,7 +74,7 @@ Direkte Folge aus 1.1. Ein Replay ist ein paar hundert Bytes. Bug-Reports an dic
 - Pro Zelle: `walkable`, `blocksSight`, `zoneId`, optional `cover`.
 - Zonen sind benannt (`A_SITE`, `RAMP`, `MID`, `CONNECTOR`, …). Zonen brauchst du für Taktik, für den Round-Log und für den Belief State.
 - Line of Sight = Raycast über Grid-Zellen. Billig genug für 10.000 Matches.
-- **2D-Vereinfachung:** CS-Maps sind 3D, LOS hängt an Höhe. Du ignorierst das bewusst. Es kostet dich Sprünge, erhöhte Winkel und Mirage-Palace-vs-Ramp-Feinheiten. Akzeptiere es, schreib es in `DECISIONS.md`, geh weiter.
+- **2D-Vereinfachung:** CS-Maps sind 3D, LOS hängt an Höhe. Du ignorierst das bewusst. Es kostet dich Sprünge, erhöhte Winkel und Mirage-Palace-vs-Ramp-Feinheiten. Akzeptiere es, schreib es in `DECISIONS.md`, geh weiter. (Nachgetragen 2026-09-08, ausgelöst durch den echten Mirage-Underpass-Fall beim J6-Editor: siehe `DECISIONS.md`.)
 
 **Kritisch:** Das LOS-System muss **dynamische Occluder** von Anfang an vorsehen (Interface `isBlocked(cell)` fragt statische *und* dynamische Blocker ab). Wenn du LOS als precomputed Visibility-Matrix baust, kannst du Smokes später nicht nachrüsten — und CS ohne Utility ist kein CS.
 

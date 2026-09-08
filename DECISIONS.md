@@ -1319,8 +1319,8 @@ until "real" maps arrive in Block J.
 - Extend the engine to a genuine multi-level model so real maps' verticality could be
   preserved, then still target official maps.
 
-**Rationale:** written up in `Überlegung.md` (drafted with the user and Codex,
-2026-09-08) once the real Mirage/Cologne demo work made the tradeoff concrete. Core
+**Rationale:** drafted with the user and Codex, 2026-09-08, once the real
+Mirage/Cologne demo work made the tradeoff concrete. Core
 argument: a real CS map can't be faithfully flattened into a single-elevation 2D
 grid — connections, travel time, and sightline/exposure fidelity can't all survive
 flattening at once (Underpass running under B Apartments/Short/Ladder Room is the
@@ -1347,10 +1347,32 @@ radar image"), Block J's DoD (was "simulate a BO3 on Mirage"), and B1's "why an
 invented map" note (the "Mirage comes in Block J" pointer is gone — there's no more
 "not yet" here, invented maps are the permanent pattern).
 
+**What real-demo data stays transferable, and what doesn't:** damage-by-weapon/
+distance/hitbox/armor curves, hit/headshot patterns under comparable conditions, and
+duel-timing distributions condition on distance/weapon/armor and so carry over
+map-independent — that's D6's Ebene A, unaffected by this decision. Map-specific
+readings don't transfer: Mirage's own routes, position frequencies, and rotation
+timings are tied to Mirage's geometry and say nothing about a different map's layout.
+The same split applies to attributes: demos show performance and behavior, not
+attribute values on our 0–100 scale directly — role, opponent, weapon access, and
+favorable angles all confound a raw stat like AWP kills/round. The Tier-1 anchor
+(`aim = rifling = awping = 80`, D6) stays a modeling assumption for exactly this
+reason, not something demos hand us; custom maps don't change that underlying
+uncertainty, they just make it clearer that no map can paper over it.
+
 **Left open, deliberately:** the actual map designs (a symmetric control map plus at
 least two structurally different play maps, geometry validated — reachability, travel
 time, sightlines, bombsite access — before combat parameters are touched) are a
 concrete design task for whoever builds them, not something this entry decides. Per
 Teil 4's ownership split, that's "S" — a "richtig ist durch Spielgefühl definiert"
-task, same category J6's Map half always was. Full reasoning, including what's
-transferable from real-demo attribute/weapon inference and what isn't: `Überlegung.md`.
+task, same category J6's Map half always was. Practical validation sequence for that
+task: geometry first (legal connections, spawn reachability, travel times, alternate
+routes, sightlines, bombsite access) — don't react to a spatial problem by retuning
+combat parameters; build the control map plus at least two structurally different play
+maps under the same ruleset, so team-label/spawn artifacts and single-map overfitting
+both surface; once the relevant AI blocks exist, run targeted scenario checks (correct
+vs. wrong rotation, flank against a bad facing, trade with/without sight, support with
+fresh vs. stale information) that must be explainable from the round-log; and compare
+attribute/map changes with matched seed sets, documented before/after — remembering
+that a shared seed means the same *initial* RNG stream, not identical downstream draws
+once a changed decision actually diverges (the same caveat D5 documents for CRN).

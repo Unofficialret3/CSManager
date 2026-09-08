@@ -888,14 +888,14 @@ Rechteck-Fill), mit einem optionalen Referenzbild-Layer darunter. `MapDocument`/
 validiert sich selbst gegen den echten `GridMapLoader`. Design und Abwägungen:
 `DECISIONS.md`.
 
-**Kurswechsel (2026-09-08): eigene Maps statt Nachbau offizieller CS-Maps.** J6 zielte
+**Entschieden (2026-09-08): eigene Maps statt Nachbau offizieller CS-Maps.** J6 zielte
 ursprünglich auf ein aus Mirage abgeleitetes Grid. Nach Auswertung echter Mirage-Demos
-und einer gemeinsam mit Codex erarbeiteten Empfehlung fällt diese Zielsetzung weg: die
-Hauptmaps sind eigene, zweckgebaute 2D-Entwürfe, keine Nachbauten echter CS-Maps.
-Voller Beschluss und Begründung: `DECISIONS.md`, Ausgangsüberlegung: `Überlegung.md`.
-Der Editor bleibt unverändert nutzbar, nur wofür er eingesetzt wird, ändert sich. Das
-konkrete Map-Design (Kontrollmap + mehrere unterschiedlich aufgebaute Spielmaps)
-bleibt „S" — eine Spielgefühl-Entscheidung, kein delegierbarer Task (Teil 4).
+ist das vom Tisch: die Hauptmaps sind eigene, zweckgebaute 2D-Entwürfe, keine
+Nachbauten echter CS-Maps — endgültig, nicht mehr nur Empfehlung. Voller Beschluss und
+Begründung: `DECISIONS.md`. Der Editor bleibt unverändert nutzbar, nur wofür er
+eingesetzt wird, ändert sich. Das konkrete Map-Design (Kontrollmap + mehrere
+unterschiedlich aufgebaute Spielmaps) bleibt „S" — eine Spielgefühl-Entscheidung, kein
+delegierbarer Task (Teil 4).
 
 **DoD:** Du kannst ein vollständiges BO3 auf einer eigenen Map simulieren, live zuschauen oder instant rechnen — mit identischem Ergebnis bei gleichem Seed.
 

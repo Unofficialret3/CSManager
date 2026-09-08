@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Unofficialret3/CSManager/data/reference/targets.schema.json",
+  "title": "CSManager reference target distributions (roadmap D6)",
+  "description": "Versioned, immutable target distributions extracted from real Counter-Strike data. See data/reference/README.md for the comparability contract that governs this file.",
+  "type": "object",
+  "required": ["schemaVersion", "targetsVersion", "createdAt", "manifest", "targets"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "targetsVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Immutable. A re-pull produces a new file with a higher version; it never edits an existing one."
+    },
+    "createdAt": { "type": "string", "format": "date" },
+    "manifest": {
+      "type": "string",
+      "description": "Relative path to the manifest listing the demos this file was extracted from."
+    },
+    "notes": { "type": "string" },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/target" }
+    }
+  },
+  "$defs": {
+    "target": {
+      "type": "object",
+      "required": [
+        "id", "metric", "level", "tier", "gateBlock", "simMetricRef",
+        "provenance", "filter", "n", "shape", "tolerance"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_.]+$",
+          "description": "Stable identifier, e.g. hit_rate_by_distance."
+        },
+        "metric": { "type": "string", "description": "Human-readable name." },
+        "unit": { "type": "string", "description": "e.g. s, fraction, damage, count_per_round." },
+        "level": {
+          "enum": ["A", "B"],
+          "description": "A = compared against DuelModel's closed-form functions, no simulation run involved (README section 3). B = compared against batch's aggregated reports."
+        },
+        "fitsConstants": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Level A only: the DuelModel constants this row constrains, e.g. ['DISTANCE_MAX_FACTOR', 'DISTANCE_SATURATION_UNITS']."
+        },
+        "anchorAssumption": {
+          "type": "string",
+          "description": "Level A only. Empty or absent means the row is identifiable from within-player variation alone and needs no assumption about where a pro sits on the 0-100 attribute scale. A non-empty value states the assumption and MUST be re-checked at Block Q."
+        },
+        "tier": { "enum": ["T0", "T1", "T2", "T3", "T4", "T5"] },
+        "gateBlock": {
+          "type": "string",
+          "description": "Earliest roadmap block from which comparing this target to the simulation is meaningful, e.g. 'C3', 'F', 'J'. Outside its gate the comparison is informative only and must not justify a coefficient change."
+        },
+        "simMetricRef": {
+          "type": "string",
+          "description": "Name of the corresponding quantity produced by tools/refstats/metrics.py. Empty string means the simulation cannot produce it at all (README section 4.3)."
+        },
+        "definitionNotes": {
+          "type": "string",
+          "description": "Any deviation from a same-named public statistic (e.g. assist threshold 20 vs HLTV Rating 3.0's 40)."
+        },
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "filter": {
+          "type": "string",
+          "description": "Exact filter expression applied to the source data, e.g. 'buy_type_t == full && buy_type_ct == full && !overtime'."
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Total observations behind this target. Per-bucket counts live in shape.buckets[].n. A value of 0 marks a placeholder row that has not been extracted yet; the comparison tool must report such a row as N/A, never as a match."
+        },
+        "shape": {
+          "oneOf": [
+            { "$ref": "#/$defs/scalar" },
+            { "$ref": "#/$defs/bucketed" },
+            { "$ref": "#/$defs/histogram" }
+          ]
+        },
+        "tolerance": {
+          "type": "object",
+          "required": ["halfWidth", "rationale"],
+          "additionalProperties": false,
+          "properties": {
+            "halfWidth": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Band half-width in the metric's unit. Effective band = value +/- max(ci95 half-width, this)."
+            },
+            "rationale": { "type": "string" }
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["sourceType", "map", "dateRange", "tool", "toolVersion", "extractedAt"],
+      "additionalProperties": false,
+      "properties": {
+        "sourceType": {
+          "enum": ["demo", "aggregate"],
+          "description": "'aggregate' means copied from a site that computed it. Allowed only as a sanity cross-check, never as the sole source of a calibration target."
+        },
+        "sourceDetail": { "type": "string", "description": "Event name, or URL plus the exact on-site filter for aggregates." },
+        "map": { "type": "string" },
+        "dateRange": { "type": "string", "description": "ISO range of the matches, e.g. 2026-05-04/2026-05-11." },
+        "gameBuild": { "type": "string", "description": "Best known CS2 build or patch date. 'unknown' is acceptable; a wrong value is not." },
+        "tool": { "type": "string", "examples": ["demoparser2", "awpy"] },
+        "toolVersion": { "type": "string" },
+        "extractedAt": { "type": "string", "format": "date" }
+      }
+    },
+    "scalar": {
+      "type": "object",
+      "required": ["kind", "value", "ci95Low", "ci95High"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "scalar" },
+        "value": { "type": "number" },
+        "ci95Low": { "type": "number" },
+        "ci95High": { "type": "number" },
+        "ciMethod": { "type": "string", "examples": ["wilson", "bootstrap", "normal"] }
+      }
+    },
+    "bucketed": {
+      "type": "object",
+      "description": "A conditional distribution: one value per conditioning bucket. README section 4.1 requires this form for every duel-level target.",
+      "required": ["kind", "conditionedOn", "buckets"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "bucketed" },
+        "conditionedOn": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" },
+          "examples": [["distance_units", "armor_state"]]
+        },
+        "ciMethod": { "type": "string" },
+        "buckets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["key", "n", "value", "ci95Low", "ci95High"],
+            "additionalProperties": false,
+            "properties": {
+              "key": { "type": "string", "description": "e.g. '500-750|armored'." },
+              "n": { "type": "integer", "minimum": 0 },
+              "value": { "type": "number" },
+              "ci95Low": { "type": "number" },
+              "ci95High": { "type": "number" },
+              "p25": { "type": "number" },
+              "p50": { "type": "number" },
+              "p75": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+    "histogram": {
+      "type": "object",
+      "required": ["kind", "edges", "counts"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "const": "histogram" },
+        "edges": { "type": "array", "minItems": 2, "items": { "type": "number" } },
+        "counts": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 0 } },
+        "comparison": {
+          "enum": ["ks", "wasserstein", "chi2"],
+          "description": "Test used when comparing the simulated histogram against this one."
+        }
+      }
+    }
+  }
+}

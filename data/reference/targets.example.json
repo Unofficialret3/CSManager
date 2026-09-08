@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "targetsVersion": 1,
+  "createdAt": "2026-09-08",
+  "manifest": "data/reference/manifest.json",
+  "notes": "EXAMPLE ONLY. Every number below is a zero placeholder to show the file shape; nothing here was extracted from real demos. n = 0 marks every row as not-yet-extracted, so the comparison tool must report all of them as N/A. Delete this file once targets.v1.json exists. See data/reference/README.md for the rules that govern real target rows.",
+  "targets": [
+    {
+      "id": "hit_rate_by_distance",
+      "metric": "Landed hits divided by shots fired, by distance",
+      "unit": "fraction",
+      "level": "A",
+      "fitsConstants": ["DISTANCE_MAX_FACTOR", "DISTANCE_SATURATION_UNITS"],
+      "anchorAssumption": "",
+      "tier": "T0",
+      "gateBlock": "C3",
+      "simMetricRef": "",
+      "definitionNotes": "Compared against DuelModel.missChance directly, not against a batch run. Identified from within-player variation only: missChance is multiplicative, so a player's skill term is a constant that drops out of a within-player regression of log hit rate on distance. No assumption about where a pro sits on the 0-100 aim scale is needed. Buckets stop at 1250 units because arena_01's diagonal is about 1218 units; a fit beyond that range is untested until J6.",
+      "provenance": {
+        "sourceType": "demo",
+        "sourceDetail": "EXAMPLE - no real event",
+        "map": "de_mirage",
+        "dateRange": "2026-05-04/2026-05-11",
+        "gameBuild": "unknown",
+        "tool": "demoparser2",
+        "toolVersion": "0.42.0",
+        "extractedAt": "2026-09-08"
+      },
+      "filter": "weapon == 'ak47' && !warmup && !knife_round && shooter_standing",
+      "n": 0,
+      "shape": {
+        "kind": "bucketed",
+        "conditionedOn": ["distance_units"],
+        "ciMethod": "wilson",
+        "buckets": [
+          { "key": "0-250",     "n": 0, "value": 0.0, "ci95Low": 0.0, "ci95High": 0.0 },
+          { "key": "250-500",   "n": 0, "value": 0.0, "ci95Low": 0.0, "ci95High": 0.0 },
+          { "key": "500-750",   "n": 0, "value": 0.0, "ci95Low": 0.0, "ci95High": 0.0 },
+          { "key": "750-1000",  "n": 0, "value": 0.0, "ci95Low": 0.0, "ci95High": 0.0 },
+          { "key": "1000-1250", "n": 0, "value": 0.0, "ci95Low": 0.0, "ci95High": 0.0 }
+        ]
+      },
+      "tolerance": {
+        "halfWidth": 0.01,
+        "rationale": "1 pp on a hit rate. Tighter than this and the fit would be chasing which players happened to be in the sample."
+      }
+    },
+    {
+      "id": "headshot_share",
+      "metric": "Headshots divided by landed hits",
+      "unit": "fraction",
+      "level": "A",
+      "fitsConstants": ["HEADSHOT_CHANCE_BASE", "HEADSHOT_CHANCE_SCALE", "HEADSHOT_CHANCE_EXPONENT"],
+      "anchorAssumption": "PLACEHOLDER - requires an explicit statement of what aim value a tier-1 pro corresponds to before this row can pin a level. Must be re-checked at Block Q.",
+      "tier": "T0",
+      "gateBlock": "C3",
+      "simMetricRef": "",
+      "definitionNotes": "batch can never report this: DuelModel scales the expected magnitude of a landed hit by a headshot chance and never rolls a hit region, so no headshot event exists (README section 4.3). The model's headshot chance also has no weapon term, so a systematic per-weapon residual is expected and is itself the finding.",
+      "provenance": {
+        "sourceType": "demo",
+        "sourceDetail": "EXAMPLE - no real event",
+        "map": "de_mirage",
+        "dateRange": "2026-05-04/2026-05-11",
+        "gameBuild": "unknown",
+        "tool": "demoparser2",
+        "toolVersion": "0.42.0",
+        "extractedAt": "2026-09-08"
+      },
+      "filter": "!warmup && !knife_round && !is_utility",
+      "n": 0,
+      "shape": {
+        "kind": "bucketed",
+        "conditionedOn": ["weapon", "distance_units"],
+        "ciMethod": "wilson",
+        "buckets": [
+          { "key": "ak47|0-500",    "n": 0, "value": 0.0, "ci95Low": 0.0, "ci95High": 0.0 },
+          { "key": "ak47|500-1000", "n": 0, "value": 0.0, "ci95Low": 0.0, "ci95High": 0.0 },
+          { "key": "deagle|0-500",  "n": 0, "value": 0.0, "ci95Low": 0.0, "ci95High": 0.0 },
+          { "key": "awp|500-1000",  "n": 0, "value": 0.0, "ci95Low": 0.0, "ci95High": 0.0 }
+        ]
+      },
+      "tolerance": {
+        "halfWidth": 0.02,
+        "rationale": "2 pp. The weapon-independence of the model's curve will produce residuals far larger than this, which is the point of the row."
+      }
+    },
+    {
+      "id": "trade_rate_5s",
+      "metric": "Share of deaths avenged by a teammate within 5 seconds",
+      "unit": "fraction",
+      "level": "B",
+      "tier": "T1",
+      "gateBlock": "F",
+      "simMetricRef": "trade_rate_5s",
+      "definitionNotes": "Project window is 5 s (50 ticks), inclusive, derived from chronological kills rather than Kill.wasTrade, matching batch/README.md. HLTV's window is not published, so HLTV trade figures are never used. The 2 s and 3 s rows exist as sensitivity checks.",
+      "provenance": {
+        "sourceType": "demo",
+        "sourceDetail": "EXAMPLE - no real event",
+        "map": "de_mirage",
+        "dateRange": "2026-05-04/2026-05-11",
+        "gameBuild": "unknown",
+        "tool": "demoparser2",
+        "toolVersion": "0.42.0",
+        "extractedAt": "2026-09-08"
+      },
+      "filter": "!overtime",
+      "n": 0,
+      "shape": {
+        "kind": "bucketed",
+        "conditionedOn": ["side"],
+        "ciMethod": "wilson",
+        "buckets": [
+          { "key": "T",  "n": 0, "value": 0.0, "ci95Low": 0.0, "ci95High": 0.0 },
+          { "key": "CT", "n": 0, "value": 0.0, "ci95Low": 0.0, "ci95High": 0.0 }
+        ]
+      },
+      "tolerance": {
+        "halfWidth": 0.02,
+        "rationale": "2 pp; below the spread between individual pro teams, so a tighter band would fit noise about which teams were in the sample."
+      }
+    },
+    {
+      "id": "round_duration",
+      "metric": "Round duration distribution, by end reason",
+      "unit": "s",
+      "level": "B",
+      "tier": "T3",
+      "gateBlock": "J",
+      "simMetricRef": "round_duration",
+      "definitionNotes": "Gated: the simulation has no economy, no utility and no bomb pickup, so its duration distribution is an artefact of PlaceholderAi. Extracted and parked. See BALANCE.md, 2026-09-08.",
+      "provenance": {
+        "sourceType": "demo",
+        "sourceDetail": "EXAMPLE - no real event",
+        "map": "de_mirage",
+        "dateRange": "2026-05-04/2026-05-11",
+        "gameBuild": "unknown",
+        "tool": "demoparser2",
+        "toolVersion": "0.42.0",
+        "extractedAt": "2026-09-08"
+      },
+      "filter": "!overtime && end_reason == 'elimination'",
+      "n": 0,
+      "shape": {
+        "kind": "histogram",
+        "edges": [0, 10, 20, 30, 40, 50, 60, 75, 90, 115],
+        "counts": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "comparison": "wasserstein"
+      },
+      "tolerance": {
+        "halfWidth": 2.0,
+        "rationale": "Wasserstein distance in seconds. Placeholder - re-justify at J, when this row first leaves its gate."
+      }
+    }
+  ]
+}

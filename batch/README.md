@@ -108,7 +108,13 @@ GO_A/GO_B/HOLD/GO_A/GO_B, CT slots HOLD/GO_A/GO_B/HOLD/GO_A. The first T carries
 bomb and now always receives GO_A. Geometry and tactics can still favor a side;
 bomb pickup remains unimplemented. See [the diagnosis and follow-up](../BALANCE.md).
 
-Small batches are for checking the tools, not tuning balance. D6's real-data targets remain open, as does the 10,000-match performance validation.
+Small batches are for checking the tools, not tuning balance. D6's real-data targets
+remain to be extracted, as does the 10,000-match performance validation. The rules that
+will govern that comparison — which reference statistic may be compared to which report
+value, and from which block on — are already fixed in
+[data/reference/README.md](../data/reference/README.md). The metric definitions above are
+the simulation side of that contract; the reference side recomputes them from raw demo
+events with the same thresholds rather than copying a published statistic.
 
 ## Visual interface and checks
 

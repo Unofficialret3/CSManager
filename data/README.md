@@ -47,3 +47,12 @@ with the six implemented attributes at 50. Each accepts finite fractional values
 in [0,100], including 0.01 and 99.9. Edit them or pass other JSON files via
 `--a` and `--b`. The batch module loads roster data; fresh engine Players are built
 for every independent round. Schema and examples: [batch documentation](../batch/README.md).
+
+## D6 reference data
+
+`reference/` holds roadmap D6's comparability contract and the target distributions
+extracted from real Counter-Strike demos. Start with
+[reference/README.md](reference/README.md) — it governs which real-CS number may be
+compared to which simulated number, under which filter, and from which block on.
+`reference/targets.v*.json` are immutable and versioned; `.dem` files and bulk parsed
+events stay out of the repository (see that file's acquisition section).

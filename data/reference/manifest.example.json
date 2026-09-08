@@ -1,0 +1,22 @@
+{
+  "manifestVersion": 1,
+  "notes": "EXAMPLE ONLY. Shows the shape of the demo manifest that must accompany targets.v1.json. Replace with a real manifest when the demos are pulled; the .dem files themselves stay out of the repository (README section 7).",
+  "targetsVersion": 1,
+  "event": "EXAMPLE - no real event",
+  "map": "de_mirage",
+  "gameBuild": "unknown",
+  "pulledAt": "2026-09-08",
+  "parser": { "tool": "demoparser2", "version": "0.42.0" },
+  "rawDataLocation": "generated/reference/demos/ (gitignored, not redistributed)",
+  "demos": [
+    {
+      "hltvMatchId": 0,
+      "hltvMatchUrl": "https://www.hltv.org/matches/0/example",
+      "demoFile": "example-map1-mirage.dem",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "teams": ["Team One", "Team Two"],
+      "playedAt": "2026-05-04",
+      "rounds": 0
+    }
+  ]
+}

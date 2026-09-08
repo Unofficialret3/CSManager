@@ -874,3 +874,120 @@ A regression uses unequal rosters swapped between labels while preserving physic
 sides and checks individual round outcomes and damage. No engine/combat formula or
 AI implementation is modified. The fixed policy enters scenario fingerprints as D5-v1.
 The earlier notes about leaving production assignment unchanged are superseded here.
+
+## 2026-09-08 — D6 produces a comparability contract and a pipeline, not tunable numbers
+
+**Decision:** D6's deliverable is `data/reference/README.md` — a contract assigning every
+reference statistic a tier and a **gate**, the earliest roadmap block from which comparing
+it to the simulation is meaningful — plus `targets.v*.json` under
+`data/reference/targets.schema.json`, plus a one-pass extractor in `tools/refstats/`.
+A target outside its gate is reported by `batch --reference` as `N/A (gated)` and may
+never be cited to justify an engine coefficient change.
+
+**Alternatives:**
+
+- *Collect pro aggregates now and start closing the gaps* — the literal reading of D6's
+  one-line description. Rejected: it is the fastest route to fitting missing mechanics
+  into `DuelModel`'s constants. Those constants are already on record as placeholders for
+  D6/G3 (2026-09-07, "C3 uses curve-based modulator shapes", and `DuelModel`'s own class
+  Javadoc), while the simulation has no economy, no utility, no belief state, no bomb
+  pickup, a synthetic map, and a `RoundSimulator` that hardcodes `MovementState.STANDING`
+  and `armored = false`. A constant fitted today to make an aggregate match would absorb
+  all of that, would look like successful calibration, and would have to be torn out at
+  H5 and again at J. It would also make G2 unanswerable, because the absence of a
+  mechanic would already have been compensated numerically.
+- *Postpone D6 until after F/H/J, when comparisons are valid* — rejected: Block D sits
+  before the intelligent AI on purpose, and the pipeline plus the documented gap list is
+  what F7 and G2/G3 need to exist in advance. Postponing also means pulling demos later,
+  on a different patch and meta, with no baseline to compare against.
+- *Marginal instead of conditional distributions* — rejected: a marginal duel statistic is
+  dominated by the map's distance distribution, so comparing `arena_01` (33 x 19 cells at
+  `cellSize` 32, diagonal about 1218 units) against a real map would compare the maps, not
+  the duel model. Every duel-level row is stored per conditioning bucket with a per-bucket
+  `n`, and `targets.schema.json` enforces the shape.
+
+**Rationale:** Block D's own DoD asks that you know your actual distributions, your target
+distributions, and the distance between them. It does not ask that the distance be small.
+Making the gate explicit is what keeps that honest once G3 starts changing numbers.
+
+## 2026-09-08 — D6 splits into function-level (A) and aggregate-level (B) calibration
+
+**Decision:** Reference targets carry a `level`. **Level A** compares `DuelModel`'s
+closed-form functions against demo-measured conditional rates with no simulation run
+involved; **Level B** compares `batch`'s aggregated reports and is gated by tier. Within
+Level A, a target that is identifiable from within-player variation alone records an empty
+`anchorAssumption`; a target that needs an assumption about where a tier-1 pro sits on the
+0-100 attribute scale must state that assumption in the row and is re-checked at Block Q.
+
+**Rationale:** `DuelModel.resolve` reads only attributes, weapon, distance, movement
+state, expectation, armour and health, and several sub-functions map one-to-one onto what
+a demo parser measures per shot: `missChance` onto landed hits over shots fired,
+`headshotChance` onto headshot share of landed hits, `effectiveDamagePerShot` onto
+`dmg_health` per hit, `effectiveIntervalMs` onto the gap between successive landed hits.
+None of the missing mechanics in the gap table can contaminate that comparison, because no
+round is simulated. `missChance` is multiplicative, so in logs a player's skill term is a
+constant: a within-player regression of hit rate on distance and movement state identifies
+`DISTANCE_MAX_FACTOR`, `DISTANCE_SATURATION_UNITS` and the movement ladder without any
+attribute-scale assumption. The level constants cannot be identified that way, which is
+why the assumption is made explicit rather than absorbed.
+
+**Two findings this immediately produces, both G2 input:** `headshotChance` has no weapon
+term, so the model predicts one headshot share for Deagle, AK and AWP at equal effective
+aim, and a systematic per-weapon residual is expected. And there are two movement ladders
+for one phenomenon — `movementPenalty` (1.4/2.0) feeding `tAim`, and the switch inside
+`missChance` (1.3/1.8) — whose combined effect is all a demo constrains, so one must be
+fixed by fiat before fitting the other.
+
+**Known limits recorded with the decision:** the distance fit is only supported out to
+about 1200 units until J6 supplies a real map; and the assumption that engine game units
+equal Hammer units (supported by `cellSize` 32 and the per-500-unit `rangeModifier`
+convention) is spot-checked against a known damage-falloff value before the fit is
+trusted, not assumed.
+
+## 2026-09-08 — One metric implementation, two inputs, guarded by a golden test
+
+**Decision:** Demo events and simulation events are both lowered into one neutral event
+schema (`rounds`/`shots`/`kills`/`damages`/`players`, times in seconds from round start),
+and a single implementation in `tools/refstats/metrics.py` computes the metrics for both.
+`batch`'s Java aggregation (D3) is unchanged and is pinned to that implementation by a
+golden test: `metrics.py` over an event export from a fixed batch seed must equal `batch`'s
+own report within tolerance. Columns the simulation cannot fill (`amount_armor`,
+`hitgroup`, `eq_value_*`, all of `shots`) are written empty and treated as "not
+applicable", never as zero.
+
+**Alternatives:**
+
+- *Hand-copy the definitions from `batch/README.md` into a Python extractor* — rejected.
+  The project's assist threshold (20 damage) already differs from HLTV Rating 3.0's (40,
+  since 2025-08-20), its traded-death window (50 ticks, derived from chronological kills
+  rather than `Kill.wasTrade`) has no published HLTV counterpart, and its opening duel is
+  the first `Kill` in event order per round. Definitions this specific drift silently when
+  they live in two places, and the drift surfaces only as a wrong calibration months later.
+- *Port CS2 demo parsing into `batch` so everything is Java* — rejected. The maintained
+  CS2 demo parsers are Rust/Python/Go (`demoparser2` 0.42.0, August 2026; `awpy` 2.0.2,
+  March 2025), and `engine` must keep zero dependencies (`CLAUDE.md`, roadmap Teil 2), so
+  a parser would live in `tools/` regardless and a port buys only the port.
+- *Compare only at the level of `batch`'s printed report* — rejected: that fixes the
+  definitions in Java where the demo side cannot reuse them.
+
+**Rationale:** the empty-means-not-applicable rule is what makes the tier gates mechanical
+rather than remembered — a metric whose inputs are absent on the simulation side returns
+`N/A` by construction instead of a plausible-looking zero.
+
+## 2026-09-08 — HLTV Rating is permanently excluded as a calibration target
+
+**Decision:** HLTV Rating (2.0 or 3.0) never appears in `targets.v*.json` as a target.
+Reference numbers are computed by our own extractor from raw demo events using our own
+definitions; aggregator sites are used only as a coarse sanity check, and then the exact
+on-site filter and the retrieval date are recorded in the row's provenance.
+
+**Alternatives:** use Rating as a single summary target, the way the naive version of
+Block Q would ("Rating 1.15 -> Aim 82") — already rejected in the roadmap's Q section as
+underdetermined.
+
+**Rationale:** beyond being underdetermined, the formula has never been published, and it
+moves: Rating 3.0 (2025-08-20) replaced Impact with round-swing plus multi-kill ratings,
+added an economy adjustment, and moved the assist threshold from 25 to 40 damage. A target
+whose definition changes without notice cannot anchor a calibration. Demos are the better
+source anyway for a spatial, temporal simulation — HLTV gives outcomes, demos give the
+per-shot mechanisms Level A needs.

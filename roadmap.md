@@ -515,7 +515,7 @@ Dauer-Histogramm, Spielertabelle und CSV-Export. B6/B7 bleibt unter `:viewer:run
 **Follow-up 2026-09-08:** Attribute unterstützen end-to-end endliche Dezimalwerte in
 [0,100], insbesondere 0.01–99.9; Sweep-Schritte sind frei wählbar (max. 10.001 Punkte,
 beide Endpunkte enthalten). Batchgröße bleibt einstellbar. Größere Diagnose-Batches
-sind vom Nutzer freigegeben; Ergebnisse siehe `BALANCE.md`. D6 bleibt offen.
+sind vom Nutzer freigegeben; Ergebnisse siehe `BALANCE.md`. D6-Zuschnitt siehe unten.
 
 **C5-Wundkorrektur erledigt:** Wunden werden nach jedem Trade-Gefecht persistiert,
 auch beim erfolgreichen Trader und vor dem späteren Tod des Killers. Regressionen
@@ -540,7 +540,83 @@ Messungen und Begründung: `BALANCE.md`, `DECISIONS.md`.
 **CRN-Grenze:** Identische Seeds bedeuten denselben initialen Zufallsstrom, nicht
 notwendig identische spätere Zufallsereignisse: unterschiedliche Branches können
 unterschiedlich viele RNG-Züge verbrauchen. Varianzreduktion ist nicht garantiert.
-D6 und die Zielverteilungen bleiben offen; D5 ist keine Combat-Kalibrierung.
+D5 ist keine Combat-Kalibrierung.
+
+**D6-Zuschnitt (2026-09-08):** D6 liefert **keine Zahlen zum Nachtunen**, sondern einen
+Vertrag und eine Pipeline. Der Vertrag steht in `data/reference/README.md`: jede
+Referenzstatistik bekommt einen Tier und ein **Gate** — den frühesten Block, ab dem der
+Vergleich mit der Sim aussagekräftig ist. Außerhalb ihres Gates druckt
+`batch --reference` sie als `N/A (gated)`, und sie darf keine Koeffizientenänderung
+begründen. Grund: `DuelModel`s Kurvenkonstanten sind laut `DECISIONS.md` und dem eigenen
+Klassen-Javadoc ausdrücklich Platzhalter für D6/G3. Die Sim hat aber keine Ökonomie,
+keine Rüstung im Rundenlauf, keine Utility, keinen Belief State, kein Bombenaufheben und
+eine synthetische Map. Eine heute gefittete Konstante absorbiert genau diese Lücken,
+sieht aus wie gelungene Kalibrierung und muss bei H5 und nach J wieder heraus — und
+macht G2 unbeantwortbar, weil die fehlende Mechanik schon numerisch weggerechnet wäre.
+
+**Zwei Kalibrierungsebenen.** `DuelModel` ist eine reine Funktion beobachtbarer
+Kovariaten, und mehrere seiner Teilfunktionen entsprechen direkt dem, was ein
+Demo-Parser pro Schuss misst (`missChance` ↔ Treffer/Schüsse nach Distanz und
+Bewegungszustand, `headshotChance` ↔ Kopftreffer-Anteil, `effectiveDamagePerShot` ↔
+Schaden pro Treffer, `effectiveIntervalMs` ↔ Abstand zwischen gelandeten Treffern).
+
+- **Ebene A — Funktionsebene:** direkter Vergleich gegen diese geschlossenen Formen,
+  *ohne* Simulationslauf, also unkontaminiert von den fehlenden Mechaniken. Die
+  **Form**-Parameter (`DISTANCE_MAX_FACTOR`, `DISTANCE_SATURATION_UNITS`, die
+  Bewegungsleiter) sind aus *innerhalb*-Spieler-Variation identifizierbar: `missChance`
+  ist multiplikativ, der Skill-Term fällt im Log heraus — **keine Annahme darüber nötig,
+  wo ein Profi auf der 0–100-Skala liegt**. Die **Niveau**-Parameter
+  (`MISS_CHANCE_BASE`, `HEADSHOT_CHANCE_*`) brauchen genau diese Annahme; sie wird im
+  Target dokumentiert und bei Block Q neu geprüft, nie stillschweigend passend gewählt.
+- **Ebene B — Runden-/Aggregatebene:** alles aus `batch`s Reports, gegated wie oben.
+  Heute fast durchgängig `N/A`.
+
+Zwei Befunde fallen dabei sofort an und gehören zu G2: `headshotChance` hat **keinen
+Waffen-Term** (gleicher Kopftreffer-Anteil für Deagle, AK und AWP bei gleichem
+effektivem Aim), und es gibt **zwei Bewegungsleitern** für dasselbe Phänomen
+(`movementPenalty` 1,4/2,0 in `tAim` gegen 1,3/1,8 in `missChance`) — Demos schränken
+nur deren kombinierte Wirkung ein, also muss vor dem Fit eine der beiden per Setzung
+fixiert werden.
+
+**Bedingte, nicht marginale Verteilungen.** Jede duellnahe Zielgröße wird pro
+Konditionierungs-Bucket gespeichert (Waffe × Distanz × Rüstung), mit eigenem `n`. Ein
+marginaler Duellwert wird von der Distanzverteilung der Map dominiert; `arena_01`
+(33 × 19 Zellen à 32 Einheiten, Diagonale ≈ 1218 Einheiten) gegen Mirage verglichen misst
+die Maps, nicht das Duellmodell. Über ~1200 Einheiten hinaus ist der Distanz-Fit bis J6
+ungetestet. `targets.schema.json` erzwingt die Form.
+
+**Eine Metrik-Implementierung, zwei Eingänge.** Demo- und Sim-Events werden in ein
+neutrales Event-Schema übersetzt; `tools/refstats/metrics.py` rechnet beide Seiten. D3s
+Java-Aggregation bleibt unangetastet und wird per Golden-Test daran festgenagelt. Spalten,
+die die Sim nicht füllen kann, bleiben leer und gelten als „nicht anwendbar", nie als
+Null — dadurch sind die Gates mechanisch erzwungen statt nur aufgeschrieben. Was die Sim
+gar nicht liefern kann, steht im Contract §4.3: kein diskretes Kopftreffer-Ereignis
+(`headshotChance` skaliert nur die erwartete Höhe eines Treffers), keine Schusszahl im
+Rundenoutput, und `RoundSimulator` setzt `MovementState.STANDING` und `armored = false`
+fest.
+
+**Datenquelle:** Demos, nicht Aggregat-Seiten — wie in Teil 7 begründet, und für Ebene A
+zwingend, weil nur Demos Treffer/Schuss, Trefferzone, Distanz und Bewegungszustand pro
+Schuss liefern. Ein Tier-1-Event, eine Map, ~40–60 Demos ≈ 1000–1500 Runden. Parser:
+`demoparser2` (0.42.0, August 2026); `awpy` (2.0.2, März 2025) nur für Nav-/Sicht-Hilfen.
+Ins Repo kommen Manifest, Skripte und `targets.v1.json` — nicht die `.dem`-Dateien und
+keine Roh-Events (`generated/` ist bereits gitignored).
+
+**HLTV-Rating ist dauerhaft als Ziel ausgeschlossen:** Formel nie veröffentlicht und
+beweglich (Rating 3.0, 20.08.2025 — Round-Swing statt Impact, Ökonomie-Korrektur,
+Assist-Schwelle von 25 auf 40 Schaden). Unser Assist liegt bei 20, unser Trade-Fenster
+bei 5 s ohne veröffentlichtes HLTV-Gegenstück. Alle Referenzzahlen werden selbst aus
+Demo-Events gerechnet.
+
+**Erwartetes Ergebnis:** eine kleine Zahl handlungsfähiger Ebene-A-Zeilen, alles andere
+extrahiert, dokumentiert und geparkt. Das ist der *richtige* Ausgang — die DoD unten
+verlangt, dass du den Abstand kennst, nicht dass er klein ist.
+
+**D6-Abnahme (Teilkriterien zur Block-D-DoD unten):** Contract committed · `manifest.json` · `targets.v1.json` (Ebene A vollständig,
+T1–T5 extrahiert und geparkt) · `tools/refstats/` mit grünem Golden-Test in CI ·
+`batch --reference data/reference/targets.v1.json` druckt die Ist/Ziel-Tabelle mit
+`MATCH`/`OUT`/`N/A (gated)` · erster Ist-vs-Ziel-Eintrag in `BALANCE.md` ·
+`DECISIONS.md`-Einträge zu Tier/Gate, Zwei-Ebenen-Split und Single-Metric-Implementation.
 
 **DoD:** `batch -n 10000` läuft in unter 5 Minuten und spuckt einen Report aus. Du kennst deine Ist-Verteilungen und deine Ziel-Verteilungen und siehst, wie weit sie auseinanderliegen.
 

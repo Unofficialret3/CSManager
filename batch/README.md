@@ -227,3 +227,10 @@ reduction. `defuse_s` is populated for a completed defuse. `--out` must be outsi
 and overflowing seed ranges are rejected before existing export files are opened.
 The Python reducer and its golden test remain unimplemented; current Java tests
 verify the exporter independently.
+
+
+The D6 Python reducer and live golden test are now implemented under `tools/refstats`.
+CI compares every numeric Java report column against reduction of fresh raw exports.
+Raw `amount_health` uses round-trip double precision (not eight-decimal rounding),
+preventing changes to the 20-damage assist threshold during export. Full professional
+reference targets and `batch --reference` remain pending; see the pipeline README.

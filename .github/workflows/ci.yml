@@ -26,4 +26,12 @@ jobs:
 
       - name: Build and test
         shell: bash
-        run: ./gradlew build --console=plain
+        run: ./gradlew build :batch:installDist --console=plain
+
+      - name: Set up Python for reference-metric checks
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Reference metrics and live Java/Python golden test
+        run: python -m unittest discover -s tools/refstats -t . -v

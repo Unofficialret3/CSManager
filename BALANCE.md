@@ -109,3 +109,15 @@ batch/build/install/batch/bin/batch --compare-a generated/d5/variant-a.json --n 
 Same-seed pairing is enforced by the API and validated on reports. Different branches
 may still desynchronize the random draws. D5 therefore implements seed-level Common
 Random Numbers without claiming guaranteed variance reduction or event-level coupling.
+
+
+## D6 pipeline validation (September 8, 2026)
+
+Python independently reproduces all Java player/team/duration report metrics for
+64 T/AK rounds (seed 42) and 64 CT/AWP rounds (seed -1041), within 1e-7 export rounding.
+The CI matrix now runs this live golden test. This is an implementation check, not
+an actual-vs-professional balance result. A public demoparser test demo additionally
+exercised the real parser: nine complete Mirage rounds were exported and reduced.
+No measurements from that nonprofessional fixture are calibration targets. Acquisition
+of professional files is blocked by HTTP 403 from the direct HLTV request; real targets
+and meaningful calibration comparisons remain pending those files and extraction gaps.

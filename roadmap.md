@@ -1112,3 +1112,12 @@ Report-/Event-Verzeichniskollisionen und ungültige Exportparameter werden vor d
 Überschreiben abgewiesen. Schema erzwingt gebucketete Ebene-A-Ziele. Fit-Annahme
 korrigiert: multiplikativ ist die Fehlerrate, nicht die Trefferrate; Cap, Confounder
 und Identifizierbarkeit müssen beim späteren Fit berücksichtigt werden.
+
+
+**D6-Pipeline-Follow-up (2026-09-08):** Python-Metriken und Live-Golden-Test gegen
+Java-Exporte implementiert, in der CI-Matrix verdrahtet. Lokaler Demo-Adapter und
+SHA-256-geprüfte Manifest-Wiederholung vorhanden; öffentliche Parser-Testdemo mit neun
+Mirage-Runden geprüft (keine Profi-Referenz). HLTV-Direktabruf liefert 403, echte
+Match-Demos werden benötigt. Vollständige Zielwerte bleiben offen: `targets.py` erzeugt
+nur partielle, ausdrücklich geparkte Beobachtungen mit Coverage-Lücken. Keine geratenen
+Schussziele/Trefferquoten, keine Combat-Kalibrierung. Details: `tools/refstats/README.md`.

@@ -1,40 +1,125 @@
-# tools/refstats — reference-statistics pipeline (roadmap D6)
+# D6 reference pipeline
 
-Not implemented yet. This file records what belongs here so the reference in
-[`data/reference/README.md`](../../data/reference/README.md) is not dangling.
+Implemented: strict neutral-export reader, shared Python metrics, live Java/Python
+golden test in CI, local CS2 demo adapter, manifest replay and a **partial descriptive**
+reference snapshot builder. No combat parameters are fitted. Full D6 is still open:
+professional input demos and the remaining conditional metrics/fit design are needed.
+The governing contract is [data/reference/README.md](../../data/reference/README.md).
 
-The contract that governs everything below is `data/reference/README.md`. Read it first;
-the rules there (tier gates, the two calibration levels, the conditioning rule, the
-provenance requirements) are what these scripts exist to enforce.
+## 1. Golden test — no Python dependencies
 
-## Planned contents
+From the repository root, with Java 25 available:
 
-| File | Purpose |
-|---|---|
-| `extract_demos.py` | CS2 `.dem` → the neutral event schema (`rounds`/`shots`/`kills`/`damages`/`players`), via `demoparser2` |
-| `extract_sim.py` | reads `batch --events-out DIR` (already implemented: `EventExport` writes `rounds`/`kills`/`damages`/`players`/`shots` CSVs plus `source.json`) and normalises it for `metrics.py` |
-| `metrics.py` | **The single metric implementation.** Both sides go through it, so the definitions in the contract's §5 exist exactly once in executable form |
-| `fit_duel_model.py` | Level A: fit `DuelModel`'s closed-form functions against demo-measured conditional rates, no simulation run involved |
-| `test_golden.py` | `metrics.py` over a sim export must equal `batch`'s own report within tolerance. This is what catches definition drift |
+```sh
+./gradlew :batch:installDist
+python3 -m unittest discover -s tools/refstats -t . -v
+```
 
-## Why Python and not Java
+The golden test launches the actual Java runner twice (T/AK and CT/AWP, 64 rounds each,
+including negative seeds). It independently computes all numeric player/team/duration
+report columns from raw CSVs, including Wilson intervals, and compares them to Java
+within 1e-7 (CSV rounding). It never reads Java-derived values as reducer inputs.
+Missing build artifacts fail the test rather than silently skipping it. CI runs this
+on Linux, Windows and macOS; only macOS has been exercised locally so far.
 
-The maintained CS2 demo parsers are Rust/Python/Go. `engine` must keep zero dependencies
-(`CLAUDE.md`, roadmap Teil 2), so a parser would live under `tools/` regardless of
-language — a Java port would buy only the port. `batch`'s existing Java aggregation is
-not replaced; it is pinned to `metrics.py` by the golden test.
+Hand-computed fixtures cover same-tick order, the 20-damage assist threshold, the
+inclusive five-second trade boundary, empty/no-kill rounds, utility/friendly damage,
+world deaths, unknown inputs and target provenance. Fixtures are never real targets.
 
-## Fitting rules already decided
+The raw damage export now uses round-trip double precision: rounding 19.999999999 to
+20.00000000 could otherwise create an assist that the Java reducer did not award.
+Ordinary report formatting remains unchanged.
 
-- **Movement:** `DuelModel.missChance`'s ladder is what gets fitted; `movementPenalty`
-  (feeding `tAim`) stays fixed. A demo only constrains the two ladders' combined effect,
-  so one had to be pinned. See `DECISIONS.md`, 2026-09-08.
-- **Attribute anchor:** a tier-1 professional is `aim = rifling = awping = 80`, giving
-  `effectiveAim` 0.736 for rifles/SMGs and 0.800 for pistols. Every target row whose fit
-  depends on this must repeat it in `anchorAssumption`, and Block Q re-checks it.
+## 2. Read simulated events
 
-## Data handling
+```sh
+./gradlew :batch:run --args='--n 20 --events-out generated/sim-events --out generated/sim-report.csv'
+python3 -m tools.refstats.metrics generated/sim-events --out generated/sim-metrics.json
+```
 
-Raw `.dem` files and bulk parsed events go to `generated/` (already gitignored) and are
-never committed or redistributed. What enters the repository is the manifest, these
-scripts, and the aggregated `data/reference/targets.v*.json`.
+All five neutral tables and source.json are required. Missing telemetry stays empty;
+undefined rates become JSON null, never zero/NaN. Kills and damages are merged using
+the cross-table event_index, not just their tick. Per-player denominators use actual
+appearances. Team identity stays stable through halftime in demo inputs.
+
+## 3. Extract a local demo
+
+```sh
+python3 -m venv generated/refstats-venv
+# Windows: use generated/refstats-venv/Scripts/python.exe for the following commands.
+generated/refstats-venv/bin/python -m pip install -r tools/refstats/requirements.txt
+generated/refstats-venv/bin/python -m tools.refstats.extract_demos \
+  generated/reference/demos/match-mirage.dem \
+  --out generated/reference/match-mirage \
+  --map de_mirage --event 'IEM Cologne Major 2026' \
+  --match-url 'https://www.hltv.org/matches/2394982/falcons-vs-monte-iem-cologne-major-2026' \
+  --played-at 2026-06-13 --sample-kind professional
+```
+
+The URL/date above identify a candidate match; its file has **not** been acquired.
+Use metadata matching the actual file. Extraction refuses an existing output directory.
+Raw demos and parsed events stay under ignored `generated/`; do not commit them.
+
+Outputs: five neutral CSVs, source.json (hash, parser version, demo header/build,
+explicit ordering policy, exclusions), and raw-events.json. Raw events retain all
+requested event types, including utility, warmup and excluded rounds, for audit.
+The parser reads events once and snapshots at freeze ends once, not a full trajectory.
+`run_manifest` checks all local file hashes first, then extracts in manifest order:
+
+```sh
+generated/refstats-venv/bin/python -m tools.refstats.run_manifest \
+  data/reference/manifest.json --demo-root generated/reference/demos \
+  --out generated/reference/cohort
+```
+
+No real manifest.json is committed until the actual files and hashes exist. The
+example manifest documents the required input shape; it is not a dataset.
+
+### Current adapter limits
+
+- demoparser2 0.42.0 returns per-type tables. Normalized demo order is tick, then damage
+  before death, then original within-type order. It is **not** original network order.
+  Sim exports preserve their exact original ordinals. Same-tick demo sensitivity must
+  be considered before comparing trade/assist rates at high precision.
+- Warmup, ambiguous/incomplete rounds, missing live 5v5 rosters, knife-only rounds and
+  substitutions are excluded and reported. Genuine no-fire/no-kill rounds are retained.
+- World deaths count as deaths, without an enemy kill/opening. Friendly damage is not
+  ADR. Demo damage is capped against tracked remaining health; original values remain
+  in raw-events.json. There is no regeneration model.
+- Distances are computed from 3D positions. The parser's death `distance` field is not
+  assumed to use the same units. A game-unit/falloff spot check is still required before
+  fitting. Times assume the declared tick rate (default 64), measured from freeze end.
+- Fire rows are retained but hit, target, distance and movement classification stay
+  unknown. A missed shot has no victim, and multiple hurt events can belong to one shot.
+  No nearest-opponent guess is used to fabricate hit-rate denominators.
+- Economy values at freeze end are observed; full/force/eco labels remain unavailable.
+  Utility events are retained, but causal flash assists and zone trajectories are not
+  yet computed. These gaps prevent full D6 target extraction and fitting today.
+
+## 4. Reference snapshots
+
+```sh
+generated/refstats-venv/bin/python -m tools.refstats.targets \
+  generated/reference/match-mirage \
+  --out generated/reference/snapshot-v1 --version 1 --extracted-at 2026-09-08
+```
+
+Currently emits only conditional **observed head-hit shares**, plus manifest.json and
+coverage.json. It rejects simulation/parser-test sources, duplicate hashes and mixed
+events/maps/builds. Output directories are immutable; examples and empty observations
+are never promoted to measured targets. The remaining planned rows are explicitly
+listed as missing. These descriptive rows are parked at Q with no fitted constants:
+flashes/recoil/penetration/selection are not controlled, and per-hit Wilson bounds do
+not account for player/round clustering. A completed, actionable targets.v1.json needs
+those design gaps resolved and enough real professional observations.
+
+## Validation and acquisition status
+
+The public [demoparser test demo](https://github.com/LaihoE/demoparser/blob/main/src/parser/test_demo.dem)
+was used locally: nine complete Mirage rounds exported and reduced successfully. It
+is a Valve-server test file, not a tier-1 dataset, and its known match date is unavailable.
+It stays outside the repository; no reference numbers were generated from it.
+
+The direct HLTV request returned HTTP 403. Supply an unpacked professional `.dem` in
+`generated/reference/demos/` with its match URL. Start with one for integration, then
+collect an event/map/build-consistent cohort. No target values have been invented.

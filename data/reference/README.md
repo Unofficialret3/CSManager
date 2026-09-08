@@ -395,3 +395,25 @@ Primary sources checked for the documented version/definition claims:
 - [HLTV Rating 3.0 announcement](https://www.hltv.org/news/42485/introducing-rating-30)
   — August 20, 2025; assist threshold reset to 40 damage. This supports recomputing
   our own 20-damage assists instead of equating the definitions.
+
+
+## Pipeline implementation follow-up (2026-09-08)
+
+`tools/refstats/metrics.py` and the live Java/Python golden test are implemented and
+wired into CI. `extract_sim.py` validates the shared schema; `extract_demos.py` parses
+local CS2 files and preserves raw selected events. `run_manifest.py` verifies hashes
+before extraction. See tools/refstats/README.md for runnable commands and exclusions.
+
+A public parser-test Mirage demo produced nine complete rounds. It is not professional
+reference data. Direct HLTV access returned HTTP 403; real match files are required
+before producing an actual reference dataset. No real manifest or targets.v1.json has
+been committed. `targets.py` currently emits only explicitly partial, descriptive
+head-hit observations and coverage gaps from verified professional sources; these are
+parked at Q and do not authorize a fit. Full-buy filtering, missed-shot target assignment,
+continuous map trajectories, causal utility metrics and clustered uncertainty remain
+outstanding. D6 is not marked complete by a successful parser smoke test.
+
+Demo event_index is a documented normalized order (tick, damage before death,
+within-type parser order), because the parser does not expose the original cross-type
+ordinal. This differs from the exact sim ordinal. Per-round ordering sensitivity must
+be tested before interpreting close real-data trade/assist differences.

@@ -1108,6 +1108,28 @@ assignment remain extraction requirements. The schema now actually rejects scala
 Level A targets as the contract promises. The example's anchor uses the already-decided
 80/80/80 assumption. Real targets and Python validation remain outstanding D6 work.
 
+
+## 2026-09-08 — Independent Python reduction and honest demo telemetry
+
+Implement shared Python metrics with standard-library-only tests. The golden check
+launches the live Java exporter and compares every numeric report column, rather than
+pinning a copied CSV fixture that would miss engine changes. CI runs the same test on
+all three platforms. Raw damage uses round-trip precision so CSV rounding cannot turn
+sub-threshold damage into a 20-damage assist.
+
+The demo adapter uses pinned demoparser2 0.42.0 and explicit provenance. The parser's
+per-type output cannot reconstruct original cross-type network order, so demo order is
+explicitly normalized by tick, damage before death, then within-type order. Sim order
+remains exact. Fire rows without a defensible intended target have unknown hit/distance
+labels; inventing nearest-opponent targets would create a false fit signal. Missing
+full-buy labels, trajectory metrics and causal utility attribution are coverage gaps,
+not zero observations. Raw selected events are retained to permit further derivation.
+
+A public parser fixture validates integration but is prohibited from reference target
+creation. The partial target writer rejects duplicate content and mixed event/map/build
+cohorts and records missing planned targets. Descriptive hit mixtures remain parked at
+Q until confounders and fitting design are addressed. No calibration coefficients changed.
+
 ---
 
 ## 2026-09-08 — J6 pulled forward; a new `tools` module for the map editor

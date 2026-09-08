@@ -153,7 +153,7 @@ public final class EventExport implements RoundEventSink, AutoCloseable {
                         kill.killer().value(), side(kill.killer().value()), kill.victim().value(), side(kill.victim().value()),
                         kill.weapon().id(), "", "", "", "", "", "", eventIndex)));
                 case Damage hit -> damages.write(Csv.row(Arrays.asList(index, hit.tickIndex(), seconds(hit.tickIndex()),
-                        hit.attacker().value(), hit.victim().value(), hit.amount(), "", hit.weapon().id(), false, "", eventIndex)));
+                        hit.attacker().value(), hit.victim().value(), Double.toString(hit.amount()), "", hit.weapon().id(), false, "", eventIndex)));
                 case BombPlanted planted -> { if (plantTick == null) plantTick = planted.tickIndex(); }
                 case RoundEnded ended -> end = ended;
                 case Tick ignored -> { }

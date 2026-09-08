@@ -55,6 +55,20 @@ class EventExportTest {
         assertEquals("keep",Files.readString(rounds));
     }
 
+    @Test
+    void damagePrecisionDoesNotRoundAnAssistIntoExistence(@TempDir Path directory) throws IOException {
+        var scenario = scenario();
+        var stream = new io.github.unofficialret3.cssim.engine.core.EventStream();
+        stream.add(new io.github.unofficialret3.cssim.engine.core.Damage(0,
+                new io.github.unofficialret3.cssim.engine.core.PlayerId(1),
+                new io.github.unofficialret3.cssim.engine.core.PlayerId(6),19.999999999,scenario.weapons().require(scenario.weaponId())));
+        stream.add(new io.github.unofficialret3.cssim.engine.core.RoundEnded(1,
+                new io.github.unofficialret3.cssim.engine.core.RoundOutcome(Side.CT,
+                        io.github.unofficialret3.cssim.engine.core.RoundEndReason.TIME_EXPIRED)));
+        try (var export = EventExport.open(directory,scenario,42,1)) { export.accept(0,42,stream); }
+        assertEquals("\"19.999999999\"",rows(directory.resolve("damages.csv")).getFirst().split(",")[5]);
+    }
+
     private static Scenario scenario() {
         return new Scenario(Inputs.roster("", true), Inputs.roster("", false), Inputs.map("arena_01"),
                 Inputs.weapons(""), "ak_47", Side.T);

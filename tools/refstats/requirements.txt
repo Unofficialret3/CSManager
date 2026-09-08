@@ -1,0 +1,4 @@
+# Only demo extraction needs these. Metrics and the live golden test use the standard library.
+demoparser2==0.42.0
+pandas==2.3.3
+jsonschema==4.25.1

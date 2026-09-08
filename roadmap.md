@@ -612,6 +612,27 @@ Demo-Events gerechnet.
 extrahiert, dokumentiert und geparkt. Das ist der *richtige* Ausgang — die DoD unten
 verlangt, dass du den Abstand kennst, nicht dass er klein ist.
 
+**D6-Fortschritt (2026-09-08):** Drei offene Punkte entschieden und der Sim-seitige
+Exporter gebaut.
+
+- **Bewegungsleiter:** gefittet wird die Leiter in `missChance`; `movementPenalty` in
+  `tAim` bleibt fest. Nur `missChance` hat ein direkt beobachtbares Gegenstück
+  (gelandete Treffer je Schuss nach Bewegungszustand); `tAim` taucht in Demos nur in
+  der Summe auf.
+- **Attribut-Anker:** ein Tier-1-Profi ist `aim = rifling = awping = 80`. Das ergibt
+  `effectiveAim` 0,736 für Gewehre und 0,800 für Pistolen — die Zahl allein wäre
+  mehrdeutig, weil die Kategorie-Mastery mitskaliert. Bewusst nicht 90+, damit oben
+  Luft für die Ausnahmespieler einer Generation bleibt und unten Platz für Tier 2–4,
+  wenn der Manager expandiert. Vorhersagen, die der Anker festnagelt, stehen in
+  `DECISIONS.md`; Block Q prüft ihn neu.
+- **Event-Exporter:** `batch --events-out DIR` schreibt das neutrale Event-Schema
+  (`rounds`/`kills`/`damages`/`players`/`shots` plus `source.json`). **Nur Rohfakten** —
+  kein Opening-, Trade- oder Survival-Flag, keine Spielersummen. Genau das gibt dem
+  Golden-Test später Zähne: er verlangt, dass `metrics.py` D3s unabhängige
+  Java-Reduktion derselben Runden reproduziert. Der Modus läuft seriell und streamt
+  Runde für Runde; ein Test prüft, dass der Report identisch zum Parallellauf ist.
+  Kein Engine-Code angefasst, keine Event-Hashes verändert.
+
 **D6-Abnahme (Teilkriterien zur Block-D-DoD unten):** Contract committed · `manifest.json` · `targets.v1.json` (Ebene A vollständig,
 T1–T5 extrahiert und geparkt) · `tools/refstats/` mit grünem Golden-Test in CI ·
 `batch --reference data/reference/targets.v1.json` druckt die Ist/Ziel-Tabelle mit
@@ -619,6 +640,14 @@ T1–T5 extrahiert und geparkt) · `tools/refstats/` mit grünem Golden-Test in 
 `DECISIONS.md`-Einträge zu Tier/Gate, Zwei-Ebenen-Split und Single-Metric-Implementation.
 
 **DoD:** `batch -n 10000` läuft in unter 5 Minuten und spuckt einen Report aus. Du kennst deine Ist-Verteilungen und deine Ziel-Verteilungen und siehst, wie weit sie auseinanderliegen.
+
+**DoD-Hälfte 1 erfüllt (2026-09-08):** 10.000 Runden laufen in 8–10 Sekunden (Messung
+des Nutzers, macOS, paralleler Runner) — rund zwei Größenordnungen unter der
+Fünf-Minuten-Grenze. **Aber wörtlich genommen sagt die DoD „10.000 Matches", und ein
+Sample ist heute eine Runde.** Die Zeitaussage gilt also in ihrer Runden-Form; sobald
+Block J echte Matches mit Ökonomie, Halbzeiten und Overtime bringt, ist sie neu zu
+messen und nicht als bereits erfüllt zu behandeln. Hälfte 2 (Ist- und Zielverteilungen
+kennen) ist D6.
 
 **Statistik-Hinweis, den du brauchen wirst:** Bei n = 10.000 ist der Standardfehler einer Winrate ≈ √(0,25/10.000) = 0,5 Prozentpunkte, das 95 %-Intervall also ungefähr ±1 pp. Deine „58,32 %" sind in Wahrheit „58,3 % ± 1". Um einen Effekt von 1 pp zwischen zwei Varianten sauber aufzulösen, brauchst du grob 20.000 Matches **pro Arm** — oder du nutzt Common Random Numbers (D5), was bei positiv korrelierten gepaarten Ergebnissen die Varianz senken kann; die Seed-Level-Grenze steht oben.
 

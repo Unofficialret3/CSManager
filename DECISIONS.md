@@ -991,3 +991,103 @@ added an economy adjustment, and moved the assist threshold from 25 to 40 damage
 whose definition changes without notice cannot anchor a calibration. Demos are the better
 source anyway for a spatial, temporal simulation — HLTV gives outcomes, demos give the
 per-shot mechanisms Level A needs.
+
+## 2026-09-08 — The D6 event export writes raw facts only, and runs serially
+
+**Decision:** `batch --events-out DIR` (`EventExport`) writes the neutral event schema —
+`rounds.csv`, `kills.csv`, `damages.csv`, `players.csv`, a header-only `shots.csv`, and a
+`source.json` provenance sidecar — containing **no derived quantity**. No opening flag, no
+traded-death flag, no survival flag, no per-player totals. The mode runs serially through
+a new `BatchRunner.runWithEvents` and streams one round at a time. `--events-out` is
+rejected together with `--sweep` or `--compare-a`. CSV cell formatting moved into a
+package-private `Csv` helper that `CsvReports` now also uses.
+
+**Alternatives:**
+
+- *Export the derived columns too, since `Statistics` already computes them* — rejected,
+  and this is the whole point. The golden test's job is to require that the shared Python
+  metric implementation reproduces this module's independent Java reduction of the same
+  rounds. If the export carried `is_opening` and `is_traded`, the test would compare a
+  number against itself and would keep passing through a definition change.
+- *Retain event streams on `RoundSample` and export after the batch* — rejected: at
+  100,000 rounds, roughly a thousand events per round, that does not fit in memory, which
+  is exactly why `RoundSample` discards them today.
+- *Collect streams from the parallel workers and write them in index order* — rejected for
+  the same reason; ordering would require buffering every stream. Serial costs nothing
+  here (10,000 rounds run in single-digit seconds) and a test asserts the exported run's
+  report equals both the parallel and the serial run's.
+- *Add positions and distance to `Kill`/`Damage` so the spatial columns could be filled* —
+  deliberately not done. It is an `engine.core` event-shape change that would alter every
+  event hash, and the spatial rows are T4, gated to J6 anyway. Left as a separate decision
+  for whoever needs them.
+
+**Rationale:** `Event.toString` feeds `EventStream.contentHash`, so the export had to be
+purely additive to avoid disturbing existing hashes; it reads the stream and writes files,
+and touches no engine code. Empty cells mean "not applicable", never zero, which is what
+makes the tier gates mechanical: a metric whose inputs are absent returns `N/A` by
+construction. `is_utility` and `has_armor` are written as `false` instead, because those
+are true statements about the current scenario rather than missing data. `shots.csv` is
+written with its header and no rows for the same reason — a missing file would be
+indistinguishable from a failed export.
+
+## 2026-09-08 — `missChance`'s movement ladder is fitted; `movementPenalty` is fixed
+
+**Decision:** When Level A fits movement effects against demo data, the ladder inside
+`DuelModel.missChance` (`STANDING`/`JUST_STOPPED` 1.0, `WALKING` 1.3, `RUNNING` 1.8) is the
+one that moves. `movementPenalty`, which feeds `tAim` (1.0/1.0/1.4/2.0), stays as it is
+until some mechanism constrains it separately.
+
+**Alternatives:** fit `movementPenalty` instead and pin `missChance`; or merge the two
+into a single ladder read by both.
+
+**Rationale:** the model has two ladders for one physical phenomenon, and a demo only
+constrains their combined effect on duel outcomes, so the fit is under-determined unless
+one is pinned. `missChance` is the one to fit because its counterpart is directly
+observable: landed hits over shots fired, per movement state, straight out of
+`weapon_fire` and `player_hurt`. `tAim` has no observable counterpart at all — only the
+sum `tReact + tAim + tDamage` shows up in timings. Merging them was rejected as a change
+to combat behaviour made for tidiness before any data exists to justify it; `CLAUDE.md`
+requires explicit go-ahead for `combat/` changes, and this decision deliberately does not
+touch the model.
+
+## 2026-09-08 — A tier-1 professional is anchored at aim = rifling = awping = 80
+
+**Decision:** Level A's level parameters are anchored on the assumption that a tier-1
+professional corresponds to `aim = rifling = awping = 80`. Every target row whose fit
+depends on this states it in `anchorAssumption`, and Block Q re-checks it.
+
+**Alternatives:** anchor at 90 or 95 (closer to "the best player in the sample is the top
+of the scale"); or derive the anchor from data instead of assuming it.
+
+**Rationale (the user's, recorded because it is a design constraint, not a measurement):**
+80 leaves headroom above for the genuine outliers of a generation, and leaves the range
+below usable for tier-2 to tier-4 players once the manager layer expands. An anchor at 90+
+would compress the whole professional scene into the top tenth of the scale and leave the
+outliers nowhere to go. Deriving the anchor from data is Block Q's inverse problem and
+cannot be done before the model is otherwise calibrated — which is why this is an
+assumption with an expiry date rather than a result.
+
+**Precision matters here:** "aim 80" alone is ambiguous, because `effectiveAim` also reads
+the category mastery attribute. At `aim = rifling = 80` the rifle/SMG effective aim is
+0.80 × (0.6 + 0.4 × 0.80) = **0.736**; a pistol reads `aim` alone, so **0.800**.
+
+**What this pins down, as falsifiable predictions for the fit** (computed from the current
+constants, not measured against anything yet):
+
+| Quantity at the anchor | Model's current prediction |
+|---|---:|
+| Headshot share, rifle | 27.1 % |
+| Headshot share, pistol | 30.0 % |
+| Hit rate, rifle, standing, 0 units | 88.2 % |
+| Hit rate, rifle, standing, 500 units | 84.6 % |
+| Hit rate, rifle, standing, 1218 units (arena diagonal) | 82.3 % |
+| Hit rate, rifle, running, 0 units | 78.7 % |
+
+Two of these are worth stating in advance as things the fit is expected to move. The hit
+rate barely falls with distance — the whole 0-to-1218-unit range spans about six
+percentage points — and a landed-hit rate near 88 % for a professional is high enough that
+it should be checked against demo data early rather than late. And the model predicts a
+*higher* headshot share for a pistol than for a rifle at identical attribute values, which
+is not a modelled intent but a side effect of category mastery scaling `aim` downward
+while pistols read it raw. Neither is asserted here to be wrong; both are consequences the
+data can now confront.

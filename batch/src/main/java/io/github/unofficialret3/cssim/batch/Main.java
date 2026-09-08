@@ -60,6 +60,15 @@ public final class Main {
                     out.println(describe(point.report()));
                 }
                 out.println("CSV files: " + CsvReports.writeSweep(path, scenario, points));
+            } else if (options.containsKey("events-out")) {
+                Path events = Path.of(options.get("events-out"));
+                BatchReport report;
+                try (var export = EventExport.open(events, scenario, seed, count)) {
+                    report = BatchRunner.runWithEvents(scenario, count, seed, export);
+                }
+                out.println(describe(report));
+                out.println("CSV files: " + CsvReports.write(path, scenario, report));
+                out.println("Neutral event export (serial, raw events only): " + events.toAbsolutePath());
             } else {
                 var report = BatchRunner.run(scenario, count, seed, parallel);
                 out.println(describe(report));
@@ -91,7 +100,7 @@ public final class Main {
 
     private static Map<String,String> parse(String[] args) {
         List<String> flags = List.of("help", "serial", "parallel", "demo");
-        List<String> values = List.of("a", "b", "map", "weapons", "weapon", "n", "seed", "out", "a-side", "compare-a", "sweep", "from", "to", "step");
+        List<String> values = List.of("a", "b", "map", "weapons", "weapon", "n", "seed", "out", "a-side", "compare-a", "sweep", "from", "to", "step", "events-out");
         Map<String,String> options = new LinkedHashMap<>();
         for (int i = 0; i < args.length; i++) {
             if (!args[i].startsWith("--")) throw new IllegalArgumentException("Expected option, got " + args[i]);
@@ -105,6 +114,10 @@ public final class Main {
         if (options.containsKey("serial") && options.containsKey("parallel")) throw new IllegalArgumentException("Choose serial or parallel");
         if (!options.containsKey("sweep") && (options.containsKey("from") || options.containsKey("to") || options.containsKey("step"))) throw new IllegalArgumentException("Sweep bounds require --sweep");
         if (options.containsKey("demo") && options.size() != 1) throw new IllegalArgumentException("--demo is standalone");
+        if (options.containsKey("events-out") && (options.containsKey("sweep") || options.containsKey("compare-a")))
+            throw new IllegalArgumentException("--events-out cannot be combined with --sweep or --compare-a: round IDs would collide across points/arms");
+        if (options.containsKey("events-out") && options.containsKey("parallel"))
+            throw new IllegalArgumentException("--events-out streams one round at a time and therefore runs serially");
         return options;
     }
 
@@ -118,6 +131,9 @@ public final class Main {
                 Sweep:   --sweep AIM|RIFLING|AWPING|REACTION|GAME_SENSE|CONSISTENCY
                          --from 50 --to 90 --step 5 (team A only; same seeds per point)
                 Compare: --compare-a variantA.json (same seeds; --n pairs, 2*n rounds; paired CSV at --out)
+                Events:  --events-out DIR writes the neutral event schema (rounds/kills/damages/
+                         players/shots CSV plus source.json) for tools/refstats. Raw events only,
+                         no derived metrics; runs serially; not combinable with sweep/compare.
                 Outputs: raw rounds, sibling -summary.csv and -players.csv. Undefined rates are blank.
                          One sample is one independent round; full matches arrive in Block J.
                 --demo retains the C5 single-round text log. --help prints this text.

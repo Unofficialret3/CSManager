@@ -82,3 +82,8 @@ generated/
 
 # VS Code (in case the project is opened with VS Code)
 .vscode/
+
+# Agent / editor tooling (machine-local)
+.claude/settings.local.json
+.codex/
+.mcp.json

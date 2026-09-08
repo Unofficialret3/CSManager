@@ -91,6 +91,40 @@ The sweep changes one selected skill for **all five A players**; everything else
 including B's attributes and the seed list, remains fixed. All six implemented skills
 are supported; no Discipline/Communication/Composure fields are invented.
 
+## D6 neutral event export
+
+```sh
+./gradlew :batch:run --args='--n 200 --seed 42 --out generated/rounds.csv --events-out generated/events'
+```
+
+`--events-out DIR` additionally writes the neutral event schema that `tools/refstats`
+also produces from real demo files: `rounds.csv`, `kills.csv`, `damages.csv`,
+`players.csv`, a header-only `shots.csv`, and a `source.json` provenance sidecar.
+It does not replace the three reports above; both are written.
+
+**Raw facts only.** The export contains no derived quantity — no opening flag, no
+traded-death flag, no survival flag, no per-player totals. Those definitions live in one
+place, `tools/refstats/metrics.py`, which computes them for the simulated and the real
+side alike; the golden test then requires that its results reproduce this module's
+independent Java reduction of the same rounds. Exporting the derived values here would
+make that test compare a number against itself.
+
+**Empty means not applicable, never zero.** `headshot` is always empty because
+`DuelModel` scales the expected magnitude of a landed hit instead of rolling a hit
+region, so no headshot event exists. `distance` and positions are empty because `Kill`
+and `Damage` do not carry them. `eq_value_*`, `buy_type_*` and `equipment_value` are
+empty because there is no economy. `shots.csv` has its header and no rows, stating
+positively that the engine emits no shot events, where a missing file would be
+indistinguishable from a failed export. `is_utility` and `has_armor` are written as
+`false` rather than empty: those are true statements about the current scenario, not
+missing data.
+
+The mode runs **serially** and streams one round at a time, because collecting event
+streams from parallel workers would have to buffer all of them. Rounds are independent
+and seeds are unchanged, so the report is identical to a parallel run — a test asserts
+exactly that. `--events-out` cannot be combined with `--sweep` or `--compare-a`, since
+round IDs would collide across points or arms.
+
 ## Current simulation limitations
 
 The data describes C5: one shared weapon, no armor, fixed 200-unit movement speed,

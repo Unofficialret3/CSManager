@@ -2,6 +2,7 @@ package io.github.unofficialret3.cssim.batch;
 
 import io.github.unofficialret3.cssim.engine.core.*;
 import io.github.unofficialret3.cssim.engine.map.*;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CancellationException;
@@ -126,7 +127,42 @@ public final class BatchRunner {
         return new ComparisonReport(run(baseline,count,seed,parallel),run(variant,count,seed,parallel));
     }
 
+    /**
+     * Runs a serial batch that hands every finished round's raw events to a sink before
+     * reducing it (roadmap D6). Serial on purpose: streaming events out keeps at most one
+     * round's stream alive, whereas collecting streams from parallel workers would have to
+     * buffer all of them. Rounds are independent and seeds are identical, so the returned
+     * report equals {@link #run(Scenario, int, long, boolean)} for the same inputs.
+     *
+     * @param scenario read-only setup
+     * @param count number of independent rounds, 1-100000
+     * @param seed first seed; subsequent seeds are seed+i
+     * @param sink receives each finished round's events in index order
+     * @return report ordered by sample index
+     * @throws IllegalArgumentException if count is invalid or the seed range overflows
+     * @throws IOException if the sink fails to persist a round
+     * @throws NullPointerException if an argument is null
+     */
+    public static BatchReport runWithEvents(Scenario scenario, int count, long seed, RoundEventSink sink) throws IOException {
+        java.util.Objects.requireNonNull(scenario);
+        java.util.Objects.requireNonNull(sink);
+        if (count < 1 || count > MAX_ROUNDS) throw new IllegalArgumentException("n must be in [1, " + MAX_ROUNDS + "]");
+        if (seed > Long.MAX_VALUE - (count - 1L)) throw new IllegalArgumentException("Seed range overflows long");
+        List<RoundSample> samples = new ArrayList<>();
+        for (int index = 0; index < count; index++) {
+            long actual = seed + index;
+            var stream = play(scenario, actual);
+            sink.accept(index, actual, stream);
+            samples.add(Statistics.analyze(index, actual, scenario, stream));
+        }
+        return Statistics.summarize(samples);
+    }
+
     private static RoundSample simulate(Scenario scenario, int index, long seed) {
+        return Statistics.analyze(index, seed, scenario, play(scenario, seed));
+    }
+
+    private static io.github.unofficialret3.cssim.engine.core.EventStream play(Scenario scenario, long seed) {
         GridMap map = scenario.map();
         List<Player> players = new ArrayList<>();
         for (int team = 0; team < 2; team++) {
@@ -149,6 +185,6 @@ public final class BatchRunner {
                 players.stream().filter(p -> p.side() == Side.CT)).toList();
         var ai = new PlaceholderAi(map, aiPlayers, Scenario.zoneCells(map, "A_SITE").getFirst(), Scenario.zoneCells(map, "B_SITE").getFirst());
         new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), scenario.weapons().require(scenario.weaponId()), ai).runToCompletion();
-        return Statistics.analyze(index, seed, scenario, engine.state().eventStream());
+        return engine.state().eventStream();
     }
 }

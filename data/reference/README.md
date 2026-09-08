@@ -215,25 +215,42 @@ them.
 Times in **seconds from round start**, not ticks — CS2 demos are 64 tick, the engine is
 `TICK_MS = 100`. Distances in game units (§4.2).
 
-`rounds.csv`
-: `round_id, source, map, duration_s, winner_side, end_reason, bomb_planted, plant_s, defuse_s, eq_value_t, eq_value_ct, buy_type_t, buy_type_ct`
+**Raw facts only.** No table carries a derived quantity — no opening flag, no
+traded-death flag, no survival flag, no per-player totals. Those are computed by
+`metrics.py` for both sides, and the golden test requires that its results reproduce
+`batch`'s independent Java reduction of the same rounds. Exporting the derived values
+would make that test compare a number against itself.
 
-`shots.csv` *(demo only — the simulation has no shot events, §4.3)*
-: `round_id, t_s, attacker_id, weapon, distance, movement_state, hit, hitgroup, dmg_health, dmg_armor, victim_id, victim_armored`
+`rounds.csv`
+: `round_id, source, seed, scenario_hash, map, ticks, duration_s, winner_side, end_reason, bomb_planted, plant_s, defuse_s, eq_value_t, eq_value_ct, buy_type_t, buy_type_ct`
+
+`shots.csv` *(demo only — the simulation has no shot events, §4.3; written with its header and no rows)*
+: `round_id, tick, t_s, attacker_id, weapon, distance, movement_state, hit, hitgroup, dmg_health, dmg_armor, victim_id, victim_armored`
 
 `kills.csv`
-: `round_id, t_s, attacker_id, attacker_side, victim_id, victim_side, weapon, headshot, distance, attacker_x, attacker_y, victim_x, victim_y, is_opening, is_traded, trade_latency_s`
+: `round_id, tick, t_s, attacker_id, attacker_side, victim_id, victim_side, weapon, headshot, distance, attacker_x, attacker_y, victim_x, victim_y`
 
 `damages.csv`
-: `round_id, t_s, attacker_id, victim_id, amount_health, amount_armor, weapon, is_utility, hitgroup`
+: `round_id, tick, t_s, attacker_id, victim_id, amount_health, amount_armor, weapon, is_utility, hitgroup`
 
 `players.csv`
-: `round_id, player_id, side, survived, equipment_value, has_armor, has_helmet`
+: `round_id, player_id, team, name, side, equipment_value, has_armor, has_helmet`
 
-Columns the simulation cannot fill (`amount_armor`, `hitgroup`, `eq_value_*`, all of
-`shots.csv`) are written empty, and `metrics.py` treats empty as "not applicable", never
-as zero. A metric whose inputs are empty on the simulation side returns `N/A (gated)`.
-That is how the gates in §4 are enforced mechanically instead of from memory.
+Each export directory also carries a `source.json` provenance sidecar (schema version,
+source, scenario hash, map, weapon revision, rosters, first seed, round count, tick
+length) so a target row's provenance block can be filled without guessing.
+
+Columns a source cannot fill are written empty, and `metrics.py` treats empty as "not
+applicable", never as zero. A metric whose inputs are empty on the simulation side
+returns `N/A (gated)`. That is how the gates in §4 are enforced mechanically instead of
+from memory. Two values are deliberately *not* empty on the simulation side —
+`is_utility` and `has_armor` are written as `false`, because those are true statements
+about the current scenario rather than missing data.
+
+**Implemented (2026-09-08):** the simulation half of this schema exists as
+`batch --events-out DIR` (`EventExport`). It runs serially and streams one round at a
+time; the report it produces is asserted equal to a parallel run's. The demo half
+(`tools/refstats/extract_demos.py`) and `metrics.py` are still to be written.
 
 ### 6.2 Layout
 
@@ -328,11 +345,11 @@ one says so too — those are the results that survive Block Q unchanged.
 
 ## 10. Open questions
 
-- Which movement ladder is fixed by fiat before fitting the other (§3)?
-- What `aim` value anchors a tier-1 pro? Needed only for Level A's level parameters; the
-  shape fits do not need it.
-- Does `batch` need a small event exporter for `kills`/`damages` in the neutral schema,
-  or can `extract_sim.py` derive everything from the existing three CSVs? The per-round
-  CSV plus `-players.csv` may not carry per-kill rows.
+- ~~Which movement ladder is fixed by fiat?~~ Decided 2026-09-08: `missChance`'s ladder
+  is fitted, `movementPenalty` stays as it is. See `DECISIONS.md`.
+- ~~What `aim` value anchors a tier-1 pro?~~ Decided 2026-09-08: `aim = rifling =
+  awping = 80`, giving `effectiveAim` 0.736 for rifles and 0.800 for pistols. See
+  `DECISIONS.md` for the predictions this pins down.
+- ~~Does `batch` need an event exporter?~~ Written 2026-09-08, see §6.1.
 - Which event and map to pull. A map already in the J6 plan (Mirage) makes the T4 rows
   usable without a second pull on a different patch.

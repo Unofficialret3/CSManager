@@ -6,7 +6,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /** Locale-independent CSV reports, with seed hashes and explicit metric denominators. */
 public final class CsvReports {
@@ -82,14 +81,10 @@ public final class CsvReports {
         return List.of(rounds.toString(), summary.toString(), players.toString());
     }
 
+    // Formatting lives in Csv so this report and the D6 event export cannot drift apart;
+    // a reference comparison that reads two differently-quoted files fails in confusing ways.
     private static void append(StringBuilder text, List<Object> prefix, Object... values) {
         List<Object> row = new ArrayList<>(prefix); row.addAll(List.of(values));
-        for (int i = 0; i < row.size(); i++) {
-            if (i > 0) text.append(',');
-            Object value = row.get(i);
-            String cell = value instanceof Double d ? (Double.isFinite(d) ? String.format(Locale.ROOT, "%.8f", d) : "") : value.toString();
-            text.append('"').append(cell.replace("\"", "\"\"")).append('"');
-        }
-        text.append('\n');
+        text.append(Csv.row(row));
     }
 }

@@ -417,3 +417,17 @@ Demo event_index is a documented normalized order (tick, damage before death,
 within-type parser order), because the parser does not expose the original cross-type
 ordinal. This differs from the exact sim ordinal. Per-round ordering sensitivity must
 be tested before interpreting close real-data trade/assist differences.
+
+## First real snapshot (2026-09-08)
+
+The user supplied the Cologne final demos; the acquisition blocker above is resolved.
+See [Mirage v1](cologne-final-mirage-v1/REPORT.md) for the first real manifest, partial
+target snapshot and audit report. All three maps yielded 21 complete rounds each;
+only Mirage belongs to this cohort. Coverage is explicitly incomplete; D6 stays open.
+
+## Expanded Mirage snapshot (2026-09-08)
+
+[Mirage v2](cologne-mirage-v2/REPORT.md) contains 12 verified match maps, 287 rounds
+and a manifest for all 15 recording parts. Regulation and OT are reported separately;
+part filenames never determine the phase. This includes the v1 final demo once. Use
+v2 as the expanded cohort, not v1 plus v2. Targets remain descriptive, D6 incomplete.

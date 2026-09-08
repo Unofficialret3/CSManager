@@ -1121,3 +1121,15 @@ Mirage-Runden geprüft (keine Profi-Referenz). HLTV-Direktabruf liefert 403, ech
 Match-Demos werden benötigt. Vollständige Zielwerte bleiben offen: `targets.py` erzeugt
 nur partielle, ausdrücklich geparkte Beobachtungen mit Coverage-Lücken. Keine geratenen
 Schussziele/Trefferquoten, keine Combat-Kalibrierung. Details: `tools/refstats/README.md`.
+
+**D6-Profi-Daten (2026-09-08):** Nutzer hat die drei Demos des Köln-Finales geliefert;
+Download-Blocker damit aufgelöst. 63 vollständige Runden extrahiert, Scores geprüft.
+Erster echter, bewusst partieller Mirage-Snapshot (21 Runden) mit Manifest, Hash und
+Coverage: `data/reference/cologne-final-mirage-v1/`. Anubis/Inferno separat ausgewertet.
+Kein Fit; Ebene A und übrige Abnahmekriterien bleiben offen (siehe Coverage/Report).
+
+**D6-Mirage-Erweiterung (2026-09-08):** 12 Maps aus 15 Dateien, 287 vollständige
+Runden (259 regulär / 28 OT), alle Scores geprüft. `cohort.py` verbindet p1/p2 über
+Rundenzähler und Steam-IDs, verweigert Lücken/Duplikate und trennt OT von Regulation.
+Snapshot samt Quellen/Hashes: `data/reference/cologne-mirage-v2/`. 4.886 bedingte
+Trefferbeobachtungen; weiterhin beschreibend/gegated, kein Fit. Andere Maps unangetastet.

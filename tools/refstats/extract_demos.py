@@ -18,7 +18,7 @@ EVENT_NAMES = ["round_start", "round_freeze_end", "round_end", "player_hurt", "p
                "flashbang_detonate", "hegrenade_detonate", "inferno_startburn", "player_blind"]
 UTILITY = {"hegrenade", "inferno", "molotov", "incgrenade", "smokegrenade", "flashbang", "decoy"}
 FIELDS = {
-    "rounds": "round_id,source,seed,scenario_hash,map,ticks,duration_s,winner_side,end_reason,bomb_planted,plant_s,defuse_s,eq_value_t,eq_value_ct,buy_type_t,buy_type_ct",
+    "rounds": "round_id,source,seed,scenario_hash,map,ticks,duration_s,winner_side,end_reason,bomb_planted,plant_s,defuse_s,eq_value_t,eq_value_ct,buy_type_t,buy_type_ct,round_number",
     "kills": "round_id,tick,t_s,attacker_id,attacker_side,victim_id,victim_side,weapon,headshot,distance,attacker_x,attacker_y,victim_x,victim_y,event_index",
     "damages": "round_id,tick,t_s,attacker_id,victim_id,amount_health,amount_armor,weapon,is_utility,hitgroup,event_index,distance,victim_armored,victim_health_before",
     "players": "round_id,player_id,team,name,side,equipment_value,has_armor,has_helmet",
@@ -51,7 +51,7 @@ def identity(value):
 
 def side(value):
     """Decode CS team numbers (2=T, 3=CT); spectators are not players."""
-    return {2: "T", 3: "CT"}.get(value, "")
+    return {2: "T", 3: "CT", "T": "T", "CT": "CT"}.get(value, "")
 
 
 def weapon(value):
@@ -81,10 +81,13 @@ def normalize(tables, snapshots, source):
     ends = tables.get("round_end", [])
     freezes = tables.get("round_freeze_end", [])
     for index, start in enumerate(freezes):
-        counter, begin = start.get("total_rounds_played"), start["tick"]
+        begin = start["tick"]
         limit = freezes[index+1]["tick"] if index+1 < len(freezes) else math.inf
         rid = "%s:%s" % (source["demoSha256"][:16], begin)
-        reasons = [r for r in ends if r.get("total_rounds_played") == counter and begin < r["tick"] < limit]
+        # Native round_end reports the pre-increment counter; entity-derived round_end
+        # reports the incremented counter and string sides. Match by the actual live
+        # time window, never by that inconsistent counter.
+        reasons = [r for r in ends if begin < r["tick"] < limit]
         if start.get("is_warmup_period") is not False or len(reasons) != 1 or not side(reasons[0].get("winner")):
             exclusions.append(dict(round_id=rid, reason="warmup_or_ambiguous_or_incomplete_round")); continue
         end = reasons[0]
@@ -111,9 +114,10 @@ def normalize(tables, snapshots, source):
         elapsed = lambda tick: (tick-begin)/tick_rate
         plant = selected.get("bomb_planted", [])
         defuse = selected.get("bomb_defused", [])
-        reason = "BOMB_DEFUSED" if defuse else "BOMB_EXPLODED" if selected.get("bomb_exploded") else "CS2_REASON_%s" % end.get("reason")
+        reason = "BOMB_DEFUSED" if defuse else "BOMB_EXPLODED" if selected.get("bomb_exploded") else {"t_killed":"ELIMINATION", "ct_killed":"ELIMINATION", "time_ran_out":"TIME_EXPIRED"}.get(end.get("reason"), "CS2_REASON_%s" % end.get("reason"))
         equips = {s: [p.get("current_equip_value") for p in roster if side(p["team_num"]) == s] for s in ("T", "CT")}
         output["rounds"].append(dict(round_id=rid,source="demo",map=source["map"],ticks=end["tick"]-begin,
+                                     round_number=start["total_rounds_played"]+1 if start.get("total_rounds_played") is not None else "",
                                      duration_s=elapsed(end["tick"]),winner_side=side(end["winner"]),end_reason=reason,
                                      bomb_planted=bool(plant),plant_s=elapsed(plant[0]["tick"]) if plant else "",
                                      defuse_s=elapsed(defuse[0]["tick"]) if defuse else "",
@@ -182,10 +186,11 @@ def extract(demo, directory, metadata):
     if header.get("map_name") != metadata["map"]:
         raise ValueError("Demo map does not match the declared dataset")
     available = set(parser.list_game_events())
-    required = {"round_freeze_end","round_end","player_hurt","player_death","weapon_fire"}
+    # round_end/start can be synthesized from entity state and absent from list_game_events.
+    required = {"round_freeze_end","player_hurt","player_death","weapon_fire"}
     if not required.issubset(available):
         raise ValueError("Demo lacks required events: "+str(sorted(required-available)))
-    parsed = parser.parse_events([n for n in EVENT_NAMES if n in available],
+    parsed = parser.parse_events([n for n in EVENT_NAMES if n in available or n in ("round_start", "round_end")],
                                  player=["team_num","X","Y","Z","armor_value","health","velocity_X","velocity_Y"],
                                  other=["total_rounds_played","is_warmup_period"])
     tables = {name:records(frame) for name,frame in parsed}

@@ -1,7 +1,12 @@
 """Demo normalization tests use explicit parser-shaped data, not invented reference targets."""
 import copy
 import unittest
-from .extract_demos import normalize, distance
+import sys
+import tempfile
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+from .extract_demos import normalize, distance, extract
 from .metrics import compute
 
 
@@ -57,6 +62,41 @@ class DemoAdapterTest(unittest.TestCase):
         actual=normalize(tables,snapshots,source)
         self.assertEqual(1,len(actual["rounds"]))
         self.assertIsNone(compute(actual)["teams"][0]["opening_win_rate"])
+
+    def test_entity_derived_end_accepts_incremented_counter_and_string_winner(self):
+        tables,snapshots,source=parser_fixture()
+        tables["round_end"][0].update(total_rounds_played=1,winner="CT",reason="t_killed")
+        actual=normalize(tables,snapshots,source)
+        self.assertEqual("CT",actual["rounds"][0]["winner_side"])
+        self.assertEqual("ELIMINATION",actual["rounds"][0]["end_reason"])
+
+    def test_extraction_requests_derived_events_absent_from_discovery(self):
+        tables,snapshots,source=parser_fixture()
+        tables["round_end"][0].update(total_rounds_played=1,winner="T")
+        frame=lambda rows: SimpleNamespace(to_dict=lambda orient: rows)
+        def parse_events(names, **kwargs):
+            self.assertIn("round_end",names)
+            self.assertIn("round_start",names)
+            return [(name,frame(rows)) for name,rows in tables.items() if name in names]
+        parser=SimpleNamespace(parse_header=lambda: {"map_name":"de_mirage","patch_version":"test"},
+            list_game_events=lambda: [name for name in tables if name!="round_end"],
+            parse_events=parse_events,parse_ticks=lambda *args,**kwargs: frame(snapshots))
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(sys.modules,{"demoparser2":SimpleNamespace(DemoParser=lambda path:parser)}), patch("importlib.metadata.version",return_value="0.42.0"):
+            demo=Path(tmp)/"fixture.dem";demo.write_bytes(b"synthetic parser fixture")
+            actual=extract(demo,Path(tmp)/"export",source)
+            self.assertEqual(1,len(actual["rounds"]))
+
+    def test_ambiguous_ends_are_rejected(self):
+        tables,snapshots,source=parser_fixture()
+        tables["round_end"].append(dict(tables["round_end"][0],tick=193))
+        with self.assertRaisesRegex(ValueError,"No complete rounds"):
+            normalize(tables,snapshots,source)
+
+    def test_next_round_end_cannot_complete_previous_round(self):
+        tables,snapshots,source=parser_fixture()
+        tables["round_freeze_end"].append(dict(tables["round_freeze_end"][0],tick=160))
+        with self.assertRaisesRegex(ValueError,"No complete rounds"):
+            normalize(tables,snapshots,source)
 
     def test_unknown_distance_is_not_zero(self):
         self.assertEqual("",distance({}))

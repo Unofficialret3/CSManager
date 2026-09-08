@@ -73,6 +73,10 @@ savegames/
 *.sqlite
 *.sqlite3
 
+# Local demo recordings (large inputs; only manifests and summaries belong in Git)
+generated/reference/demos/
+*.dem
+
 # Test / generated output
 test-output/
 generated/

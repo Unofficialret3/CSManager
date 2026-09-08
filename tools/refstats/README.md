@@ -123,3 +123,30 @@ It stays outside the repository; no reference numbers were generated from it.
 The direct HLTV request returned HTTP 403. Supply an unpacked professional `.dem` in
 `generated/reference/demos/` with its match URL. Start with one for integration, then
 collect an event/map/build-consistent cohort. No target values have been invented.
+
+## Professional integration check (2026-09-08)
+
+User-supplied Cologne final demos resolve the earlier HTTP download blocker. All three
+maps export 21 complete rounds. See `data/reference/cologne-final-mirage-v1/REPORT.md`
+for the reproducible real snapshot. Entity-derived round ends are requested explicitly
+even when absent from event discovery; unique tick windows handle the native/derived
+counter difference. Full D6 extraction and fitting remain pending the documented gaps.
+
+## Multipart maps and cohort audit
+
+The optional demo `round_number` column is the freeze-end game counter plus one.
+`cohort.py` groups manifest parts, validates contiguous rounds and expected scores,
+and remaps local initial-side teams through persistent Steam IDs. Its manifest needs
+`matches` (ID, URL, expectedScore, teamAnchors), per-file matchId/part/firstRound/lastRound
+and `regulationRounds`. The actual Mirage v2 manifest is a runnable example.
+
+```sh
+python -m tools.refstats.run_manifest data/reference/cologne-mirage-v2/manifest.json --demo-root generated/reference/demos --out generated/reference/mirage-reproduced
+python -m tools.refstats.cohort data/reference/cologne-mirage-v2/manifest.json generated/reference/mirage-reproduced --snapshot-out generated/reference/mirage-snapshot --version 2 --extracted-at 2026-09-08
+```
+
+For an audit summary only, replace `--snapshot-out ... --version ... --extracted-at ...`
+with `--out generated/reference/mirage-summary.json`. Outputs must be new. Unknown
+round counters, gaps, overlaps, excluded rounds, roster changes and score mismatches
+prevent snapshot creation. `p2` can resume regulation, and OT can occur in one file.
+See `data/reference/cologne-mirage-v2/REPORT.md` for the audited splits and limitations.

@@ -1239,6 +1239,19 @@ convention characters (`.`/`#`/`o`) get their familiar names back on load; anyth
 else gets a generic placeholder the user can rename freely without it ever touching
 the saved file.
 
+## Professional demo round boundaries (2026-09-08)
+
+Cologne final demos expose entity-derived round_end events absent from native event
+discovery. Request round_start/end explicitly. Match each freeze-end to a unique end
+inside its tick window, because native ends have pre-increment round counters and
+numeric winners, while derived ends have incremented counters and string sides.
+Reject ambiguous windows rather than silently assigning another round's result.
+
+Store the first real snapshot under data/reference/cologne-final-mirage-v1 so its
+manifest and coverage remain versioned together. Keep Anubis/Inferno out of Mirage's
+cohort. One final is an integration check, not adequate calibration evidence; the
+observed head-hit row stays gated at Q and missing filters remain explicit.
+
 ---
 
 ## 2026-09-08 — 2D-only maps, confirmed while building the J6 editor
@@ -1270,3 +1283,17 @@ forever — roadmap 1.5's own framing is "accept it and move on," not "never
 revisit it." A layered model is a real, scoped redesign (grid, `Pathfinder`,
 `LineOfSight`, `SightCone`, every consumer that reads a `Cell` by `(x, y)`), not
 something to bolt on incidentally while building an editor tool for J6.
+
+## Multipart reference maps and OT (2026-09-08)
+
+A recording suffix is not a gameplay phase: 9z–FURIA and NAVI–G2 have p1/p2 without
+Mirage OT, while Spirit–9z has OT in one file. Export optional `round_number` from
+freeze-end `total_rounds_played + 1`; join ordered parts by that counter and persistent
+Steam IDs, not local ticks or initial-side labels. The cohort rejects gaps, overlaps,
+roster changes and score mismatches. This prevents a side switch at a recording restart
+from silently relabeling a team or counting one map as two independent matches.
+
+The manifest explicitly sets 24 regulation rounds for this MR12 cohort. Report
+regulation and OT separately, while retaining both in the descriptive per-hit snapshot.
+Store v2 beside the final-only v1; v2 includes v1's demo once and supersedes its sample
+for this cohort. Raw demos/events remain local, with explicit `.dem` ignore protection.

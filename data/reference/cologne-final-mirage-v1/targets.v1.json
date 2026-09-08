@@ -1,0 +1,412 @@
+{
+  "schemaVersion": 1,
+  "targetsVersion": 1,
+  "createdAt": "2026-09-08",
+  "manifest": "manifest.json",
+  "notes": "PARTIAL descriptive extraction. Not a complete D6 reference set; see coverage.json. No combat fitting authorized by these rows.",
+  "targets": [
+    {
+      "id": "headshot_share_observed",
+      "metric": "Head hitgroup share of enemy firearm damage events",
+      "unit": "fraction",
+      "level": "A",
+      "tier": "T0",
+      "gateBlock": "Q",
+      "simMetricRef": "",
+      "fitsConstants": [],
+      "anchorAssumption": "No fitting allowed. Future level fit must state aim=rifling=awping=80 and re-check at Q.",
+      "definitionNotes": "Descriptive only: flashes, recoil, penetration and player selection are not controlled. Hit events are not shots. Wilson bounds ignore clustering and are descriptive, not fit tolerances.",
+      "provenance": {
+        "sourceType": "demo",
+        "sourceDetail": "IEM Cologne Major 2026",
+        "map": "de_mirage",
+        "dateRange": "2026-06-21/2026-06-21",
+        "gameBuild": "14165",
+        "tool": "demoparser2",
+        "toolVersion": "0.42.0",
+        "extractedAt": "2026-09-08"
+      },
+      "filter": "complete non-warmup 5v5 rounds; enemy firearm damage; known armor and 3D distance in [0,1250); per weapon",
+      "n": 317,
+      "shape": {
+        "kind": "bucketed",
+        "conditionedOn": [
+          "weapon",
+          "distance_units",
+          "armor_state"
+        ],
+        "buckets": [
+          {
+            "key": "ak47|0-250|armored",
+            "n": 10,
+            "value": 0.2,
+            "ci95Low": 0.05668215145437519,
+            "ci95High": 0.5098375284633583
+          },
+          {
+            "key": "ak47|1000-1250|armored",
+            "n": 17,
+            "value": 0.23529411764705882,
+            "ci95Low": 0.09555044322080117,
+            "ci95High": 0.4726179811956498
+          },
+          {
+            "key": "ak47|1000-1250|unarmored",
+            "n": 2,
+            "value": 1.0,
+            "ci95Low": 0.34238022750665303,
+            "ci95High": 1
+          },
+          {
+            "key": "ak47|250-500|armored",
+            "n": 26,
+            "value": 0.23076923076923078,
+            "ci95Low": 0.11033849405783291,
+            "ci95High": 0.42051554078943687
+          },
+          {
+            "key": "ak47|500-750|armored",
+            "n": 19,
+            "value": 0.42105263157894735,
+            "ci95Low": 0.23141891282454238,
+            "ci95High": 0.6372409646574496
+          },
+          {
+            "key": "ak47|750-1000|armored",
+            "n": 19,
+            "value": 0.21052631578947367,
+            "ci95Low": 0.08507676632916253,
+            "ci95High": 0.43334278443814167
+          },
+          {
+            "key": "ak47|750-1000|unarmored",
+            "n": 1,
+            "value": 0.0,
+            "ci95Low": 0,
+            "ci95High": 0.7934506856227626
+          },
+          {
+            "key": "awp|1000-1250|armored",
+            "n": 6,
+            "value": 0.0,
+            "ci95Low": 2.7755575615628914e-17,
+            "ci95High": 0.3903342879021653
+          },
+          {
+            "key": "awp|250-500|armored",
+            "n": 3,
+            "value": 0.0,
+            "ci95Low": 5.551115123125783e-17,
+            "ci95High": 0.5614970317550454
+          },
+          {
+            "key": "awp|500-750|armored",
+            "n": 2,
+            "value": 0.0,
+            "ci95Low": 0,
+            "ci95High": 0.6576197724933469
+          },
+          {
+            "key": "awp|750-1000|armored",
+            "n": 2,
+            "value": 0.0,
+            "ci95Low": 0,
+            "ci95High": 0.6576197724933469
+          },
+          {
+            "key": "deagle|1000-1250|armored",
+            "n": 5,
+            "value": 0.4,
+            "ci95Low": 0.11762077423264783,
+            "ci95High": 0.769275718723987
+          },
+          {
+            "key": "deagle|250-500|armored",
+            "n": 1,
+            "value": 0.0,
+            "ci95Low": 0,
+            "ci95High": 0.7934506856227626
+          },
+          {
+            "key": "deagle|500-750|armored",
+            "n": 1,
+            "value": 1.0,
+            "ci95Low": 0.20654931437723745,
+            "ci95High": 1
+          },
+          {
+            "key": "deagle|750-1000|armored",
+            "n": 1,
+            "value": 1.0,
+            "ci95Low": 0.20654931437723745,
+            "ci95High": 1
+          },
+          {
+            "key": "elite|250-500|unarmored",
+            "n": 1,
+            "value": 1.0,
+            "ci95Low": 0.20654931437723745,
+            "ci95High": 1
+          },
+          {
+            "key": "famas|0-250|armored",
+            "n": 2,
+            "value": 1.0,
+            "ci95Low": 0.34238022750665303,
+            "ci95High": 1
+          },
+          {
+            "key": "fiveseven|1000-1250|armored",
+            "n": 1,
+            "value": 0.0,
+            "ci95Low": 0,
+            "ci95High": 0.7934506856227626
+          },
+          {
+            "key": "fiveseven|250-500|armored",
+            "n": 1,
+            "value": 0.0,
+            "ci95Low": 0,
+            "ci95High": 0.7934506856227626
+          },
+          {
+            "key": "fiveseven|500-750|armored",
+            "n": 1,
+            "value": 0.0,
+            "ci95Low": 0,
+            "ci95High": 0.7934506856227626
+          },
+          {
+            "key": "galilar|0-250|armored",
+            "n": 1,
+            "value": 1.0,
+            "ci95Low": 0.20654931437723745,
+            "ci95High": 1
+          },
+          {
+            "key": "galilar|1000-1250|armored",
+            "n": 2,
+            "value": 0.5,
+            "ci95Low": 0.09453120573423074,
+            "ci95High": 0.9054687942657693
+          },
+          {
+            "key": "galilar|250-500|armored",
+            "n": 17,
+            "value": 0.17647058823529413,
+            "ci95Low": 0.06191126637620997,
+            "ci95High": 0.41029458568834126
+          },
+          {
+            "key": "galilar|500-750|armored",
+            "n": 5,
+            "value": 0.0,
+            "ci95Low": 0,
+            "ci95High": 0.43448246478317476
+          },
+          {
+            "key": "galilar|750-1000|armored",
+            "n": 7,
+            "value": 0.14285714285714285,
+            "ci95Low": 0.02567962434474355,
+            "ci95High": 0.5131278292743189
+          },
+          {
+            "key": "glock|0-250|armored",
+            "n": 6,
+            "value": 0.3333333333333333,
+            "ci95Low": 0.09677141110578041,
+            "ci95High": 0.700006684861608
+          },
+          {
+            "key": "glock|1000-1250|unarmored",
+            "n": 2,
+            "value": 0.5,
+            "ci95Low": 0.09453120573423074,
+            "ci95High": 0.9054687942657693
+          },
+          {
+            "key": "glock|250-500|armored",
+            "n": 6,
+            "value": 0.5,
+            "ci95Low": 0.1876163064826506,
+            "ci95High": 0.8123836935173494
+          },
+          {
+            "key": "glock|250-500|unarmored",
+            "n": 1,
+            "value": 1.0,
+            "ci95Low": 0.20654931437723745,
+            "ci95High": 1
+          },
+          {
+            "key": "hkp2000|0-250|armored",
+            "n": 4,
+            "value": 0.75,
+            "ci95Low": 0.30064184258240184,
+            "ci95High": 0.9544127391902995
+          },
+          {
+            "key": "hkp2000|1000-1250|armored",
+            "n": 3,
+            "value": 0.3333333333333333,
+            "ci95Low": 0.06149194472039621,
+            "ci95High": 0.7923403991979522
+          },
+          {
+            "key": "hkp2000|1000-1250|unarmored",
+            "n": 1,
+            "value": 0.0,
+            "ci95Low": 0,
+            "ci95High": 0.7934506856227626
+          },
+          {
+            "key": "hkp2000|250-500|armored",
+            "n": 3,
+            "value": 0.6666666666666666,
+            "ci95Low": 0.2076596008020477,
+            "ci95High": 0.9385080552796037
+          },
+          {
+            "key": "hkp2000|500-750|armored",
+            "n": 12,
+            "value": 0.25,
+            "ci95Low": 0.08894166839405471,
+            "ci95High": 0.5323053349335657
+          },
+          {
+            "key": "hkp2000|500-750|unarmored",
+            "n": 1,
+            "value": 1.0,
+            "ci95Low": 0.20654931437723745,
+            "ci95High": 1
+          },
+          {
+            "key": "hkp2000|750-1000|armored",
+            "n": 2,
+            "value": 0.5,
+            "ci95Low": 0.09453120573423074,
+            "ci95High": 0.9054687942657693
+          },
+          {
+            "key": "hkp2000|750-1000|unarmored",
+            "n": 1,
+            "value": 1.0,
+            "ci95Low": 0.20654931437723745,
+            "ci95High": 1
+          },
+          {
+            "key": "m4a1|0-250|armored",
+            "n": 7,
+            "value": 0.42857142857142855,
+            "ci95Low": 0.15821985525146975,
+            "ci95High": 0.7495416354723428
+          },
+          {
+            "key": "m4a1|0-250|unarmored",
+            "n": 5,
+            "value": 0.2,
+            "ci95Low": 0.03622410863243014,
+            "ci95High": 0.6244653702374747
+          },
+          {
+            "key": "m4a1|1000-1250|armored",
+            "n": 20,
+            "value": 0.05,
+            "ci95Low": 0.008881448800795402,
+            "ci95High": 0.23613119344674205
+          },
+          {
+            "key": "m4a1|250-500|armored",
+            "n": 13,
+            "value": 0.5384615384615384,
+            "ci95Low": 0.29143795714506004,
+            "ci95High": 0.7679393219046169
+          },
+          {
+            "key": "m4a1|250-500|unarmored",
+            "n": 4,
+            "value": 0.0,
+            "ci95Low": 0,
+            "ci95High": 0.4898908364545973
+          },
+          {
+            "key": "m4a1|500-750|armored",
+            "n": 26,
+            "value": 0.23076923076923078,
+            "ci95Low": 0.11033849405783291,
+            "ci95High": 0.42051554078943687
+          },
+          {
+            "key": "m4a1|500-750|unarmored",
+            "n": 8,
+            "value": 0.0,
+            "ci95Low": 0,
+            "ci95High": 0.32440756488388023
+          },
+          {
+            "key": "m4a1|750-1000|armored",
+            "n": 21,
+            "value": 0.09523809523809523,
+            "ci95Low": 0.02651876743807452,
+            "ci95High": 0.2891413907391826
+          },
+          {
+            "key": "mp7|0-250|unarmored",
+            "n": 7,
+            "value": 0.14285714285714285,
+            "ci95Low": 0.02567962434474355,
+            "ci95High": 0.5131278292743189
+          },
+          {
+            "key": "mp7|250-500|unarmored",
+            "n": 1,
+            "value": 0.0,
+            "ci95Low": 0,
+            "ci95High": 0.7934506856227626
+          },
+          {
+            "key": "mp7|750-1000|armored",
+            "n": 2,
+            "value": 0.0,
+            "ci95Low": 0,
+            "ci95High": 0.6576197724933469
+          },
+          {
+            "key": "tec9|0-250|armored",
+            "n": 1,
+            "value": 1.0,
+            "ci95Low": 0.20654931437723745,
+            "ci95High": 1
+          },
+          {
+            "key": "tec9|250-500|armored",
+            "n": 2,
+            "value": 0.0,
+            "ci95Low": 0,
+            "ci95High": 0.6576197724933469
+          },
+          {
+            "key": "tec9|500-750|armored",
+            "n": 4,
+            "value": 0.25,
+            "ci95Low": 0.04558726080970055,
+            "ci95High": 0.6993581574175981
+          },
+          {
+            "key": "tec9|750-1000|armored",
+            "n": 1,
+            "value": 1.0,
+            "ci95Low": 0.20654931437723745,
+            "ci95High": 1
+          }
+        ],
+        "ciMethod": "wilson"
+      },
+      "tolerance": {
+        "halfWidth": 0,
+        "rationale": "No pass/fail calibration: descriptive observation is gated until a validated fit design exists."
+      }
+    }
+  ]
+}

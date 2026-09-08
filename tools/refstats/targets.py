@@ -90,7 +90,7 @@ def build(directories, output, version, extracted_at):
     coverage=dict(complete=False,available=[row["id"]],missing={
         "conditional_hit_rates":"Missed-shot target assignment and movement classification unavailable.",
         "damage_and_interval_fits":"Need penetration, recoil, target-health and engagement filters before fitting.",
-        "T1_T3_T5":"Round metrics available via metrics.py; full-buy/overtime selection and clustered uncertainty remain to implement.",
+        "T1_T3_T5":"Round metrics available via metrics.py; audited regulation/overtime cohorts via cohort.py. Full-buy selection and clustered uncertainty remain to implement.",
         "T2":"Raw utility events retained; causal flash assists and utility selection not yet implemented.",
         "T4":"Continuous zone trajectories and map annotations not yet available."})
     output=Path(output)

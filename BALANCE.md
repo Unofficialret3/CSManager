@@ -121,3 +121,25 @@ exercised the real parser: nine complete Mirage rounds were exported and reduced
 No measurements from that nonprofessional fixture are calibration targets. Acquisition
 of professional files is blocked by HTTP 403 from the direct HLTV request; real targets
 and meaningful calibration comparisons remain pending those files and extraction gaps.
+
+## First professional demos (2026-09-08)
+
+The user supplied all three Cologne final demos, resolving the earlier download blocker.
+All 63 rounds were accepted; reconstructed scores are 8:13 on every map.
+[The extraction report](data/reference/cologne-final-mirage-v1/REPORT.md) records actual
+side wins, live durations, exclusions, hashes and reproduction commands. The first
+versioned Mirage snapshot is descriptive only, with 21 rounds; other maps are kept
+separate. No calibration or actual-vs-sim fit is claimed. D6 remains partially open.
+
+## Expanded Mirage cohort (2026-09-08)
+
+[Mirage v2](data/reference/cologne-mirage-v2/REPORT.md) covers 12 maps / 15 files /
+287 complete rounds from the Cologne Major, including Swiss and playoff matches.
+All reconstructed scores match the recorded match-page expectations. Multipart
+recordings have contiguous, non-overlapping game round numbers; persistent Steam IDs
+keep team identities stable across parts and side switches.
+
+Regulation: 259 rounds, CT 147 / T 112 (56.76% CT); mean live duration 88.85 s.
+Overtime: 28 rounds, CT 16 / T 12; mean 98.27 s. The 4,886 conditional head-hit
+observations remain descriptive and gated, with no coefficient changes. This larger
+cohort improves coverage but does not resolve full-buy filters or clustered uncertainty.

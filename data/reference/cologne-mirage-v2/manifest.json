@@ -1,0 +1,325 @@
+{
+  "manifestVersion": 1,
+  "targetsVersion": 2,
+  "event": "IEM Cologne Major 2026",
+  "map": "de_mirage",
+  "gameBuild": "14165",
+  "parser": {
+    "tool": "demoparser2",
+    "version": "0.42.0"
+  },
+  "regulationRounds": 24,
+  "matches": [
+    {
+      "matchId": "2394997",
+      "matchUrl": "https://www.hltv.org/matches/2394997/9z-vs-furia-iem-cologne-major-2026",
+      "expectedScore": {
+        "9z": 9,
+        "FURIA": 13
+      },
+      "teamAnchors": {
+        "9z": "dgt",
+        "FURIA": "KSCERATO"
+      }
+    },
+    {
+      "matchId": "2394994",
+      "matchUrl": "https://www.hltv.org/matches/2394994/betboom-vs-fut-iem-cologne-major-2026",
+      "expectedScore": {
+        "BETBOOM": 13,
+        "FUT": 7
+      },
+      "teamAnchors": {
+        "BETBOOM": "Boombl4",
+        "FUT": "Krabeni"
+      }
+    },
+    {
+      "matchId": "2394982",
+      "matchUrl": "https://www.hltv.org/matches/2394982/falcons-vs-monte-iem-cologne-major-2026",
+      "expectedScore": {
+        "Falcons": 13,
+        "Monte": 10
+      },
+      "teamAnchors": {
+        "Falcons": "NiKo",
+        "Monte": "Rainwaker"
+      }
+    },
+    {
+      "matchId": "2395002",
+      "matchUrl": "https://www.hltv.org/matches/2395002/furia-vs-falcons-iem-cologne-major-2026",
+      "expectedScore": {
+        "FURIA": 8,
+        "Falcons": 13
+      },
+      "teamAnchors": {
+        "FURIA": "KSCERATO",
+        "Falcons": "NiKo"
+      }
+    },
+    {
+      "matchId": "2394998",
+      "matchUrl": "https://www.hltv.org/matches/2394998/g2-vs-spirit-iem-cologne-major-2026",
+      "expectedScore": {
+        "G2": 22,
+        "Spirit": 25
+      },
+      "teamAnchors": {
+        "G2": "huNter-",
+        "Spirit": "donk"
+      }
+    },
+    {
+      "matchId": "2394987",
+      "matchUrl": "https://www.hltv.org/matches/2394987/mouz-vs-fut-iem-cologne-major-2026",
+      "expectedScore": {
+        "MOUZ": 7,
+        "FUT": 13
+      },
+      "teamAnchors": {
+        "MOUZ": "torzsi",
+        "FUT": "Krabeni"
+      }
+    },
+    {
+      "matchId": "2394991",
+      "matchUrl": "https://www.hltv.org/matches/2394991/natus-vincere-vs-falcons-iem-cologne-major-2026",
+      "expectedScore": {
+        "Natus Vincere": 13,
+        "Falcons": 7
+      },
+      "teamAnchors": {
+        "Natus Vincere": "Aleksib",
+        "Falcons": "NiKo"
+      }
+    },
+    {
+      "matchId": "2394995",
+      "matchUrl": "https://www.hltv.org/matches/2394995/natus-vincere-vs-g2-iem-cologne-major-2026",
+      "expectedScore": {
+        "Natus Vincere": 10,
+        "G2": 13
+      },
+      "teamAnchors": {
+        "Natus Vincere": "Aleksib",
+        "G2": "huNter-"
+      }
+    },
+    {
+      "matchId": "2394979",
+      "matchUrl": "https://www.hltv.org/matches/2394979/natus-vincere-vs-the-mongolz-iem-cologne-major-2026",
+      "expectedScore": {
+        "Natus Vincere": 13,
+        "The MongolZ": 6
+      },
+      "teamAnchors": {
+        "Natus Vincere": "Aleksib",
+        "The MongolZ": "Techno4K"
+      }
+    },
+    {
+      "matchId": "2394986",
+      "matchUrl": "https://www.hltv.org/matches/2394986/spirit-vs-9z-iem-cologne-major-2026",
+      "expectedScore": {
+        "Spirit": 16,
+        "9z": 13
+      },
+      "teamAnchors": {
+        "Spirit": "donk",
+        "9z": "dgt"
+      }
+    },
+    {
+      "matchId": "2395001",
+      "matchUrl": "https://www.hltv.org/matches/2395001/spirit-vs-falcons-iem-cologne-major-2026",
+      "expectedScore": {
+        "Spirit": 13,
+        "Falcons": 8
+      },
+      "teamAnchors": {
+        "Spirit": "donk",
+        "Falcons": "NiKo"
+      }
+    },
+    {
+      "matchId": "2394983",
+      "matchUrl": "https://www.hltv.org/matches/2394983/vitality-vs-mouz-iem-cologne-major-2026",
+      "expectedScore": {
+        "Vitality": 13,
+        "MOUZ": 9
+      },
+      "teamAnchors": {
+        "Vitality": "ZywOo",
+        "MOUZ": "torzsi"
+      }
+    }
+  ],
+  "demos": [
+    {
+      "demoFile": "9z-vs-furia-m2-mirage-p1.dem",
+      "sha256": "cccda9fe46163e46c87f2c7e1dcae36672a73ef15a6bdb96201cae8d01ede571",
+      "matchId": "2394997",
+      "part": 1,
+      "matchUrl": "https://www.hltv.org/matches/2394997/9z-vs-furia-iem-cologne-major-2026",
+      "playedAt": "2026-06-18",
+      "rounds": 7,
+      "firstRound": 1,
+      "lastRound": 7
+    },
+    {
+      "demoFile": "9z-vs-furia-m2-mirage-p2.dem",
+      "sha256": "9ee341c25eb2e94186e927f0254c63998234f24bf2d1800b1c1315f121541adf",
+      "matchId": "2394997",
+      "part": 2,
+      "matchUrl": "https://www.hltv.org/matches/2394997/9z-vs-furia-iem-cologne-major-2026",
+      "playedAt": "2026-06-18",
+      "rounds": 15,
+      "firstRound": 8,
+      "lastRound": 22
+    },
+    {
+      "demoFile": "betboom-vs-fut-m1-mirage.dem",
+      "sha256": "f8aa64ac8ce329374808355ed653162929f103d51ee65e03f710976a168d91e0",
+      "matchId": "2394994",
+      "part": 1,
+      "matchUrl": "https://www.hltv.org/matches/2394994/betboom-vs-fut-iem-cologne-major-2026",
+      "playedAt": "2026-06-15",
+      "rounds": 20,
+      "firstRound": 1,
+      "lastRound": 20
+    },
+    {
+      "demoFile": "falcons-vs-monte-m3-mirage.dem",
+      "sha256": "bae10bd341debfa0eb6788e7d996f981299399b9e4df5cefb0a2bea116f94e8b",
+      "matchId": "2394982",
+      "part": 1,
+      "matchUrl": "https://www.hltv.org/matches/2394982/falcons-vs-monte-iem-cologne-major-2026",
+      "playedAt": "2026-06-13",
+      "rounds": 23,
+      "firstRound": 1,
+      "lastRound": 23
+    },
+    {
+      "demoFile": "furia-vs-falcons-m1-mirage.dem",
+      "sha256": "04f26f0f092f24fd13e7939dc56e72a3783a61872500b97b09810ed5a2363697",
+      "matchId": "2395002",
+      "part": 1,
+      "matchUrl": "https://www.hltv.org/matches/2395002/furia-vs-falcons-iem-cologne-major-2026",
+      "playedAt": "2026-06-21",
+      "rounds": 21,
+      "firstRound": 1,
+      "lastRound": 21
+    },
+    {
+      "demoFile": "g2-vs-spirit-m3-mirage-p1.dem",
+      "sha256": "63b64ac04c411dcb549fc129e0bdca1dc9b4693e526cfd7b6bfdb650bce9cdca",
+      "matchId": "2394998",
+      "part": 1,
+      "matchUrl": "https://www.hltv.org/matches/2394998/g2-vs-spirit-iem-cologne-major-2026",
+      "playedAt": "2026-06-19",
+      "rounds": 13,
+      "firstRound": 1,
+      "lastRound": 13
+    },
+    {
+      "demoFile": "g2-vs-spirit-m3-mirage-p2.dem",
+      "sha256": "841939b0473c0baef62c56aa54017465add2e3aecc2de8a9b17fc51943ccaa46",
+      "matchId": "2394998",
+      "part": 2,
+      "matchUrl": "https://www.hltv.org/matches/2394998/g2-vs-spirit-iem-cologne-major-2026",
+      "playedAt": "2026-06-19",
+      "rounds": 34,
+      "firstRound": 14,
+      "lastRound": 47
+    },
+    {
+      "demoFile": "mouz-vs-fut-m3-mirage.dem",
+      "sha256": "a3380b5cfc7419f18ff7a47b7a77aee05fd9b3ae91e1b3522969a47d08f36848",
+      "matchId": "2394987",
+      "part": 1,
+      "matchUrl": "https://www.hltv.org/matches/2394987/mouz-vs-fut-iem-cologne-major-2026",
+      "playedAt": "2026-06-14",
+      "rounds": 20,
+      "firstRound": 1,
+      "lastRound": 20
+    },
+    {
+      "demoFile": "natus-vincere-vs-falcons-m2-mirage.dem",
+      "sha256": "585dc788768f6100b762e4560a88ee517ded5f0939945b549934f1dfd16aa732",
+      "matchId": "2394991",
+      "part": 1,
+      "matchUrl": "https://www.hltv.org/matches/2394991/natus-vincere-vs-falcons-iem-cologne-major-2026",
+      "playedAt": "2026-06-14",
+      "rounds": 20,
+      "firstRound": 1,
+      "lastRound": 20
+    },
+    {
+      "demoFile": "natus-vincere-vs-g2-m3-mirage-p1.dem",
+      "sha256": "8a5dbe37d2424ea60b834c56ac67e8366247c71965cc06f770ca43306ac6c63e",
+      "matchId": "2394995",
+      "part": 1,
+      "matchUrl": "https://www.hltv.org/matches/2394995/natus-vincere-vs-g2-iem-cologne-major-2026",
+      "playedAt": "2026-06-15",
+      "rounds": 22,
+      "firstRound": 1,
+      "lastRound": 22
+    },
+    {
+      "demoFile": "natus-vincere-vs-g2-m3-mirage-p2.dem",
+      "sha256": "5cc5334b1d255c8661e44a6bba059ad9f87df5585f1aedb5a3b70f634f4e309f",
+      "matchId": "2394995",
+      "part": 2,
+      "matchUrl": "https://www.hltv.org/matches/2394995/natus-vincere-vs-g2-iem-cologne-major-2026",
+      "playedAt": "2026-06-15",
+      "rounds": 1,
+      "firstRound": 23,
+      "lastRound": 23
+    },
+    {
+      "demoFile": "natus-vincere-vs-the-mongolz-m3-mirage.dem",
+      "sha256": "5d30f5c0e9f01373a85417a4cb69c0ba47256167c61cbec683d1da4de47979c4",
+      "matchId": "2394979",
+      "part": 1,
+      "matchUrl": "https://www.hltv.org/matches/2394979/natus-vincere-vs-the-mongolz-iem-cologne-major-2026",
+      "playedAt": "2026-06-13",
+      "rounds": 19,
+      "firstRound": 1,
+      "lastRound": 19
+    },
+    {
+      "demoFile": "spirit-vs-9z-m2-mirage.dem",
+      "sha256": "416e409951c458dd86e88c5fe522cbd5d6548be6ac8756382aa8d9be420cba7e",
+      "matchId": "2394986",
+      "part": 1,
+      "matchUrl": "https://www.hltv.org/matches/2394986/spirit-vs-9z-iem-cologne-major-2026",
+      "playedAt": "2026-06-13",
+      "rounds": 29,
+      "firstRound": 1,
+      "lastRound": 29
+    },
+    {
+      "demoFile": "spirit-vs-falcons-m2-mirage.dem",
+      "sha256": "016036e5b8c3b9229d9e09adfeeef958fd911d6e1bad54c006fa757beeda023a",
+      "matchId": "2395001",
+      "part": 1,
+      "matchUrl": "https://www.hltv.org/matches/2395001/spirit-vs-falcons-iem-cologne-major-2026",
+      "playedAt": "2026-06-20",
+      "rounds": 21,
+      "firstRound": 1,
+      "lastRound": 21
+    },
+    {
+      "demoFile": "vitality-vs-mouz-m1-mirage.dem",
+      "sha256": "b125077bb02e251fcc31a8fefa459bdbf4c5a674ef560fac6e9ea4df4be3e1f4",
+      "matchId": "2394983",
+      "part": 1,
+      "matchUrl": "https://www.hltv.org/matches/2394983/vitality-vs-mouz-iem-cologne-major-2026",
+      "playedAt": "2026-06-13",
+      "rounds": 22,
+      "firstRound": 1,
+      "lastRound": 22
+    }
+  ]
+}

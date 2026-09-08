@@ -2,6 +2,7 @@ package io.github.unofficialret3.cssim.engine.core;
 
 import io.github.unofficialret3.cssim.engine.map.*;
 import io.github.unofficialret3.cssim.engine.combat.*;
+import io.github.unofficialret3.cssim.engine.perception.BeliefState;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
@@ -42,11 +43,16 @@ class RoundTelemetryTest {
         var weapon = new WeaponDefinition("test","Test",WeaponCategory.RIFLE,List.of(Side.T,Side.CT),0,30,.7,.98,4,600);
         for (long seed = 0; seed < 1000; seed++) {
             var rng = new Rng(seed);
-            var full = new Combatant(Attributes.AVERAGE,weapon,0,MovementState.STANDING,0.5,false);
+            // This test's map is entirely zoneless (below), and every contact here is a
+            // scripted first-ever encounter - RoundSimulator's real belief state can
+            // only ever produce NO_INFORMATION_EXPECTATION for it, never the old flat
+            // placeholder, so the parallel standalone computation must match that.
+            double expectation = BeliefState.NO_INFORMATION_EXPECTATION;
+            var full = new Combatant(Attributes.AVERAGE,weapon,0,MovementState.STANDING,expectation,false);
             var strong = new Attributes(80,80,80,80,80,20);
-            var initial = DuelModel.resolve(new Combatant(strong,weapon,0,MovementState.STANDING,0.5,false),full,rng);
+            var initial = DuelModel.resolve(new Combatant(strong,weapon,0,MovementState.STANDING,expectation,false),full,rng);
             if (!initial.aWon()) continue;
-            var wounded = new Combatant(strong,weapon,0,MovementState.STANDING,0.5,false,initial.winnerHealthRemaining());
+            var wounded = new Combatant(strong,weapon,0,MovementState.STANDING,expectation,false,initial.winnerHealthRemaining());
             var chain = Trade.resolveChain(wounded,List.of(full,full),rng);
             if (!chain.killerTraded()) continue;
             successfulTrades++;

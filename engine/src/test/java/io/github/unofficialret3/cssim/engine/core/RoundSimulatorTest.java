@@ -8,6 +8,11 @@ import io.github.unofficialret3.cssim.engine.map.GridPosition;
 import io.github.unofficialret3.cssim.engine.map.Mover;
 import io.github.unofficialret3.cssim.engine.map.SightBlocker;
 import io.github.unofficialret3.cssim.engine.map.StaticSightBlocker;
+import io.github.unofficialret3.cssim.engine.map.ZoneId;
+import io.github.unofficialret3.cssim.engine.perception.BeliefState;
+import io.github.unofficialret3.cssim.engine.perception.EnemyBelief;
+import io.github.unofficialret3.cssim.engine.perception.InfoSource;
+import io.github.unofficialret3.cssim.engine.perception.Perception;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -27,6 +32,25 @@ class RoundSimulatorTest {
                   "legend": { ".": { "walkable": true, "blocksSight": false } },
                   "cells": ["%s"],
                   "zoneLegend": { ".": null },
+                  "zones": ["%s"]
+                }
+                """.formatted(width, ".".repeat(width), ".".repeat(width));
+        return GridMapLoader.load(json);
+    }
+
+    /** Unlike {@link #openMap}, every cell belongs to one real named zone - needed for
+     * belief state to ever match a contact's zone (a zoneless map can only ever produce
+     * {@link BeliefState#NO_INFORMATION_EXPECTATION}, see {@code RoundTelemetryTest}). */
+    private static GridMap singleZoneMap(int width) {
+        String json = """
+                {
+                  "mapId": "test",
+                  "cellSize": 32,
+                  "width": %d,
+                  "height": 1,
+                  "legend": { ".": { "walkable": true, "blocksSight": false } },
+                  "cells": ["%s"],
+                  "zoneLegend": { ".": "Z" },
                   "zones": ["%s"]
                 }
                 """.formatted(width, ".".repeat(width), ".".repeat(width));
@@ -136,5 +160,55 @@ class RoundSimulatorTest {
         assertTrue(round.isOver());
         assertEquals(RoundEndReason.TIME_EXPIRED, round.outcome().reason());
         assertTrue(t.alive() && ct.alive(), "neither should have died - they never had contact");
+    }
+
+    @Test
+    void expectationReflectsRecordedBeliefInsteadOfAFlatPlaceholder() {
+        GridMap map = singleZoneMap(10);
+        List<SightBlocker> blockers = List.of(new StaticSightBlocker(map));
+        Player t = player(map, 1, Side.T, new GridPosition(4, 0), Attributes.AVERAGE);
+        Player ct = player(map, 2, Side.CT, new GridPosition(5, 0), Attributes.AVERAGE);
+        List<Player> players = List.of(t, ct);
+
+        RoundRules rules = new RoundRules(300, 32, 100, 400, List.of());
+        RoundState round = new RoundState(rules, map, players, t.id());
+        PlaceholderAi ai = new PlaceholderAi(map, players, new GridPosition(9, 0), new GridPosition(0, 0));
+        Engine engine = new Engine(new MatchSetup(map.mapId()), 7L);
+        RoundSimulator simulator = new RoundSimulator(engine, round, map, blockers, weapon(), ai);
+
+        double cold = simulator.expectationOfForTest(t, ct);
+        assertEquals(BeliefState.NO_INFORMATION_EXPECTATION, cold, 1e-9,
+                "a fresh contact with no prior belief should be an ambush, not a coin flip");
+
+        ZoneId ctZone = Perception.zoneOf(map, ct);
+        simulator.beliefStateOf(t.id())
+                .update(new EnemyBelief(ct.id(), ctZone, 0, Perception.SIGHT_CONFIDENCE, InfoSource.SIGHT));
+        double warned = simulator.expectationOfForTest(t, ct);
+
+        assertTrue(warned > cold, "a fresh, zone-matching sighting should raise expectation above the no-information floor");
+        assertEquals(1.0, warned, 1e-9, "a full-confidence SIGHT belief should mean full expectation");
+    }
+
+    @Test
+    void directContactRecordsAMutualSightBelief() {
+        GridMap map = singleZoneMap(10);
+        List<SightBlocker> blockers = List.of(new StaticSightBlocker(map));
+        Player t = player(map, 1, Side.T, new GridPosition(4, 0), Attributes.AVERAGE);
+        Player ct = player(map, 2, Side.CT, new GridPosition(5, 0), Attributes.AVERAGE);
+        List<Player> players = List.of(t, ct);
+
+        RoundRules rules = new RoundRules(300, 32, 100, 400, List.of());
+        RoundState round = new RoundState(rules, map, players, t.id());
+        PlaceholderAi ai = new PlaceholderAi(map, players, new GridPosition(9, 0), new GridPosition(0, 0));
+        Engine engine = new Engine(new MatchSetup(map.mapId()), 7L);
+        RoundSimulator simulator = new RoundSimulator(engine, round, map, blockers, weapon(), ai);
+
+        simulator.runToCompletion();
+
+        // Adjacent from tick zero, so their very first contact resolves into a duel -
+        // recordSight must have run for both sides regardless of who won.
+        boolean tKnowsCt = simulator.beliefStateOf(t.id()).beliefAbout(ct.id()).isPresent();
+        boolean ctKnowsT = simulator.beliefStateOf(ct.id()).beliefAbout(t.id()).isPresent();
+        assertTrue(tKnowsCt && ctKnowsT, "a resolved contact must record a mutual sight belief for both sides");
     }
 }

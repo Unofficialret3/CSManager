@@ -627,6 +627,23 @@ Ohne Block D tunest du die AI blind und merkst drei Monate später, dass deine R
 | E4 | Confidence-Decay und Inferenz-Regeln, moduliert durch `GameSense` | **S** |
 | E5 | Viewer-Toggle: „Ground Truth" ↔ „was p3 gerade glaubt" | D |
 
+**E1/E2 implementiert (2026-09-08), delegiert trotz „S ohne Ausnahme":** Neues Paket
+`engine.perception` (`InfoSource`, `EnemyBelief`, `BeliefState`, `SoundPropagation`,
+`Perception`) nach 1.7s Sketch. `RoundSimulator` hält jetzt pro lebendem Spieler einen
+`BeliefState` und liest ihn in `toCombatant()` statt der bisherigen flachen
+`PLACEHOLDER_EXPECTATION = 0,5` — der Platzhalter ist entfernt. Wahrnehmungsquellen:
+direkte Sicht (vor der Duellauflösung gelesen, danach aktualisiert — „was wusste ich
+schon" treibt die Überraschung, nicht „ich sehe dich gerade"), Sound (Schritte bei
+Zonenwechsel statt jeden Tick, Schüsse bei jeder aufgelösten Konfrontation, Plant
+kartenweit — alle drei ohne neue Pro-Tick-Kosten), Todesinfo (lebende Teamkollegen
+erfahren die Zone des Killers). Sound-Ausbreitung ist eine einfache Breitensuche über
+begehbare Zellen, keine vorberechnete Zonen-Adjazenzstruktur und keine
+Map-Format-Änderung — siehe `DECISIONS.md` für die Begründung, warum das den
+ursprünglich diskutierten Zonen-Graph-Ansatz ersetzt. `Trade`s eigene erzwungene
+Expectation-Werte bleiben unverändert (dokumentierter Seam). Bewusst offen gelassen,
+auf expliziten Wunsch: keine neuen `Event`-Typen, kein Round-Log sichtbar — das bleibt
+E5 (weiterhin „D"). Volle Design-Begründung: `DECISIONS.md`.
+
 **DoD:** E5 funktioniert. Du kannst im Viewer sehen, dass p3 einen Gegner auf A vermutet, der längst auf B ist — und nachvollziehen, warum.
 
 E5 ist ein enorm starkes Debug-Werkzeug. Investier die Zeit.

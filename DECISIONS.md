@@ -1469,3 +1469,95 @@ about rotation *timing* realism; this map's job is statistical, and a smaller ma
 cheaper batch runs when it's used at the high round counts artifact-detection needs
 (D6's ±1pp-at-n=10,000 standard-error math applies here too). Nothing about the
 symmetry argument depends on scale.
+
+---
+
+## 2026-09-08 — E1/E2: BeliefState and perception replace the flat expectation placeholder
+
+**Decision:** A new `engine.perception` package (`InfoSource`, `EnemyBelief`,
+`BeliefState`, `SoundPropagation`, `Perception`) implements roadmap 1.7's belief-state
+sketch and E2's perception sources (sight, sound, death info). `RoundSimulator` now owns
+a `Map<PlayerId, BeliefState>` (one per living player) and reads it in `toCombatant()`
+instead of the flat `PLACEHOLDER_EXPECTATION = 0.5` documented in the "flat placeholder"
+entry above — that constant is deleted. Delegated at the user's explicit request; the
+roadmap itself lists Block E as "S — ohne Ausnahme" (Teil 4: "Emergentes Verhalten kann
+nur debuggen, wer das Modell im Kopf hat"), so this was planned and reviewed in detail
+before writing any code, not a normal "D" handoff.
+
+**Where belief state lives:** a `RoundSimulator`-owned map, not a new field on `Player`.
+`Player`'s constructor is shared by tests with nothing to do with perception
+(`PlayerTest`, `RoundStateTest`, `RoundTelemetryTest`, `PlaceholderAiTest`, plus
+`BatchRunner`) — keeping belief state a `RoundSimulator` concern avoids touching all of
+them and mirrors how `RoundSimulator` already privately owns AI/contact-resolution
+state.
+
+**Sound propagation superseded the zone-adjacency-graph idea discussed earlier.**
+`SoundPropagation` is a plain, uncached breadth-first flood over walkable cells (the
+same 8-directional, corner-cutting-safe neighbor rule `Pathfinder` uses, duplicated
+since `Pathfinder`'s copy is a private A* implementation detail with no public hook),
+run fresh each time a sound event actually happens — no precomputed zone-adjacency
+table, no map-format change, no new JSON field. This works because sound events turned
+out to be rare, not continuous: **footsteps are throttled to zone transitions**
+(`RoundSimulator.detectFootsteps()` compares each living player's zone to their zone at
+the end of the previous tick), not emitted every tick a player moves. That's both the
+cheap choice (a handful of zone crossings per player per round, not a BFS per mover per
+100ms tick) and the more faithful one — 1.7 itself frames sound as "Zonen-Granularität"
+information, so "entered a new zone" is the natural event, not "moved 6.25 units."
+Gunfire noise (`RoundSimulator.recordGunfire`) piggybacks on the existing
+`resolveDuel`/`attemptTrade` call sites; plant noise piggybacks on the existing
+`BombPlanted` emission point in `runToCompletion()`. Neither adds new per-tick cost.
+Walls fully block sound (the flood only traverses `Cell.walkable()` cells) — no
+"muffled through a door" nuance in this pass, since 1.7 doesn't ask for one.
+
+**What a sound event teaches a listener** is the *source's* current zone, never the
+listener's and never exact position, matching 1.7's "Sound -> Zonen-Granularität,
+mittlere Confidence" line exactly. The radius/flood only decides *who* hears it.
+
+**Sight ordering matters and was deliberate:** `resolveDuel`/`attemptTrade` build both
+`Combatant`s (reading whatever belief already existed) *before* calling
+`Perception.recordSight`, so a contact's own surprise term reflects what each side
+already knew going in, not the fact that they're looking at each other this instant.
+For a fight's gunfire broadcast, `recordGunfire` runs *before* `recordSight` on purpose:
+gunfire is coarser and reaches every living opposing player, while sight is precise but
+only between the two direct participants — sight overwriting gunfire's belief for
+exactly those two, in that order, produces the right final state for both groups. A
+trade chain's eligible traders each get a sight/gunfire recording too, before
+`Trade.resolveChain` runs — `Trade.isEligible` already requires line of sight, so every
+eligible trader genuinely could see the killer regardless of whether the chain gives
+them a combat turn.
+
+**Untouched on purpose:** `DuelModel` and `Trade` — per the existing documented seam
+("C3: expectation is an external input" above), only `RoundSimulator.toCombatant()`'s
+input changed. `Trade`'s own internal `withExpectation` overrides (post-fight
+vulnerability, a genuinely different phenomenon per the C4 decision entry above) still
+don't read belief state, same as they never read the old placeholder either — building
+their own `Combatant`s via `toCombatant` first and then discarding that expectation is
+harmless, not wasted: it keeps belief state itself correctly updated for later ticks
+even though it can't affect the trade it's computed for.
+
+**Confidence -> expectation, and the deliberate E4-placeholder cutoff:**
+`BeliefState.expectationOf` returns a floor (`NO_INFORMATION_EXPECTATION = 0.1`, an
+ambush) unless a belief about that exact enemy exists, matches the zone contact is
+actually happening in, and is no older than `STALE_AFTER_TICKS` (100 ticks = 10
+real-time seconds) — otherwise it scales linearly with the belief's stored confidence.
+A belief about the right enemy in the *wrong* zone is still a positional surprise
+("I knew he was on A, not here"). The hard staleness cutoff is a deliberately crude
+stand-in for Block E4's real decay curve, needed only so a single early-round sighting
+can't grant permanent full expectation for the rest of the round — E4 replaces this
+constant with the real thing, not the surrounding structure.
+
+**Loudness/confidence constants** (`Perception.FOOTSTEP_RADIUS_CELLS = 8`,
+`GUNFIRE_RADIUS_CELLS = 20`, `SOUND_CONFIDENCE = 0.5`, `DEATH_INFO_CONFIDENCE = 0.65`,
+`SIGHT_CONFIDENCE`/`PLANT_CONFIDENCE = 1.0`) are placeholders in the same spirit as
+`DuelModel`'s distance curve or `weapons.json`'s "community baseline, not verified"
+framing — qualitatively ordered correctly (seeing beats hearing, gunfire carries
+further than footsteps), not measured against anything.
+
+**Deliberately left open, per the user's explicit choice:** no new `engine.core.Event`
+types and no round-log changes in this pass — perception stays internal engine
+mechanics. `SoundHeard`/`PlayerSpotted`-style visibility, and the viewer's "Ground
+Truth" vs. "what p3 believes" toggle, are E5's job (separately listed as "D",
+delegable) and can be added later without touching anything here. Also unimplemented:
+`Communication`/comms-channel noise (E3) and `GameSense`-modulated inference rules
+(E4's other half) — `InfoSource.COMM`/`INFERENCE` exist as enum constants because 1.7
+already specifies the full five-source model, but nothing produces them yet.

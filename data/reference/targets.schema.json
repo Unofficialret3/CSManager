@@ -33,6 +33,10 @@
         "provenance", "filter", "n", "shape", "tolerance"
       ],
       "additionalProperties": false,
+      "allOf": [{
+        "if": { "properties": { "level": { "const": "A" } } },
+        "then": { "properties": { "shape": { "$ref": "#/$defs/bucketed" } } }
+      }],
       "properties": {
         "id": {
           "type": "string",
@@ -101,7 +105,7 @@
     },
     "provenance": {
       "type": "object",
-      "required": ["sourceType", "map", "dateRange", "tool", "toolVersion", "extractedAt"],
+      "required": ["sourceType", "map", "dateRange", "gameBuild", "tool", "toolVersion", "extractedAt"],
       "additionalProperties": false,
       "properties": {
         "sourceType": {
@@ -139,6 +143,7 @@
         "conditionedOn": {
           "type": "array",
           "minItems": 1,
+          "uniqueItems": true,
           "items": { "type": "string" },
           "examples": [["distance_units", "armor_state"]]
         },

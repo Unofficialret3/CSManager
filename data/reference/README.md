@@ -1,7 +1,6 @@
 # Reference data and target distributions (roadmap D6)
 
-Status: **contract written, targets not yet extracted.** This file is the D6 deliverable
-itself — the contract that says which real-CS number may be compared to which simulated
+Status: **contract written, targets not yet extracted.** This file is the implemented contract portion of D6 — the contract that says which real-CS number may be compared to which simulated
 number, under which filter, and from which roadmap block on. `targets.v*.json` only
 carries the numbers.
 
@@ -59,7 +58,7 @@ quantities a demo parser measures per shot:
 
 | `DuelModel` function | Real-data counterpart | Measurable from a demo? |
 |---|---|---|
-| `missChance(self, effectiveAim)` | landed hits ÷ shots fired, by distance and movement state | yes — `weapon_fire` vs `player_hurt` |
+| `1 - missChance(self, effectiveAim)` | shots with a landed hit ÷ eligible shots fired, by distance and movement state | yes — `weapon_fire` vs `player_hurt` |
 | `headshotChance` inside `effectiveDamagePerShot` | headshot share of landed hits | yes — `player_hurt.hitgroup` |
 | `effectiveDamagePerShot` | health damage per landed hit, by distance and victim armour | yes — `player_hurt.dmg_health` |
 | `effectiveIntervalMs` | time between successive landed hits, same attacker on same victim | yes |
@@ -70,23 +69,35 @@ That splits D6's work in two, with very different gating.
 ### Level A — function-level calibration
 
 Compare `DuelModel`'s closed-form functions against demo-measured conditional rates.
-**No simulation run is involved**, so none of §2's missing mechanics can contaminate it.
+**No simulation run is involved**, so the simulated placeholder tactics do not enter
+the calculation. Real-data selection and confounders still matter: flashes, recoil,
+wall penetration, target selection and health-capped lethal hits require explicit filters
+or a model of their effects. Raw `player_hurt` row counts are not a hit probability:
+one shot can hurt multiple players. Missed shots also have no victim from which to
+read distance or armor; the extractor must define an eligible engagement and target
+for every shot, or declare those conditional hit rates unavailable.
 This is where D6 produces work G3 can act on now.
 
 Level A splits again, and the split matters:
 
-- **Shape parameters are identifiable with no extra assumptions.** `missChance` is
+- **Shape parameters may be identifiable under explicit sampling assumptions.** `missChance` is
   multiplicative: `MISS_CHANCE_BASE × skillFactor(aim) × distanceFactor(d) ×
   movementFactor(m)`. Taking logs, the skill term is a per-player constant. So a
-  *within-player* regression of log hit rate on distance and movement state identifies
+  *within-player* regression of log miss probability on distance and movement state identifies
   `DISTANCE_MAX_FACTOR`, `DISTANCE_SATURATION_UNITS` and the movement ladder **without
-  knowing where a pro sits on the 0–100 attribute scale**. The same holds for the
+  knowing where a pro sits on the 0–100 attribute scale**, only in the uncapped
+  region. The log decomposition does not apply to hit probability (1 minus miss
+  probability), and saturation at `MISS_CHANCE_MAX` needs a censored/nonlinear fit.
+  Sufficient within-player distance/movement variation and controlled confounders are
+  prerequisites, not established facts about the future dataset. The same holds for the
   distance dependence of damage per hit, which is pinned harder still because
   `rangeModifier` is weapon data, not a free constant.
 - **Level parameters need one documented assumption.** `MISS_CHANCE_BASE`,
   `MISS_CHANCE_SKILL_REDUCTION` and `HEADSHOT_CHANCE_BASE/SCALE/EXPONENT` can only be
   anchored once you say what `aim` value a tier-1 pro corresponds to. That is Block Q's
-  inverse problem leaking backwards. It must be written into the target row's
+  inverse problem leaking backwards. A single anchor cannot separately identify every
+  base, scale and exponent: pin additional coefficients or add independent information
+  before fitting several level parameters. It must be written into the target row's
   `definitionNotes` and revisited at Q — never chosen silently to make a number come out.
 
 ### Level B — round and aggregate level
@@ -228,13 +239,21 @@ would make that test compare a number against itself.
 : `round_id, tick, t_s, attacker_id, weapon, distance, movement_state, hit, hitgroup, dmg_health, dmg_armor, victim_id, victim_armored`
 
 `kills.csv`
-: `round_id, tick, t_s, attacker_id, attacker_side, victim_id, victim_side, weapon, headshot, distance, attacker_x, attacker_y, victim_x, victim_y`
+: `round_id, tick, t_s, attacker_id, attacker_side, victim_id, victim_side, weapon, headshot, distance, attacker_x, attacker_y, victim_x, victim_y, event_index`
 
 `damages.csv`
-: `round_id, tick, t_s, attacker_id, victim_id, amount_health, amount_armor, weapon, is_utility, hitgroup`
+: `round_id, tick, t_s, attacker_id, victim_id, amount_health, amount_armor, weapon, is_utility, hitgroup, event_index`
 
 `players.csv`
 : `round_id, player_id, team, name, side, equipment_value, has_armor, has_helmet`
+
+`event_index` is the zero-based ordinal in the original round event stream, shared
+across kills and damages (gaps from other event types are valid). Merge those tables
+by `(round_id, event_index)` before reducing metrics. Tick/time alone cannot order
+same-tick damage and kills, and sorting all damage before all kills changes assists.
+The future demo adapter must preserve an equivalent cross-event ordering.
+`defuse_s` is the completed defuse time, taken from a BOMB_DEFUSED round ending;
+it is empty for other end reasons.
 
 Each export directory also carries a `source.json` provenance sidecar (schema version,
 source, scenario hash, map, weapon revision, rosters, first seed, round count, tick
@@ -353,3 +372,26 @@ one says so too — those are the results that survive Block Q unchanged.
 - ~~Does `batch` need an event exporter?~~ Written 2026-09-08, see §6.1.
 - Which event and map to pull. A map already in the J6 plan (Mirage) makes the T4 rows
   usable without a second pull on a different patch.
+
+
+## Review corrections and sources (2026-09-08)
+
+The merge review verified the simulation exporter and contract, not a completed D6
+pipeline. `metrics.py`, the cross-language golden test, real manifests/targets and
+`batch --reference` are still planned. A header-only shots table represents unavailable
+shot telemetry, not a measured zero-shot round. Numerical schema validation enforces
+Level A bucketed shapes; cross-field checks such as CI ordering, histogram lengths,
+count sums, unique target IDs and valid gate dependencies remain requirements for the
+future target loader. Gates must be checked explicitly: nonempty aggregate inputs do
+not by themselves prove that missing utility, economy or AI has been implemented.
+
+Primary sources checked for the documented version/definition claims:
+
+- [demoparser2 0.42.0](https://pypi.org/project/demoparser2/0.42.0/) — published August 8, 2026.
+- [Awpy 2.0.2](https://pypi.org/project/awpy/2.0.2/) — parser/helper package reference.
+- [demoparser repository](https://github.com/LaihoE/demoparser) — supported data fields;
+  its 328–749 MB/s benchmark measures death-coordinate extraction, not this proposed
+  full shot pipeline. No throughput promise for D6 follows from it.
+- [HLTV Rating 3.0 announcement](https://www.hltv.org/news/42485/introducing-rating-30)
+  — August 20, 2025; assist threshold reset to 40 damage. This supports recomputing
+  our own 20-damage assists instead of equating the definitions.

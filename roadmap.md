@@ -564,7 +564,7 @@ Schaden pro Treffer, `effectiveIntervalMs` ↔ Abstand zwischen gelandeten Treff
   *ohne* Simulationslauf, also unkontaminiert von den fehlenden Mechaniken. Die
   **Form**-Parameter (`DISTANCE_MAX_FACTOR`, `DISTANCE_SATURATION_UNITS`, die
   Bewegungsleiter) sind aus *innerhalb*-Spieler-Variation identifizierbar: `missChance`
-  ist multiplikativ, der Skill-Term fällt im Log heraus — **keine Annahme darüber nötig,
+  ist multiplikativ, der Skill-Term fällt im Log der Fehlerrate heraus, solange die Wahrscheinlichkeit nicht am Cap liegt — **keine Annahme darüber nötig,
   wo ein Profi auf der 0–100-Skala liegt**. Die **Niveau**-Parameter
   (`MISS_CHANCE_BASE`, `HEADSHOT_CHANCE_*`) brauchen genau diese Annahme; sie wird im
   Target dokumentiert und bei Block Q neu geprüft, nie stillschweigend passend gewählt.
@@ -1078,3 +1078,12 @@ Warum das gut ist:
 - Es ist ein echtes Optimierungsproblem mit teurer, verrauschter Zielfunktion — genau die Sorte Aufgabe, die in einem Portfolio auffällt.
 
 Deshalb steht es ganz hinten: es setzt praktisch alles davor voraus. Aber es ist ein gutes Fernziel, und es ist ein Argument dafür, Block D und Block G ernst zu nehmen.
+
+
+**D6-Merge-Review (2026-09-08):** Vertrag und Sim-Exporter geprüft; D6 insgesamt bleibt
+offen bis zur oben genannten Abnahme. Export ergänzt `event_index` zur Rekonstruktion
+der tabellenübergreifenden Reihenfolge innerhalb eines Ticks und die bekannte Defuse-Zeit.
+Report-/Event-Verzeichniskollisionen und ungültige Exportparameter werden vor dem
+Überschreiben abgewiesen. Schema erzwingt gebucketete Ebene-A-Ziele. Fit-Annahme
+korrigiert: multiplikativ ist die Fehlerrate, nicht die Trefferrate; Cap, Confounder
+und Identifizierbarkeit müssen beim späteren Fit berücksichtigt werden.

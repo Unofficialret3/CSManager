@@ -55,9 +55,9 @@ public final class EventExport implements RoundEventSink, AutoCloseable {
             + "bomb_planted,plant_s,defuse_s,eq_value_t,eq_value_ct,buy_type_t,buy_type_ct";
     private static final String KILLS_HEADER =
             "round_id,tick,t_s,attacker_id,attacker_side,victim_id,victim_side,weapon,headshot,"
-            + "distance,attacker_x,attacker_y,victim_x,victim_y";
+            + "distance,attacker_x,attacker_y,victim_x,victim_y,event_index";
     private static final String DAMAGES_HEADER =
-            "round_id,tick,t_s,attacker_id,victim_id,amount_health,amount_armor,weapon,is_utility,hitgroup";
+            "round_id,tick,t_s,attacker_id,victim_id,amount_health,amount_armor,weapon,is_utility,hitgroup,event_index";
     private static final String PLAYERS_HEADER =
             "round_id,player_id,team,name,side,equipment_value,has_armor,has_helmet";
     private static final String SHOTS_HEADER =
@@ -92,18 +92,33 @@ public final class EventExport implements RoundEventSink, AutoCloseable {
      * @param firstSeed the batch's first seed, recorded for replay
      * @param count the number of rounds the batch will run, recorded for replay
      * @return an open exporter that must be closed to flush its tables
+     * @throws IllegalArgumentException if count is invalid or the seed range overflows
      * @throws IOException if the directory or an initial file cannot be written
      * @throws NullPointerException if {@code directory} or {@code scenario} is null
      */
     public static EventExport open(Path directory, Scenario scenario, long firstSeed, int count) throws IOException {
+        java.util.Objects.requireNonNull(directory);
+        java.util.Objects.requireNonNull(scenario);
+        if (count < 1 || count > BatchRunner.MAX_ROUNDS || firstSeed > Long.MAX_VALUE-(count-1L))
+            throw new IllegalArgumentException("Invalid round count or overflowing seed range");
         Path absolute = directory.toAbsolutePath();
         Files.createDirectories(absolute);
-        EventExport export = new EventExport(absolute, scenario,
-                writer(absolute, "rounds.csv", ROUNDS_HEADER), writer(absolute, "kills.csv", KILLS_HEADER),
-                writer(absolute, "damages.csv", DAMAGES_HEADER), writer(absolute, "players.csv", PLAYERS_HEADER));
-        writer(absolute, "shots.csv", SHOTS_HEADER).close();
-        Files.writeString(absolute.resolve("source.json"), export.provenance(firstSeed, count), StandardCharsets.UTF_8);
-        return export;
+        List<BufferedWriter> opened = new ArrayList<>();
+        try {
+            opened.add(writer(absolute, "rounds.csv", ROUNDS_HEADER));
+            opened.add(writer(absolute, "kills.csv", KILLS_HEADER));
+            opened.add(writer(absolute, "damages.csv", DAMAGES_HEADER));
+            opened.add(writer(absolute, "players.csv", PLAYERS_HEADER));
+            EventExport export = new EventExport(absolute, scenario, opened.get(0), opened.get(1), opened.get(2), opened.get(3));
+            writer(absolute, "shots.csv", SHOTS_HEADER).close();
+            Files.writeString(absolute.resolve("source.json"), export.provenance(firstSeed, count), StandardCharsets.UTF_8);
+            return export;
+        } catch (IOException | RuntimeException failure) {
+            for (BufferedWriter writer : opened) {
+                try { writer.close(); } catch (IOException closeFailure) { failure.addSuppressed(closeFailure); }
+            }
+            throw failure;
+        }
     }
 
     /**
@@ -129,22 +144,27 @@ public final class EventExport implements RoundEventSink, AutoCloseable {
     public void accept(int index, long seed, EventStream stream) throws IOException {
         RoundEnded end = null;
         Integer plantTick = null;
+        if (stream.events().stream().noneMatch(RoundEnded.class::isInstance))
+            throw new IllegalArgumentException("Cannot export an unfinished round");
+        int eventIndex = 0;
         for (Event event : stream.events()) {
             switch (event) {
                 case Kill kill -> kills.write(Csv.row(List.of(index, kill.tickIndex(), seconds(kill.tickIndex()),
                         kill.killer().value(), side(kill.killer().value()), kill.victim().value(), side(kill.victim().value()),
-                        kill.weapon().id(), "", "", "", "", "", "")));
+                        kill.weapon().id(), "", "", "", "", "", "", eventIndex)));
                 case Damage hit -> damages.write(Csv.row(Arrays.asList(index, hit.tickIndex(), seconds(hit.tickIndex()),
-                        hit.attacker().value(), hit.victim().value(), hit.amount(), "", hit.weapon().id(), false, "")));
+                        hit.attacker().value(), hit.victim().value(), hit.amount(), "", hit.weapon().id(), false, "", eventIndex)));
                 case BombPlanted planted -> { if (plantTick == null) plantTick = planted.tickIndex(); }
                 case RoundEnded ended -> end = ended;
                 case Tick ignored -> { }
             }
+            eventIndex++;
         }
         if (end == null) throw new IllegalArgumentException("Cannot export an unfinished round");
         rounds.write(Csv.row(Arrays.asList(index, SOURCE, seed, scenarioHash, scenario.map().mapId().value(),
                 end.tickIndex(), seconds(end.tickIndex()), end.outcome().winner(), end.outcome().reason(),
-                plantTick != null, plantTick == null ? "" : seconds(plantTick), "", "", "", "", "")));
+                plantTick != null, plantTick == null ? "" : seconds(plantTick),
+                end.outcome().reason() == io.github.unofficialret3.cssim.engine.core.RoundEndReason.BOMB_DEFUSED ? seconds(end.tickIndex()) : "", "", "", "", "")));
         for (int id = 1; id <= 10; id++) {
             players.write(Csv.row(Arrays.asList(index, id, id <= 5 ? "A" : "B", name(id), side(id), "", false, "")));
         }
@@ -171,9 +191,14 @@ public final class EventExport implements RoundEventSink, AutoCloseable {
 
     private static BufferedWriter writer(Path directory, String name, String header) throws IOException {
         BufferedWriter writer = Files.newBufferedWriter(directory.resolve(name), StandardCharsets.UTF_8);
-        writer.write(header);
-        writer.write('\n');
-        return writer;
+        try {
+            writer.write(header);
+            writer.write('\n');
+            return writer;
+        } catch (IOException failure) {
+            try { writer.close(); } catch (IOException closeFailure) { failure.addSuppressed(closeFailure); }
+            throw failure;
+        }
     }
 
     private String provenance(long firstSeed, int count) {

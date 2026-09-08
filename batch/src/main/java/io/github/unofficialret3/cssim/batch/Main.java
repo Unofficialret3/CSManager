@@ -62,6 +62,11 @@ public final class Main {
                 out.println("CSV files: " + CsvReports.writeSweep(path, scenario, points));
             } else if (options.containsKey("events-out")) {
                 Path events = Path.of(options.get("events-out"));
+                Path reportParent = path.toAbsolutePath().getParent();
+                java.nio.file.Files.createDirectories(reportParent);
+                java.nio.file.Files.createDirectories(events.toAbsolutePath());
+                if (java.nio.file.Files.isSameFile(reportParent,events.toAbsolutePath()))
+                    throw new IllegalArgumentException("--out must be outside --events-out to avoid overwriting neutral tables");
                 BatchReport report;
                 try (var export = EventExport.open(events, scenario, seed, count)) {
                     report = BatchRunner.runWithEvents(scenario, count, seed, export);

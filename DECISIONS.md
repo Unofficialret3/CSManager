@@ -1091,3 +1091,19 @@ it should be checked against demo data early rather than late. And the model pre
 is not a modelled intent but a side effect of category mastery scaling `aim` downward
 while pistols read it raw. Neither is asserted here to be wrong; both are consequences the
 data can now confront.
+
+
+## 2026-09-08 — D6 merge-review corrections
+
+Add an original event ordinal to kills/damages: ticks are insufficient to reconstruct
+same-tick ordering across separate CSVs, which the planned golden comparison needs.
+Export completed defuse time from the existing round-end fact. Reject invalid export
+parameters before truncating files and separate report/export directories; close all
+already-open writers if setup fails. No engine behavior or RNG consumption changes.
+
+The earlier fit argument is qualified: log **miss** probability is additive only below
+the cap; log hit rate is not. One attribute anchor does not identify several free
+base/scale/exponent coefficients simultaneously. Real demo confounders and shot-to-target
+assignment remain extraction requirements. The schema now actually rejects scalar
+Level A targets as the contract promises. The example's anchor uses the already-decided
+80/80/80 assumption. Real targets and Python validation remain outstanding D6 work.

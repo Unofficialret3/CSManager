@@ -18,6 +18,43 @@ import org.junit.jupiter.api.io.TempDir;
 /** D6 neutral event export: raw facts only, and identical results to the parallel batch. */
 class EventExportTest {
 
+    @Test
+    void preservesCrossTableOrderAndDefuseTime(@TempDir Path directory) throws IOException {
+        var scenario = scenario();
+        var weapon = scenario.weapons().require(scenario.weaponId());
+        var stream = new io.github.unofficialret3.cssim.engine.core.EventStream();
+        var a = new io.github.unofficialret3.cssim.engine.core.PlayerId(1);
+        var b = new io.github.unofficialret3.cssim.engine.core.PlayerId(6);
+        stream.add(new io.github.unofficialret3.cssim.engine.core.Damage(7,a,b,40,weapon));
+        stream.add(new io.github.unofficialret3.cssim.engine.core.Kill(7,a,b,weapon,false));
+        stream.add(new io.github.unofficialret3.cssim.engine.core.Damage(7,b,a,20,weapon));
+        stream.add(new io.github.unofficialret3.cssim.engine.core.RoundEnded(20,
+                new io.github.unofficialret3.cssim.engine.core.RoundOutcome(Side.CT,
+                        io.github.unofficialret3.cssim.engine.core.RoundEndReason.BOMB_DEFUSED)));
+        try (var export = EventExport.open(directory,scenario,42,1)) { export.accept(0,42,stream); }
+        assertTrue(rows(directory.resolve("damages.csv")).get(0).endsWith(",\"0\""));
+        assertTrue(rows(directory.resolve("kills.csv")).getFirst().endsWith(",\"1\""));
+        assertTrue(rows(directory.resolve("damages.csv")).get(1).endsWith(",\"2\""));
+        assertEquals("\"2.00000000\"",rows(directory.resolve("rounds.csv")).getFirst().split(",")[11]);
+    }
+
+    @Test
+    void invalidInputsDoNotTruncateExistingExport(@TempDir Path directory) throws IOException {
+        Path rounds = directory.resolve("rounds.csv");
+        Files.writeString(rounds,"keep");
+        assertThrows(IllegalArgumentException.class,()->EventExport.open(directory,scenario(),42,0));
+        assertThrows(IllegalArgumentException.class,()->EventExport.open(directory,scenario(),Long.MAX_VALUE,2));
+        assertEquals("keep",Files.readString(rounds));
+    }
+
+    @Test
+    void reportCannotOverwriteNeutralTables(@TempDir Path directory) throws IOException {
+        Path rounds = directory.resolve("rounds.csv"); Files.writeString(rounds,"keep");
+        var out = new PrintStream(new ByteArrayOutputStream());
+        assertEquals(2,Main.execute(new String[]{"--events-out",directory.toString(),"--out",rounds.toString(),"--n","1"},out,out));
+        assertEquals("keep",Files.readString(rounds));
+    }
+
     private static Scenario scenario() {
         return new Scenario(Inputs.roster("", true), Inputs.roster("", false), Inputs.map("arena_01"),
                 Inputs.weapons(""), "ak_47", Side.T);

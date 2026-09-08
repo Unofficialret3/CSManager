@@ -98,7 +98,7 @@ are supported; no Discipline/Communication/Composure fields are invented.
 ```
 
 `--events-out DIR` additionally writes the neutral event schema that `tools/refstats`
-also produces from real demo files: `rounds.csv`, `kills.csv`, `damages.csv`,
+is planned to produce from real demo files: `rounds.csv`, `kills.csv`, `damages.csv`,
 `players.csv`, a header-only `shots.csv`, and a `source.json` provenance sidecar.
 It does not replace the three reports above; both are written.
 
@@ -218,3 +218,12 @@ random draws a round consumes, so later events need not stay aligned. This is se
 CRN, not event-indexed randomness; variance reduction is possible, not guaranteed.
 It requires no extra RNG or changes to engine draw order. Identical variants must
 still produce identical event hashes and exactly zero paired differences.
+
+
+D6 export ordering: kills and damages carry a shared `event_index` (original event
+ordinal within the round). This preserves same-tick ordering for later assist/trade
+reduction. `defuse_s` is populated for a completed defuse. `--out` must be outside
+`--events-out` so ordinary reports cannot overwrite neutral tables. Invalid counts
+and overflowing seed ranges are rejected before existing export files are opened.
+The Python reducer and its golden test remain unimplemented; current Java tests
+verify the exporter independently.

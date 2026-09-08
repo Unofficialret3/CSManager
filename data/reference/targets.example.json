@@ -15,7 +15,7 @@
       "tier": "T0",
       "gateBlock": "C3",
       "simMetricRef": "",
-      "definitionNotes": "Compared against DuelModel.missChance directly, not against a batch run. Identified from within-player variation only: missChance is multiplicative, so a player's skill term is a constant that drops out of a within-player regression of log hit rate on distance. No assumption about where a pro sits on the 0-100 aim scale is needed. Buckets stop at 1250 units because arena_01's diagonal is about 1218 units; a fit beyond that range is untested until J6.",
+      "definitionNotes": "Compared against DuelModel.missChance directly, not against a batch run. Identified from within-player variation only: missChance is multiplicative, so a player's skill term is a constant that drops out of a within-player regression of log miss probability away from the probability cap on distance. No assumption about where a pro sits on the 0-100 aim scale is needed. Buckets stop at 1250 units because arena_01's diagonal is about 1218 units; a fit beyond that range is untested until J6.",
       "provenance": {
         "sourceType": "demo",
         "sourceDetail": "EXAMPLE - no real event",
@@ -51,7 +51,7 @@
       "unit": "fraction",
       "level": "A",
       "fitsConstants": ["HEADSHOT_CHANCE_BASE", "HEADSHOT_CHANCE_SCALE", "HEADSHOT_CHANCE_EXPONENT"],
-      "anchorAssumption": "PLACEHOLDER - requires an explicit statement of what aim value a tier-1 pro corresponds to before this row can pin a level. Must be re-checked at Block Q.",
+      "anchorAssumption": "Design anchor: tier-1 professional aim = rifling = awping = 80; effectiveAim = 0.736 for rifles/SMGs, 0.800 for pistols. Re-check at Block Q.",
       "tier": "T0",
       "gateBlock": "C3",
       "simMetricRef": "",

@@ -16,9 +16,10 @@ tasks.register<JavaExec>("desktopSmokeCheck") {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
-// Bundle the demo map so installed distributions also work outside the repository.
+// Bundle the demo maps so installed distributions also work outside the repository.
 tasks.processResources {
     from(rootProject.file("data/maps/arena_01.json")) { into("maps") }
+    from(rootProject.file("data/maps/control_01.json")) { into("maps") }
 }
 
 dependencies {

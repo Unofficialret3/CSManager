@@ -1415,3 +1415,57 @@ at 5v5/1150 ticks, so this is a future optimization candidate, not a blocker now
 **What stays open:** actual lane layout, site placement, cover, and the map's ID/name
 are a design task for whoever builds it — same "S" ownership as the entry above. This
 entry only fixes scale and confirms `arena_01` isn't touched.
+
+---
+
+## 2026-09-08 — `control_01`: the control map, built by construction rather than by hand
+
+**Decision:** `data/maps/control_01.json` is a 31×31-cell map generated from a
+symmetric 3×3 grid of 9×9 rooms (`T_SPAWN`, `A_SITE`, `B_SITE`, `CT_SPAWN` in the
+corners; `UPPER_LINK`/`LOWER_LINK`/`LEFT_LINK`/`RIGHT_LINK` on the edges; `MID` in the
+center), each pair of orthogonally adjacent rooms joined by a single centered 3-cell
+doorway, and one cover crate dead-center in every room. It's exactly 180-degree
+point-symmetric: `T_SPAWN`↔`CT_SPAWN`, `A_SITE`↔`B_SITE`, `UPPER_LINK`↔`LOWER_LINK`,
+`LEFT_LINK`↔`RIGHT_LINK`, `MID` to itself.
+
+**Rationale:** this is the control map the 2026-09-08 "custom maps" entry left open —
+its whole job is catching team-label/spawn artifacts, which only works if a measured
+T/CT winrate gap can be blamed on code with certainty, never on the map being slightly
+less symmetric than intended. Hand-painting a large grid to exact pixel symmetry (even
+with the map editor's new live-mirroring, see below) is exactly the kind of task where a
+human eye can miss a single off-by-one cell that then quietly biases every batch run
+against it. Building it from a small set of uniform rules instead — same room size
+every time, same doorway width and centering every time, same cover rule every time —
+makes the symmetry a property of the construction, not something to inspect for. The
+generator script computed the whole grid this way, then asserted the mirror invariant
+over every cell before writing the file at all (belt) — and separately,
+`engine.map.ControlMapTest` re-derives and checks the same invariant against the real
+loaded `GridMap`, independent of whatever produced the JSON (suspenders). A third check,
+`batch.ControlMapTest`, runs the map through `Scenario` validation and a real
+multi-round `BatchRunner` batch to confirm the whole pipeline accepts it — deliberately
+without asserting anything about the resulting winrate, since a handful of rounds has
+nowhere near the statistical power for that (D6's own standard-error note).
+
+**Why "every adjacent room gets a doorway" instead of a sparser layout:** simplicity
+was the point, not tactical depth — that's the real play maps' job (still "S", still
+open, per the entry above). A fully-connected 3×3 grid of rooms is trivial to verify by
+eye, gives real chokepoints (each doorway is a 3-cell bottleneck) and genuine rotation
+choice (T→A directly via `UPPER_LINK`, or the long way via `LEFT_LINK`→`MID`→`RIGHT_LINK`),
+without any asymmetric special-casing to get wrong.
+
+**Why the editor's new symmetry tooling didn't build this instead:** the map editor
+(same day, see its own commit) now supports exactly this — live mirrored painting plus
+a zone-pairing dialog — and is the right tool for a human designing a play map by feel.
+For a map whose entire purpose is mechanical symmetry, generating it from rules and
+verifying the invariant twice in code is strictly more certain than any amount of
+careful clicking, so that's what this one got. Nothing stops someone from opening
+`control_01.json` in the editor later for touch-ups; its mirror-pairing dialog will need
+`T_SPAWN`↔`CT_SPAWN` and `A_SITE`↔`B_SITE` configured to keep further hand-edits
+symmetric.
+
+**Size:** 31×31 cells (992×992 units at the standard 32-unit cell size) — deliberately
+not the ~125×125 real-CS scale targeted for the actual play map above. That target was
+about rotation *timing* realism; this map's job is statistical, and a smaller map means
+cheaper batch runs when it's used at the high round counts artifact-detection needs
+(D6's ±1pp-at-n=10,000 standard-error math applies here too). Nothing about the
+symmetry argument depends on scale.

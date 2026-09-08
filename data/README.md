@@ -1,6 +1,13 @@
 # Data
 
 `maps/arena_01.json` is the synthetic grid map (B1/B2).
+`maps/control_01.json` is J6's control map: a 31x31, exactly 180-degree point-symmetric
+map (T_SPAWN<->CT_SPAWN, A_SITE<->B_SITE, UPPER_LINK<->LOWER_LINK,
+LEFT_LINK<->RIGHT_LINK, MID self-symmetric), used to catch team-label/spawn artifacts —
+a T/CT winrate gap on it can only come from code, never from geometry. Not a play map
+(that's the real, hand-designed map targeting real-CS scale, see roadmap.md/DECISIONS.md
+2026-09-08). Symmetry is enforced by construction and re-verified against the real
+loaded `GridMap` in `engine`'s `ControlMapTest`; design rationale in `DECISIONS.md`.
 `weapons.json` is C2's initial 28-firearm snapshot. Sources, confidence limits,
 grenade follow-ups and damage conventions are documented in [weapon-sources.md](weapon-sources.md).
 

@@ -904,6 +904,19 @@ unveränderter Zellgröße), damit Rotationen bei der bestehenden Bewegungsgesch
 `arena_01` selbst bleibt unverändert die kleine Engine-/Test-Fixture aus B2 — zu viele
 Tests hängen an ihrer exakten Geometrie. Begründung und Perf-Einordnung: `DECISIONS.md`.
 
+**Kontrollmap gebaut (2026-09-08):** `data/maps/control_01.json` — 31×31 Zellen, exakt
+180°-punktsymmetrisch (`T_SPAWN`↔`CT_SPAWN`, `A_SITE`↔`B_SITE`,
+`UPPER_LINK`↔`LOWER_LINK`, `LEFT_LINK`↔`RIGHT_LINK`, `MID` selbstsymmetrisch), damit ein
+gemessener T/CT-Winrate-Unterschied nur aus Code stammen kann, nie aus Geometrie.
+Symmetrie ist durch Konstruktion garantiert (aus einer symmetrischen 3×3-Raumaufteilung
+generiert) und gegen den echten geladenen `GridMap` erneut geprüft
+(`engine`s `ControlMapTest`); `batch`s `ControlMapTest` prüft zusätzlich, dass
+`Scenario`-Validierung und ein echter Mehrrunden-Batch-Lauf sauber durchlaufen. Bewusst
+kein Winrate-Assert bei wenigen Runden — dafür fehlt die statistische Power (D6). Design
+und Bauweise: `DECISIONS.md`. Die Kontrollmap ist reine Symmetrie-Korrektheit, keine
+Spielgefühl-Entscheidung, deshalb hier als „D" gebaut; die echten Spielmaps bleiben „S"
+wie oben festgehalten.
+
 **DoD:** Du kannst ein vollständiges BO3 auf einer eigenen Map simulieren, live zuschauen oder instant rechnen — mit identischem Ergebnis bei gleichem Seed.
 
 **Das ist der Entscheidungspunkt.** Hier hast du ein eigenständiges Ding: *CS Tactical Simulator*. Wenn das keinen Spaß macht, wird ein Manager drumherum es nicht retten. Wenn es Spaß macht, geht es weiter.

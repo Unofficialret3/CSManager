@@ -14,6 +14,7 @@ application {
 // the repository (same reasoning as viewer/build.gradle.kts).
 tasks.processResources {
     from(rootProject.file("data/maps/arena_01.json")) { into("maps") }
+    from(rootProject.file("data/maps/control_01.json")) { into("maps") }
     from(rootProject.file("data/weapons.json"))
     from(rootProject.file("data/rosters")) { into("rosters") }
 }

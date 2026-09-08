@@ -12,7 +12,12 @@ is `MapEditorApp` (JavaFX): `./gradlew :tools:run`. It paints B1 map JSON's
 optional reference-image underlay (a sketch, a hand-drawn layout, loose inspiration) for
 original map design — the target is our own maps, not recreations of official CS maps
 (`DECISIONS.md`). Every save round-trips through the real `engine.map.GridMapLoader`,
-so it can never write a file the engine would reject.
+so it can never write a file the engine would reject. Width/height aren't fixed at
+creation: **Edit > Resize Canvas…** grows or shrinks the grid in place (one undo step),
+anchoring existing content at the top-left and filling newly exposed cells/zones with
+whatever you pick — useful for growing a map towards the real-CS-scale target
+(~125×125 cells, see `roadmap.md`/`DECISIONS.md`'s size-decision entry) without
+restarting from a fixed size guessed at "New…" time.
 
 A symmetry toolbar row (mirror ↔ / mirror ↕ / point 180°) mirrors every paint
 automatically, plus a "Symmetry Pairs…" dialog to say which zone mirrors to which (e.g.

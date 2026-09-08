@@ -208,7 +208,8 @@ public final class MapEditorApp extends Application {
         var edit = new Menu("Edit");
         edit.getItems().addAll(
                 menuItem("Undo", "Ctrl+Z", event -> undoButton.fire()),
-                menuItem("Redo", "Ctrl+Y", event -> redoButton.fire()));
+                menuItem("Redo", "Ctrl+Y", event -> redoButton.fire()),
+                menuItem("Resize Canvas…", "Ctrl+R", event -> resizeCanvas()));
         var toolsMenu = new Menu("Tools");
         var validate = new MenuItem("Validate…");
         validate.setOnAction(event -> validateNow());
@@ -434,6 +435,71 @@ public final class MapEditorApp extends Application {
                 currentPath = null;
                 dirty = false;
                 updateTitle();
+            }
+        });
+    }
+
+    /**
+     * Grows or shrinks the current document's grid in place ({@link MapDocument#resize}
+     * already existed as a model operation — this is the first UI hook for it). Existing
+     * content is anchored at the top-left and clipped/extended from there; newly exposed
+     * cells are filled with whatever the two combo boxes pick. One undo step.
+     */
+    private void resizeCanvas() {
+        var width = new Spinner<Integer>(1, 500, document.width());
+        var height = new Spinner<Integer>(1, 500, document.height());
+        width.setEditable(true);
+        height.setEditable(true);
+
+        var fillCell = new ComboBox<CellType>();
+        fillCell.getItems().addAll(document.cellTypes());
+        fillCell.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(CellType type) {
+                return type == null ? "" : type.name();
+            }
+
+            @Override
+            public CellType fromString(String string) {
+                throw new UnsupportedOperationException("not editable");
+            }
+        });
+        fillCell.getSelectionModel().select(
+                document.cellTypes().contains(CellType.DEFAULT_OPEN) ? CellType.DEFAULT_OPEN : document.cellTypes().get(0));
+
+        var fillZone = new ComboBox<ZoneType>();
+        fillZone.getItems().addAll(document.zoneTypes());
+        fillZone.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(ZoneType type) {
+                return type == null ? "" : zoneLabel(type);
+            }
+
+            @Override
+            public ZoneType fromString(String string) {
+                throw new UnsupportedOperationException("not editable");
+            }
+        });
+        fillZone.getSelectionModel().select(
+                document.zoneTypes().contains(ZoneType.NONE) ? ZoneType.NONE : document.zoneTypes().get(0));
+
+        var grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(8);
+        grid.addRow(0, new Label("Width (cells)"), width);
+        grid.addRow(1, new Label("Height (cells)"), height);
+        grid.addRow(2, new Label("Fill new cells with"), fillCell);
+        grid.addRow(3, new Label("Fill new zones with"), fillZone);
+
+        var dialog = new Dialog<ButtonType>();
+        dialog.setTitle("Resize canvas");
+        dialog.getDialogPane().setContent(grid);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        dialog.showAndWait().ifPresent(button -> {
+            if (button == ButtonType.OK) {
+                document.resize(spinnerValue(width), spinnerValue(height), fillCell.getValue().symbol(), fillZone.getValue().symbol());
+                dirty = true;
+                afterGridChange();
             }
         });
     }

@@ -74,6 +74,16 @@ public final class SoundPropagation {
      * possibly reach, clamped to the map's bounds.
      */
     private record Flood(boolean[][] reached, int minX, int minY) {
+        /**
+         * Whether a map cell was reached by this flood. A cell outside the working box
+         * entirely (rather than inside it and simply unmarked) is reported unreached
+         * too — it's provably further than the flood could ever have traveled, the same
+         * conclusion the old full-map array would have stored explicitly as {@code false}.
+         *
+         * @param x the map-space column to check
+         * @param y the map-space row to check
+         * @return {@code true} if the flood's walkable path reached {@code (x, y)}
+         */
         boolean reaches(int x, int y) {
             int bx = x - minX;
             int by = y - minY;

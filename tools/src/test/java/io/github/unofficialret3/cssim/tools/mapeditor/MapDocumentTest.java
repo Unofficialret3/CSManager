@@ -2,6 +2,8 @@ package io.github.unofficialret3.cssim.tools.mapeditor;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -13,7 +15,11 @@ class MapDocumentTest {
     void newDocumentIsAllOpenAndUnzonedWithTheB1DefaultPalette() {
         MapDocument doc = new MapDocument("test", 32, 4, 3);
         assertEquals(3, doc.cellTypes().size());
-        assertEquals(1, doc.zoneTypes().size());
+        // NONE plus the four zones batch.Scenario requires by name (T_SPAWN, CT_SPAWN,
+        // A_SITE, B_SITE) - pre-seeded so a map author never has to type them by hand.
+        assertEquals(5, doc.zoneTypes().size());
+        assertTrue(doc.zoneTypes().containsAll(
+                List.of(ZoneType.NONE, ZoneType.T_SPAWN, ZoneType.CT_SPAWN, ZoneType.A_SITE, ZoneType.B_SITE)));
         for (int y = 0; y < 3; y++) {
             for (int x = 0; x < 4; x++) {
                 assertEquals('.', doc.cellAt(x, y));

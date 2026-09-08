@@ -1,5 +1,8 @@
 package io.github.unofficialret3.cssim.tools.mapeditor;
 
+import io.github.unofficialret3.cssim.engine.map.GridMap;
+import io.github.unofficialret3.cssim.engine.map.GridMapLoader;
+import io.github.unofficialret3.cssim.engine.map.ZoneId;
 import javafx.application.Application;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
@@ -42,6 +45,7 @@ import javafx.util.converter.DoubleStringConverter;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -551,12 +555,41 @@ public final class MapEditorApp extends Application {
         saveMap();
     }
 
+    /**
+     * Validates the current document two ways: does it load through the real
+     * {@link GridMapLoader} at all, and — if so — does it have the spawn/site geometry
+     * {@code batch.Scenario} requires by exact zone name (T_SPAWN/CT_SPAWN need 5+
+     * walkable cells, A_SITE/B_SITE need at least one; the same numbers Scenario's own
+     * constructor checks, duplicated here rather than depending on all of {@code batch}
+     * from a map-drawing tool for two integers). A map can pass the first check and fail
+     * the second — e.g. it loads fine, but nobody's painted A_SITE onto anything yet.
+     */
     private void validateNow() {
         try {
-            MapDocumentIo.toJson(document);
-            new Alert(AlertType.INFORMATION, "Valid — loads cleanly through GridMapLoader.").showAndWait();
+            GridMap map = MapDocumentIo.toGridMap(document);
+            List<String> problems = new ArrayList<>();
+            checkRequiredZone(map, ZoneType.T_SPAWN, 5, problems);
+            checkRequiredZone(map, ZoneType.CT_SPAWN, 5, problems);
+            checkRequiredZone(map, ZoneType.A_SITE, 1, problems);
+            checkRequiredZone(map, ZoneType.B_SITE, 1, problems);
+            if (problems.isEmpty()) {
+                new Alert(AlertType.INFORMATION,
+                        "Valid — loads cleanly through GridMapLoader, with a usable T_SPAWN, CT_SPAWN, A_SITE and B_SITE.")
+                        .showAndWait();
+            } else {
+                new Alert(AlertType.WARNING,
+                        "Loads cleanly through GridMapLoader, but a batch Scenario would reject it:\n" + String.join("\n", problems))
+                        .showAndWait();
+            }
         } catch (RuntimeException error) {
             new Alert(AlertType.ERROR, "Invalid:\n" + error.getMessage()).showAndWait();
+        }
+    }
+
+    private void checkRequiredZone(GridMap map, ZoneType zoneType, int minimumWalkableCells, List<String> problems) {
+        int actual = map.walkableCellsInZone(new ZoneId(zoneType.zoneName())).size();
+        if (actual < minimumWalkableCells) {
+            problems.add("- " + zoneType.zoneName() + ": needs " + minimumWalkableCells + "+ walkable cell(s), has " + actual);
         }
     }
 
@@ -899,10 +932,17 @@ public final class MapEditorApp extends Application {
         Map<Character, Color> zoneColors = paletteColors(document.zoneTypes(), ZoneType::symbol, this::colorForZoneType);
         for (int y = 0; y < document.height(); y++) {
             for (int x = 0; x < document.width(); x++) {
-                char symbol = zoneMode ? document.zoneAt(x, y) : document.cellAt(x, y);
-                Color color = zoneMode ? zoneColors.get(symbol) : cellColors.get(symbol);
-                g.setFill(color);
+                // Cells are always the base layer, even in zone mode: without it,
+                // switching to "paint zones" on a map you've already walled in shows a
+                // blank canvas with no reference for where those walls were. Zone mode
+                // then blends the (semi-transparent) zone color on top, so walls stay
+                // visible as a silhouette under the zone tint instead of disappearing.
+                g.setFill(cellColors.get(document.cellAt(x, y)));
                 g.fillRect(x * cell, y * cell, cell, cell);
+                if (zoneMode) {
+                    g.setFill(zoneColors.get(document.zoneAt(x, y)));
+                    g.fillRect(x * cell, y * cell, cell, cell);
+                }
                 g.setStroke(Color.web("#ffffff", 0.10));
                 g.strokeRect(x * cell, y * cell, cell, cell);
             }

@@ -27,4 +27,20 @@ public record ZoneType(char symbol, String zoneName) {
 
     /** Every new map starts entirely outside any zone, painted with this symbol. */
     public static final ZoneType NONE = new ZoneType('.', null);
+
+    /**
+     * The four zone names {@code batch.Scenario} requires by exact string match to
+     * accept a map at all (T_SPAWN/CT_SPAWN need 5+ walkable cells, A_SITE/B_SITE need
+     * at least one) — pre-seeded into every new {@link MapDocument} under these fixed
+     * symbols (matching {@code arena_01.json}'s own convention) so a map author never
+     * has to type these names by hand and risk a silent typo the engine would reject
+     * later.
+     */
+    public static final ZoneType T_SPAWN = new ZoneType('T', "T_SPAWN");
+    /** @see #T_SPAWN */
+    public static final ZoneType CT_SPAWN = new ZoneType('X', "CT_SPAWN");
+    /** @see #T_SPAWN */
+    public static final ZoneType A_SITE = new ZoneType('A', "A_SITE");
+    /** @see #T_SPAWN */
+    public static final ZoneType B_SITE = new ZoneType('B', "B_SITE");
 }

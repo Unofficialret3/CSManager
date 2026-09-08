@@ -55,29 +55,60 @@ public final class SoundPropagation {
      */
     public static List<Player> audibleFrom(GridMap map, Position source, int radiusCells, List<Player> listeners) {
         GridPosition origin = map.gridPositionOf(source);
-        boolean[][] reached = flood(map, origin, radiusCells);
+        Flood flood = flood(map, origin, radiusCells);
 
         List<Player> audible = new ArrayList<>();
         for (Player listener : listeners) {
             GridPosition at = map.gridPositionOf(listener.mover().position());
-            if (reached[at.y()][at.x()]) {
+            if (flood.reaches(at.x(), at.y())) {
                 audible.add(listener);
             }
         }
         return audible;
     }
 
-    private static boolean[][] flood(GridMap map, GridPosition origin, int radiusCells) {
-        boolean[][] reached = new boolean[map.height()][map.width()];
-        int[][] hops = new int[map.height()][map.width()];
+    /**
+     * The flood's reachability, offset from the map's own origin — see {@link #flood}.
+     * A small hearing radius on a big map has no reason to allocate (or zero-fill) a
+     * full map-sized array, so the working grid only ever covers the box the flood could
+     * possibly reach, clamped to the map's bounds.
+     */
+    private record Flood(boolean[][] reached, int minX, int minY) {
+        boolean reaches(int x, int y) {
+            int bx = x - minX;
+            int by = y - minY;
+            if (bx < 0 || by < 0 || by >= reached.length || bx >= reached[0].length) {
+                return false;
+            }
+            return reached[by][bx];
+        }
+    }
+
+    private static Flood flood(GridMap map, GridPosition origin, int radiusCells) {
+        // A flood can never reach further than the map itself, however large
+        // radiusCells is (footsteps/gunfire use small finite radii; a bomb plant uses
+        // Integer.MAX_VALUE for "the whole connected area") - clamping the box to the
+        // map's own extent avoids any overflow from adding radiusCells to a coordinate.
+        int reach = Math.min(radiusCells, Math.max(map.width(), map.height()));
+        int minX = Math.max(0, origin.x() - reach);
+        int maxX = Math.min(map.width() - 1, origin.x() + reach);
+        int minY = Math.max(0, origin.y() - reach);
+        int maxY = Math.min(map.height() - 1, origin.y() + reach);
+        int boxWidth = maxX - minX + 1;
+        int boxHeight = maxY - minY + 1;
+
+        boolean[][] reached = new boolean[boxHeight][boxWidth];
+        int[][] hops = new int[boxHeight][boxWidth];
         for (int[] row : hops) {
             Arrays.fill(row, -1);
         }
 
+        int originX = origin.x() - minX;
+        int originY = origin.y() - minY;
         Queue<GridPosition> frontier = new ArrayDeque<>();
-        reached[origin.y()][origin.x()] = true;
-        hops[origin.y()][origin.x()] = 0;
-        frontier.add(origin);
+        reached[originY][originX] = true;
+        hops[originY][originX] = 0;
+        frontier.add(new GridPosition(originX, originY)); // box-local coordinates from here on
 
         while (!frontier.isEmpty()) {
             GridPosition current = frontier.poll();
@@ -88,14 +119,16 @@ public final class SoundPropagation {
             for (int[] direction : DIRECTIONS) {
                 int nx = current.x() + direction[0];
                 int ny = current.y() + direction[1];
-                if (nx < 0 || nx >= map.width() || ny < 0 || ny >= map.height()) {
+                if (nx < 0 || nx >= boxWidth || ny < 0 || ny >= boxHeight) {
                     continue;
                 }
-                if (reached[ny][nx] || !map.cellAt(nx, ny).walkable()) {
+                int mapX = nx + minX;
+                int mapY = ny + minY;
+                if (reached[ny][nx] || !map.cellAt(mapX, mapY).walkable()) {
                     continue;
                 }
                 boolean diagonal = direction[0] != 0 && direction[1] != 0;
-                if (diagonal && !canCutCorner(map, current.x(), current.y(), direction)) {
+                if (diagonal && !canCutCorner(map, current.x() + minX, current.y() + minY, direction)) {
                     continue;
                 }
                 reached[ny][nx] = true;
@@ -103,7 +136,7 @@ public final class SoundPropagation {
                 frontier.add(new GridPosition(nx, ny));
             }
         }
-        return reached;
+        return new Flood(reached, minX, minY);
     }
 
     private static boolean canCutCorner(GridMap map, int x, int y, int[] direction) {

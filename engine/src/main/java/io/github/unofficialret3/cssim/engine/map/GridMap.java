@@ -1,5 +1,9 @@
 package io.github.unofficialret3.cssim.engine.map;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
 /**
  * A loaded map: a grid of {@link Cell}s plus its identity and scale (roadmap 1.5).
  * Immutable once loaded — package-private constructor, built only by
@@ -79,6 +83,31 @@ public final class GridMap {
     public Cell cellAt(int x, int y) {
         checkBounds(x, y);
         return cells[y][x];
+    }
+
+    /**
+     * Returns every walkable cell belonging to a named zone, in row-major order — the
+     * single source of truth for "is this map's spawn/site geometry usable at all"
+     * ({@code batch.Scenario}'s own validation, and the map editor's completeness check,
+     * both call this rather than each re-implementing the same scan).
+     *
+     * @param zoneId the zone to search for
+     * @return matching walkable cells; empty if the zone has no walkable cells, or no
+     *         cell on this map belongs to it at all
+     * @throws NullPointerException if {@code zoneId} is null
+     */
+    public List<GridPosition> walkableCellsInZone(ZoneId zoneId) {
+        Objects.requireNonNull(zoneId, "zoneId");
+        List<GridPosition> matches = new ArrayList<>();
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                Cell cell = cellAt(x, y);
+                if (cell.walkable() && zoneId.equals(cell.zoneId())) {
+                    matches.add(new GridPosition(x, y));
+                }
+            }
+        }
+        return List.copyOf(matches);
     }
 
     /**

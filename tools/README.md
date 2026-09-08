@@ -25,3 +25,12 @@ automatically, plus a "Symmetry Pairs…" dialog to say which zone mirrors to wh
 (`data/maps/control_01.json`), where geometry must be exactly symmetric so a measured
 T/CT winrate gap can only come from code, never the map. Purely an editing aid; it
 doesn't touch the B1 JSON format.
+
+Every new map starts with `T_SPAWN`/`CT_SPAWN`/`A_SITE`/`B_SITE` already in the zone
+palette (`arena_01.json`'s own symbol convention) — `batch.Scenario` requires exactly
+these four names, so they're pre-seeded rather than left for you to type and possibly
+misspell. **Tools > Validate…** checks both that the map loads at all and that it has
+enough of each (spawns need 5+ walkable cells, sites need 1+) — a map can load cleanly
+and still get a warning here if a site hasn't been painted onto anything yet. Switching
+to "Paint zones" also keeps your walls visible as a dimmed reference underneath the
+zone colors, instead of showing a blank canvas.

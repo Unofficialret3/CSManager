@@ -65,6 +65,14 @@ public final class MapDocument {
         cellTypes.put(CellType.DEFAULT_WALL.symbol(), CellType.DEFAULT_WALL);
         cellTypes.put(CellType.DEFAULT_COVER.symbol(), CellType.DEFAULT_COVER);
         zoneTypes.put(ZoneType.NONE.symbol(), ZoneType.NONE);
+        // Pre-seeded, not left for the author to type: batch.Scenario rejects a map
+        // outright without exactly these four zone names, so seeding them removes the
+        // one typo ("Tspawn", "ASite", ...) that would otherwise only surface much
+        // later, at batch-run time instead of while still drawing the map.
+        zoneTypes.put(ZoneType.T_SPAWN.symbol(), ZoneType.T_SPAWN);
+        zoneTypes.put(ZoneType.CT_SPAWN.symbol(), ZoneType.CT_SPAWN);
+        zoneTypes.put(ZoneType.A_SITE.symbol(), ZoneType.A_SITE);
+        zoneTypes.put(ZoneType.B_SITE.symbol(), ZoneType.B_SITE);
         cellGrid = filled(width, height, CellType.DEFAULT_OPEN.symbol());
         zoneGrid = filled(width, height, ZoneType.NONE.symbol());
     }

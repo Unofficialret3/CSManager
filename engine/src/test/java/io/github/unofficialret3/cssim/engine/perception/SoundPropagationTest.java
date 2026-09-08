@@ -113,4 +113,32 @@ class SoundPropagationTest {
 
         assertEquals(List.of(near), audible);
     }
+
+    /**
+     * A radius far larger than the map itself (e.g. {@code Integer.MAX_VALUE} for a
+     * bomb plant, heard everywhere) must clamp to the map's own extent internally
+     * instead of overflowing or trying to allocate a radius-sized working grid.
+     */
+    @Test
+    void anEnormousRadiusStillReachesTheWholeMapWithoutOverflowing() {
+        GridMap map = openMap(10);
+        Player farCorner = listenerAt(map, 1, new GridPosition(9, 0));
+
+        List<Player> audible = SoundPropagation.audibleFrom(
+                map, map.cellCenter(new GridPosition(0, 0)), Integer.MAX_VALUE, List.of(farCorner));
+
+        assertTrue(audible.contains(farCorner));
+    }
+
+    /** The flood's working box is clamped per-edge - a source in a corner must not throw. */
+    @Test
+    void aSourceAtTheMapEdgeWithALargeRadiusDoesNotThrow() {
+        GridMap map = openMap(10);
+        Player elsewhere = listenerAt(map, 1, new GridPosition(5, 0));
+
+        List<Player> audible = SoundPropagation.audibleFrom(
+                map, map.cellCenter(new GridPosition(9, 0)), 100, List.of(elsewhere));
+
+        assertTrue(audible.contains(elsewhere));
+    }
 }

@@ -1566,3 +1566,79 @@ delegable) and can be added later without touching anything here. Also unimpleme
 `Communication`/comms-channel noise (E3) and `GameSense`-modulated inference rules
 (E4's other half) — `InfoSource.COMM`/`INFERENCE` exist as enum constants because 1.7
 already specifies the full five-source model, but nothing produces them yet.
+
+---
+
+## 2026-09-09 — Sound flood is bounded to a box, not the whole map
+
+**Decision:** `SoundPropagation.flood` allocates its working `boolean[][]`/`int[][]`
+grids sized to a box around the source (clamped to `[radiusCells, map dimensions]`
+per edge), not `map.height() x map.width()`. A private `Flood(reached, minX, minY)`
+record translates map coordinates into that box and reports "unreached" for anything
+outside it, so `audibleFrom`'s public behavior is unchanged.
+
+**Rationale:** raised while scoping the real play map's ~125x125-cell target (see the
+size-decision entry above). Footstep/gunfire radii are already scale-safe in the sense
+that matters — they're fixed cell counts at a fixed 32-unit cell size, so a hearing
+range is the same absolute distance on any map, and correctly covers a *smaller
+fraction* of a bigger map, which is the realistic direction. But the old
+implementation still allocated and zero-filled two full-map-sized arrays on every
+single footstep/gunfire/plant event regardless of how small the actual radius was —
+wasted work that scales with map area, not with the radius doing the real work, and
+would only get worse as maps grow. `Integer.MAX_VALUE` (the plant radius, "the whole
+connected area") is clamped to `max(width, height)` before any arithmetic — a BFS can
+never reach further than the map anyway, so this changes no behavior, only avoids
+overflow from adding an enormous radius to a coordinate.
+
+**What wasn't touched:** the radius *values* themselves
+(`Perception.FOOTSTEP_RADIUS_CELLS`/`GUNFIRE_RADIUS_CELLS`) remain the same documented
+placeholders as the E1/E2 entry above — this is a performance fix, not a balance pass.
+Sight range also wasn't touched: no distance cutoff on `SightCone`/`LineOfSight` is
+intentional (roadmap 1.6 wants AWP dominance at range to fall out of the model, not be
+capped away), and its cost is proportional to real geometry being checked, not wasted
+allocation — a "watch if it's ever slow" item, not a bug.
+
+---
+
+## 2026-09-09 — Map editor: required zones pre-seeded, completeness check, wall reference in zone mode
+
+Three related J6 editor fixes, found while the user built a real map by hand.
+
+**Zones pre-seeded, not typed:** every new `MapDocument` now seeds `T_SPAWN`,
+`CT_SPAWN`, `A_SITE`, `B_SITE` (`ZoneType`'s new constants, symbols `T`/`X`/`A`/`B` —
+matching `arena_01.json`'s and `control_01.json`'s own convention) alongside the
+existing `NONE`. `batch.Scenario` rejects a map outright without exactly these four
+names; seeding them removes the one typo ("Tspawn", "ASite", differing case, ...) that
+previously wouldn't surface until a batch run, long after the map was drawn. Loading an
+existing file is unaffected — `MapDocumentIo.parse` still builds its palette entirely
+from whatever the file's own `zoneLegend` contains, regardless of these new defaults.
+
+**Completeness check added to the existing "Validate…" action**, rather than a new
+menu item: it already round-trips the document through the real `GridMapLoader`
+(`MapDocumentIo.toGridMap`, a new public method returning the loaded `GridMap` instead
+of discarding it like `toJson` does) — a natural place to also ask "does this have
+usable T_SPAWN/CT_SPAWN/A_SITE/B_SITE" using the exact same rule `Scenario` enforces
+(5+ walkable cells for spawns, 1+ for sites). That rule now lives in one place,
+`GridMap.walkableCellsInZone(ZoneId)` (new public method) — `Scenario.zoneCells`
+becomes a one-line wrapper around it instead of its own duplicate scan, and the editor
+calls it directly. The three-way result (`ERROR` doesn't load at all, `WARNING` loads
+but Scenario would still reject it, `INFORMATION` fully valid) distinguishes "broken
+JSON" from "valid but incomplete," which a single pass/fail check couldn't.
+
+**Alternative considered and rejected:** giving `tools` a dependency on `batch` to
+reuse `Scenario`'s validation directly. Rejected as disproportionate — `Scenario`
+needs a `Roster`, a `WeaponCatalog`, and a picked side just to construct, none of which
+exist yet while someone is drawing a map. The two numbers (5, 1) are duplicated as a
+result (in `MapEditorApp.validateNow`, with a comment pointing at `Scenario`'s own
+check) — small, stable, and already load-bearing enough elsewhere that drift would be
+caught immediately by `batch`'s own tests.
+
+**Wall reference restored in zone-paint mode:** switching to "Paint zones" on a map
+that already has walls used to render an almost blank canvas — zone mode drew *only*
+the zone layer, and an unzoned map's zone color is nearly transparent, so the walls a
+user had just spent time placing became invisible with no way to see where to paint
+zone boundaries relative to them. `render()` now always draws the cell layer first,
+and additionally blends the zone layer on top (at its existing partial alpha) when in
+zone mode — walls remain visible as a silhouette under the zone tint instead of
+disappearing. Cell-paint mode is unchanged (zone layer never shows there — it wasn't
+what was asked for and would add clutter, not reference).

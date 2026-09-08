@@ -4,7 +4,7 @@ import io.github.unofficialret3.cssim.engine.combat.WeaponCatalog;
 import io.github.unofficialret3.cssim.engine.core.Side;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.GridPosition;
-import java.util.ArrayList;
+import io.github.unofficialret3.cssim.engine.map.ZoneId;
 import java.util.List;
 import java.util.Objects;
 
@@ -69,13 +69,8 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
         } catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
     }
 
-    /** Internal row-major discovery avoids map-specific coordinates and unstable iteration. */
+    /** Thin wrapper kept for this class's own call sites - the real scan is {@code GridMap.walkableCellsInZone}, shared with the map editor's completeness check. */
     static List<GridPosition> zoneCells(GridMap map, String zone) {
-        List<GridPosition> cells = new ArrayList<>();
-        for (int y = 0; y < map.height(); y++) for (int x = 0; x < map.width(); x++) {
-            var cell = map.cellAt(x, y);
-            if (cell.walkable() && cell.zoneId() != null && cell.zoneId().value().equals(zone)) cells.add(new GridPosition(x, y));
-        }
-        return List.copyOf(cells);
+        return map.walkableCellsInZone(new ZoneId(zone));
     }
 }

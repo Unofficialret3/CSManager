@@ -1,6 +1,7 @@
 package io.github.unofficialret3.cssim.tools.mapeditor;
 
 import io.github.unofficialret3.cssim.engine.data.JsonParser;
+import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.GridMapLoader;
 
 import java.io.IOException;
@@ -132,6 +133,20 @@ public final class MapDocumentIo {
         String json = render(document);
         GridMapLoader.load(json); // self-check: never hand back JSON the engine would reject
         return json;
+    }
+
+    /**
+     * Same validation as {@link #toJson}, but returns the loaded {@link GridMap} instead
+     * of the JSON text — for callers (the map editor's completeness check) that need to
+     * query the actual map geometry, not just confirm that it parses.
+     *
+     * @param document the document to render and load
+     * @return the document's content as a real, validated {@link GridMap}
+     * @throws IllegalArgumentException if the rendered JSON doesn't validate (see
+     *                                  {@link #toJson})
+     */
+    public static GridMap toGridMap(MapDocument document) {
+        return GridMapLoader.load(toJson(document));
     }
 
     /**

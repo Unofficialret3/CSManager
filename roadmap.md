@@ -934,6 +934,19 @@ und Bauweise: `DECISIONS.md`. Die Kontrollmap ist reine Symmetrie-Korrektheit, k
 Spielgefühl-Entscheidung, deshalb hier als „D" gebaut; die echten Spielmaps bleiben „S"
 wie oben festgehalten.
 
+**Editor-Nacharbeit beim echten Mapbau (2026-09-09):** Drei Reibungspunkte behoben, die
+beim Bau einer echten Map auffielen. `Resize Canvas…` (Edit-Menü) macht Breite/Höhe
+nachträglich änderbar — vorher nur bei „New…" fest wählbar. Jede neue Map startet mit
+`T_SPAWN`/`CT_SPAWN`/`A_SITE`/`B_SITE` bereits in der Zonen-Palette (`arena_01.json`s
+eigene Symbolkonvention), damit `Scenario`s exakte Namensanforderung nie durch einen
+Tippfehler verfehlt wird; `Validate…` prüft jetzt zusätzlich, ob genug begehbare Zellen
+in jeder davon liegen (dieselbe Regel wie `Scenario`, jetzt einmal in
+`GridMap.walkableCellsInZone` statt doppelt gepflegt). Der Wechsel zu „Paint zones"
+zeigt Wände jetzt als Referenz unter der Zonenfarbe, statt eine leere Fläche. Zusätzlich
+alloziert `SoundPropagation`s Flutung jetzt nur noch eine Box um die Quelle statt des
+gesamten Grids — relevant, weil eine kleine Hörweite auf einer ~125×125-Map sonst unnötig
+das gesamte Kartenraster reserviert hätte. Details: `DECISIONS.md`.
+
 **DoD:** Du kannst ein vollständiges BO3 auf einer eigenen Map simulieren, live zuschauen oder instant rechnen — mit identischem Ergebnis bei gleichem Seed.
 
 **Das ist der Entscheidungspunkt.** Hier hast du ein eigenständiges Ding: *CS Tactical Simulator*. Wenn das keinen Spaß macht, wird ein Manager drumherum es nicht retten. Wenn es Spaß macht, geht es weiter.

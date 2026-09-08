@@ -89,9 +89,11 @@ public final class MapEditorSmokeCheck {
                         "a mirrored rectangle fill undoes in a single step (mirror half reverted too)");
 
                 // Zone mirror pairing: T_SPAWN's mirror must paint CT_SPAWN, not T_SPAWN.
+                // Both are pre-seeded into every new document now (so a map author never
+                // types these names by hand) - no need to add them here.
                 app.setZoneToolForTest();
-                char tSpawn = app.document().addZoneType("T_SPAWN");
-                char ctSpawn = app.document().addZoneType("CT_SPAWN");
+                char tSpawn = ZoneType.T_SPAWN.symbol();
+                char ctSpawn = ZoneType.CT_SPAWN.symbol();
                 app.pairZonesForTest(tSpawn, ctSpawn);
                 app.setSymmetryForTest(MapEditorApp.Symmetry.POINT_180);
                 app.setCurrentZoneSymbolForTest(tSpawn);

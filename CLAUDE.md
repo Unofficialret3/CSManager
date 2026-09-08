@@ -27,14 +27,10 @@ stored frames.
 
 ## Module boundary — enforced by Gradle, not discipline
 
-```
-engine/   pure Java, zero dependencies — no UI, no DB, no network, no other module
-batch/    depends on engine
-viewer/   depends on engine (JavaFX)
-```
-
-`engine` must never gain a `project(...)` dependency on anything else. If a change
-to `engine/build.gradle.kts` adds one, that change is wrong.
+`engine` must never gain a `project(...)` dependency on anything else — it must stay
+pure Java with zero dependencies (check each module's `build.gradle.kts` for the
+current dependency graph). If a change to `engine/build.gradle.kts` adds one, that
+change is wrong.
 
 Within `engine`, changes to `combat/`, `perception/`, and `ai/` should only be made
 with explicit go-ahead — that's where the emergent behavior of the simulation lives,
@@ -42,8 +38,8 @@ and it needs to stay debuggable by a human who holds the whole model in their he
 
 ## Engine output
 
-The engine emits a typed `EventStream` (`Tick`, `PlayerMoved`, `Damage`, `Kill`,
-`DecisionChanged`, …). It never renders anything and knows nothing about a renderer.
+The engine emits a typed `EventStream` (see `engine.core.Event`'s `permits` list for
+the current set). It never renders anything and knows nothing about a renderer.
 Live / Fast-Forward / Instant are not engine features — they're just how fast a
 consumer drains the stream.
 
@@ -58,8 +54,6 @@ restricted (see `MatchState.advanceTick()` for the pattern).
 
 ## Stack
 
-- Java 25 toolchain (Gradle Kotlin DSL), JUnit 5
-- Gradle multi-module: `engine`, `batch`, `viewer`
 - `data/` — JSON (maps, weapons, rosters, AI weights), no other persistence until
   Block N (SQLite)
 

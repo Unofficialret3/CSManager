@@ -55,6 +55,16 @@ runner does not yet translate being caught looking away into a surprise reaction
 Trades use range/LOS eligibility. Those are separate perception/AI improvements, not
 parameters to tune to force the current aggregate win rate toward 50%.
 
+**Superseded (2026-09-08, later the same day):** E1/E2 replaced the flat 0.5
+expectation with a real per-player belief state (`engine.perception`) — a duel's
+`expectation` now depends on whether that side had already seen, heard, or been told
+about the opponent's current zone, not a constant. "Being caught looking away" doesn't
+translate into a surprise penalty in the geometric sense described above (facing still
+only gates contact via `SightCone`, per C3/F1), but not knowing an opponent was there at
+all now does. The side-bias measurements above (command-assignment order, not combat)
+are unaffected by this change and remain the current explanation for this file's
+numbers; see `DECISIONS.md`'s "E1/E2" entry for the belief-state design.
+
 ## Next measurement prerequisite
 
 Before D5 calibration, make placeholder command assignment independent of A/B labels

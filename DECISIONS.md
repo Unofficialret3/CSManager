@@ -709,6 +709,11 @@ of by RNG outcome.
 
 ## 2026-09-07 — `RoundSimulator` contact expectation is a flat placeholder, not derived
 
+**Superseded (2026-09-08):** the flat placeholder described below is gone — see the
+later "E1/E2: BeliefState and perception replace the flat expectation placeholder"
+entry. The seam this entry identifies (only `RoundSimulator.toCombatant` needs to
+change, not `DuelModel` or `Trade`) is exactly what E1/E2 used.
+
 **Decision:** Every contact `RoundSimulator` resolves into a `DuelModel` fight uses a
 fixed `Combatant.expectation` of 0.5 for both sides (`PLACEHOLDER_EXPECTATION`), same as
 `Trade`'s own combatant-construction philosophy from C4: never inferred from geometry or

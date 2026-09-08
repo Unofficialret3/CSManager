@@ -18,7 +18,9 @@ The failure mode this document exists to prevent is specific: `DuelModel`'s curv
 constants are on record as placeholders to be refitted in D6/G3 (`DECISIONS.md`,
 2026-09-07, "C3 uses curve-based modulator shapes"; also `DuelModel`'s own class
 Javadoc). If a target distribution is compared against a simulation that is missing
-utility, economy, belief state, real maps and real decision-making, then any constant
+utility, economy, a complete belief state (sight/sound/death-info exist since E1/E2,
+2026-09-08; communication and decay/inference — E3/E4 — don't yet), real maps and real
+decision-making, then any constant
 fitted to close that gap absorbs the missing mechanics. It looks like successful
 calibration, and it has to be torn out at H5 ("komplette Neukalibrierung") and again
 after J. Worse, it makes G2 ("attributes without a measurable effect: delete them or

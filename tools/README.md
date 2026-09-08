@@ -8,8 +8,15 @@ metric implementation shared with `batch`, and the Level A duel-model fit). Spec
 
 The map editor (J6, editor half only — see `roadmap.md`'s J6 note and `DECISIONS.md`)
 is `MapEditorApp` (JavaFX): `./gradlew :tools:run`. It paints B1 map JSON's
-`cells`/`zones` grids by hand, with an optional reference-image underlay (a sketch, a
-hand-drawn layout, loose inspiration) for original map design — the target is our own
-maps, not recreations of official CS maps (`DECISIONS.md`). Every save round-trips
-through the real `engine.map.GridMapLoader`, so it can never write a file the engine
-would reject.
+`cells`/`zones` grids by hand (freehand or rectangle fill, with undo/redo), with an
+optional reference-image underlay (a sketch, a hand-drawn layout, loose inspiration) for
+original map design — the target is our own maps, not recreations of official CS maps
+(`DECISIONS.md`). Every save round-trips through the real `engine.map.GridMapLoader`,
+so it can never write a file the engine would reject.
+
+A symmetry toolbar row (mirror ↔ / mirror ↕ / point 180°) mirrors every paint
+automatically, plus a "Symmetry Pairs…" dialog to say which zone mirrors to which (e.g.
+`T_SPAWN`↔`CT_SPAWN`, `A_SITE`↔`B_SITE`) — built for J6's control map
+(`data/maps/control_01.json`), where geometry must be exactly symmetric so a measured
+T/CT winrate gap can only come from code, never the map. Purely an editing aid; it
+doesn't touch the B1 JSON format.

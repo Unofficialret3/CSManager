@@ -12,11 +12,13 @@ The bundled `arena_01` opens paused with ten labelled patrol points.
 - **Visible targets** shows cone-filtered grid visibility. Select **p0–p9** to see that observer's outgoing lines and visible-player list.
 
 This is a fixed-route spatial demo using the engine's A*, movement, tick events and
-LOS utilities. Player movement events and perception are not implemented yet;
-vision here means sight cone plus unobstructed grid LOS, without a distance limit,
-sound or beliefs. The demo
-adapter lives in `viewer`, ready to be replaced by player-event consumption later.
-No frames are saved, and playback controls never change the engine timestep.
+LOS utilities — a scripted patrol, not a real `RoundSimulator` round. Vision here means
+sight cone plus unobstructed grid LOS, without a distance limit. The engine itself now
+has real sound and belief state (`engine.perception`, roadmap E1/E2), but this demo
+doesn't consume them — wiring a live round's belief state into a viewer ("Ground Truth"
+vs. "what p3 believes") is E5, not yet built. The demo adapter lives in `viewer`, ready
+to be replaced by player-event consumption later. No frames are saved, and playback
+controls never change the engine timestep.
 
 Run `./gradlew build` for the headless tests and distribution build. For a desktop
 smoke check: Step once (tick 1), Play then Pause (tick stays fixed), change speed and
@@ -30,8 +32,9 @@ B7 adds a **Field of view** slider (30–180°, default 90°) and a **Sight cone
 toggle. White markers show facing; the scripted gaze turns every 40 ticks independently
 of movement. Select one observer to inspect its cone and visible-target list. Cone
 wedges are shortened angle guides, not sight range or wall-clipped visibility areas.
-Targets behind the observer are unseen even through open space. Awareness and
-surprise will be added in C/E; AI look targets and turn timing belong to F1.
+Targets behind the observer are unseen even through open space. Awareness and surprise
+exist in the real engine pipeline now (C3's reaction-time model, E1/E2's belief state)
+but not in this scripted demo; AI look targets and turn timing belong to F1.
 
 
 ## Batch statistics and sweeps (D1–D4)

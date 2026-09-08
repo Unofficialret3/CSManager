@@ -98,19 +98,28 @@ public final class RoundSimulator {
      * {@link RoundEnded} event.
      */
     public void runToCompletion() {
-        while (!round.isOver()) {
-            ai.advanceOneTick(round);
-            detectFootsteps();
-            resolveContacts();
-            BombState beforeBombTick = round.bomb().state();
-            round.advanceOneTick();
-            engine.advanceOneTick();
-            if (beforeBombTick instanceof Planting planting && round.bomb().state() instanceof Planted) {
-                engine.state().eventStream().add(new BombPlanted(engine.state().tickIndex(), planting.planterId(), planting.site()));
-                recordPlantSound(planting.planterId());
-            }
+        while (!round.isOver()) advanceOneTick();
+    }
+
+    /**
+     * Advances one complete simulation tick in the same order as batch execution.
+     * Emits the final round event exactly once; subsequent calls do nothing.
+     */
+    public void advanceOneTick() {
+        if (round.isOver()) return;
+        ai.advanceOneTick(round);
+        detectFootsteps();
+        resolveContacts();
+        BombState beforeBombTick = round.bomb().state();
+        round.advanceOneTick();
+        engine.advanceOneTick();
+        if (beforeBombTick instanceof Planting planting && round.bomb().state() instanceof Planted) {
+            engine.state().eventStream().add(new BombPlanted(engine.state().tickIndex(), planting.planterId(), planting.site()));
+            recordPlantSound(planting.planterId());
         }
-        engine.state().eventStream().add(new RoundEnded(engine.state().tickIndex(), round.outcome()));
+        if (round.isOver()) {
+            engine.state().eventStream().add(new RoundEnded(engine.state().tickIndex(), round.outcome()));
+        }
     }
 
     /**

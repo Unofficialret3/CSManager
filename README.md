@@ -1,41 +1,34 @@
 # CSManager
 a try to build a better game for me which fixes things that annoy me
 
-## B6/B7 debug viewer
+## Live round debugger
 
 Run `./gradlew :viewer:run` (Java 25 and a graphical desktop required).
-The bundled `arena_01` opens paused with ten labelled patrol points.
+The bundled `arena_01` opens paused at tick zero in a real 5v5 round.
 
-- **Play / Pause** controls playback; **Step** pauses and advances exactly one 100 ms tick.
-- **Speed** changes playback cadence from 0.25× to 8×; **Reset** returns to tick zero.
-- Zone colors match the legend. Dark cells are walls; hatched cells block sight but remain walkable.
-- **Visible targets** shows cone-filtered grid visibility. Select **p0–p9** to see that observer's outgoing lines and visible-player list.
+- **Play / Pause**, **Step**, **Speed** (0.25–8×), and **Reset** control live playback.
+  Completion pauses automatically; Reset replays the same setup and seed.
+- **Load round** accepts a bundled map ID (`arena_01`, `control_01`) or JSON path and a seed.
+- CT and T lists show every player's roster name, in-hand weapon, HP and death status.
+  Select a row or observer to inspect the player's zone and directional sightlines.
+- Pan the map and use **Map zoom** for larger maps. Dark cells are walls;
+  hatched walkable cells block sight. Facing and 90° cones follow the actual round AI.
+  Cone wedges are short angular guides, not range limits or wall-clipped visibility.
+- The event log shows damage, kills, trades, plants and the outcome in emission order.
 
-This is a fixed-route spatial demo using the engine's A*, movement, tick events and
-LOS utilities — a scripted patrol, not a real `RoundSimulator` round. Vision here means
-sight cone plus unobstructed grid LOS, without a distance limit. The engine itself now
-has real sound and belief state (`engine.perception`, roadmap E1/E2), but this demo
-doesn't consume them — wiring a live round's belief state into a viewer ("Ground Truth"
-vs. "what p3 believes") is E5, not yet built. The demo adapter lives in `viewer`, ready
-to be replaced by player-event consumption later. No frames are saved, and playback
-controls never change the engine timestep.
+This is a ground-truth debugger. The player inspector reserves space for E5's belief
+perspective; it does not yet expose perception state or infer beliefs from sightlines.
+The current simulator uses one shared AK-47 for everyone, without inventory or switching.
+The display reports that actual weapon; primary + pistol slots and active-weapon changes
+need a separate engine feature. Full matches and economy remain later roadmap work.
+Team lists are part of live viewing only; the batch workbench is unchanged.
 
-Run `./gradlew build` for the headless tests and distribution build. For a desktop
-smoke check: Step once (tick 1), Play then Pause (tick stays fixed), change speed and
-resume, select an observer, toggle visible targets and cones, and Reset (tick 0 and initial positions).
+Live and batch execution share `RoundSimulator.advanceOneTick()`. No replay frames
+are stored, and playback speed never changes simulation time or RNG consumption.
+Headless parity tests compare complete live and batch event hashes on both bundled maps.
 
-`./gradlew :viewer:desktopSmokeCheck` opens a temporary window and automatically
-checks Play/Pause/Step, a speed change, and Reset. Run it on a graphical desktop;
-it is deliberately separate from the headless build.
-
-B7 adds a **Field of view** slider (30–180°, default 90°) and a **Sight cones**
-toggle. White markers show facing; the scripted gaze turns every 40 ticks independently
-of movement. Select one observer to inspect its cone and visible-target list. Cone
-wedges are shortened angle guides, not sight range or wall-clipped visibility areas.
-Targets behind the observer are unseen even through open space. Awareness and surprise
-exist in the real engine pipeline now (C3's reaction-time model, E1/E2's belief state)
-but not in this scripted demo; AI look targets and turn timing belong to F1.
-
+Run `./gradlew test` for regression tests, or `./gradlew :viewer:desktopSmokeCheck`
+to open a temporary window and verify rosters, Play/Pause/Step, speed and Reset.
 
 ## Batch statistics and sweeps (D1–D4)
 

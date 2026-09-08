@@ -1642,3 +1642,28 @@ and additionally blends the zone layer on top (at its existing partial alpha) wh
 zone mode — walls remain visible as a silhouette under the zone tint instead of
 disappearing. Cell-paint mode is unchanged (zone layer never shows there — it wasn't
 what was asked for and would add clutter, not reference).
+
+---
+
+## 2026-09-09 — Live viewer preparation for E5
+
+**Decision:** Replace the viewer application's scripted patrol with a viewer-local
+`LiveRound` session constructed from existing batch input types and the same spawn,
+weapon and side-first command policy. Extract `RoundSimulator.advanceOneTick()` from
+its completion loop; both batch and JavaFX drive that method, preserving tick order
+and RNG consumption. Completed rounds ignore further stepping and emit one final
+`RoundEnded`. Headless integration tests compare live and batch event hashes on both
+bundled maps and multiple seeds.
+
+**Scope:** The viewer reads current round state for ground-truth positions, health,
+facing and bomb status, and consumes ordered events for its log. It stores no frames.
+CT/T rosters and the player inspector exist only in live viewing. The current shared
+scenario weapon is displayed as the in-hand weapon for living players; dead players
+show none. No pistol slot or switching is fabricated. Inventory needs its own engine
+feature, with purchase/carry rules still assigned to J1.
+
+**E5 remains open:** The inspector is the integration point for a future read-only
+perception snapshot (observer, enemy, last-known zone, source, confidence, age).
+Ground truth is the only available perspective until that exists. Geometric sightlines
+must not be presented as beliefs. E3/E4 perception and AI code were not changed;
+their tick updates should remain in the shared single-step path.

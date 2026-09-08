@@ -27,11 +27,11 @@ public final class ViewerSmokeCheck {
                 var stage = new Stage();
                 app.start(stage);
                 check(tick(stage) == 0, "initial tick");
-                ((Slider) stage.getScene().lookup("#field-of-view")).setValue(60);
-                check(tick(stage) == 0, "FOV change does not advance time");
+                check(((Label) stage.getScene().lookup("#player-1")).getText().contains("AK-47"), "equipped weapon");
+                check(((Label) stage.getScene().lookup("#player-10")).getText().contains("100.0"), "full roster health");
                 button(stage, "Step").fire();
                 check(tick(stage) == 1, "single step");
-                ((Slider) stage.getScene().lookup("#playback-speed")).setValue(8);
+                ((Slider) stage.getScene().lookup("#playback-speed")).setValue(.5);
                 button(stage, "Play").fire();
                 later(() -> {
                     button(stage, "Pause").fire();

@@ -648,6 +648,15 @@ E5 (weiterhin „D"). Volle Design-Begründung: `DECISIONS.md`.
 
 E5 ist ein enorm starkes Debug-Werkzeug. Investier die Zeit.
 
+**Viewer-Vorbereitung (2026-09-09):** Der Debug-Viewer zeigt jetzt echte, einzeln
+getaktete Runden statt der B6-Patrouille: CT-/T-Roster mit Namen, aktueller Waffe und
+HP, Spielerinspektor, Event-Log, Map-/Seed-Auswahl und Zoom. E5 bleibt offen:
+Ground Truth ist verfügbar, die Belief-Perspektive benötigt noch einen lesbaren
+Perception-Snapshot samt Quelle/Confidence/Alter. Keine künstlich aus LOS abgeleiteten
+Beliefs. Aktuell gilt die gemeinsame Szenario-Waffe; Primary-/Pistol-Slots und
+Waffenwechsel sind eine separate Engine-Erweiterung, Kauf-/Carry-Regeln bleiben J1.
+
+
 ---
 
 ### Block F — Entscheiden

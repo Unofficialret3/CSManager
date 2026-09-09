@@ -56,7 +56,7 @@ public final class ConsiderationRegistry {
         Consideration boredom = new RepositionBoredomConsideration();
 
         Map<String, List<Consideration>> registry = new LinkedHashMap<>();
-        registry.put("Push", List.of(healthConfidence, distanceConfidence, teamBalance));
+        registry.put("Push", List.of(healthConfidence, distanceConfidence, teamBalance, teamCommitment));
         registry.put("Hold", List.of(healthConfidence, distanceConfidence, teamBalance));
         registry.put("Fallback", List.of(healthUrgency, distanceConfidence));
         registry.put("Trade", List.of(beliefMatch, distanceConfidence, healthConfidence));

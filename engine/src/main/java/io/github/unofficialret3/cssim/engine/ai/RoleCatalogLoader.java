@@ -17,7 +17,11 @@ import java.util.Map;
  * mirroring {@link AiWeightsLoader}'s exact schema conventions and rigor (unknown
  * fields rejected to catch misspellings). New {@link RoleRule} <em>types</em> need a
  * new {@code case} here (rare); new <em>roles</em> need only a new JSON entry —
- * roadmap F-E's whole point.
+ * roadmap F-E's whole point. Any rule entry may carry an optional {@code "if"} object
+ * (roadmap F6 catalog, bucket 2) naming a {@link RoundCondition} — {@code
+ * "condition": "bombPlantedElsewhere"} or {@code "teammatesNearby"} (with a
+ * {@code minCount}), plus an optional {@code "negate": true} — wrapping the rule in a
+ * {@link ConditionalRule} so it only applies while that condition holds.
  */
 public final class RoleCatalogLoader {
     private RoleCatalogLoader() {
@@ -79,20 +83,64 @@ public final class RoleCatalogLoader {
         return new Role(roleName, rules);
     }
 
+    /** Every rule case additionally allows an optional {@code "if"} field (roadmap F6
+     *  catalog, bucket 2): wraps whatever base rule the {@code type} builds in a
+     *  {@link ConditionalRule}, so any rule type - present or future - can be gated
+     *  behind a {@link RoundCondition} without its own case needing to know about it. */
     private static RoleRule parseRule(String roleName, Map<?, ?> ruleObject) {
         String context = "roles." + roleName + ".rules[]";
         String type = string(ruleObject, "type");
-        return switch (type) {
+        RoleRule base = switch (type) {
             case "forbidElsewhere" -> {
-                fields(ruleObject, List.of("type", "action", "axis"));
-                yield new ForbidElsewhereRule(actionName(ruleObject, context), axis(ruleObject, context));
+                fields(ruleObject, List.of("type", "action", "axis", "invert", "if"));
+                yield new ForbidElsewhereRule(actionName(ruleObject, context), axis(ruleObject, context), invert(ruleObject));
             }
             case "preferZone" -> {
-                fields(ruleObject, List.of("type", "action", "bonus"));
+                fields(ruleObject, List.of("type", "action", "bonus", "if"));
                 yield new PreferZoneRule(actionName(ruleObject, context), number(ruleObject, "bonus"));
+            }
+            case "forbid" -> {
+                fields(ruleObject, List.of("type", "action", "axis", "invert", "if"));
+                yield new ForbidRule(actionName(ruleObject, context), axis(ruleObject, context), invert(ruleObject));
+            }
+            case "preferAction" -> {
+                fields(ruleObject, List.of("type", "action", "bonus", "if"));
+                yield new PreferActionRule(actionName(ruleObject, context), number(ruleObject, "bonus"));
             }
             default -> throw new IllegalArgumentException(context + ": unknown rule type " + type);
         };
+        if (!ruleObject.containsKey("if")) {
+            return base;
+        }
+        return new ConditionalRule(parseCondition(object(ruleObject.get("if"), context + ".if"), context + ".if"), base);
+    }
+
+    private static RoundCondition parseCondition(Map<?, ?> ifObject, String context) {
+        String conditionName = string(ifObject, "condition");
+        RoundCondition condition = switch (conditionName) {
+            case "bombPlantedElsewhere" -> {
+                fields(ifObject, List.of("condition", "negate"));
+                yield new BombPlantedElsewhere();
+            }
+            case "teammatesNearby" -> {
+                fields(ifObject, List.of("condition", "minCount", "negate"));
+                yield new TeammatesNearby(integer(ifObject, "minCount"));
+            }
+            default -> throw new IllegalArgumentException(context + ": unknown condition " + conditionName);
+        };
+        return negate(ifObject) ? condition.negate() : condition;
+    }
+
+    /** {@code negate} is optional and defaults to {@code false}, same convention as
+     *  {@link #invert}. */
+    private static boolean negate(Map<?, ?> ifObject) {
+        if (!ifObject.containsKey("negate")) {
+            return false;
+        }
+        if (!(ifObject.get("negate") instanceof Boolean value)) {
+            throw new IllegalArgumentException("negate must be a boolean");
+        }
+        return value;
     }
 
     private static String actionName(Map<?, ?> ruleObject, String context) {
@@ -110,6 +158,19 @@ public final class RoleCatalogLoader {
         } catch (IllegalArgumentException notFound) {
             throw new IllegalArgumentException(context + ": unknown axis " + axisName);
         }
+    }
+
+    /** {@code invert} is optional and defaults to {@code false} - most forbid rules are
+     *  tempted by the named axis's positive pole (see {@link ForbidElsewhereRule}'s doc
+     *  for the one case, {@code Lurker}, that needs {@code true}). */
+    private static boolean invert(Map<?, ?> ruleObject) {
+        if (!ruleObject.containsKey("invert")) {
+            return false;
+        }
+        if (!(ruleObject.get("invert") instanceof Boolean value)) {
+            throw new IllegalArgumentException("invert must be a boolean");
+        }
+        return value;
     }
 
     private static Map<?, ?> object(Object value, String field) {

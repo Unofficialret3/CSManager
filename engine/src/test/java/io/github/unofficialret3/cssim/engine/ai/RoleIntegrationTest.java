@@ -64,7 +64,7 @@ class RoleIntegrationTest {
         var round = new RoundState(rules, map, List.of(committedTeammate, anchor, carrier), carrier.id());
 
         Role anchorRole = new Role("Anchor", List.of(
-                new ForbidElsewhereRule("Hold", DispositionAxis.AGGRESSION),
+                new ForbidElsewhereRule("Hold", DispositionAxis.AGGRESSION, false),
                 new PreferZoneRule("Hold", 0.3)));
         Map<PlayerId, RoleAssignment> assignments = Map.of(anchor.id(), RoleAssignment.pinnedTo(anchorRole, A_SITE));
 

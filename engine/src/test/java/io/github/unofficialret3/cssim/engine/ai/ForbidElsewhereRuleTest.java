@@ -44,7 +44,7 @@ class ForbidElsewhereRuleTest {
         Player self = new Player(new PlayerId(1), Side.CT, new Mover(map, map.cellCenter(new GridPosition(0, 0)), 200), attrs, disposition);
         RoundState round = balancedRound(map, self);
         RoleAssignment assignment = RoleAssignment.pinnedTo(new Role("Anchor", List.of()), PINNED);
-        ForbidElsewhereRule rule = new ForbidElsewhereRule("Hold", DispositionAxis.AGGRESSION);
+        ForbidElsewhereRule rule = new ForbidElsewhereRule("Hold", DispositionAxis.AGGRESSION, false);
         Rng rng = new Rng(seed);
         TacticalContext ctx = new TacticalContext(self, round, map, null, 0);
         List<TacticalAction> candidates = List.of(new Hold(PINNED), new Hold(OTHER));

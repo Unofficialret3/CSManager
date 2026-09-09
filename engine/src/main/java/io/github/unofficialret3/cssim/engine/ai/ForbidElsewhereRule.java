@@ -26,8 +26,14 @@ import java.util.List;
  * @param actionName  the {@code TacticalAi}-internal name of the forbidden action type
  *                    (e.g. {@code "Hold"}, {@code "Push"})
  * @param governedBy  which {@link DispositionAxis} creates the temptation to disobey
+ * @param invert      whether the *negative* pole of {@code governedBy} is what creates
+ *                    the temptation, not the positive one — e.g. an {@code Anchor}
+ *                    forbidding {@code Push} is tempted by positive {@code AGGRESSION}
+ *                    ({@code invert = false}), but a {@code Lurker} forbidding
+ *                    {@code Trade} is tempted by *negative* {@code INDEPENDENCE} (the
+ *                    grouped-leaning pole), so {@code invert = true}
  */
-public record ForbidElsewhereRule(String actionName, DispositionAxis governedBy) implements RoleRule {
+public record ForbidElsewhereRule(String actionName, DispositionAxis governedBy, boolean invert) implements RoleRule {
 
     @Override
     public List<TacticalAction> filterCandidates(List<TacticalAction> candidates, RoleAssignment assignment, TacticalContext ctx, Rng rng) {
@@ -41,7 +47,8 @@ public record ForbidElsewhereRule(String actionName, DispositionAxis governedBy)
                 filtered.add(candidate);
                 continue;
             }
-            double pull = Math.max(0, governedBy.valueOf(ctx.player().disposition()));
+            double axisValue = governedBy.valueOf(ctx.player().disposition());
+            double pull = Math.max(0, invert ? -axisValue : axisValue);
             double pressure = TacticalAi.pressureOf(ctx.player(), ctx.round());
             double effectiveDiscipline = EffectiveDiscipline.effectiveDiscipline(ctx.player().attributes(), pressure);
             double disobeyChance = EffectiveDiscipline.disobeyChance(pull, effectiveDiscipline);

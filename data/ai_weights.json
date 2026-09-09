@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "revision": "f2-placeholder-v1",
+  "revision": "f6-catalog-v2",
   "metadata": {
     "origin": "Hand-picked starting weights, not derived from any data",
-    "verification": "Unsourced - qualitative guesses only (e.g. 'fuse urgency should dominate Defuse more than raw distance'), pending Block D6/G3 calibration against real reference data. See DECISIONS.md, 2026-09-09, 'F2 Approach B'."
+    "verification": "Unsourced - qualitative guesses only (e.g. 'fuse urgency should dominate Defuse more than raw distance'), pending Block D6/G3 calibration against real reference data. See DECISIONS.md, 2026-09-09, 'F2 Approach B', and 2026-09-10, 'F6 catalog, bucket 1/2'."
   },
   "weights": {
-    "Push": { "healthConfidence": 0.6, "distanceConfidence": 1.0, "teamBalance": 1.2 },
+    "Push": { "healthConfidence": 0.6, "distanceConfidence": 1.0, "teamBalance": 1.2, "teamCommitment": 0.5 },
     "Hold": { "healthConfidence": 0.6, "distanceConfidence": 1.0, "teamBalance": 1.2 },
     "Fallback": { "healthUrgency": 2.5, "distanceConfidence": 0.3 },
     "Trade": { "beliefMatch": 2.5, "distanceConfidence": 0.5, "healthConfidence": 0.5 },

@@ -2681,3 +2681,162 @@ scaled bonus), two reusable `RoleRule` types (`ForbidElsewhereRule`,
 `PreferZoneRule`), the JSON loader, and `TacticalAi` wiring. The full role catalog
 (Entry on both sides, Lurker, Support, Rotation, Map Control) is deliberately deferred
 to a follow-up pass, designed together rather than guessed at in one sitting.
+
+---
+
+## 2026-09-10 — F6 catalog, first pass: `invert`, two more rule types, four more roles
+
+**Decision:** Extended the F6 skeleton with `Entry`, `Clear`, `Lurker`, and `Support` in
+`data/roles.json`, plus two new reusable `RoleRule` types (`ForbidRule`,
+`PreferActionRule`) and an `invert` field on both forbidding rule types
+(`ForbidElsewhereRule`, `ForbidRule`). All three additions were discovered by actually
+trying to build the next roles, not planned in advance — the skeleton's own "new roles
+are data, new rule types are rare" promise held: two rule types covered four roles.
+
+**Why `invert` was needed — a real gap, not a hypothetical.** `Anchor`'s rule
+("forbid `Push`, governed by `AGGRESSION`") reads `pull = max(0, aggression)` directly,
+because `AGGRESSION`'s *positive* pole ("Raum nehmen") is the same direction as the
+forbidden action. `Lurker`'s rule ("forbid `Trade`") needed the opposite: the temptation
+to disobey "don't trade" comes from *low* (negative) `INDEPENDENCE` — a grouped-leaning
+player wants to trade for their team, so a naive `max(0, independence)` would have read
+exactly backwards, giving disobedience to solo-leaning players who have no urge to trade
+at all and near-zero disobedience to the grouped-leaning players who actually do. Fixed
+by adding `invert` (default `false`) to both forbid rule types: `pull = max(0, invert ?
+-axisValue : axisValue)`. `data/roles.json`'s `Lurker` entry sets
+`"axis": "INDEPENDENCE", "invert": true`.
+
+**Why `Trade` specifically forced `ForbidRule`/`PreferActionRule` (the unconditional,
+non-zone-relative pair) rather than reusing `ForbidElsewhereRule`/`PreferZoneRule`.**
+`Trade` does implement `ZoneObjective` (it targets the believed killer's zone), but that
+zone is only known once a teammate actually dies — never at assignment time, unlike an
+`Anchor`'s site. `ForbidElsewhereRule`'s "except at the assigned zone" framing and
+`PreferZoneRule`'s "bonus at the assigned zone" framing both need a zone fixed in
+advance, which `Trade` structurally can't supply. `ForbidRule`/`PreferActionRule` drop
+the zone check entirely — same disobedience/Discipline-scaling math, applied to every
+candidate of the named action regardless of where it targets. `PreferActionRule` turned
+out to generalize further than expected: since it only matches by action name (no
+`ZoneObjective` requirement), it also works for `Peek` — not a `ZoneObjective` at all —
+letting `Lurker` get a `preferAction Peek` nudge with zero new code.
+
+**New roles, one clean story each:**
+- **`Entry`** (`preferZone Push`) and **`Clear`** (`preferZone Hold`) are the same
+  pattern on opposite sides — `Push` only exists as a T candidate, `Hold` only as a CT
+  one, so one role definition can't serve both; the user's own "we kinda need that on
+  CT too when they want to clear something" became two role entries, not one
+  side-conditional rule.
+- **`Lurker`** (`forbid Trade` inverted on `INDEPENDENCE`, `preferAction Peek`) — doesn't
+  trade unless their own grouped-leaning nature overrides it, and leans into gathering
+  information independently.
+- **`Support`** (`preferAction Trade`) — always ready to trade for a dying teammate,
+  wherever it happens. Deliberately minimal for now; a Defuse-covering half was
+  considered and dropped as not yet well-justified rather than guessed at.
+
+**Open, flagged rather than decided:**
+- **Map Control** is mechanically identical to `Anchor` (`forbidElsewhere Hold` +
+  `preferZone Hold`) — the only difference would be which zone a manager assigns (a
+  site vs. `MID`). Not added as a separate named role pending the user's call: reuse
+  `Anchor` with a different `RoleAssignment.zone`, or give it its own name anyway for
+  manager-facing clarity even though the rules are identical.
+- **Rotation** needs a target that isn't fixed at assignment time at all (whichever
+  site currently needs help most) — a genuinely different rule shape (reading
+  `TeamBalance`'s own live value, not a static zone/action bonus) that none of the four
+  existing rule types cover. Deferred, not attempted.
+- **AWPer**'s purchase-priority half still needs Block J's economy; its behavioral half
+  (patient, holds sightlines) wasn't added this pass either, pending a clearer sense of
+  which existing considerations it should lean on.
+
+**Verified inert for every existing round**, same check as every prior F-block change:
+batch sanity (`--n 200 --seed 42`) identical to the F6 skeleton's own numbers to the
+decimal — the new rule types and roles are additive data, unused by any player without
+an explicit assignment.
+
+**Tests:** `ForbidRuleTest`/`PreferActionRuleTest` mirror the direct-rule-level style of
+their zone-relative siblings, including a dedicated case proving `invert` actually flips
+which pole is tempted (`withoutInvertHighIndependenceWouldBeTheTemptedPoleInstead`).
+`RoleCatalogLoaderTest` gained coverage for all four new roles plus `invert`'s parsing
+(present/absent/non-boolean). 285 tests total in the engine module, all passing.
+
+---
+
+## 2026-09-10 — F6 catalog, bucket 1/2: a new Consideration and a conditional-gate rule
+
+**Decision:** After a direct question — "is the current implementation actually able to
+fulfill what roles should do?" — the user's own examples (Anchor should be passive and
+buy time; Entry should push *when backed up*, not unconditionally; Anchor should rotate
+*only once the bomb is confirmed elsewhere*) were sorted into three buckets, agreed
+with the user, and two of the three built this pass:
+
+- **Bucket 1** — behaviors that belong in a new, generically-scored `Consideration`,
+  not the Role system at all (a context-aware factor every player benefits from, not a
+  role-specific override).
+- **Bucket 2** — behaviors the Role system genuinely can't express yet: a rule whose
+  forbid/prefer effect should only apply *while some round-state fact holds*, not just
+  scaled by personality/Discipline.
+- **Bucket 3** — behaviors that need a block that doesn't exist yet (utility = Block H,
+  IGL calls/comms-driven rotation = Block I). Documented as outstanding (roadmap.md's
+  F6 catalog note, this entry) rather than faked; the JSON-driven catalog already
+  accommodates adding them later without restructuring, so nothing here blocks them.
+
+**Bucket 1, one addition, zero new code:** `TeamCommitmentConsideration` ("how many
+living teammates are in my own current zone right now") already existed for
+`PickupBomb` — reused as-is for `Push` (`ConsiderationRegistry`, plus a `0.5` placeholder
+weight in `data/ai_weights.json`). This is exactly "am I backed up before I commit to
+pushing," the scored half of the Entry example, and it's a genuine, global improvement
+to `Push`'s scoring for every player, not an Entry-specific effect — the Entry role's
+own bucket-2 bonus (below) is a *further* nudge stacked on top of an already
+context-aware base score, not a substitute for one.
+
+**Bucket 2 — `RoundCondition` + `ConditionalRule`, a decorator, not a fifth rule
+type.** `ConditionalRule(condition, rule)` delegates to `rule` only while
+`condition.holds(ctx, assignment)` is true; otherwise it's a complete no-op (candidates
+pass through unfiltered, bonus is `0`). Composing via decoration rather than adding
+"conditional" variants of each existing rule type means every current *and future* rule
+type gets gating for free, no combinatorial explosion. `RoundCondition` carries a
+default `negate()` (mirroring `java.util.function.Predicate`), so "only forbid X while Y
+is *false*" needs no separate "unless" concept — it's just `condition.negate()`.
+
+Two conditions shipped, both read from data already on hand:
+- **`BombPlantedElsewhere`** — is the bomb planted/being defused at a site other than
+  this role's assigned zone? Reads `round.bomb().state()` directly, the same source
+  `TeammatesCoveringConsideration`/`ThreatAbsenceConsideration` already use — the engine
+  doesn't model per-player knowledge of the plant yet (no belief-filtered "does this
+  player know" check), so this is globally accurate the instant the bomb is planted,
+  same honest simplification every other bomb-state read in `engine.ai` already carries,
+  not a new inconsistency introduced here.
+- **`TeammatesNearby(minCount)`** — at least `minCount` other living teammates share
+  this player's current zone. The gated sibling of bucket 1's `TeamCommitmentConsideration`
+  read: same underlying fact, scored there, gated here.
+
+**Applied to the existing catalog**, not left unused: `Anchor`'s `forbidElsewhere` rule
+is now wrapped in `ConditionalRule(new BombPlantedElsewhere().negate(), ...)` — the
+"don't rotate off site" restriction stops applying the instant the bomb is confirmed
+elsewhere, so a late rotation becomes a normal, scoreable option (governed by
+`TeamBalance`/distance/etc. from then on) instead of staying forbidden all round. The
+`preferZone` half is deliberately left unconditional — the user wants rotation to still
+read as *late*, not instant, and the existing preference bonus already provides that
+lean without hardcoding a delay timer. `Entry`'s `preferZone Push` rule is now wrapped
+in `ConditionalRule(new TeammatesNearby(1), ...)` — the extra push motivation only
+applies while at least one teammate is actually in the same zone, matching "push first
+when teammates are behind him to trade" directly.
+
+**JSON schema:** any rule entry may carry an optional `"if": {"condition": "...", ...,
+"negate": true}` object; the loader wraps whatever base rule the `"type"` builds in a
+`ConditionalRule` when present. `"minCount"` is `teammatesNearby`'s own parameter;
+`"negate"` is optional on every condition, same default-`false` convention as `invert`.
+
+**Verified inert for every existing role-less round**, isolated from bucket 1: bucket 2
+alone (the conditional mechanism, unused by any player without an explicit role
+assignment) changes nothing for a role-less round. The batch sanity check
+(`--n 200 --seed 42`) *does* shift from the F6 catalog's first-pass numbers (A 31.0% /
+B 69.0%) to A 28.0% / B 72.0% (plant 8.0%/0%, duration mean 19.7s) — attributable
+entirely to bucket 1's new, globally-scored `Push:teamCommitment` weight, not bucket 2.
+Reported as a data point, not tuned toward, same standing practice as every prior
+F-block change.
+
+**Tests:** `ConditionalRuleTest` proves the mechanism behaviorally rather than by
+introspecting `negate()`'s opaque lambda — a real plant sequence (`round.startPlant` +
+ticking to `Planted`) shows `Anchor`'s wrapped forbid rule is active before the plant
+and a complete no-op after, at the other site. `TeammatesNearbyTest` covers the
+condition directly. `RoleCatalogLoaderTest` gained coverage for `"if"` parsing
+(present/absent, unknown condition, unknown field, non-boolean `negate`). 295 tests
+total in the engine module, all passing.

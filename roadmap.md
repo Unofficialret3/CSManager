@@ -1142,11 +1142,82 @@ ein Null-Pull-Anchor bleibt über 40 Ticks auf seiner Zone, obwohl `TeamBalance`
 Rolle klar die andere Site favorisieren würde (deterministisch gewählt, keine
 statistische Marge gegen F3s Rauschen nötig).
 
-**Grenzen:** Nur `Anchor` existiert bisher, als Beweis der Mechanik — der Katalog wird
-im nächsten Schritt gemeinsam mit dem Nutzer erweitert. `AWPer` (Kaufpriorität) und
-IGL bleiben absichtlich außerhalb dieses Systems, siehe F-E. `EffectiveDiscipline`s
-Konstanten (`PRESSURE_SLOPE`, `DISOBEY_FLOOR`) sind unkalibrierte Platzhalter wie jede
-andere Konstante hier, D6/G3s Aufgabe bleibt offen.
+**Grenzen (zum Skeleton-Stand):** Nur `Anchor` existierte an dieser Stelle, als Beweis
+der Mechanik. `AWPer` (Kaufpriorität) und IGL bleiben absichtlich außerhalb dieses
+Systems, siehe F-E. `EffectiveDiscipline`s Konstanten (`PRESSURE_SLOPE`,
+`DISOBEY_FLOOR`) sind unkalibrierte Platzhalter wie jede andere Konstante hier, D6/G3s
+Aufgabe bleibt offen.
+
+**F6-Katalog, erster Durchgang (2026-09-10):** Vier weitere Rollen in
+`data/roles.json`, zwei weitere `RoleRule`-Typen, ein `invert`-Feld — alle drei aus dem
+tatsächlichen Bauversuch entstanden, nicht vorab geplant (siehe DECISIONS.md für den
+vollen Fund-Hergang). `invert` behebt eine echte Lücke: `Lurker`s „nicht traden" wird
+von *niedriger*, nicht hoher `INDEPENDENCE` versucht — ein naives `max(0, independence)`
+hätte genau verkehrt gelesen. `ForbidRule`/`PreferActionRule` (`ForbidElsewhereRule`/
+`PreferZoneRule`s zonenlose Geschwister) wurden nötig, weil `Trade`s Zielzone erst beim
+Tod eines Teamkollegen feststeht, nie zum Zuweisungszeitpunkt — `PreferActionRule`
+funktioniert dabei sogar für `Peek` (kein `ZoneObjective`), ganz ohne neuen Code.
+
+Neue Rollen: `Entry` (`preferZone Push`) und `Clear` (`preferZone Hold`) — dieselbe Idee
+auf beiden Seiten, aber zwei Einträge statt einem, weil `Push` nur T-seitig und `Hold`
+nur CT-seitig überhaupt als Kandidat existiert. `Lurker` (`forbid Trade`, invertiert auf
+`INDEPENDENCE`, plus `preferAction Peek`). `Support` (`preferAction Trade`) — bewusst
+minimal, eine Defuse-Komponente wurde erwogen und verworfen statt geraten.
+
+Offen, bewusst nicht entschieden: **Map Control** ist mechanisch identisch zu `Anchor`
+(nur die zugewiesene Zone unterscheidet sich, Site vs. `MID`) — noch keine eigene
+Rolle, Frage an den Nutzer, ob ein eigener Name trotzdem sinnvoll ist. **Rotation**
+braucht ein Ziel, das sich erst zur Laufzeit ergibt (die jeweils schwächer verteidigte
+Site) — eine echt andere Regelform, die keiner der vier bestehenden Typen abdeckt,
+bewusst nicht versucht. **AWPer**s Verhaltenshälfte ist noch offen, welche
+Considerations sie tragen sollte.
+
+Für jede bestehende Runde als unwirksam verifiziert: Batch-Sanity-Check (200 Runden,
+Seed 42) identisch zu den Skeleton-Zahlen bis auf die Nachkommastelle. 285 Tests
+insgesamt im Engine-Modul.
+
+**F6-Katalog, Bucket 1/2 (2026-09-10):** Direkte Nutzerfrage — „kann die aktuelle
+Implementierung das überhaupt leisten, was Rollen können sollen?" — mit konkreten
+Beispielen (Anchor soll passiv sein und Zeit erkaufen; Entry soll pushen, *wenn* er
+gedeckt ist, nicht immer; Anchor soll erst rotieren, *sobald* die Bombe woanders
+bestätigt ist). Die Beispiele sortieren sich sauber in drei Eimer, siehe DECISIONS.md
+für den vollen Vergleich: **Eimer 1** — gehört in eine neue, generisch bewertete
+`Consideration`, nicht ins Rollensystem. **Eimer 2** — das Rollensystem kann es noch
+nicht: eine Regel, die nur *solange ein Rundenzustand gilt* wirkt, nicht nur
+personality-skaliert. **Eimer 3** — braucht einen Block, der noch nicht existiert
+(Utility = Block H, IGL-Calls/Comms-getriebene Rotation = Block I) — hier dokumentiert
+als offen, nicht vorgetäuscht; das JSON-Schema erlaubt, das später ohne Umbau
+nachzurüsten.
+
+Eimer 1: `TeamCommitmentConsideration` (existierte schon für `PickupBomb`) auch für
+`Push` verdrahtet, plus Platzhalter-Gewicht 0,5 in `ai_weights.json` — „bin ich gerade
+gedeckt, bevor ich pushe", eine echte, globale Verbesserung für jeden Spieler, nicht nur
+für Entry. Eimer 2: neues `RoundCondition`-Interface (mit `negate()`) plus
+`ConditionalRule` — ein Decorator, keine fünfte Regelart, damit jede bestehende *und
+künftige* Regel kostenlos gate-fähig wird. Zwei Bedingungen: `BombPlantedElsewhere`
+(Bombe an einer anderen Site als der zugewiesenen Zone gelegt/defused — liest
+`round.bomb().state()` direkt, dieselbe Quelle wie `TeammatesCovering`/`ThreatAbsence`,
+ehrliche bestehende Vereinfachung, keine neue Inkonsistenz) und `TeammatesNearby(minCount)`
+(mindestens `minCount` lebende Teamkollegen in der eigenen Zone — das Gate-Gegenstück
+zu Eimer 1s Consideration, dieselbe Tatsache, hier als Schranke statt als Score).
+
+Direkt angewendet: `Anchor`s `forbidElsewhere` läuft jetzt in
+`ConditionalRule(new BombPlantedElsewhere().negate(), ...)` — die Rotations-Sperre
+gilt nur, solange die Bombe *nicht* anderswo bestätigt ist; danach ist eine späte
+Rotation eine normale, bewertete Option (`TeamBalance`/Distanz entscheiden dann), statt
+die ganze Runde gesperrt zu bleiben. Der `preferZone`-Teil bleibt bewusst unbedingt —
+„spät", nicht „sofort", ergibt sich schon aus der bestehenden Präferenz, ohne
+Timer-Hardcoding. `Entry`s `preferZone Push` läuft jetzt in
+`ConditionalRule(new TeammatesNearby(1), ...)` — der Push-Bonus greift nur, wenn
+mindestens ein Teamkollege tatsächlich mit in der Zone steht.
+
+Für rollenlose Spieler als unwirksam verifiziert — isoliert von Eimer 1: der
+Bucket-2-Mechanismus allein ändert nichts, da ihn ohne Rollenzuweisung niemand
+aufruft. Der Batch-Sanity-Check (200 Runden, Seed 42) verschiebt sich trotzdem, von
+A 31,0 % / B 69,0 % (Katalog erster Durchgang) auf A 28,0 % / B 72,0 % (Plant 8,0 %/0 %,
+Rundendauer 19,7 s im Schnitt) — vollständig auf Eimer 1s neues, global wirksames
+`Push:teamCommitment`-Gewicht zurückzuführen, nicht auf Eimer 2. Als Datenpunkt
+dokumentiert, nicht kalibriert. 295 Tests insgesamt im Engine-Modul.
 
 ---
 

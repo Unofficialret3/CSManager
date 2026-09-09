@@ -11,7 +11,10 @@ import io.github.unofficialret3.cssim.engine.perception.Perception;
  * bomb is only good if it actually reaches the team's next push; a player with no
  * teammates nearby (about to lurk alone) scores this low, so their own default
  * {@link Push}/{@link Hold} can beat grabbing the bomb instead of it being an automatic
- * win just for being the nearest T.
+ * win just for being the nearest T. Also used by {@link Push} itself (roadmap F6
+ * catalog, bucket 1): "am I backed up right now, before committing to push" — the same
+ * "teammates nearby" read the {@code Entry} role's own preference bonus builds on top
+ * of; see {@code DECISIONS.md}, 2026-09-10.
  */
 public final class TeamCommitmentConsideration implements Consideration {
 

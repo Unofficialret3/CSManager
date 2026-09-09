@@ -766,7 +766,7 @@ Kette wird im Live-/Batch-Rundenpfad ersetzt; isolierte C3/C4-Benchmarks bleiben
 | F3 | Rauschen auf Scores, moduliert durch `GameSense` / `Consistency` / Druck | **S** |
 | F4 | **Hysterese / Commitment**: Aktion für N Ticks halten oder bis ein Trigger-Event kommt | **S** |
 | F5 | **`Disposition`-Vektor pro Spieler** (siehe F-A) | **S** |
-| F6 | **Rollen-Zuweisung** als Gewichts-Target, kombiniert mit Disposition über `Discipline` (siehe F-B) | **S** |
+| F6 | **Rollen-Zuweisung** pro Runde/Seite als Regelwerk (`RoleRule`, nicht Gewichts-Target), Reibung mit Disposition über `Discipline` (siehe F-B, F-E) | **S** |
 | F7 | Gewichte tunen gegen die Metriken aus Block D | **S** |
 
 **DoD:** Der Sweep aus D4 zeigt: `GameSense` 50 vs. 90 ergibt einen messbaren, sinnvoll gerichteten Winrate-Unterschied. Und die Round-Logs lesen sich plausibel, wenn du 20 zufällige Runden durchliest. Zwei Spieler mit identischen Attributen, aber unterschiedlicher Disposition, verhalten sich sichtbar verschieden.
@@ -1100,6 +1100,54 @@ Disposition-Score-Lücke (~0,06) deutlich über F3s Rauschboden (σ ≈ 0,008) l
 gegen ihn anzutreten — die Marge wurde vorab in einem Wegwerf-Scratch-Test berechnet,
 dieselbe empirie-zuerst-Disziplin wie schon bei F3/F4.
 
+**F6, Skeleton implementiert (2026-09-09):** Die Mechanik aus F-E steht — der volle
+Rollenkatalog (Entry beidseitig, Lurker, Support, Rotation, Map-Control) ist bewusst
+ein eigener Folge-Schritt, gemeinsam mit dem Nutzer entworfen statt in einer Sitzung
+geraten. Neu: `Attributes` bekommt `discipline` als achtes (letztes) Feld, per
+Sieben-Argument-Konstruktor-Overload auf neutral `50` defaultet — hält alle ~50
+bestehenden `new Attributes(...)`-Aufrufe unverändert, dasselbe Muster wie `Player`s
+`Disposition`-Overload aus F5. `Disposition` bekommt `DispositionAxis` (ein
+Drei-Werte-Enum plus `valueOf(Disposition)`), wie ein `RoleRule` seine Achse benennt.
+Neu in `engine.ai`: `Role`/`RoleAssignment`/`RoleRule` (Interface mit
+`filterCandidates`/`preferenceBonus`, beide mit No-op-Default), `EffectiveDiscipline`
+(eigenständig, nicht in `TacticalAi` versteckt — `I7` wird dieselbe
+Druck-Erosionsformel für Call-Abweichung lesen, ohne von `TacticalAi`s Internals
+abzuhängen), zwei wiederverwendbare Regeltypen (`ForbidElsewhereRule`,
+`PreferZoneRule`) und `RoleCatalog`/`RoleCatalogLoader` (`data/roles.json`, Schema von
+`ai_weights.json`). `TacticalAi` bekommt einen neuen Konstruktor-Overload mit
+`Map<PlayerId, RoleAssignment>` (Default: leer, unverändertes Verhalten) — `chooseAction`
+filtert Kandidaten über die zugewiesenen `RoleRule`s, bevor F2–F5 überhaupt bewerten,
+und summiert ihre Discipline-skalierten Boni zusätzlich zu `STICKY_BONUS`. Ein Beweis-
+Eintrag in `data/roles.json`: `Anchor` (verbietet `Hold` abseits der zugewiesenen Zone,
+gesteuert von `aggression`; bevorzugt `Hold` auf der zugewiesenen Zone).
+
+Für jeden bestehenden Spieler/jede bestehende Runde als unwirksam verifiziert: leere
+Rollenzuweisung (der Default) reproduziert F5s Ausgabe bit-für-bit — Batch-Sanity-Check
+(200 Runden, Seed 42) identisch zu F5s eigenen Zahlen bis auf die Nachkommastelle
+(A 31,0 % / B 69,0 %, Plant 7,5 %/0 %, Rundendauer 22,5 s im Schnitt). Fingerprint auf
+`F6-v1-skeleton` erhöht (`decision=scored-considerations-with-noise-hysteresis-
+disposition-and-roles`) — bewusst als Skeleton markiert, nicht als abgeschlossenes F6.
+
+Tests (274 insgesamt im Engine-Modul): `EffectiveDisciplineTest` prüft die
+Ungehorsams-Formel direkt (Null-Pull → immer null, Maximal-Pull bei maximaler
+Discipline → exakt `DISOBEY_FLOOR`, nie null; Discipline senkt die Wahrscheinlichkeit
+monoton). `ForbidElsewhereRuleTest` — statistisch über 500–1000 Läufe mit festem Seed:
+Null-Aggression gehorcht immer; niedrige Discipline + hohe Aggression gehorcht meist
+nicht; hohe Discipline + hohe Aggression gehorcht meist, aber nie zu 100 %.
+`PreferZoneRuleTest` prüft den linearen Bonus direkt. `RoleCatalogLoaderTest` deckt
+den echten Katalog sowie alle Ablehnungsfälle ab (unbekannter Regeltyp, unbekannte
+Aktion, unbekannte Achse, unbekanntes Feld, falsche Schema-Version). `RoleIntegrationTest`
+schließt die Kette über einen echten `TacticalAi`-Konstruktor und eine echte Runde:
+ein Null-Pull-Anchor bleibt über 40 Ticks auf seiner Zone, obwohl `TeamBalance` ohne
+Rolle klar die andere Site favorisieren würde (deterministisch gewählt, keine
+statistische Marge gegen F3s Rauschen nötig).
+
+**Grenzen:** Nur `Anchor` existiert bisher, als Beweis der Mechanik — der Katalog wird
+im nächsten Schritt gemeinsam mit dem Nutzer erweitert. `AWPer` (Kaufpriorität) und
+IGL bleiben absichtlich außerhalb dieses Systems, siehe F-E. `EffectiveDiscipline`s
+Konstanten (`PRESSURE_SLOPE`, `DISOBEY_FLOOR`) sind unkalibrierte Platzhalter wie jede
+andere Konstante hier, D6/G3s Aufgabe bleibt offen.
+
 ---
 
 #### F-A: Rollen sind weder Stats noch Tags — sondern eine dritte Ebene
@@ -1169,6 +1217,88 @@ Bestätigt und wichtig für die Konsistenz: `IglProfile` (Block I-A) ist bei **j
 Folge: Du kannst jeden zum IGL machen und live sehen, wie es scheitert — und du kannst einen jungen Spieler mit schwachem `Leadership`, aber hohem Potential gezielt zum IGL entwickeln. Das ist eine gute Langzeit-Manager-Entscheidung.
 
 **Generierungs-Hinweis:** Erzeuge `IglProfile` **korreliert mit `Disposition`**, nicht unabhängig. Ein naturgemäß aggressiver Spieler sollte selten ein Slow-Default-Caller sein. Korreliert, aber nicht determiniert — die Ausreißer (der ruhige Caller, der selbst aggressiv spielt) sind genau die interessanten Spieler. Ohne diese Korrelation fühlen sich generierte Spieler zusammengewürfelt an.
+
+#### F-E: F6s Mechanik — `RoleRule` statt Gewichts-Lerp, ein Ungehorsams-Wurf statt Hardcoding
+
+F-B beschreibt Rolle↔Disposition-Reibung noch abstrakt als Gewichts-Lerp
+(`finalWeights = lerp(dispositionBias, roleTarget, effectiveDiscipline)`). Das trägt
+konzeptionell weiter — Rolle und Disposition stehen weiter in Reibung, moduliert von
+Discipline —, aber die *konkrete* Umsetzung hat sich geändert, per Nutzerkorrektur beim
+Planen von F6: eine Rolle wie „Anchor", „Entry", „Lurker", „Support", „Rotation" oder
+„Map-Control-Spieler" lässt sich nicht sauber als Punkt im dreiachsigen
+`Disposition`-Raum ausdrücken — dafür gibt es schlicht zu viele davon, mit zu feinen
+Unterschieden. Und eine Rolle soll sich wie eine **echte taktische Anweisung** anfühlen,
+nicht wie eine weitere Stimme im gewichteten Mittelwert.
+
+**Die Mechanik: `RoleRule` als kuratierbare Regelbausteine, nicht Gewichts-Zellen.**
+Eine Rolle (`Role`) ist ein Name plus eine kleine Liste `RoleRule`s — jede Regel filtert
+den Kandidatensatz *vor* der eigentlichen F2–F5-Bewertung (verbietet z. B.
+`Hold`-Kandidaten außerhalb der zugewiesenen Zone) und/oder vergibt einen
+Discipline-skalierten Bonus auf die bevorzugte Aktion (dieselbe „additiver Bonus vor dem
+Argmax"-Form, die F4s `STICKY_BONUS` schon bewiesen hat). Alles danach — Considerations,
+F3s Rauschen, F4s Hysterese, F5s `DispositionBias` — läuft unverändert auf dem
+(gefilterten) Kandidatensatz weiter; eine Rolle weiß nichts von Scores, sie kuratiert nur
+die Optionsmenge.
+
+**Der Ungehorsams-Wurf — die eigentliche Nutzeranforderung.** „Die Natur des Spielers
+darf nicht aus ihm herausgerechnet werden." Ein Rolle-verbotener Kandidat wird nicht
+hart entfernt, sondern pro Neubewertung einmal ausgewürfelt, ob die Regel diesmal greift:
+
+```
+pull = max(0, relevanteDispositionsachse)
+Ungehorsamswahrscheinlichkeit = pull × (FLOOR + (1 − FLOOR) × (1 − effectiveDiscipline/100))
+```
+
+Ein Spieler ganz ohne Neigung in die verbotene Richtung (`pull = 0`) gehorcht immer,
+unabhängig von `Discipline` — da ist keine Natur, die durchschlagen könnte. Ein
+naturgemäß aggressiver Spieler mit niedriger `Discipline` ignoriert ein „nicht pushen"
+meistens; mit hoher `Discipline` sehr selten, aber **nie mit Wahrscheinlichkeit exakt
+null** (`FLOOR` sorgt dafür) — exakt das Nutzerbeispiel ("8 von 10 bei niedriger
+Disziplin, 1–2 von 10 bei hoher, aber nie null"). Jede verbietende `RoleRule` bindet sich
+dafür an genau eine `DispositionAxis` — welche Neigung hier überhaupt zur Versuchung
+wird (Anchor/„nicht pushen" bindet an `aggression`, Lurker/„nicht sofort traden" würde
+an `independence` binden, usw.).
+
+**Warum das nicht dieselbe Falle wie ein hartes Eligibility-Gate ist** (siehe F5s
+Entscheidung dagegen, DECISIONS.md): eine `RoleRule` schränkt ausschließlich den
+*taktisch-positionellen* Kandidatenraum ein (welche Zone pushen/halten, ob peeken) —
+sie rührt nie an den sicherheitskritischen Eligibility-Gates, die bereits unabhängig von
+Rollen existieren (`Fallback` bei echtem Schaden, `Plant`/`Defuse` am Bombentimer). Ein
+Anchor, dem `Push` verboten ist, kann trotzdem fliehen, wenn er stirbt — die Rolle engt
+die taktische Absicht ein, nie die Selbsterhaltung. Und weil der Ungehorsams-Wurf
+strukturell zu jeder `RoleRule` gehört, nicht optional ist, kann eine Rolle prinzipiell
+kein Team strukturell lahmlegen — bei genug Restneigung kommt immer jemand durch.
+Sollte je eine wirklich unverhandelbare Regel nötig werden (kein taktischer Wunsch,
+sondern eine physische Beschränkung), gehört die in die bestehenden harten
+Engine-Gates, nicht in `RoleRule` — die Grenze bleibt scharf.
+
+**Zuweisung — pro Runde/Seite, extern, kein neues Feld an `Player`.** Da
+`BatchRunner`/`LiveRound` ohnehin für jede Runde eine frische `Player`-Liste bauen,
+braucht `RoleAssignment` (Rolle + optionale Zonen-Parameter, z. B. welche Site dieser
+Anchor deckt) keine eigene Mutierbarkeit — sie ist einfach ein weiterer
+Konstruktor-Input für `TacticalAi`, wie `weights` heute schon. F6 selbst entscheidet
+nicht, *welche* Rollen ein Team bekommt — das ist I6s (IGL-AI) künftige Aufgabe, sobald
+sie existiert; bis dahin liefern Batch/Viewer/Tests die Zuweisung direkt, dasselbe Muster
+wie in jedem Block seit F1 (erst den Mechanismus bauen, ihn extern füttern, später von
+einer KI treiben lassen).
+
+**Katalog: JSON-getrieben von Anfang an**, `data/roles.json` im Schema von
+`ai_weights.json`/`weapons.json` — neue `RoleRule`-*Typen* (selten) sind Java, neue
+*Rollen* (die meiste künftige Arbeit) sind Daten: eine Kombination bestehender
+Regeltypen mit eigenen Parametern (welche Aktion, welche Achse, welcher Bonus). Damit
+kann der Rollenkatalog wachsen, ohne dass jede neue Rolle eine neue Java-Klasse braucht
+— direkt die vom Nutzer gewünschte Erweiterbarkeit.
+
+**Zwei bewusste Auslassungen, keine vergessenen Fälle:**
+- **IGL gehört nicht in dieses Rollensystem.** Das ist Block Is eigenes Konzept (I3:
+  „IGL als besetzbare Rolle"), mit eigenem `IglProfile`, eigener Mechanik
+  (Taktik-*Auswahl* fürs Team, nicht Site-*Verhalten* für einen Spieler) — andere Ebene,
+  siehe I-A/I-F oben. Würde man IGL hier einmischen, verwischt genau die Trennung, die
+  I-A schon explizit zieht.
+- **AWPer** existiert hier nur mit seiner Verhaltenshälfte (geduldig, hält lange
+  Sichtlinien, rotiert seltener) — die Kaufpriorität-Hälfte („wer darf die AWP kaufen")
+  braucht eine Ökonomie, die erst Block J bringt. Bis dahin ein ehrlich unvollständiges,
+  nicht ein vorgetäuscht vollständiges Feature.
 
 ---
 

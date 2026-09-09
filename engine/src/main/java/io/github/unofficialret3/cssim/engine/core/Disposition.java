@@ -12,12 +12,13 @@ package io.github.unofficialret3.cssim.engine.core;
  * unipolar {@code [0, 100]} skill-magnitude scale, since a disposition axis is a
  * direction, not an amount of anything.
  *
- * <p>Read by {@code engine.ai.DispositionBias} (roadmap F5), the left half of F6's
- * eventual {@code finalWeights = lerp(dispositionBias, roleTarget, effectiveDiscipline)}
- * (roadmap F-B) — until a {@code Role}/{@code Discipline} exist to lerp against, a
- * player's effective per-(action, consideration) weight in {@code TacticalAi.score()}
- * is just this bias applied directly to the shared {@code data/ai_weights.json}
- * baseline.
+ * <p>Read two ways: {@code engine.ai.DispositionBias} (roadmap F5) applies this
+ * directly as a per-(action, consideration) weight bias on the shared
+ * {@code data/ai_weights.json} baseline in {@code TacticalAi.score()}. Separately,
+ * roadmap F6's {@code RoleRule}s each bind to one axis via {@link DispositionAxis} —
+ * how strongly a player's own nature pulls against a role's forbidden action, feeding
+ * the disobedience roll that keeps a "core rule" from ever fully overriding who the
+ * player actually is (see {@code DECISIONS.md}, 2026-09-09, "F6, redesigned").
  *
  * @param aggression   space-taking vs. space-holding: {@code +1} = "Raum nehmen"
  *                      (push-leaning), {@code -1} = "Raum halten" (hold/fallback-
@@ -50,6 +51,29 @@ public record Disposition(double aggression, double independence, double utility
     private static void requireRange(String name, double value) {
         if (!Double.isFinite(value) || value < -1 || value > 1) {
             throw new IllegalArgumentException(name + " must be in [-1, 1], was " + value);
+        }
+    }
+
+    /**
+     * Selects one axis of a {@link Disposition} generically — how roadmap F6's
+     * {@code RoleRule}s (loaded from {@code data/roles.json}) reference "which lean
+     * creates the temptation to disobey this rule" by name rather than by field access.
+     */
+    public enum DispositionAxis {
+        AGGRESSION, INDEPENDENCE, UTILITY_FOCUS;
+
+        /**
+         * Reads this axis's value off a disposition.
+         *
+         * @param disposition the disposition to read
+         * @return the axis's value, in {@code [-1, 1]}
+         */
+        public double valueOf(Disposition disposition) {
+            return switch (this) {
+                case AGGRESSION -> disposition.aggression();
+                case INDEPENDENCE -> disposition.independence();
+                case UTILITY_FOCUS -> disposition.utilityFocus();
+            };
         }
     }
 }

@@ -4,13 +4,14 @@ package io.github.unofficialret3.cssim.engine.core;
  * A player's stable skill attributes (roadmap 1.8). Values are finite fractional numbers in 0–100, matching the
  * roadmap's own casual references ("Aim 85", "GameSense 50 vs. 90").
  *
- * Deliberately not the full 8-attribute roster from 1.8's "Start (Block C–G)" table:
- * {@code Discipline} is listed there too, but its mechanic (Block F's role/discipline
- * friction) doesn't exist yet, and 1.8's actual rule is stricter than that table's
- * grouping — "Ein Attribut existiert nur, wenn genau eine Mechanik es liest." Discipline
- * (Block F) and Composure (Block G) join once their mechanic exists to read them.
- * {@code Communication} joined with E3's comms channel (see below) — the roster is
- * seven attributes now, not the original table's five/eight.
+ * Not yet the full 8-attribute roster from 1.8's "Start (Block C–G)" table:
+ * {@code Composure} is listed there too, but its mechanic (Block G's pressure-response
+ * state) doesn't exist yet — 1.8's actual rule is stricter than that table's grouping,
+ * "Ein Attribut existiert nur, wenn genau eine Mechanik es liest." {@code Discipline}
+ * joined with F6's role/disposition friction (see below); {@code Communication} joined
+ * with E3's comms channel — the roster is eight attributes now, not the original
+ * table's five/eight (the C3 {@code Aim} split below adds two beyond the original five,
+ * {@code Composure} is still the one that hasn't joined).
  *
  * {@code Aim} splits into three related attributes rather than one (a C3 refinement,
  * not yet in roadmap.md's original 1.8 table — see DECISIONS.md): {@code Aim} is the
@@ -39,11 +40,32 @@ package io.github.unofficialret3.cssim.engine.core;
  * @param communication reads the comms channel's per-listener drop probability and
  *                      confidence discount (E3) — both the sender's and receiver's value
  *                      matter for one relayed message, per roadmap 1.7
+ * @param discipline    reads how strongly a {@code RoleRule}'s forbidden candidates
+ *                      actually stay forbidden, and how strongly its preferred candidate
+ *                      is reinforced (F6, via {@code effectiveDiscipline}) — never a raw
+ *                      field read at a call site, see {@code TacticalAi.effectiveDiscipline}
  */
-public record Attributes(double aim, double rifling, double awping, double reaction, double gameSense, double consistency, double communication) {
+public record Attributes(double aim, double rifling, double awping, double reaction, double gameSense, double consistency, double communication, double discipline) {
 
     /** A neutral 50-everywhere baseline, useful for tests and early demos. */
-    public static final Attributes AVERAGE = new Attributes(50, 50, 50, 50, 50, 50, 50);
+    public static final Attributes AVERAGE = new Attributes(50, 50, 50, 50, 50, 50, 50, 50);
+
+    /**
+     * Convenience constructor for every caller that doesn't care about role/disposition
+     * friction (most of this project's own tests, predating F6) — defaults
+     * {@code discipline} to a neutral {@code 50}, matching {@link #AVERAGE}'s other axes.
+     *
+     * @param aim           see the canonical constructor
+     * @param rifling       see the canonical constructor
+     * @param awping        see the canonical constructor
+     * @param reaction      see the canonical constructor
+     * @param gameSense     see the canonical constructor
+     * @param consistency   see the canonical constructor
+     * @param communication see the canonical constructor
+     */
+    public Attributes(double aim, double rifling, double awping, double reaction, double gameSense, double consistency, double communication) {
+        this(aim, rifling, awping, reaction, gameSense, consistency, communication, 50);
+    }
 
     /**
      * Validates that every attribute is in range.
@@ -58,6 +80,7 @@ public record Attributes(double aim, double rifling, double awping, double react
         requireRange("gameSense", gameSense);
         requireRange("consistency", consistency);
         requireRange("communication", communication);
+        requireRange("discipline", discipline);
     }
 
     private static void requireRange(String name, double value) {

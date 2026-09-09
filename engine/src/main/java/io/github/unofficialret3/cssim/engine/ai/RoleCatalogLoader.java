@@ -1,0 +1,150 @@
+package io.github.unofficialret3.cssim.engine.ai;
+
+import io.github.unofficialret3.cssim.engine.core.Disposition.DispositionAxis;
+import io.github.unofficialret3.cssim.engine.data.JsonParser;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Loads roadmap F6's version-one role catalog JSON without external libraries,
+ * mirroring {@link AiWeightsLoader}'s exact schema conventions and rigor (unknown
+ * fields rejected to catch misspellings). New {@link RoleRule} <em>types</em> need a
+ * new {@code case} here (rare); new <em>roles</em> need only a new JSON entry —
+ * roadmap F-E's whole point.
+ */
+public final class RoleCatalogLoader {
+    private RoleCatalogLoader() {
+    }
+
+    /**
+     * Loads a UTF-8 role catalog from an explicit path.
+     *
+     * @param path JSON data file
+     * @return validated immutable catalog
+     * @throws NullPointerException if path is null
+     * @throws UncheckedIOException if the file cannot be read
+     * @throws IllegalArgumentException if the JSON or role schema is invalid
+     */
+    public static RoleCatalog load(Path path) {
+        try {
+            return load(Files.readString(path));
+        } catch (IOException error) {
+            throw new UncheckedIOException("failed to read role catalog file: " + path, error);
+        }
+    }
+
+    /**
+     * Decodes a catalog. Optional top-level metadata is annotation only and is ignored
+     * by simulation; unknown fields, unknown rule types, unknown action names, and
+     * unknown axis names are all rejected.
+     *
+     * @param json complete JSON document with schemaVersion, revision and roles
+     * @return validated immutable catalog
+     * @throws NullPointerException if json is null
+     * @throws IllegalArgumentException for malformed JSON, unsupported versions, or
+     *                                  unknown/invalid fields
+     */
+    public static RoleCatalog load(String json) {
+        Map<?, ?> root = object(JsonParser.parse(json), "root");
+        fields(root, List.of("schemaVersion", "revision", "metadata", "roles"));
+        if (integer(root, "schemaVersion") != 1) {
+            throw new IllegalArgumentException("unsupported role catalog schemaVersion; expected 1");
+        }
+        if (root.containsKey("metadata")) {
+            object(root.get("metadata"), "metadata");
+        }
+        Map<?, ?> rolesByName = object(root.get("roles"), "roles");
+        Map<String, Role> result = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> roleEntry : rolesByName.entrySet()) {
+            String roleName = (String) roleEntry.getKey();
+            result.put(roleName, parseRole(roleName, object(roleEntry.getValue(), "roles." + roleName)));
+        }
+        return new RoleCatalog(string(root, "revision"), result);
+    }
+
+    private static Role parseRole(String roleName, Map<?, ?> roleObject) {
+        fields(roleObject, List.of("rules"));
+        List<?> rulesArray = array(roleObject.get("rules"), "roles." + roleName + ".rules");
+        List<RoleRule> rules = new ArrayList<>();
+        for (Object ruleValue : rulesArray) {
+            rules.add(parseRule(roleName, object(ruleValue, "roles." + roleName + ".rules[]")));
+        }
+        return new Role(roleName, rules);
+    }
+
+    private static RoleRule parseRule(String roleName, Map<?, ?> ruleObject) {
+        String context = "roles." + roleName + ".rules[]";
+        String type = string(ruleObject, "type");
+        return switch (type) {
+            case "forbidElsewhere" -> {
+                fields(ruleObject, List.of("type", "action", "axis"));
+                yield new ForbidElsewhereRule(actionName(ruleObject, context), axis(ruleObject, context));
+            }
+            case "preferZone" -> {
+                fields(ruleObject, List.of("type", "action", "bonus"));
+                yield new PreferZoneRule(actionName(ruleObject, context), number(ruleObject, "bonus"));
+            }
+            default -> throw new IllegalArgumentException(context + ": unknown rule type " + type);
+        };
+    }
+
+    private static String actionName(Map<?, ?> ruleObject, String context) {
+        String action = string(ruleObject, "action");
+        if (!ConsiderationRegistry.actionNames().contains(action)) {
+            throw new IllegalArgumentException(context + ": unknown action " + action);
+        }
+        return action;
+    }
+
+    private static DispositionAxis axis(Map<?, ?> ruleObject, String context) {
+        String axisName = string(ruleObject, "axis");
+        try {
+            return DispositionAxis.valueOf(axisName);
+        } catch (IllegalArgumentException notFound) {
+            throw new IllegalArgumentException(context + ": unknown axis " + axisName);
+        }
+    }
+
+    private static Map<?, ?> object(Object value, String field) {
+        if (!(value instanceof Map<?, ?> map)) throw new IllegalArgumentException(field + " must be an object");
+        return map;
+    }
+
+    private static List<?> array(Object value, String field) {
+        if (!(value instanceof List<?> list)) throw new IllegalArgumentException(field + " must be an array");
+        return list;
+    }
+
+    private static void fields(Map<?, ?> map, List<String> allowed) {
+        for (Object key : map.keySet()) {
+            if (!allowed.contains(key)) throw new IllegalArgumentException("unknown field: " + key);
+        }
+    }
+
+    private static String string(Map<?, ?> map, String field) {
+        if (!(map.get(field) instanceof String text)) throw new IllegalArgumentException(field + " must be a string");
+        return text;
+    }
+
+    private static double number(Map<?, ?> map, String field) {
+        if (!(map.get(field) instanceof Double value) || !Double.isFinite(value)) {
+            throw new IllegalArgumentException(field + " must be a finite number");
+        }
+        return value;
+    }
+
+    private static int integer(Map<?, ?> map, String field) {
+        double value = number(map, field);
+        if (value < Integer.MIN_VALUE || value > Integer.MAX_VALUE || value != StrictMath.rint(value)) {
+            throw new IllegalArgumentException(field + " must be a 32-bit integer");
+        }
+        return (int) value;
+    }
+}

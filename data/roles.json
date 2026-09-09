@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "revision": "f6-skeleton-v1",
+  "metadata": {
+    "origin": "Hand-picked starting roles, not derived from any data",
+    "verification": "Unsourced - one proof role (Anchor) to validate the RoleRule mechanism end to end, pending the full catalog (Entry, Lurker, Support, Rotation, Map Control, ...) and Block D6/G3 calibration. See DECISIONS.md, 2026-09-09, 'F6, redesigned'."
+  },
+  "roles": {
+    "Anchor": {
+      "rules": [
+        {"type": "forbidElsewhere", "action": "Hold", "axis": "AGGRESSION"},
+        {"type": "preferZone", "action": "Hold", "bonus": 0.3}
+      ]
+    }
+  }
+}

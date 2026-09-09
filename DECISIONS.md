@@ -2584,3 +2584,100 @@ comfortably above F3's noise floor (σ ≈ 0.008) instead of racing it — the m
 hand-derived with `Consideration.score` calls in a throwaway scratch harness before
 being written into the real test, the same empirical-first discipline used throughout
 F3/F4. The full engine/batch/viewer suite passes unchanged.
+
+---
+
+## 2026-09-09 — F6, redesigned: `RoleRule` candidate rules with a disobedience roll, not a weight-space lerp
+
+**Decision:** F6's initial design (proposed by the assistant: a `Role` enum mapping to a
+canonical `Disposition`, lerped with the player's own — reusing F5's `DispositionBias`
+unchanged) was rejected by the user before implementation, for two reasons stated
+directly: (1) the roster of roles actually needed (Anchor, Entry — on both sides,
+Lurker, Support, Rotation, Map Control, plus AWPer/IGL as edge cases) doesn't compress
+cleanly onto three `Disposition` axes — too many roles, too fine-grained a distinction
+between some of them; (2) a role should read as "core rules for the player this round,"
+not "one more vote in the geometric mean" — the user explicitly wants role adherence to
+feel like a real tactical instruction, with a personality-driven chance of being ignored,
+not a soft nudge on a score.
+
+**The resulting mechanism:** `Role` = a name plus a list of `RoleRule`s. Each rule
+either filters the candidate list `TacticalAi.candidatesFor` produces (before any
+F2–F5 scoring runs) or adds a `Discipline`-scaled preference bonus to a candidate that
+survives (the same "additive bonus before argmax" shape `STICKY_BONUS` already proved
+out in F4). Nothing downstream of candidate generation needs to know a role exists —
+Considerations, F3's noise, F4's hysteresis, and F5's `DispositionBias` all still run
+unmodified on whatever candidate list results.
+
+**The disobedience roll — the user's own explicit requirement, worked into the
+mechanism, not bolted onto it after:** a forbidden candidate isn't removed
+unconditionally. Every reconsideration, one RNG draw (same shared `Rng`, same
+fixed-per-player order as F3's noise) decides whether the rule actually applies this
+time:
+
+```
+pull = max(0, relevantDispositionAxisValue)
+disobeyChance = pull * (FLOOR + (1 - FLOOR) * (1 - effectiveDiscipline/100))
+```
+
+Each forbidding `RoleRule` binds to exactly one `DispositionAxis` — whichever axis
+actually creates the temptation (an "anchor, don't push" rule binds to `aggression`,
+matching the user's own worked example: "an aggressive player even with good discipline
+should still occasionally push when told not to — his nature shouldn't be hardcoded out
+of him, just lessened by discipline"). `pull = 0` (no natural lean toward the forbidden
+action at all) means `disobeyChance = 0` regardless of `Discipline` — there's no nature
+to leak through. `FLOOR` (a placeholder, pending D6/G3, same status as every other
+constant here) keeps `disobeyChance` strictly positive even at maximum `Discipline` and
+maximum `pull` — deliberately never hardcoded to zero, per the user's own framing:
+"with low discipline he might ignore the no-push order 8/10 times... with high
+discipline maybe 1-2/10, but never zero." Same floor-plus-decay shape as
+`scoreNoiseSigma`/`DuelModel.sigma` elsewhere in the engine, not a new kind of formula.
+
+**Why this doesn't reintroduce the hard-gate problem F5 already ruled out.**
+`RoleRule` only ever restricts the *tactical/positional* candidate space (which zone to
+push/hold, whether to peek) — it never touches the safety-critical eligibility gates
+that already exist independent of any role (`Fallback` under real damage, `Plant`/
+`Defuse` under bomb-timer pressure). An Anchor forbidden from leaving their zone can
+still `Fallback` if they're dying — the role narrows tactical intent, never
+self-preservation. And because the disobedience roll is a structural part of every
+forbidding rule, not an opt-in extra, no role can make a team structurally incapable of
+something: there's always a nonzero chance a naturally-leaning player breaks the
+restriction if the situation calls for it. If a future rule genuinely needs to be
+non-negotiable (a physical constraint, not a tactical preference), that belongs in the
+engine's own hard eligibility gates — never in `RoleRule`, keeping that boundary sharp.
+
+**`Discipline` becomes a real attribute now**, not a forward reference — `Attributes`
+gains an eighth field. Given the blast radius (~50 existing `new Attributes(...)` call
+sites across combat/perception/AI tests that have nothing to do with roles), a 7-arg
+convenience constructor defaulting `discipline` to `50` (neutral, matching `AVERAGE`'s
+other axes) keeps every one of them compiling and behaviorally unchanged — the same
+overload pattern `Player`'s `Disposition` field used in F5. `discipline` is appended as
+the 8th (trailing) canonical parameter, preserving every existing positional call's
+meaning for the first seven.
+
+**Scope decisions, made explicitly rather than left implicit:**
+- **IGL is out of this system entirely.** It's Block I's own concept (`I3`, its own
+  `IglProfile`, team-tactic *selection* rather than individual site *behavior*) — a
+  different layer with a different owner, and folding it into `RoleRule` would blur a
+  distinction Block I's own I-A section already draws deliberately.
+- **AWPer ships with its behavioral half only** (patient, holds sightlines, rotates
+  less) — the purchase-priority half needs an economy that doesn't exist before Block J.
+  Flagged as an honest gap, not silently faked.
+- **Role assignment is external, per round, and needs no new `Player` mutability** —
+  since every round already rebuilds its `Player` list fresh (`BatchRunner`/`LiveRound`),
+  a `Map<PlayerId, RoleAssignment>` is just one more `TacticalAi` constructor input,
+  exactly like `weights` today. F6 doesn't decide which roles a team gets each round —
+  that's `I6`'s (IGL-AI) future job; until then batch/viewer/tests supply it directly,
+  the same "build the mechanism, feed it externally, let a later block's AI drive the
+  input" pattern every block since F1 has used.
+- **Catalog is JSON from the start** (`data/roles.json`, `ai_weights.json`'s schema
+  conventions) rather than a Java enum — new `RoleRule` *types* are rare and stay code;
+  new *roles* are the common case and are data: a name plus a combination of existing
+  rule types with their own parameters (which action, which axis, which bonus). Adding
+  a role later needs no new Java class.
+
+**Skeleton scope for this change:** one proof role (`Anchor` — forbids rotating to the
+other site, governed by `aggression`; prefers holding the assigned site, `Discipline`-
+scaled bonus), two reusable `RoleRule` types (`ForbidElsewhereRule`,
+`PreferZoneRule`), the JSON loader, and `TacticalAi` wiring. The full role catalog
+(Entry on both sides, Lurker, Support, Rotation, Map Control) is deliberately deferred
+to a follow-up pass, designed together rather than guessed at in one sitting.

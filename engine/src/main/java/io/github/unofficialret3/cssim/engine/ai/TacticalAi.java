@@ -155,6 +155,33 @@ import java.util.Optional;
  * {@link DispositionBias} biases a small, deliberately curated set of cells, never a
  * whole action's weight row uniformly, since a uniform per-action multiplier is
  * mathematically inert in a normalized weighted mean (see that class's own doc).
+ *
+ * <p><b>Roadmap F6 — roles.</b> Deliberately not a weight-space mechanism like F5's:
+ * a {@link RoleAssignment} (looked up in {@link #chooseAction} via {@link
+ * #roleAssignments}) carries a {@link Role}, a named bundle of {@link RoleRule}s that
+ * act as real "core rules" for a round rather than another scored vote — see
+ * {@code DECISIONS.md}, 2026-09-09 ("F6, redesigned"), for why the roadmap's own
+ * abstract {@code lerp(dispositionBias, roleTarget, effectiveDiscipline)} formula
+ * (F-B) didn't survive contact with "we need a lot of roles, and role adherence should
+ * feel like an instruction, not a nudge" (direct user correction during planning).
+ * Each rule runs in two places: {@link RoleRule#filterCandidates} narrows
+ * {@link #candidatesFor}'s output *before* any F2–F5 scoring happens, so nothing
+ * downstream needs to know a role exists; {@link RoleRule#preferenceBonus} adds a
+ * {@code Discipline}-scaled nudge toward the role's intended action, summed by
+ * {@link #roleBonus} using the same "additive bonus before argmax" shape as
+ * {@link #STICKY_BONUS}. A forbidding rule is never an unconditional gate — see
+ * {@link EffectiveDiscipline#disobeyChance} for the per-reconsideration roll (one more
+ * {@link Rng} draw, same fixed per-player order as F3's noise) that keeps a strongly-
+ * leaning player's own {@link Disposition} able to override the rule some of the time,
+ * scaled down but never to exactly zero by {@code Discipline} — the same "eligibility
+ * is a hard gate, priority is a judgment call" boundary F5 already established still
+ * holds: a role only ever narrows the tactical/positional candidate space, never the
+ * safety-critical eligibility gates (damage-driven {@link Fallback}, bomb-timer-driven
+ * {@link Plant}/{@link Defuse}) that already exist independently of any role. This
+ * skeleton ships one proof role ({@code Anchor}, in {@code data/roles.json}) and two
+ * reusable rule types ({@link ForbidElsewhereRule}, {@link PreferZoneRule}); the full
+ * catalog (Entry, Lurker, Support, Rotation, Map Control, ...) is a deliberately
+ * separate follow-up.
  */
 public final class TacticalAi implements RoundDriver {
 
@@ -228,6 +255,7 @@ public final class TacticalAi implements RoundDriver {
     private final ZoneId siteB;
     private final AiWeights weights;
     private final Rng rng;
+    private final Map<PlayerId, RoleAssignment> roleAssignments;
     private final Map<PlayerId, Execution> executions = new LinkedHashMap<>();
     private final Map<PlayerId, Double> facing = new LinkedHashMap<>();
     private final Map<PlayerId, Position> lastPosition = new LinkedHashMap<>();
@@ -251,10 +279,33 @@ public final class TacticalAi implements RoundDriver {
      * @param weights per-action, per-{@link Consideration} weights (roadmap F2),
      *                typically loaded from {@code data/ai_weights.json}
      * @param rng     the match's single RNG instance (roadmap 1.1), used to draw this
-     *                round's decision noise (roadmap F3, see {@link #score})
+     *                round's decision noise (roadmap F3, see {@link #score}) and each
+     *                {@link RoleRule}'s disobedience roll (roadmap F6)
      * @throws NullPointerException if {@code rng} is null
      */
     public TacticalAi(GridMap map, List<Player> players, ZoneId siteA, ZoneId siteB, AiWeights weights, Rng rng) {
+        this(map, players, siteA, siteB, weights, rng, Map.of());
+    }
+
+    /**
+     * Creates the execution state every player needs, with role assignments (roadmap
+     * F6) — a player absent from {@code roleAssignments} plays with no role at all
+     * (F5's {@link Disposition}-biased scoring only, unchanged from before F6).
+     *
+     * @param map             the map being played
+     * @param players         every player in the round, in any order
+     * @param siteA           one bomb site zone
+     * @param siteB           the other bomb site zone
+     * @param weights         per-action, per-{@link Consideration} weights (roadmap F2),
+     *                        typically loaded from {@code data/ai_weights.json}
+     * @param rng             the match's single RNG instance (roadmap 1.1)
+     * @param roleAssignments this round's role assignments, keyed by player — supplied
+     *                        externally (batch/viewer/tests today, {@code I6}'s IGL-AI
+     *                        later, roadmap F-E); need not cover every player
+     * @throws NullPointerException if {@code rng} or {@code roleAssignments} is null
+     */
+    public TacticalAi(GridMap map, List<Player> players, ZoneId siteA, ZoneId siteB, AiWeights weights, Rng rng,
+                       Map<PlayerId, RoleAssignment> roleAssignments) {
         this.map = map;
         this.players = players;
         this.ordered = players.stream().sorted(Comparator.comparingInt(p -> p.id().value())).toList();
@@ -262,6 +313,7 @@ public final class TacticalAi implements RoundDriver {
         this.siteB = siteB;
         this.weights = weights;
         this.rng = Objects.requireNonNull(rng, "rng");
+        this.roleAssignments = Map.copyOf(Objects.requireNonNull(roleAssignments, "roleAssignments"));
         for (Player player : players) {
             executions.put(player.id(), new Execution());
             facing.put(player.id(), 0.0);
@@ -347,6 +399,13 @@ public final class TacticalAi implements RoundDriver {
 
     private TacticalAction chooseAction(Player player, RoundState round, PlayerId bombFetcher, int now, TacticalAction committed) {
         List<TacticalAction> candidates = candidatesFor(player, round, bombFetcher, now);
+        RoleAssignment assignment = roleAssignments.get(player.id());
+        if (assignment != null) {
+            TacticalContext ctx = new TacticalContext(player, round, map, simulator, now);
+            for (RoleRule rule : assignment.role().rules()) {
+                candidates = rule.filterCandidates(candidates, assignment, ctx, rng);
+            }
+        }
         TacticalAction best = null;
         double bestScore = Double.NEGATIVE_INFINITY;
         for (TacticalAction candidate : candidates) {
@@ -354,6 +413,7 @@ public final class TacticalAi implements RoundDriver {
             if (isCurrentCommitment(candidate, committed)) {
                 candidateScore += STICKY_BONUS;
             }
+            candidateScore += roleBonus(candidate, assignment, player, round, now);
             if (candidateScore > bestScore) {
                 bestScore = candidateScore;
                 best = candidate;
@@ -395,6 +455,21 @@ public final class TacticalAi implements RoundDriver {
             return candidateZone.zone().equals(committedZone.zone());
         }
         return candidate.getClass().equals(committed.getClass());
+    }
+
+    /** Sums every one of this player's assigned role's {@link RoleRule#preferenceBonus}
+     *  contributions for one candidate (roadmap F6) — {@code 0} for an unassigned
+     *  player, exactly like an absent {@link #STICKY_BONUS} match. */
+    private double roleBonus(TacticalAction candidate, RoleAssignment assignment, Player player, RoundState round, int now) {
+        if (assignment == null) {
+            return 0.0;
+        }
+        TacticalContext ctx = new TacticalContext(player, round, map, simulator, now);
+        double bonus = 0.0;
+        for (RoleRule rule : assignment.role().rules()) {
+            bonus += rule.preferenceBonus(candidate, assignment, ctx);
+        }
+        return bonus;
     }
 
     /**
@@ -527,8 +602,10 @@ public final class TacticalAi implements RoundDriver {
         return enemy == 0 ? 0.0 : Math.max(0.0, (enemy - own) / (double) enemy);
     }
 
-    /** The JSON/registry key for one action instance's type. */
-    private static String actionName(TacticalAction action) {
+    /** The JSON/registry key for one action instance's type - package-private so
+     *  {@link RoleRule} implementations (roadmap F6) can match candidates by name
+     *  without duplicating this switch. */
+    static String actionName(TacticalAction action) {
         return switch (action) {
             case Push ignored -> "Push";
             case Hold ignored -> "Hold";

@@ -1,5 +1,6 @@
 package io.github.unofficialret3.cssim.batch;
 
+import io.github.unofficialret3.cssim.engine.ai.TacticalAi;
 import io.github.unofficialret3.cssim.engine.core.*;
 import io.github.unofficialret3.cssim.engine.map.*;
 import java.io.IOException;
@@ -183,11 +184,11 @@ public final class BatchRunner {
         // Side-first command assignment preserves tactics when A/B labels are swapped.
         var aiPlayers = java.util.stream.Stream.concat(players.stream().filter(p -> p.side() == Side.T),
                 players.stream().filter(p -> p.side() == Side.CT)).toList();
-        var movement = new PlaceholderAi(map, aiPlayers, Scenario.zoneCells(map, "A_SITE").getFirst(), Scenario.zoneCells(map, "B_SITE").getFirst());
-        var disengage = new DisengageAi(movement, map, aiPlayers);
-        var look = new KnowledgeBasedFacing(disengage, map, aiPlayers);
+        var tactical = new TacticalAi(map, aiPlayers, new ZoneId("A_SITE"), new ZoneId("B_SITE"));
+        var look = new KnowledgeBasedFacing(tactical, map, aiPlayers);
         var simulator = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), scenario.weapons().require(scenario.weaponId()), look);
         look.attachSimulator(simulator);
+        tactical.attachSimulator(simulator);
         simulator.runToCompletion();
         return engine.state().eventStream();
     }

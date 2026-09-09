@@ -1,7 +1,10 @@
 package io.github.unofficialret3.cssim.engine.map;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -16,6 +19,7 @@ public final class GridMap {
     private final int width;
     private final int height;
     private final Cell[][] cells;
+    private final Map<ZoneId, List<ZoneId>> zoneAdjacency;
 
     /**
      * Package-private: only {@link GridMapLoader} constructs a {@code GridMap}, so every
@@ -34,6 +38,48 @@ public final class GridMap {
         this.width = width;
         this.height = height;
         this.cells = cells;
+        this.zoneAdjacency = computeZoneAdjacency(width, height, cells);
+    }
+
+    /**
+     * Scans every cell once, recording two zones as adjacent whenever an east or south
+     * 4-directional step crosses from one non-null zone into a different non-null zone
+     * — checking only those two directions (not all four) still finds every bordering
+     * pair exactly once, since a cell's west/north neighbor already recorded the same
+     * edge from its own east/south step. Computed once here, at load time, rather than
+     * lazily: bundled maps are small enough that eager computation costs nothing, and it
+     * avoids any lazy-init/cache-invalidation complexity for an immutable map that never
+     * changes after loading.
+     */
+    private static Map<ZoneId, List<ZoneId>> computeZoneAdjacency(int width, int height, Cell[][] cells) {
+        Map<ZoneId, LinkedHashSet<ZoneId>> adjacency = new LinkedHashMap<>();
+        int[][] deltas = {{1, 0}, {0, 1}};
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                ZoneId zone = cells[y][x].zoneId();
+                if (zone == null) {
+                    continue;
+                }
+                for (int[] delta : deltas) {
+                    int nx = x + delta[0];
+                    int ny = y + delta[1];
+                    if (nx >= width || ny >= height) {
+                        continue;
+                    }
+                    ZoneId neighborZone = cells[ny][nx].zoneId();
+                    if (neighborZone == null || neighborZone.equals(zone)) {
+                        continue;
+                    }
+                    adjacency.computeIfAbsent(zone, unused -> new LinkedHashSet<>()).add(neighborZone);
+                    adjacency.computeIfAbsent(neighborZone, unused -> new LinkedHashSet<>()).add(zone);
+                }
+            }
+        }
+        Map<ZoneId, List<ZoneId>> result = new LinkedHashMap<>();
+        for (Map.Entry<ZoneId, LinkedHashSet<ZoneId>> entry : adjacency.entrySet()) {
+            result.put(entry.getKey(), List.copyOf(entry.getValue()));
+        }
+        return result;
     }
 
     /**
@@ -138,6 +184,23 @@ public final class GridMap {
             sumY += center.y();
         }
         return new Position(sumX / cells.size(), sumY / cells.size());
+    }
+
+    /**
+     * Returns every zone that borders {@code zoneId} — sharing at least one 4-directional
+     * cell edge with it — in first-discovered (row-major scan) order. Roadmap F1's
+     * `Peek` action is the first consumer: no other engine code tracked which zones are
+     * near each other before this (see this class's own DECISIONS.md entry for why that
+     * was previously and deliberately left unbuilt).
+     *
+     * @param zoneId the zone to find neighbors of
+     * @return bordering zones; empty if {@code zoneId} has no cells on this map, or none
+     *         of its cells border a different zone
+     * @throws NullPointerException if {@code zoneId} is null
+     */
+    public List<ZoneId> zoneNeighbors(ZoneId zoneId) {
+        Objects.requireNonNull(zoneId, "zoneId");
+        return zoneAdjacency.getOrDefault(zoneId, List.of());
     }
 
     /**

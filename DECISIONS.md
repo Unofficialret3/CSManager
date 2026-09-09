@@ -2026,3 +2026,101 @@ only this secondary cross-scenario mirror check had to weaken, from exact per-ro
 equality to aggregate win-rate parity (`n = 2000`, 5-percentage-point tolerance — the
 actual gap measured 0.3pp) per this project's existing win-rate standard-error framing
 (`data/reference/README.md`).
+
+---
+
+## 2026-09-09 — F1, completed: the full Action-Set via a fixed-priority `TacticalAi`
+
+**Decision:** Implement the rest of roadmap F1 — `Hold`, `Peek`, `Rotate(zone)`,
+`Push(zone)`, `Fallback`, `Trade(mate)`, `Reposition`, `Plant`, `Defuse`, `PickupBomb` —
+as a new `engine.ai.TacticalAi` (`RoundDriver`), replacing `PlaceholderAi` and F1-stage-1's
+`DisengageAi` in production. Each action is a tiny record (`engine.ai`, one file each,
+matching `BombState`'s own `Carried`/`Dropped`/... convention). Decisions are made by a
+fixed-priority heuristic chain, not real utility scoring — F2 ("Considerations mit
+Response-Kurven, Gewichte aus JSON") doesn't exist yet, and building a "lite" utility
+scorer now would just be reinventing F2's own design work ahead of time. A chosen action
+is held for `TacticalAi.COMMIT_TICKS` (placeholder 30) before being reconsidered, unless
+a strong trigger (damage taken, a newly-acquired combat target, a bomb-state change, or
+a fresh `DEATH_INFO` belief) forces an earlier re-evaluation — a minimal, hardcoded
+stand-in for F4's real hysteresis framework, built specifically because the roadmap's own
+"Praktische Falle" note warns that switching actions with no commitment at all causes
+constant flip-flopping.
+
+**`PlaceholderAi` is not retired.** It stays exactly as it was — a deliberately-dumb,
+widely-used test fixture (`RoundSimulatorTest`, `RoundTelemetryTest`, `PlaceholderAiTest`,
+`RoundDemo`) for exercising combat mechanics independent of tactical intelligence.
+`DisengageAi` (F1-stage-1's own one-shot reflex), by contrast, only ever had two
+consumers (production wiring, and its own test) and is fully superseded: its exact
+"retreat one zone back, never spawn" behavior is now `TacticalAi`'s `Fallback` action,
+promoted from a one-shot flag into a real (still commit-windowed) decision — literally
+what the name was reserved for. `DisengageAi.java` and `DisengageAiTest.java` are
+deleted.
+
+**Two engine gaps this closes, both previously flagged as deliberately unwired:**
+`BeliefState.stillUnaccounted` (added in E4, explicitly documented as "reserved for F1's
+peek/aggression decision, which doesn't exist yet") now drives `Peek`'s trigger directly.
+`Perception.recordDeath`'s `DEATH_INFO` belief (E2) now drives `Trade` directly — a
+teammate's death already gives every surviving teammate a belief about the killer's
+zone for free; `Trade` just decides to act on it. Neither needed new engine-perception
+plumbing, only a consumer.
+
+**New engine infrastructure:** `GridMap.zoneNeighbors(ZoneId)` — a zone-adjacency graph,
+computed once at load time (bundled maps are small; eager beats lazy-with-invalidation
+here) by scanning every cell's east/south 4-directional neighbor for a zone boundary.
+Nothing in this engine tracked zone adjacency before this (flagged as a known,
+deliberately-deferred gap in `SoundPropagation`'s and `Comms`'s own class docs, going
+back to E1/E2) — `Peek` is the first consumer, picking which neighboring zone to look
+into.
+
+**Three real bugs found during implementation, all caught by re-running the batch
+sanity check mid-implementation rather than only at the end** (per this project's own
+established practice — see the F1-stage-1 entry above and the verification-rigor
+lesson it produced):
+
+1. `TacticalAi` initially never called `Mover#advanceOneTick()` at all — it only ever
+   assigned paths via `followPath`. Nobody moved a single unit in a full batch run.
+   Fixed by calling it once per living player per tick, matching `PlaceholderAi`'s own
+   pattern.
+2. A freshly-committed action was silently ignored if the player happened to already be
+   mid-path from the *previous* action, because the movement executors checked
+   `Mover#isMoving()` before ever assigning a new path — a guard meant to avoid
+   redundant re-pathing of an *unchanged* action, but it also blocked a genuinely new
+   one from taking effect. Fixed by threading a `justCommitted` flag through every
+   executor: a fresh commit always redirects; a continuing action only re-paths if not
+   already moving.
+3. `chooseAction`'s `Plant`/`Defuse` conditions only matched the terminal `Carried`/
+   `Planted` states, not the in-progress `Planting`/`Defusing` ones. The instant a plant
+   or defuse actually started, that state transition fired the bomb-state-change strong
+   trigger, `chooseAction` re-ran, the condition no longer matched (now `Planting`, not
+   `Carried`), and the planter/defuser abandoned the action mid-attempt — wandering off
+   via whatever the chain picked next (usually `Peek`). The plant/defuse itself still
+   technically completed regardless (`Bomb#advanceOneTick` counts down independent of
+   what the AI does), but the visible behavior was wrong, and a `Peek`/`Reposition`
+   detour taken this way could get stuck behind their own re-trigger cooldowns for a
+   long time with nothing to interrupt it. Fixed by matching "I'm carrying it *or* I'm
+   the one currently planting/defusing it".
+
+A fourth issue was a genuine design gap, not a one-line bug: `Peek` and `Reposition`
+were originally reachable at any time, including while a player was still mid-approach
+to their real objective — so a player could get diverted into a peek or a cosmetic
+reposition (each gated behind its own tens-of-ticks cooldown) before ever reaching or
+holding the site they were actually supposed to push or hold. Fixed by gating both on
+`atObjective` (the player's current zone already equals their assigned objective) —
+peeking and repositioning are things you do *from* a held position, not detours on the
+way to one.
+
+**Fingerprint:** `Scenario.fingerprint()` bumped `F1-v1` → `F1-v2` with
+`decision=tactical-ai;actions=full-set;commit=30-ticks` tags.
+
+**Batch sanity check, before/after (`--n 200 --seed 42`):** F1-stage-1 had left the
+scenario at a 0% plant rate with every round hitting the exact 115s time limit (see that
+entry above). With the full Action-Set — `PickupBomb` recovering a dropped bomb,
+`Trade`/`Rotate` giving attackers a reason to regroup or redirect instead of dying
+one-by-one on a fixed path — rounds now resolve in a few seconds on average (mean ~5s),
+mostly by elimination, with plants happening in a small fraction of rounds (~2%) rather
+than never. This is reported as a data point, not tuned toward: `PlaceholderAi`'s rush
+is still a fixed, undisguised path, `TacticalAi`'s decisions are still a placeholder
+heuristic chain rather than real utility scoring, and none of the new constants
+(`COMMIT_TICKS`, `PEEK_*`, `ROTATE_CONFIDENCE_THRESHOLD`, ...) are calibrated — per this
+project's standing split, that's explicit D6/G3 work once real reference data exists,
+not something to backfill here by adjusting constants until a number looks better.

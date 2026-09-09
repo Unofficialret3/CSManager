@@ -2,6 +2,8 @@ package io.github.unofficialret3.cssim.engine.map;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -48,5 +50,41 @@ class GridMapTest {
     @Test
     void rejectsNullZoneId() {
         assertThrows(NullPointerException.class, () -> map().walkableCellsInZone(null));
+    }
+
+    private static GridMap threeZoneRow() {
+        return GridMapLoader.load("""
+                {
+                  "mapId": "test",
+                  "cellSize": 32,
+                  "width": 6,
+                  "height": 1,
+                  "legend": { ".": { "walkable": true, "blocksSight": false } },
+                  "cells": ["......"],
+                  "zoneLegend": { "A": "ZONE_A", "B": "ZONE_B", "C": "ZONE_C" },
+                  "zones": ["AABBCC"]
+                }
+                """);
+    }
+
+    @Test
+    void zoneNeighborsFindsZonesSharingAnEdge() {
+        GridMap map = threeZoneRow();
+
+        assertEquals(List.of(new ZoneId("ZONE_B")), map.zoneNeighbors(new ZoneId("ZONE_A")));
+        assertEquals(List.of(new ZoneId("ZONE_A"), new ZoneId("ZONE_C")), map.zoneNeighbors(new ZoneId("ZONE_B")));
+        assertEquals(List.of(new ZoneId("ZONE_B")), map.zoneNeighbors(new ZoneId("ZONE_C")));
+    }
+
+    @Test
+    void zoneNeighborsIsEmptyForAZoneNotOnTheMapOrWithNoBorder() {
+        GridMap map = threeZoneRow();
+
+        assertTrue(map.zoneNeighbors(new ZoneId("NOWHERE")).isEmpty());
+    }
+
+    @Test
+    void zoneNeighborsRejectsNullZoneId() {
+        assertThrows(NullPointerException.class, () -> threeZoneRow().zoneNeighbors(null));
     }
 }

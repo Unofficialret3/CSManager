@@ -794,6 +794,62 @@ Verhaltenskorrektur macht alte, durch den Bug künstlich aufgeblähte Erfolgsrat
 falsch. Kalibrierung bleibt explizit D6/G3s Aufgabe, siehe DECISIONS.md für Details und
 den Testsymmetrie-Preis bei `ComparisonTest`.
 
+**F1 vollständig implementiert und validiert (2026-09-09):** Das volle Action-Set —
+`Hold`, `Peek`, `Rotate(zone)`, `Push(zone)`, `Fallback`, `Trade(mate)`, `Reposition`,
+`Plant`, `Defuse`, `PickupBomb` — ist jetzt `engine.ai.TacticalAi`, ein neuer
+`RoundDriver`, der `PlaceholderAi` und die erste Stufe (`DisengageAi`) in Produktion
+ersetzt. Jede Aktion ist ein kleiner Record in `engine.ai` (eigene Datei je Aktion, wie
+bei `BombState`s `Carried`/`Dropped`/...). Ausgewählt wird über eine feste
+Prioritätskette — bewusst *keine* echte Utility-Bewertung, die ist F2s Aufgabe und
+existiert noch nicht. Eine gewählte Aktion bleibt mindestens `COMMIT_TICKS` (Platzhalter
+30) bestehen, außer ein starker Auslöser (Schaden, neu erfasstes Kampfziel,
+Bombenstatus-Wechsel, frischer `DEATH_INFO`-Beleif) erzwingt eine sofortige
+Neubewertung — ein minimaler, fest verdrahteter Ersatz für F4s echtes
+Hysterese-Framework, gebaut genau wegen der oben genannten "Praktischen Falle".
+`DisengageAi` ist vollständig abgelöst (gelöscht, samt Test) — sein exaktes Verhalten
+lebt jetzt als `Fallback`, vom einmaligen Flag zu einer echten (weiterhin
+commit-Fenster-gebundenen) Entscheidung befördert. `PlaceholderAi` bleibt unverändert
+als reine Kampf-Mechanik-Testfixture bestehen (`RoundSimulatorTest`,
+`RoundTelemetryTest`, `PlaceholderAiTest`, `RoundDemo`) — losgelöst von taktischer
+Intelligenz.
+
+Zwei bereits vorbereitete, aber bewusst nie verdrahtete Engine-Teile finden hier ihren
+ersten Verbraucher: `BeliefState.stillUnaccounted` (E4) treibt jetzt `Peek`s Auslöser
+direkt; `Perception.recordDeath`s `DEATH_INFO`-Beleif (E2) treibt `Trade` direkt — beides
+ohne neue Perception-Verdrahtung, nur ein neuer Konsument. Neu:
+`GridMap.zoneNeighbors(ZoneId)`, ein einmalig beim Laden berechneter Zonen-Adjazenzgraph
+(vorher nirgends im Engine vorhanden, siehe `SoundPropagation`/`Comms`-eigene
+Doku-Hinweise) — `Peek` ist der erste Verbraucher, um eine echte Nachbarzone zum
+Hineinschauen zu wählen. Fingerprint auf `F1-v2` erhöht.
+
+Drei echte Bugs wurden während der Implementierung gefunden — alle durch das erneute
+Ausführen der Batch-Sanity-Prüfung *während* der Arbeit, nicht erst am Ende (dieselbe
+Lektion wie schon bei F1-Stufe-1): (1) `TacticalAi` rief anfangs nirgends
+`Mover#advanceOneTick()` auf — Pfade wurden zugewiesen, aber niemand bewegte sich
+jemals. (2) Eine frisch committete Aktion wurde stillschweigend ignoriert, wenn der
+Spieler gerade noch auf dem Pfad der *vorherigen* Aktion unterwegs war, weil die
+Bewegungs-Ausführung immer erst `Mover#isMoving()` prüfte, bevor sie einen neuen Pfad
+zuwies — behoben durch ein `justCommitted`-Flag, das eine frische Entscheidung immer
+sofort umsetzt. (3) `Plant`/`Defuse` prüften nur die Endzustände `Carried`/`Planted`,
+nicht die Zwischenzustände `Planting`/`Defusing` — der Statuswechsel beim *Start* des
+Plants/Defuses löste selbst den Bombenstatus-Trigger aus, die Bedingung passte danach
+nicht mehr, und der Planter/Defuser brach mitten in der Aktion ab (der Plant/Defuse lief
+trotzdem mechanisch zu Ende, aber sichtbar falsch). Eine vierte, echte Scoping-Lücke
+(kein Einzeiler-Bug): `Peek`/`Reposition` konnten auch auf dem Weg zum eigentlichen Ziel
+ausgelöst werden, mit ihren eigenen langen Cooldowns feststecken und so das Erreichen
+des Ziels dauerhaft verzögern — behoben durch eine `atObjective`-Bedingung: beide sind
+Dinge, die man von einer gehaltenen Position aus tut, kein Umweg dorthin.
+
+**Grenzen:** Die Prioritätskette ist ein ehrlicher Platzhalter, keine Utility-Bewertung —
+F2 wird `TacticalAi`s Entscheidungslogik vermutlich großteils ersetzen, nicht nur
+ergänzen. Die Batch-Sanity-Prüfung (200 Runden, Seed 42) zeigt eine Erholung gegenüber
+der 0-%-Plant-Rate der ersten F1-Stufe: Runden lösen sich jetzt meist in wenigen
+Sekunden per Elimination auf, Plants passieren in einem kleinen Teil der Runden (~2 %)
+statt nie. Das wird als Beobachtung dokumentiert, nicht auf eine Zahl hin optimiert —
+weder `PlaceholderAi`s Rush-Pfad noch `TacticalAi`s Konstanten
+(`COMMIT_TICKS`, `PEEK_*`, `ROTATE_CONFIDENCE_THRESHOLD`, ...) sind kalibriert; das
+bleibt explizit D6/G3s Aufgabe.
+
 ---
 
 #### F-A: Rollen sind weder Stats noch Tags — sondern eine dritte Ebene

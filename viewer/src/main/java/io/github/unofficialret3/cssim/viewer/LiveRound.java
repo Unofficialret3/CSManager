@@ -1,6 +1,7 @@
 package io.github.unofficialret3.cssim.viewer;
 
 import io.github.unofficialret3.cssim.batch.Scenario;
+import io.github.unofficialret3.cssim.engine.ai.TacticalAi;
 import io.github.unofficialret3.cssim.engine.core.*;
 import io.github.unofficialret3.cssim.engine.map.*;
 import io.github.unofficialret3.cssim.engine.perception.EnemyBelief;
@@ -47,19 +48,22 @@ final class LiveRound {
         var ordered = java.util.stream.Stream.concat(players.stream().filter(p -> p.side() == Side.T),
                 players.stream().filter(p -> p.side() == Side.CT)).toList();
         KnowledgeBasedFacing look = null;
+        TacticalAi tacticalAi = null;
         if (lab) {
             ai = new CombatLab(map, support);
         } else {
-            var movement = new PlaceholderAi(map, ordered, map.walkableCellsInZone(new ZoneId("A_SITE")).getFirst(),
-                    map.walkableCellsInZone(new ZoneId("B_SITE")).getFirst());
-            var disengage = new DisengageAi(movement, map, ordered);
-            look = new KnowledgeBasedFacing(disengage, map, ordered);
+            var tactical = new TacticalAi(map, ordered, new ZoneId("A_SITE"), new ZoneId("B_SITE"));
+            look = new KnowledgeBasedFacing(tactical, map, ordered);
             ai = look;
+            tacticalAi = tactical;
         }
         blockers = List.of(new StaticSightBlocker(map));
         simulator = new RoundSimulator(engine, round, map, blockers, scenario.weapons().require(scenario.weaponId()), ai);
         if (look != null) {
             look.attachSimulator(simulator);
+        }
+        if (tacticalAi != null) {
+            tacticalAi.attachSimulator(simulator);
         }
     }
 

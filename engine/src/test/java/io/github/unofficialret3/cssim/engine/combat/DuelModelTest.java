@@ -458,4 +458,56 @@ class DuelModelTest {
         double winRate = aWins / (double) trials;
         assertTrue(winRate > 0.45 && winRate < 0.55, "expected roughly 50/50, got " + winRate);
     }
+    @Test
+    void unilateralContactCannotReturnDamageAndConsumesTheSameTwoDraws() {
+        var gun = weapon(WeaponCategory.RIFLE, 30, 1, .97, 4, 600);
+        var a = new Combatant(Attributes.AVERAGE, gun, 300, MovementState.STANDING, .5, false, 23);
+        var b = new Combatant(Attributes.AVERAGE, gun, 300, MovementState.STANDING, .5, false, 100);
+        for (long seed = 0; seed < 100; seed++) {
+            var leftRng = new Rng(seed);
+            var rightRng = new Rng(seed);
+            var bothRng = new Rng(seed);
+            var left = DuelModel.resolve(a, b, leftRng, true, false);
+            var right = DuelModel.resolve(a, b, rightRng, false, true);
+            DuelModel.resolve(a, b, bothRng);
+            assertTrue(left.aWon());
+            assertTrue(!right.aWon());
+            assertEquals(23, left.winnerHealthRemaining());
+            assertEquals(100, right.winnerHealthRemaining());
+            double next = leftRng.nextDouble();
+            assertEquals(next, rightRng.nextDouble());
+            assertEquals(next, bothRng.nextDouble());
+            // A separate expected sequence proves exactly two Gaussian draws were used.
+            var expected = new Rng(seed);
+            expected.nextGaussian(); expected.nextGaussian();
+            assertEquals(expected.nextDouble(), next);
+        }
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> DuelModel.resolve(a, b, new Rng(1), false, false));
+    }
+
+    @Test
+    void everyResolvedDuelHasAStrictlyLivingWinnerEvenWhenWounded() {
+        var gun = weapon(WeaponCategory.RIFLE, 30, 1, .97, 4, 600);
+        for (double health : new double[]{.01, 1, 37.5, 100}) {
+            for (long seed = 0; seed < 1000; seed++) {
+                var a = new Combatant(Attributes.AVERAGE, gun, 700, MovementState.STANDING, .1, false, health);
+                var b = new Combatant(Attributes.AVERAGE, gun, 700, MovementState.STANDING, .9, false, 100);
+                var result = DuelModel.resolve(a, b, new Rng(seed));
+                assertTrue(result.winnerHealthRemaining() > 0);
+                assertTrue(result.winnerHealthRemaining() <= (result.aWon() ? health : 100));
+            }
+        }
+    }
+
+    @Test
+    void aKillerWhoCannotSeeTheTraderCannotWinOrWoundThem() {
+        var gun = weapon(WeaponCategory.RIFLE, 30, 1, .97, 4, 600);
+        var killer = new Combatant(Attributes.AVERAGE, gun, 300, MovementState.STANDING, 1, false, 50);
+        var trader = new Combatant(Attributes.AVERAGE, gun, 300, MovementState.STANDING, .1, false, 20);
+        var result = Trade.resolveEngagement(killer, trader, false, new Rng(42));
+        assertTrue(result.aWon(), "trader is combatant a");
+        assertEquals(20, result.winnerHealthRemaining());
+    }
+
 }

@@ -273,6 +273,19 @@ public final class ViewerApp extends Application {
             double x = p.x() / demo.map().cellSize() * cellSize;
             double y = p.y() / demo.map().cellSize() * cellSize;
             g.setFill(!demo.player(id).alive() ? Color.GRAY : demo.player(id).side() == Side.T ? Color.web("#ffb454") : Color.web("#65baff"));
+            if (!demo.player(id).alive()) {
+                g.setStroke(Color.web("#a5adb8"));
+                g.setLineWidth(3);
+                g.strokeLine(x - 7, y - 7, x + 7, y + 7);
+                g.strokeLine(x - 7, y + 7, x + 7, y - 7);
+                g.setFill(Color.web("#a5adb8"));
+                g.fillText("p" + demo.player(id).id().value() + " DEAD", x + 10, y - 8);
+                if (id == selected) {
+                    g.setStroke(Color.WHITE);
+                    g.strokeOval(x - 11, y - 11, 22, 22);
+                }
+                continue;
+            }
             g.fillOval(x - 7, y - 7, 14, 14);
             double facing = StrictMath.toRadians(demo.cone(id).facingDegrees());
             g.setStroke(Color.WHITE);

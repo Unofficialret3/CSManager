@@ -263,4 +263,67 @@ class RoundSimulatorTest {
         assertTrue(relayed.isPresent(), "ct2 should have learned about t through comms, despite the wall");
         assertEquals(io.github.unofficialret3.cssim.engine.perception.InfoSource.COMM, relayed.get().source());
     }
+    @Test
+    void facingAwayCannotReturnFireOrInventASighting() {
+        GridMap map = singleZoneMap(10);
+        Player t = player(map, 1, Side.T, new GridPosition(2, 0), Attributes.AVERAGE);
+        Player ct = player(map, 2, Side.CT, new GridPosition(5, 0), new Attributes(100, 100, 100, 100, 100, 100, 100));
+        var players = List.of(t, ct);
+        var round = new RoundState(new RoundRules(30, 32, 100, 400, List.of()), map, players, t.id());
+        // Both move east: T sees CT's back, CT cannot see T even with perfect skills.
+        var ai = new PlaceholderAi(map, players, new GridPosition(8, 0), new GridPosition(9, 0));
+        var engine = new Engine(new MatchSetup(map.mapId()), 7);
+        var simulator = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), weapon(), ai);
+        simulator.advanceOneTick();
+        assertTrue(t.alive());
+        assertTrue(!ct.alive());
+        assertEquals(100, t.health());
+        assertEquals(InfoSource.SIGHT, simulator.beliefStateOf(t.id()).beliefAbout(ct.id()).orElseThrow().source());
+        assertEquals(InfoSource.SOUND, simulator.beliefStateOf(ct.id()).beliefAbout(t.id()).orElseThrow().source());
+        assertTrue(engine.state().eventStream().events().stream().filter(Damage.class::isInstance)
+                .map(Damage.class::cast).allMatch(d -> d.attacker().equals(t.id())));
+    }
+
+    @Test
+    void lookingAwayDoesNotQualifyForATrade() {
+        GridMap map = singleZoneMap(10);
+        Player t = player(map, 1, Side.T, new GridPosition(2, 0), Attributes.AVERAGE);
+        Player victim = player(map, 2, Side.CT, new GridPosition(5, 0), Attributes.AVERAGE);
+        Player trader = player(map, 3, Side.CT, new GridPosition(6, 0), Attributes.AVERAGE);
+        var players = List.of(t, victim, trader);
+        var round = new RoundState(new RoundRules(30, 32, 100, 400, List.of()), map, players, t.id());
+        var ai = new PlaceholderAi(map, players, new GridPosition(8, 0), new GridPosition(9, 0));
+        var engine = new Engine(new MatchSetup(map.mapId()), 7);
+        var simulator = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), weapon(), ai);
+        simulator.advanceOneTick();
+        // T can shoot both backs in normal contacts; neither CT can initiate a trade.
+        assertTrue(engine.state().eventStream().events().stream().filter(Kill.class::isInstance)
+                .map(Kill.class::cast).noneMatch(Kill::wasTrade));
+        assertEquals(100, t.health());
+    }
+
+    @Test
+    void queuedCalloutDoesNotReachARecipientWhoDiedDuringTheDelay() {
+        GridMap map = wallSeparatedSingleZoneMap();
+        var strong = new Attributes(100, 100, 100, 100, 100, 100, 100);
+        var weak = new Attributes(0, 0, 0, 0, 0, 100, 100);
+        Player t = player(map, 1, Side.T, new GridPosition(1, 0), strong);
+        Player ct1 = player(map, 2, Side.CT, new GridPosition(2, 0), weak);
+        Player recipient = player(map, 3, Side.CT, new GridPosition(5, 0), strong);
+        Player survivor = player(map, 4, Side.CT, new GridPosition(6, 0), strong);
+        var players = List.of(t, ct1, recipient, survivor);
+        var round = new RoundState(new RoundRules(30, 32, 100, 400, List.of()), map, players, t.id());
+        var ai = new PlaceholderAi(map, players, new GridPosition(6, 0), new GridPosition(0, 0));
+        var engine = new Engine(new MatchSetup(map.mapId()), 7);
+        var simulator = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), weapon(), ai);
+        simulator.advanceOneTick();
+        var before = simulator.beliefStateOf(recipient.id()).beliefAbout(t.id());
+        round.reportDeath(recipient.id());
+        var deathPosition = recipient.mover().position();
+        for (int i = 0; i < 5; i++) simulator.advanceOneTick();
+        assertEquals(before, simulator.beliefStateOf(recipient.id()).beliefAbout(t.id()));
+        assertEquals(deathPosition, recipient.mover().position());
+        assertEquals(InfoSource.COMM, simulator.beliefStateOf(survivor.id()).beliefAbout(t.id()).orElseThrow().source());
+    }
+
 }

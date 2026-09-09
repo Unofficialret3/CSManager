@@ -105,16 +105,35 @@ public final class DuelModel {
      * @return the result: who won, both computed times, and the winner's remaining health
      */
     public static DuelResult resolve(Combatant a, Combatant b, Rng rng) {
+        return resolve(a, b, rng, true, true);
+    }
+
+    /**
+     * Resolves contact with independently checked firing eligibility. An opponent
+     * outside a shooter's sight cannot be damaged by that shooter. No turn is implied.
+     * Still consumes a's noise before b's, including for the non-firing combatant.
+     *
+     * @param a first combatant
+     * @param b second combatant
+     * @param rng match RNG
+     * @param aCanFire whether a currently sees b
+     * @param bCanFire whether b currently sees a
+     * @return one winner with positive remaining health; computed times remain finite
+     * @throws IllegalArgumentException if neither combatant can fire
+     */
+    public static DuelResult resolve(Combatant a, Combatant b, Rng rng, boolean aCanFire, boolean bCanFire) {
+        if (!aCanFire && !bCanFire) throw new IllegalArgumentException("Contact needs at least one seeing shooter");
         double aBaseTime = totalTime(a, b);
         double bBaseTime = totalTime(b, a);
         double aTime = aBaseTime + rng.nextGaussian() * sigma(a.attributes().consistency());
         double bTime = bBaseTime + rng.nextGaussian() * sigma(b.attributes().consistency());
-        boolean aWon = aTime <= bTime;
+        boolean aWon = aCanFire && (!bCanFire || aTime <= bTime);
 
         Combatant winner = aWon ? a : b;
         Combatant loser = aWon ? b : a;
         double winnerFinalTimeMs = aWon ? aTime : bTime;
-        double damageTaken = partialDamageDealt(loser, winner, winnerFinalTimeMs);
+        boolean loserCanFire = aWon ? bCanFire : aCanFire;
+        double damageTaken = loserCanFire ? partialDamageDealt(loser, winner, winnerFinalTimeMs) : 0.0;
 
         return new DuelResult(aWon, aTime, bTime, winner.health() - damageTaken);
     }

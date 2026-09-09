@@ -11,6 +11,7 @@ The bundled `arena_01` opens paused at tick zero in a real 5v5 round.
 - **Load round** accepts a bundled map ID (`arena_01`, `control_01`) or JSON path and a seed.
 - CT and T lists show every player's roster name, in-hand weapon, HP and death status.
   Select a row or observer to inspect the player's zone and directional sightlines.
+  Dead players remain as crosses at their death positions, without facing or vision markers.
 - Pan the map and use **Map zoom** for larger maps. Dark cells are walls;
   hatched walkable cells block sight. Facing and 90° cones follow the actual round AI.
   Cone wedges are short angular guides, not range limits or wall-clipped visibility.

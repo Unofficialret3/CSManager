@@ -5,7 +5,6 @@ import io.github.unofficialret3.cssim.engine.combat.DuelModel;
 import io.github.unofficialret3.cssim.engine.combat.DuelResult;
 import io.github.unofficialret3.cssim.engine.combat.MovementState;
 import io.github.unofficialret3.cssim.engine.combat.Trade;
-import io.github.unofficialret3.cssim.engine.combat.TradeChainResult;
 import io.github.unofficialret3.cssim.engine.combat.WeaponDefinition;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.Position;
@@ -45,11 +44,8 @@ import java.util.Map;
  * else here stays a placeholder: every player uses the same fixed weapon, nobody is
  * armored, and look targets/buy decisions belong to later blocks (F1, J), not this class.
  *
- * <p>A trade's killer distance is a known simplification: {@link Trade#resolveChain}
- * reuses one {@link Combatant} (and therefore one fixed distance) across however many
- * traders are in the chain, so this uses the distance to the nearest eligible trader for
- * the whole chain rather than a per-engagement distance. Fixing that would mean changing
- * {@code Trade}'s own signature, which is beyond this class's scope.
+ * <p>Each trade uses the current pair's distance, directed sight and surviving health.
+ * Facing changes during a duel are not modeled; an unseen opponent cannot be shot.
  */
 public final class RoundSimulator {
 
@@ -171,8 +167,10 @@ public final class RoundSimulator {
         while (pending.hasNext()) {
             PendingComm comm = pending.next();
             if (comm.deliveryTick() <= tick) {
-                beliefs.get(comm.recipient())
-                        .update(new EnemyBelief(comm.enemyId(), comm.zone(), tick, comm.confidence(), InfoSource.COMM));
+                if (playerById(comm.recipient()).alive()) {
+                    beliefs.get(comm.recipient())
+                            .update(new EnemyBelief(comm.enemyId(), comm.zone(), tick, comm.confidence(), InfoSource.COMM));
+                }
                 pending.remove();
             }
         }
@@ -197,11 +195,22 @@ public final class RoundSimulator {
                 Perception.PLANT_RADIUS_CELLS, Perception.PLANT_CONFIDENCE, tick);
     }
 
-    /** Gunfire is loud: every living player on both opposing sides hears it, not just the two fighting. */
-    private void recordGunfire(Player a, Player b) {
+    /** Only living shooters with a directed sightline emit this engagement's gunfire/sighting. */
+    private void recordContact(Player a, Player b, boolean aSeesB, boolean bSeesA) {
         int tick = engine.state().tickIndex();
-        Perception.recordSound(beliefs, a, round.livingPlayers(b.side()), map, Perception.GUNFIRE_RADIUS_CELLS, Perception.SOUND_CONFIDENCE, tick);
-        Perception.recordSound(beliefs, b, round.livingPlayers(a.side()), map, Perception.GUNFIRE_RADIUS_CELLS, Perception.SOUND_CONFIDENCE, tick);
+        if (aSeesB) Perception.recordSound(beliefs, a, round.livingPlayers(b.side()), map,
+                Perception.GUNFIRE_RADIUS_CELLS, Perception.SOUND_CONFIDENCE, tick);
+        if (bSeesA) Perception.recordSound(beliefs, b, round.livingPlayers(a.side()), map,
+                Perception.GUNFIRE_RADIUS_CELLS, Perception.SOUND_CONFIDENCE, tick);
+        // Sound first, then more precise directed sight; never upgrade hearing to sight.
+        if (aSeesB) {
+            Perception.recordSighting(beliefs, a, b, map, tick);
+            relaySight(a, b);
+        }
+        if (bSeesA) {
+            Perception.recordSighting(beliefs, b, a, map, tick);
+            relaySight(b, a);
+        }
     }
 
     private Player playerById(PlayerId id) {
@@ -227,36 +236,33 @@ public final class RoundSimulator {
     }
 
     private boolean contact(Player a, Player b) {
-        SightCone aCone = new SightCone(ai.facingDegrees(a.id()), SIGHT_FIELD_OF_VIEW_DEGREES);
-        SightCone bCone = new SightCone(ai.facingDegrees(b.id()), SIGHT_FIELD_OF_VIEW_DEGREES);
-        Position aPos = a.mover().position();
-        Position bPos = b.mover().position();
-        return aCone.isVisible(map, aPos, bPos, blockers) || bCone.isVisible(map, bPos, aPos, blockers);
+        return sees(a, b) || sees(b, a);
+    }
+
+    private boolean sees(Player observer, Player target) {
+        return observer.alive() && target.alive()
+                && new SightCone(ai.facingDegrees(observer.id()), SIGHT_FIELD_OF_VIEW_DEGREES)
+                .isVisible(map, observer.mover().position(), target.mover().position(), blockers);
     }
 
     private void resolveDuel(Player a, Player b) {
         Combatant aCombatant = toCombatant(a, b);
         Combatant bCombatant = toCombatant(b, a);
-        // Recorded only after both combatants are built, so this contact's own
-        // expectation reflects what each side already knew going in, not this fight.
-        // Gunfire first (coarser, broadcast to every living opposing player), sight
-        // second (precise, but only between the two direct participants) - sight
-        // overwriting gunfire's belief for exactly those two is the intended order.
-        recordGunfire(a, b);
-        Perception.recordSight(beliefs, a, b, map, engine.state().tickIndex());
-        relaySight(a, b);
-        relaySight(b, a);
-        DuelResult result = DuelModel.resolve(aCombatant, bCombatant, engine.state().rng());
+        boolean aSeesB = sees(a, b);
+        boolean bSeesA = sees(b, a);
+        // Read pre-contact expectation before recording new information.
+        recordContact(a, b, aSeesB, bSeesA);
+        DuelResult result = DuelModel.resolve(aCombatant, bCombatant, engine.state().rng(), aSeesB, bSeesA);
 
         Player winner = result.aWon() ? a : b;
         Player loser = result.aWon() ? b : a;
 
+        applyWound(winner, loser, result.winnerHealthRemaining());
         recordLethalDamage(winner, loser);
         round.reportDeath(loser.id());
         Perception.recordDeath(beliefs, winner, round.livingPlayers(loser.side()), map, engine.state().tickIndex());
         engine.state().eventStream()
                 .add(new Kill(engine.state().tickIndex(), winner.id(), loser.id(), defaultWeapon, false));
-        applyWound(winner, loser, result.winnerHealthRemaining());
 
         attemptTrade(winner, loser);
     }
@@ -265,7 +271,7 @@ public final class RoundSimulator {
         Position killerPosition = killer.mover().position();
         List<Player> eligible = new ArrayList<>();
         for (Player teammate : round.livingPlayers(victim.side())) {
-            if (Trade.isEligible(map, killerPosition, teammate.mover().position(), blockers)) {
+            if (sees(teammate, killer) && Trade.isEligible(map, killerPosition, teammate.mover().position(), blockers)) {
                 eligible.add(teammate);
             }
         }
@@ -275,44 +281,32 @@ public final class RoundSimulator {
         eligible.sort(Comparator.comparingDouble((Player p) -> distanceBetween(killer, p))
                 .thenComparingInt(p -> p.id().value()));
 
-        Combatant killerCombatant = toCombatant(killer, eligible.get(0));
-        List<Combatant> traderCombatants = new ArrayList<>();
+        // Resolve and publish one attempt at a time. Later candidates cannot emit
+        // gunfire or sightings for an engagement that never occurs because the killer died.
         for (Player trader : eligible) {
-            traderCombatants.add(toCombatant(trader, killer));
-        }
-
-        // Every eligible trader is, by Trade.isEligible's own LOS check, someone who
-        // could actually see the killer - record that regardless of whether the chain
-        // gives them a combat turn. Trade.resolveChain forces its own expectation
-        // internally (DECISIONS.md: post-fight vulnerability, not prior knowledge), so
-        // this can't change the trade's own outcome - it only keeps belief state correct
-        // for later ticks.
-        for (Player trader : eligible) {
-            recordGunfire(killer, trader);
-            Perception.recordSight(beliefs, killer, trader, map, engine.state().tickIndex());
-            relaySight(killer, trader);
-            relaySight(trader, killer);
-        }
-
-        TradeChainResult chain = Trade.resolveChain(killerCombatant, traderCombatants, engine.state().rng());
-        for (int i = 0; i < chain.engagements().size(); i++) {
-            DuelResult engagement = chain.engagements().get(i);
-            Player trader = eligible.get(i);
+            if (!killer.alive()) return;
+            if (!sees(trader, killer)) continue;
+            Combatant killerCombatant = toCombatant(killer, trader);
+            Combatant traderCombatant = toCombatant(trader, killer);
+            boolean killerSeesTrader = sees(killer, trader);
+            recordContact(killer, trader, killerSeesTrader, true);
+            DuelResult engagement = Trade.resolveEngagement(killerCombatant, traderCombatant,
+                    killerSeesTrader, engine.state().rng());
             if (engagement.aWon()) {
+                applyWound(trader, killer, engagement.winnerHealthRemaining());
                 recordLethalDamage(trader, killer);
                 round.reportDeath(killer.id());
                 Perception.recordDeath(beliefs, trader, round.livingPlayers(killer.side()), map, engine.state().tickIndex());
                 engine.state().eventStream()
                         .add(new Kill(engine.state().tickIndex(), trader.id(), killer.id(), defaultWeapon, true));
-                applyWound(trader, killer, engagement.winnerHealthRemaining());
                 return;
             }
+            applyWound(killer, trader, engagement.winnerHealthRemaining());
             recordLethalDamage(killer, trader);
             round.reportDeath(trader.id());
             Perception.recordDeath(beliefs, killer, round.livingPlayers(trader.side()), map, engine.state().tickIndex());
             engine.state().eventStream()
                     .add(new Kill(engine.state().tickIndex(), killer.id(), trader.id(), defaultWeapon, true));
-            applyWound(killer, trader, engagement.winnerHealthRemaining());
         }
 
     }

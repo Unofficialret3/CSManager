@@ -144,4 +144,31 @@ class PerceptionTest {
         assertNull(Perception.zoneOf(map, unzoned));
         assertEquals(LEFT, Perception.zoneOf(map, zoned));
     }
+    @Test
+    void deadPlayersDoNotReceivePerceptionOrEmitSoundsAndCallouts() {
+        var map = twoZoneMap();
+        var source = player(map, 1, Side.T, 2);
+        var dead = player(map, 2, Side.CT, 3);
+        var living = player(map, 3, Side.CT, 4);
+        var players = List.of(source, dead, living);
+        var round = new io.github.unofficialret3.cssim.engine.core.RoundState(
+                new io.github.unofficialret3.cssim.engine.core.RoundRules(30, 32, 100, 400, List.of()),
+                map, players, source.id());
+        round.reportDeath(dead.id());
+        var beliefs = beliefsFor(source, dead, living);
+        Perception.recordSight(beliefs, dead, source, map, 1);
+        Perception.recordSound(beliefs, source, List.of(dead, living), map, 10, .5, 1);
+        Perception.recordDeath(beliefs, source, List.of(dead, living), map, 1);
+        assertTrue(beliefs.get(dead.id()).beliefAbout(source.id()).isEmpty());
+        assertTrue(beliefs.get(living.id()).beliefAbout(source.id()).isPresent());
+        Perception.recordSound(beliefs, dead, List.of(source), map, 10, .5, 2);
+        assertTrue(beliefs.get(source.id()).beliefAbout(dead.id()).isEmpty());
+        var queue = new java.util.ArrayList<PendingComm>();
+        var rng = new io.github.unofficialret3.cssim.engine.core.Rng(1);
+        Comms.relay(queue, dead, List.of(living), source.id(), LEFT, 1, rng, 2);
+        Comms.relay(queue, living, List.of(dead), source.id(), LEFT, 1, rng, 2);
+        assertTrue(queue.isEmpty());
+        assertEquals(new io.github.unofficialret3.cssim.engine.core.Rng(1).nextDouble(), rng.nextDouble());
+    }
+
 }

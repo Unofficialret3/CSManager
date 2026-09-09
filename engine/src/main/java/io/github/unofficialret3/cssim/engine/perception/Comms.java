@@ -51,7 +51,7 @@ public final class Comms {
     /**
      * Queues a relay of {@code sender}'s sighting of {@code enemyId} to every other
      * living player in {@code teammates}, for {@code RoundSimulator} to deliver once
-     * each message's delivery tick arrives.
+     * each message's delivery tick arrives. Dead senders and teammates are ignored.
      *
      * @param queue      the round's pending-comms queue to append to
      * @param sender     the player who directly saw the enemy
@@ -63,7 +63,7 @@ public final class Comms {
      * @param confidence the sighting's own confidence, before any comms discount,
      *                   {@code [0, 1]}
      * @param rng        the match's one RNG instance — exactly one draw per teammate in
-     *                   {@code teammates} (excluding {@code sender}), in that list's
+     *                   {@code teammates} (excluding dead players and {@code sender}), in that list's
      *                   iteration order, every time this is called (roadmap 1.1: fixed
      *                   per-tick consumption order)
      * @param now        the current tick
@@ -72,8 +72,9 @@ public final class Comms {
     public static void relay(
             List<PendingComm> queue, Player sender, List<Player> teammates, PlayerId enemyId, ZoneId zone,
             double confidence, Rng rng, int now) {
+        if (!sender.alive()) return;
         for (Player teammate : teammates) {
-            if (teammate.id().equals(sender.id())) {
+            if (!teammate.alive() || teammate.id().equals(sender.id())) {
                 continue;
             }
             double quality = (sender.attributes().communication() + teammate.attributes().communication()) / 200.0;

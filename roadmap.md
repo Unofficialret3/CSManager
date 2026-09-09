@@ -428,6 +428,14 @@ verworfenen ersten Trefferchance-Implementierung (kollabierte die AWP-Winrate vo
 ~85–98 % auf 0 %): `DECISIONS.md`. Magazingröße/Nachladen bleiben bewusst
 unmodelliert — C2s Waffenschema hat dafür noch kein Feld; siehe Notiz dort.
 
+**Sicht-/Todeskorrektur (2026-09-09, expliziter Nutzerauftrag):** Feuerfreigabe wird
+pro Schütze über lebend ∧ Blickkegel ∧ LOS geprüft, auch bei Trades. Einseitiger
+Kontakt erlaubt kein unsichtbares Zurückschießen; automatisches Umdrehen bleibt F1.
+Trades werden einzeln mit aktueller Paar-Distanz aufgelöst. Tote erhalten keine neuen
+Wahrnehmungen oder verzögerten Callouts und bleiben im Viewer als X am Todesort.
+Ein Duell hat genau einen Überlebenden; ein separater Trade kann diesen im selben Tick
+töten. Details und bewusst geänderte Resultate: `DECISIONS.md`.
+
 **C5 implementiert (2026-09-07):** `PlaceholderAi` + `RoundSimulator` (`engine.core`)
 verdrahten C1–C4 zu einer echten Runde: feste `GO_A`/`GO_B`/`HOLD`-Befehle,
 Pathfinder-Bewegung, Kontaktprüfung über `SightCone`, Duellauflösung über

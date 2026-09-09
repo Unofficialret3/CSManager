@@ -1763,3 +1763,43 @@ passes `self.attributes().gameSense()`; a `pendingComms` field and
 `attemptTrade`'s trader loop each call `relaySight` in both directions right after
 `Perception.recordSight`. `DuelModel` and `Trade` remain untouched — same seam as
 E1/E2.
+
+---
+
+## 2026-09-09 — Directed firing eligibility and dead-player isolation
+
+**Problem:** Round contact used `a sees b OR b sees a`, then allowed both combatants
+to fire and recorded mutual sight. Trade eligibility used range/LOS without facing,
+and all candidate trade sightings/gunfire were published before resolving the chain.
+E3 delivery also updated recipients who had died during its delay. The user explicitly
+requested checking/fixing these combat and perception rules.
+
+**Decision:** Keep one-sided contacts, but gate each combatant's firing independently
+on its living state, cone and LOS. A non-seeing combatant cannot win or inflict wounds.
+The geometric caller supplies eligibility to DuelModel; the original overload remains
+for standalone mutually visible duels. Both Gaussian draws still occur in a-then-b
+order. Returned times for a non-shooter are hypothetical estimates, not actual shots.
+There is no automatic turn: facing/turn timing remains F1, and today's atomic duel
+therefore gives a unilateral contact to the seeing shooter.
+
+Trades require the trader's cone as well as range/LOS. Resolve one actual attempt at
+a time using the current pair's distance/health and the existing post-fight expectation
+rules, stopping when the killer dies. Only actual participants emit contact observations;
+only directed observers gain SIGHT or relay it. Sound can still inform a living player
+who faces away. This supersedes the old fixed trade-distance and prepublished candidate
+observation simplifications. It intentionally changes round results and RNG sequences
+where those former invalid contacts/callouts occurred; identical current inputs still
+produce identical live and batch streams.
+
+Dead players receive no new sight, sound, death-info or delayed callouts, and cannot
+send new sounds/callouts. Messages already queued while a sender was alive may reach
+still-living teammates. Dead recipients are discarded on delivery. Existing AI living
+checks keep death positions fixed; the viewer renders an X and DEAD label there, without
+facing markers, cones or outgoing sightlines.
+
+**Duel deaths:** The partial-damage cap already leaves exactly one survivor per duel.
+Regression coverage now includes wounded winners, unilateral contacts and ordered live
+damage/kill events. Record the loser's nonlethal damage before their lethal damage/Kill,
+so the event log no longer suggests a corpse fired. A separate immediate trade may kill
+the original winner at the same tick; that is two sequential engagements, not a mutual
+kill in one duel.

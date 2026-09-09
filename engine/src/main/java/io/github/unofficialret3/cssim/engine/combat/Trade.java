@@ -114,6 +114,21 @@ public final class Trade {
     }
 
     /**
+     * Resolves one visible trader's attempt, retaining the trade expectation rules.
+     * The caller checks the trader's cone, range and LOS; the killer may return fire
+     * only if its own directed sight check passes.
+     * @param killer current killer, including wounds from earlier engagements
+     * @param trader living trader who sees the killer
+     * @param killerCanFire whether the killer currently sees the trader
+     * @param rng match RNG, trader draw before killer draw
+     * @return result with trader as combatant a and exactly one survivor
+     */
+    public static DuelResult resolveEngagement(Combatant killer, Combatant trader, boolean killerCanFire, Rng rng) {
+        return DuelModel.resolve(withExpectation(trader, TRADER_EXPECTATION),
+                withExpectation(killer, postFightKillerExpectation(killer)), rng, true, killerCanFire);
+    }
+
+    /**
      * The killer's post-fight expectation: a floor plus a bonus scaled by their own
      * {@code gameSense} — a more game-sense-aware player half-expects a trade and resets
      * accordingly, rather than everyone sharing one flat vulnerability.

@@ -48,7 +48,7 @@ public final class Perception {
     }
 
     /**
-     * Records mutual direct sightings: both players learn each other's exact current
+     * Records caller-verified mutual direct sightings: both living players learn each other's exact current
      * zone at full confidence. Callers resolve expectation from whatever belief already
      * existed <em>before</em> this call — recording the sighting only afterward is what
      * makes "did I already know they were here" (not "I'm looking straight at them
@@ -65,7 +65,17 @@ public final class Perception {
         recordSighting(beliefs, b, a, map, tick);
     }
 
-    private static void recordSighting(Map<PlayerId, BeliefState> beliefs, Player observer, Player target, GridMap map, int tick) {
+    /**
+     * Records one directed sighting after the caller has checked cone and LOS.
+     * Dead observers and targets are ignored.
+     * @param beliefs observer belief states
+     * @param observer player who sees the target
+     * @param target seen enemy
+     * @param map current map
+     * @param tick observation tick
+     */
+    public static void recordSighting(Map<PlayerId, BeliefState> beliefs, Player observer, Player target, GridMap map, int tick) {
+        if (!observer.alive() || !target.alive()) return;
         ZoneId zone = zoneOf(map, target);
         if (zone == null) {
             return;
@@ -74,7 +84,7 @@ public final class Perception {
     }
 
     /**
-     * Records a sound: every listener within {@code radiusCells} of walkable travel from
+     * Records a living source's sound: every living listener within {@code radiusCells} of walkable travel from
      * {@code source}'s position learns {@code source}'s current zone, at
      * {@code confidence}. Silently does nothing if {@code source} is standing in an
      * unzoned cell — no zone, no zone-granularity information to give.
@@ -91,17 +101,19 @@ public final class Perception {
     public static void recordSound(
             Map<PlayerId, BeliefState> beliefs, Player source, List<Player> candidates, GridMap map,
             int radiusCells, double confidence, int tick) {
+        if (!source.alive()) return;
         ZoneId zone = zoneOf(map, source);
         if (zone == null) {
             return;
         }
         for (Player listener : SoundPropagation.audibleFrom(map, source.mover().position(), radiusCells, candidates)) {
+            if (!listener.alive()) continue;
             beliefs.get(listener.id()).update(new EnemyBelief(source.id(), zone, tick, confidence, InfoSource.SOUND));
         }
     }
 
     /**
-     * Records death info: every player in {@code teammatesOfVictim} learns
+     * Records death info: every living player in {@code teammatesOfVictim} learns
      * {@code killer}'s current zone. Silently does nothing if {@code killer} is standing
      * in an unzoned cell.
      *
@@ -118,6 +130,7 @@ public final class Perception {
             return;
         }
         for (Player teammate : teammatesOfVictim) {
+            if (!teammate.alive()) continue;
             beliefs.get(teammate.id()).update(new EnemyBelief(killer.id(), zone, tick, DEATH_INFO_CONFIDENCE, InfoSource.DEATH_INFO));
         }
     }

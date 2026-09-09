@@ -111,6 +111,36 @@ public final class GridMap {
     }
 
     /**
+     * Returns a zone's representative point: the unweighted average of its walkable
+     * cells' centers (roadmap E5, and reused by F1's knowledge-based facing) — the point
+     * a consumer draws a belief marker at, or turns to face, since a belief only ever
+     * names a zone, never an exact position. For the rectangular zones every bundled map
+     * currently uses, this average lands back inside a cell belonging to the same zone
+     * (an oddly-shaped or disconnected zone isn't guaranteed to); nothing here currently
+     * produces such a zone, so a real centroid/nearest-interior-cell fix is deferred
+     * until one does.
+     *
+     * @param zoneId the zone to find the center of
+     * @return the average position of {@link #walkableCellsInZone(ZoneId)}'s cells
+     * @throws NullPointerException     if {@code zoneId} is null
+     * @throws IllegalArgumentException if the zone has no walkable cells on this map
+     */
+    public Position zoneCenter(ZoneId zoneId) {
+        List<GridPosition> cells = walkableCellsInZone(zoneId);
+        if (cells.isEmpty()) {
+            throw new IllegalArgumentException("zone has no walkable cells: " + zoneId);
+        }
+        double sumX = 0;
+        double sumY = 0;
+        for (GridPosition cell : cells) {
+            Position center = cellCenter(cell);
+            sumX += center.x();
+            sumY += center.y();
+        }
+        return new Position(sumX / cells.size(), sumY / cells.size());
+    }
+
+    /**
      * Converts a grid cell to its center point in continuous game units — the point a
      * {@link Mover} following a path actually travels through.
      *

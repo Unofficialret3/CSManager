@@ -56,9 +56,14 @@ public final class PlaceholderAi implements RoundDriver {
     }
 
     /**
-     * Advances every living assigned player by one tick: starts them toward their site
-     * the first time they're seen, moves them, updates their derived facing, and
-     * attempts a plant/defuse if they're eligible right now.
+     * Advances every living assigned player by one tick: (re-)starts them toward their
+     * site whenever they're not currently en route, moves them, updates their derived
+     * facing, and attempts a plant/defuse if they're eligible right now. Re-issuing the
+     * path whenever {@link io.github.unofficialret3.cssim.engine.map.Mover#isMoving()}
+     * is {@code false} — rather than only once at round start — is what lets an external
+     * reroute of the player's {@code Mover} (roadmap F1's {@link DisengageAi}, a
+     * temporary local reflex) resolve into resumed progress toward the site, instead of
+     * silently stranding the player wherever that reroute left them forever.
      *
      * @param round the round to act within
      */
@@ -76,13 +81,12 @@ public final class PlaceholderAi implements RoundDriver {
     }
 
     private void ensurePath(Assignment assignment) {
-        if (assignment.pathAssigned() || assignment.command() == PlaceholderCommand.HOLD) {
+        if (assignment.command() == PlaceholderCommand.HOLD || assignment.player().mover().isMoving()) {
             return;
         }
         GridPosition target = assignment.command() == PlaceholderCommand.GO_A ? siteATarget : siteBTarget;
         GridPosition start = map.gridPositionOf(assignment.player().mover().position());
         Pathfinder.findPath(map, start, target).ifPresent(assignment.player().mover()::followPath);
-        assignment.markPathAssigned();
     }
 
     private void attemptPlantOrDefuse(RoundState round, Player player) {
@@ -121,7 +125,6 @@ public final class PlaceholderAi implements RoundDriver {
     private static final class Assignment {
         private final Player player;
         private final PlaceholderCommand command;
-        private boolean pathAssigned;
         private Position lastPosition;
         private double facingDegrees;
 
@@ -138,14 +141,6 @@ public final class PlaceholderAi implements RoundDriver {
 
         PlaceholderCommand command() {
             return command;
-        }
-
-        boolean pathAssigned() {
-            return pathAssigned;
-        }
-
-        void markPathAssigned() {
-            pathAssigned = true;
         }
 
         double facingDegrees() {

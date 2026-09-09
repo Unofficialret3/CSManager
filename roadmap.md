@@ -758,6 +758,42 @@ Kette wird im Live-/Batch-Rundenpfad ersetzt; isolierte C3/C4-Benchmarks bleiben
 
 **Praktische Falle, die Anfänger immer treffen:** Ohne F4 flippen deine Spieler jeden Tick zwischen Rotate und Hold hin und her und laufen sinnlos auf der Stelle. Bau das Commitment gleich mit ein, nicht als Bugfix hinterher.
 
+**F1, erste Stufe implementiert und validiert (2026-09-09):** Nutzerentscheidung: gestuft
+umsetzen, Blickrichtung/Turn-Timing zuerst, danach genau eine neue, eng begrenzte Aktion
+— das volle Action-Set (`Hold`, `Peek`, `Rotate`, `Push`, `Trade`, `Reposition`, `Plant`,
+`Defuse`, `PickupBomb`) bleibt offen für F2s Utility-Scoring. `KnowledgeBasedFacing`
+(neuer `RoundDriver`-Decorator) ersetzt B7s rein bewegungsabgeleitete Blickrichtung:
+aktives Kampfziel zuerst, sonst der zuletzt aktualisierte gegnerische Belief innerhalb
+von `BeliefState.MIN_HALF_LIFE_TICKS`, sonst der bisherige Bewegungs-Fallback — mit
+`TURN_DEGREES_PER_SECOND`-begrenztem Turn-Timing statt Sofort-Snap (Platzhalter 360°/s,
+wie jede andere unkalibrierte Konstante in diesem Projekt). `DisengageAi` (zweiter
+Decorator) ist die einzige neue Aktion dieser Stufe: ein einmaliger Reflex, der bei
+Gesundheit unter `DISENGAGE_HEALTH_FRACTION` (Platzhalter 0.4) genau eine Zone
+zurückweicht — nie bis zum Spawn — und damit bewusst *nicht* das echte `Fallback(zone)`
+aus der Action-Set-Tabelle ist (das bleibt F2s bewusste, kartenkontrollbewusste
+Entscheidung; deshalb der andere Name). `RoundSimulator` bekommt `currentTick()`,
+`GridMap` bekommt `zoneCenter(ZoneId)` (gemeinsame Logik mit E5s Viewer-Overlay).
+`PlaceholderAi` weist sein Pfadziel jetzt neu zu, sobald der `Mover` steht (statt
+einmalig bei Rundenstart) — sonst bleibt ein Spieler nach einem externen Reroute (z. B.
+`DisengageAi`) für immer stehen. Fingerprint auf `F1-v1` erhöht. Tests decken beide
+Decorator gezielt ab: graduelles statt sofortiges Umdrehen auf ein akquiriertes Ziel,
+Umdrehen aus dem toten Winkel allein durch Schussgeräusch, Rückfall auf die
+Bewegungsrichtung ohne Ziel/Beleif, einmaliger Rückzug in die Vorzone samt Reroute-
+Immunität danach, und Untätigkeit ohne Zonenhistorie.
+
+**Grenzen:** Reaktionsverzögerung vor dem Drehen wird bewusst nicht separat modelliert —
+die Turn-Rate-Begrenzung allein verhindert Sofort-Umdrehen, das reicht für diese Stufe.
+Die Batch-Sanity-Prüfung (200 Runden, Seed 42) zeigt eine drastische Verschiebung
+gegenüber F0: Plant-Rate fällt von 100 % auf 0 %, Rundenlänge trifft in allen 200 Seeds
+exakt das Zeitlimit. Kein Bug: `PlaceholderAi`s Rush-Pfad ist pro Seed identisch und ohne
+jede Täuschung, und ein CT-Verteidiger, der jetzt korrekt auf Schritte/Schüsse reagiert
+statt für immer in eine fixe Richtung zu starren, gewinnt gegen einen vollständig
+vorhersehbaren geraden Rush fast immer, bevor der Angreifer die Site erreicht — dieselbe
+Art Verschiebung wie bei der AWP-Distanz-Korrektur (siehe DECISIONS.md): eine echte
+Verhaltenskorrektur macht alte, durch den Bug künstlich aufgeblähte Erfolgsraten sichtbar
+falsch. Kalibrierung bleibt explizit D6/G3s Aufgabe, siehe DECISIONS.md für Details und
+den Testsymmetrie-Preis bei `ComparisonTest`.
+
 ---
 
 #### F-A: Rollen sind weder Stats noch Tags — sondern eine dritte Ebene

@@ -46,10 +46,21 @@ final class LiveRound {
                 players.stream().filter(p -> p.side() == Side.T).findFirst().orElseThrow().id());
         var ordered = java.util.stream.Stream.concat(players.stream().filter(p -> p.side() == Side.T),
                 players.stream().filter(p -> p.side() == Side.CT)).toList();
-        ai = lab ? new CombatLab(map, support) : new PlaceholderAi(map, ordered, map.walkableCellsInZone(new ZoneId("A_SITE")).getFirst(),
-                map.walkableCellsInZone(new ZoneId("B_SITE")).getFirst());
+        KnowledgeBasedFacing look = null;
+        if (lab) {
+            ai = new CombatLab(map, support);
+        } else {
+            var movement = new PlaceholderAi(map, ordered, map.walkableCellsInZone(new ZoneId("A_SITE")).getFirst(),
+                    map.walkableCellsInZone(new ZoneId("B_SITE")).getFirst());
+            var disengage = new DisengageAi(movement, map, ordered);
+            look = new KnowledgeBasedFacing(disengage, map, ordered);
+            ai = look;
+        }
         blockers = List.of(new StaticSightBlocker(map));
         simulator = new RoundSimulator(engine, round, map, blockers, scenario.weapons().require(scenario.weaponId()), ai);
+        if (look != null) {
+            look.attachSimulator(simulator);
+        }
     }
 
     /** Internal combat snapshot keeps the viewer independent of scheduler implementation. */
@@ -94,16 +105,8 @@ final class LiveRound {
                 belief, tick(), player(observer).attributes().gameSense());
     }
 
-    /** Internal representative point for a zone (roadmap E5): the average center of its walkable cells. */
+    /** Internal representative point for a zone (roadmap E5): delegates to {@link GridMap#zoneCenter}. */
     Position zoneCenter(ZoneId zone) {
-        var cells = map().walkableCellsInZone(zone);
-        double sumX = 0;
-        double sumY = 0;
-        for (GridPosition cell : cells) {
-            Position center = map().cellCenter(cell);
-            sumX += center.x();
-            sumY += center.y();
-        }
-        return new Position(sumX / cells.size(), sumY / cells.size());
+        return map().zoneCenter(zone);
     }
 }

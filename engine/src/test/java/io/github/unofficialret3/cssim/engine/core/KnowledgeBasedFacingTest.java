@@ -1,0 +1,134 @@
+package io.github.unofficialret3.cssim.engine.core;
+
+import io.github.unofficialret3.cssim.engine.combat.WeaponCategory;
+import io.github.unofficialret3.cssim.engine.combat.WeaponDefinition;
+import io.github.unofficialret3.cssim.engine.map.*;
+import org.junit.jupiter.api.Test;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Behavior tests for the F1 knowledge-based facing decorator. */
+class KnowledgeBasedFacingTest {
+    private static final Attributes STEADY = new Attributes(50, 50, 50, 50, 50, 100, 50);
+
+    /** Test-controlled movement stub: players never move, so every bearing computed in
+     *  these tests is against a fixed position; reports a caller-supplied fallback facing
+     *  per player, defaulting to 0. */
+    private static final class Stationary implements RoundDriver {
+        private final Map<PlayerId, Double> fallback = new LinkedHashMap<>();
+        @Override public void advanceOneTick(RoundState round) { }
+        @Override public double facingDegrees(PlayerId id) { return fallback.getOrDefault(id, 0.0); }
+    }
+
+    private static final class Fixture {
+        private final GridMap map;
+        private final List<Player> players = new ArrayList<>();
+        private final Stationary movement = new Stationary();
+        private KnowledgeBasedFacing facingAi;
+        private Engine engine;
+        private RoundState round;
+        private RoundSimulator sim;
+
+        Fixture(GridMap map) { this.map = map; }
+
+        private Player add(int id, Side side, int x, int y) {
+            var p = new Player(new PlayerId(id), side, new Mover(map, map.cellCenter(new GridPosition(x, y)), 0), STEADY);
+            players.add(p);
+            return p;
+        }
+
+        private void start(double damage, long seed) {
+            var weapon = new WeaponDefinition("test", "Test", WeaponCategory.RIFLE, List.of(Side.T, Side.CT), 0, damage, 1, 1, 1, 600);
+            facingAi = new KnowledgeBasedFacing(movement, map, players);
+            engine = new Engine(new MatchSetup(map.mapId()), seed);
+            round = new RoundState(new RoundRules(300, 32, 100, 400, List.of()), map, players,
+                    players.stream().filter(p -> p.side() == Side.T).findFirst().orElseThrow().id());
+            sim = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), weapon, facingAi);
+            facingAi.attachSimulator(sim);
+        }
+
+        private void ticks(int count) { for (int i = 0; i < count; i++) sim.advanceOneTick(); }
+        private double facing(Player p) { return facingAi.facingDegrees(p.id()); }
+        private List<CombatActivity> firedBy(Player p) {
+            return engine.state().eventStream().events().stream().filter(CombatActivity.class::isInstance)
+                    .map(CombatActivity.class::cast)
+                    .filter(a -> a.kind() == CombatActivity.Kind.FIRED && a.player().equals(p.id())).toList();
+        }
+    }
+
+    // Open room, single zone - only used where beliefs/zone-bearing don't need to be precise.
+    private static GridMap openRoom(int width, int height) {
+        StringBuilder row = new StringBuilder(); row.append(".".repeat(width));
+        StringBuilder zoneRow = new StringBuilder(); zoneRow.append("Z".repeat(width));
+        List<String> cells = new ArrayList<>(); List<String> zones = new ArrayList<>();
+        for (int y = 0; y < height; y++) { cells.add(row.toString()); zones.add(zoneRow.toString()); }
+        return GridMapLoader.load("{\"mapId\":\"open_room\",\"cellSize\":32,\"width\":" + width + ",\"height\":" + height
+                + ",\"legend\":{\".\":{\"walkable\":true,\"blocksSight\":false}},"
+                + "\"cells\":" + toJsonArray(cells) + ",\"zoneLegend\":{\"Z\":\"ZONE\"},\"zones\":" + toJsonArray(zones) + "}");
+    }
+
+    private static String toJsonArray(List<String> rows) {
+        StringBuilder json = new StringBuilder("[");
+        for (int i = 0; i < rows.size(); i++) { if (i > 0) json.append(','); json.append('"').append(rows.get(i)).append('"'); }
+        return json.append(']').toString();
+    }
+
+    @Test void turnsTowardAnAcquiredTargetGraduallyNotInstantly() {
+        // b sits within a's initial (0-degree) sight cone but off-center - acquiring b
+        // should pull a's facing toward the real bearing over several ticks, not snap to it.
+        var f = new Fixture(openRoom(12, 12));
+        var a = f.add(1, Side.T, 0, 0);
+        f.add(2, Side.CT, 5, 4); // bearing from a: atan2(4, 5) ~= 38.66 degrees
+        f.start(5, 42);
+        double bearing = Math.toDegrees(Math.atan2(4, 5));
+
+        f.ticks(1);
+        assertEquals(0.0, f.facing(a), 1e-9, "acquisition happens after this tick's facing was already computed");
+        f.ticks(1);
+        assertTrue(f.facing(a) > 0.0 && f.facing(a) < bearing - 1.0, "partway through the turn, not yet aimed");
+        f.ticks(1);
+        assertEquals(bearing, f.facing(a), 0.5, "converges onto the target's exact bearing");
+    }
+
+    @Test void aPlayerShotFromOutsideItsConeEventuallyTurnsToReturnFire() {
+        // a sees b immediately (dead ahead) and starts shooting; b starts facing away from
+        // a and can only hear the gunfire - it should gradually turn in and shoot back.
+        var map = openRoom(12, 5);
+        var f = new Fixture(map);
+        var a = f.add(1, Side.T, 3, 2);
+        var b = f.add(2, Side.CT, 8, 2);
+        f.start(5, 42);
+
+        f.ticks(10);
+        assertTrue(f.firedBy(a).size() >= 1, "a had a dead-on shot and should have already fired");
+        assertTrue(f.firedBy(b).isEmpty(), "b starts facing away and can't see a yet");
+
+        f.ticks(10);
+        assertFalse(f.firedBy(b).isEmpty(), "b's facing should have turned in far enough, from a's gunfire, to return fire");
+        assertTrue(b.alive() && a.alive(), "damage is low enough that neither side dies before this resolves");
+    }
+
+    @Test void fallsBackToTheWrappedDriverWithNoTargetOrRecentBelief() {
+        // Two fully separate rooms - a and b can never see or hear each other, so a's
+        // facing has nothing to react to and must track its wrapped driver's own facing.
+        var map = GridMapLoader.load("""
+                {"mapId":"two_rooms","cellSize":32,"width":11,"height":3,
+                "legend":{".":{"walkable":true,"blocksSight":false},"#":{"walkable":false,"blocksSight":true}},
+                "cells":["....#......","....#......","....#......"],
+                "zoneLegend":{"Z":"ZONE"},"zones":["ZZZZZZZZZZZ","ZZZZZZZZZZZ","ZZZZZZZZZZZ"]}
+                """);
+        var f = new Fixture(map);
+        var a = f.add(1, Side.T, 0, 1);
+        f.add(2, Side.CT, 10, 1);
+        f.start(5, 42);
+        f.movement.fallback.put(a.id(), 90.0);
+
+        f.ticks(1);
+        assertEquals(36.0, f.facing(a), 1e-9, "turning toward the fallback facing, one turn-rate step at a time");
+        f.ticks(2);
+        assertEquals(90.0, f.facing(a), 1e-9, "fully converged onto the wrapped driver's own facing");
+    }
+}

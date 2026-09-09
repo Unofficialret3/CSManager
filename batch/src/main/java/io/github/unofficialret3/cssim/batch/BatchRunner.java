@@ -183,8 +183,12 @@ public final class BatchRunner {
         // Side-first command assignment preserves tactics when A/B labels are swapped.
         var aiPlayers = java.util.stream.Stream.concat(players.stream().filter(p -> p.side() == Side.T),
                 players.stream().filter(p -> p.side() == Side.CT)).toList();
-        var ai = new PlaceholderAi(map, aiPlayers, Scenario.zoneCells(map, "A_SITE").getFirst(), Scenario.zoneCells(map, "B_SITE").getFirst());
-        new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), scenario.weapons().require(scenario.weaponId()), ai).runToCompletion();
+        var movement = new PlaceholderAi(map, aiPlayers, Scenario.zoneCells(map, "A_SITE").getFirst(), Scenario.zoneCells(map, "B_SITE").getFirst());
+        var disengage = new DisengageAi(movement, map, aiPlayers);
+        var look = new KnowledgeBasedFacing(disengage, map, aiPlayers);
+        var simulator = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), scenario.weapons().require(scenario.weaponId()), look);
+        look.attachSimulator(simulator);
+        simulator.runToCompletion();
         return engine.state().eventStream();
     }
 }

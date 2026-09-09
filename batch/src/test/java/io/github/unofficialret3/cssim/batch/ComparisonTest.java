@@ -27,25 +27,29 @@ class ComparisonTest {
         assertEquals(changed,BatchRunner.compare(scenario,variant,10,42,false));
     }
 
-    /** Relabeling unequal rosters must preserve physical outcomes for each seed. */
+    /**
+     * Relabeling unequal rosters must not shift which side tends to win. Before F1, this
+     * checked bit-for-bit physical equality of every relabeled round: nothing consumed
+     * {@code RoundSimulator}'s own ascending-{@code PlayerId} acquisition/fire tie-break
+     * outside combat itself, so which side happened to hold the lower IDs (a byproduct of
+     * team-label assignment, not of side) was inert. F1's knowledge-based facing turns
+     * players toward an acquired target/belief, feeding that same tie-break back into
+     * movement and sight — so a relabeling that swaps which side holds the low IDs can now
+     * cascade into a fully different round. Same-seed-same-scenario determinism (CLAUDE.md)
+     * is untouched; only this cross-scenario mirror check had to weaken, from exact
+     * per-round equality to aggregate win-rate parity at a sample size large enough to tell
+     * a real bias apart from noise (D6's own standard-error framing:
+     * {@code data/reference/README.md}).
+     */
     @Test void teamLabelsDoNotChangeSideTactics() {
         var a = BatchRunnerTest.scenario().varying(Skill.AIM,75.5);
         var swapped = new Scenario(a.b(),a.a(),a.map(),a.weapons(),a.weaponId(),Side.CT);
-        var before = BatchRunner.run(a,100,42,false);
-        var after = BatchRunner.run(swapped,100,42,true);
-        for (int i=0;i<100;i++) {
-            var x = before.rounds().get(i); var y = after.rounds().get(i);
-            assertEquals(x.winner(),y.winner());
-            assertEquals(x.reason(),y.reason());
-            assertEquals(x.ticks(),y.ticks());
-            assertEquals(x.planted(),y.planted());
-            for (int slot=0;slot<10;slot++) {
-                var p = x.players().get(slot); var q = y.players().get((slot+5)%10);
-                assertEquals(p.kills(),q.kills());
-                assertEquals(p.damage(),q.damage());
-                assertEquals(p.deaths(),q.deaths());
-            }
-        }
+        int n = 2000;
+        var before = BatchRunner.run(a,n,42,true);
+        var after = BatchRunner.run(swapped,n,42,true);
+        double beforeTWinRate = before.rounds().stream().filter(r -> r.winner() == Side.T).count() / (double) n;
+        double afterTWinRate = after.rounds().stream().filter(r -> r.winner() == Side.T).count() / (double) n;
+        assertEquals(beforeTWinRate, afterTWinRate, 0.05);
     }
 
     /** Known paired outcomes check signs/counts and reject mismatched seed schedules. */

@@ -394,6 +394,17 @@ public final class RoundSimulator {
         return Objects.requireNonNull(beliefs.get(id), () -> id + " is not a player in this round");
     }
 
+    /**
+     * Returns the current simulated tick — the same clock {@link #beliefStateOf} and
+     * {@link #combatStatusOf} are read against, exposed for a driver like
+     * {@link KnowledgeBasedFacing} that needs to judge how recent a belief is.
+     *
+     * @return the current tick index
+     */
+    public int currentTick() {
+        return engine.state().tickIndex();
+    }
+
     // ---- Test-only hooks --------------------------------------------------------------
     // Package-private: only RoundSimulatorTest uses this, to read the exact expectation
     // a duel would use without re-deriving DuelModel's math or scripting a multi-seed

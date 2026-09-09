@@ -1931,3 +1931,98 @@ selected weapon is passed into the actual scenario for every player. Labs retain
 required combat_lab geometry and default to Glock-18, but allow weapon experiments.
 Switching back to standard restores its prior selections; Reset replays the loaded
 scenario rather than unapplied dropdown edits. No engine behavior changed.
+
+---
+
+## 2026-09-09 — F1, staged: knowledge-based facing/turn-timing before the full Action-Set
+
+**Decision:** Implement only a slice of F1 now: `KnowledgeBasedFacing` (a `RoundDriver`
+decorator) replaces `PlaceholderAi`'s movement-derived facing with target-then-belief-
+then-fallback priority and explicit turn-rate-limited turn-timing, and `DisengageAi` (a
+second decorator) adds exactly one small reflexive action — retreating one zone back
+when health drops below `DISENGAGE_HEALTH_FRACTION` (0.4), never to spawn, never
+resetting once triggered. The full F1 Action-Set (`Hold`, `Peek`, `Rotate`, `Push`,
+`Fallback`, `Trade`, `Reposition`, `Plant`, `Defuse`, `PickupBomb`) and its utility
+scoring remain open for F2+.
+
+**Alternatives considered:** (1) facing-only, no new action at all; (2) implement the
+full Action-Set at once with a hand-rolled priority rule instead of F2's proper utility
+scoring; (3) facing first, then exactly one small new action. Option 3 was chosen (user
+approved) as the smallest slice that's still genuinely useful, retiring `CombatLab`'s own
+documented gap ("keeps gaze independent of movement so backing away does not imply
+turning around") without walking into F4's flip-flop trap that jumping straight to
+multi-action selection would hit.
+
+**Naming:** the reflex is `DisengageAi`, not `FallbackAi`. The user explicitly rejected
+an earlier draft that retreated to spawn: "fallback shouldn't be to spawn. just back to
+break the sideline (falling back out of a zone or smth should be a gamesense decision
+not a fight mechanic (like not giving up map control without reason))." Abandoning a
+zone/lane entirely is F1's real `Fallback(zone)` Action-Set item, and needs F2's utility
+scoring (or at least a real tactical evaluation) to be more than a guess — reserving the
+name avoids conflating the two. `DisengageAi` only ever retreats to the player's own
+immediately-previous zone (tracked independently, mirroring but not depending on
+`RoundSimulator.detectFootsteps`'s zone-transition detection), triggers once per player
+per round (health only decreases within a round, so this can't flip-flop without F4), and
+does nothing if the player has no zone history yet.
+
+**Turn-timing simplification:** facing moves toward its desired target by at most
+`TURN_DEGREES_PER_SECOND` (placeholder 360, i.e. a half-second 180° turn) per tick,
+rather than modeling a separate "notice the threat" reaction delay before turning starts.
+The turn-rate cap alone already prevents an instant snap, which is enough for this slice;
+a two-phase reaction+turn latency is deferred.
+
+**Supporting engine changes:** `RoundSimulator.currentTick()` and
+`GridMap.zoneCenter(ZoneId)` (the latter shared with E5's viewer belief-overlay, which
+now delegates to it instead of duplicating the "average of a zone's walkable cells"
+logic). `KnowledgeBasedFacing` needs the owning `RoundSimulator` (for
+`combatStatusOf`/`beliefStateOf`) but `RoundSimulator`'s constructor needs a fully-built
+driver — resolved with two-phase construction (`attachSimulator(RoundSimulator)` called
+once after both are built).
+
+**A real bug this surfaced, and its fix:** `PlaceholderAi.ensurePath` used a one-shot
+`pathAssigned` flag, set once at round start and never revisited. Once `DisengageAi`
+started calling `Mover.followPath` directly mid-round, any player who ever fell below
+the health threshold was left stranded forever — `PlaceholderAi` never noticed the
+reroute and never sent them back toward their site. Fixed by keying `ensurePath` off
+`Mover.isMoving()` instead: a path is (re-)issued any time the player isn't currently
+moving, so movement resumes automatically once an external reroute (a disengage, or any
+future decorator) finishes. Confirmed by the F0/F1 `batch:run` before/after check
+(below) and by `DisengageAiTest`.
+
+**Fingerprint:** `Scenario.fingerprint()` bumped `F0-v1` → `F1-v1` with
+`facing=knowledge-based;disengage=one-shot-previous-zone` tags, following F0's own
+precedent — this changes round outcomes the same way F0's bump documented.
+
+**A dramatic, expected batch-statistics shift:** The `batch:run --n 200 --seed 42`
+before/after check (this codebase's standard F-block sanity gate) went from A winning
+100% with a 100% plant rate and ~47s average rounds, to B winning 100% with a 0% plant
+rate and every single round hitting the exact 115s time limit. Traced with a
+tick-by-tick harness: the T bomb carrier in the default scenario dies at tick 16,
+nowhere near either site. This is not a bug — before F1, a `HOLD` defender's facing was
+frozen at its initial value forever (pure movement-direction derivation), so a rusher
+approaching from any angle outside that frozen cone was effectively invisible to them; a
+CT holding a site was a free kill from the side or rear. Now that defenders correctly
+turn toward footstep/gunfire sound (F1's actual point), and `PlaceholderAi`'s rush path
+is identical and un-disguised every single seed (pure positional command cycling, no
+RNG, no deception), the predictable straight-line rush essentially never survives the
+approach. Neither side gets fully eliminated either, since `HOLD` players on both sides
+never engage at all, which is why every round hits the exact time limit. This is the
+same category of finding as the AWP scope-in fix above: a real correctness fix in the
+model exposes that the old aggregate numbers were themselves an artifact of the bug it
+fixed, not a target to preserve. Per this project's standing calibration split, tuning
+`PlaceholderAi`'s rush behavior or these new placeholder constants
+(`DISENGAGE_HEALTH_FRACTION`, `TURN_DEGREES_PER_SECOND`) against real win-rate targets
+is explicit D6/G3 work, not something to backfill here.
+
+**Test symmetry cost:** `ComparisonTest.teamLabelsDoNotChangeSideTactics` previously
+asserted bit-for-bit physical equality of every round under an A/B relabeling.
+`RoundSimulator`'s acquisition/fire scheduler already tie-breaks by ascending
+`PlayerId` (documented since F0), and which side ends up holding the low IDs is a
+byproduct of team-label assignment, not of side — harmless before F1, since nothing
+outside combat itself consumed that tie-break. `KnowledgeBasedFacing` now feeds it back
+into movement and sight, so a relabeling that swaps which side holds the low IDs can
+cascade into a fully different round. Same-seed-same-scenario determinism is untouched;
+only this secondary cross-scenario mirror check had to weaken, from exact per-round
+equality to aggregate win-rate parity (`n = 2000`, 5-percentage-point tolerance — the
+actual gap measured 0.3pp) per this project's existing win-rate standard-error framing
+(`data/reference/README.md`).

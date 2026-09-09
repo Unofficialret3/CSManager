@@ -60,9 +60,12 @@ import java.util.Optional;
  * reconsidered, unless a strong trigger (damage taken, a newly-acquired combat target,
  * a bomb-state change, or a fresh death-info belief) forces an earlier re-evaluation —
  * the roadmap's own "Praktische Falle" warns that switching actions with no commitment
- * at all causes constant flip-flopping; this is a minimal, hardcoded stand-in for F4's
- * real hysteresis framework, not that framework itself, and is unchanged from F1: it
- * decides *when* to re-run the decision, orthogonal to *how* the decision is scored.
+ * at all causes constant flip-flopping. This temporal gate is still F1's original
+ * hardcoded placeholder (a flat tick count plus a fixed trigger list, not attribute- or
+ * confidence-modulated) — it decides *when* to re-run the decision. Roadmap F4 covers
+ * the other half named in its own title, "Hysterese / Commitment": *how* a
+ * reconsideration is decided, once it happens — see {@link #STICKY_BONUS} and
+ * {@link #isCurrentCommitment}.
  *
  * <p>Needs the owning {@link RoundSimulator} for belief/combat-status reads (the same
  * two-phase construction as {@code KnowledgeBasedFacing}): build this driver first,
@@ -104,11 +107,37 @@ import java.util.Optional;
  * intentional, not a regression: once real decision noise exists, "which of two
  * equally-attractive options wins" is exactly the kind of call noise should be allowed
  * to unsettle.
+ *
+ * <p><b>Roadmap F4 — hysteresis.</b> F3 made near-ties genuinely dangerous: every
+ * reconsideration draws fresh noise per candidate, so two closely-scored actions can
+ * flip every time {@link #COMMIT_TICKS} elapses instead of just once. Measured on 500
+ * `arena_01` rounds at default attributes, only 4.4% of non-trigger reconsiderations
+ * actually changed the chosen action — F3's noise mostly sits well inside the existing
+ * commit window's margin. At `GameSense = 10, Consistency = 10` (this project's own
+ * worst case), that jumps to 49.3%: roughly half of all "stable" reconsiderations for a
+ * low-skill player were pure coin flips, not situational responses. {@link #chooseAction}
+ * now adds {@link #STICKY_BONUS} to whichever candidate is
+ * {@link #isCurrentCommitment(TacticalAction, TacticalAction) the same physical
+ * commitment} as the action already in effect, before comparing — a challenger has to
+ * clear the incumbent by more than that margin to win, not just noise its way past it.
+ * This is the "score-margin hysteresis" approach out of three the user compared (see
+ * {@code DECISIONS.md}, 2026-09-09): an adaptive commit *duration* (replace the flat
+ * {@link #COMMIT_TICKS} with one computed from how decisively the previous choice won)
+ * delays flip-flopping rather than removing it, and still lets a persistent near-tie
+ * flip via naked noisy argmax whenever its window does expire; a "K consecutive
+ * reconsiderations must agree before switching" state machine is more statistically
+ * robust but needs new per-player state and stacks latency on top of the existing
+ * window. The bonus, by contrast, fixes the actual comparison, is cost-neutral (same
+ * number of {@link #chooseAction} calls as before it existed — {@link #COMMIT_TICKS}
+ * is untouched), and gives F6's `Discipline` a one-line future hook exactly like F3 did
+ * for `Composure`: `STICKY_BONUS` becomes `BASE + Discipline-scaled term` once that
+ * attribute is unlocked, no new mechanism required.
  */
 public final class TacticalAi implements RoundDriver {
 
     /** Minimum ticks a chosen action is held before being reconsidered, absent a strong
-     *  trigger. Placeholder — a stand-in for F4's real commitment framework. */
+     *  trigger. Still F1's original placeholder — a flat count, not attribute- or
+     *  confidence-modulated; F4's own contribution is {@link #STICKY_BONUS}, not this. */
     static final int COMMIT_TICKS = 30;
     /** How long a {@link Peek} holds at the neighboring zone's boundary before returning. */
     static final int PEEK_HOLD_TICKS = 20;
@@ -144,6 +173,18 @@ public final class TacticalAi implements RoundDriver {
      *  stand-in for the roadmap's real {@code pressure × slope(Composure)} term (1.8),
      *  since {@code Composure} isn't unlocked until Block G/J. Placeholder. */
     static final double PRESSURE_SIGMA_SLOPE = 0.15;
+    /** Roadmap F4's hysteresis bonus: added to a candidate's noised score in
+     *  {@link #chooseAction} when it matches the player's currently-committed action
+     *  (see {@link #isCurrentCommitment}), so a challenger has to clear the incumbent by
+     *  more than this margin to win, not just edge it out on a fresh noise draw. Sized to
+     *  comfortably dominate F3's noise for a typical player (whose σ, see
+     *  {@link #scoreNoiseSigma}, sits close to {@link #SCORE_SIGMA_BASE}) while still
+     *  losing to the kind of real, decisive gap a genuine situational change produces —
+     *  and, deliberately, to only partially dampen the most extreme low-{@code
+     *  GameSense}/{@code Consistency} rosters, whose σ can exceed it: F3 exists so those
+     *  players behave more erratically, and F4 should reduce needless flip-flopping
+     *  without erasing that differentiation entirely. Placeholder, pending D6/G3. */
+    static final double STICKY_BONUS = 0.15;
 
     private enum PeekPhase { GOING_OUT, HOLDING, RETURNING }
 
@@ -261,7 +302,7 @@ public final class TacticalAi implements RoundDriver {
             boolean strongTrigger = detectStrongTrigger(player, bombStateChanged, now);
             boolean dueForReview = exec.action == null || strongTrigger || now - exec.committedAtTick >= COMMIT_TICKS;
             if (dueForReview) {
-                commit(exec, chooseAction(player, round, bombFetcher, now), now);
+                commit(exec, chooseAction(player, round, bombFetcher, now, exec.action), now);
             }
             execute(player, exec, round, now, dueForReview);
             player.mover().advanceOneTick();
@@ -281,12 +322,15 @@ public final class TacticalAi implements RoundDriver {
 
     // ---- Decision --------------------------------------------------------------------
 
-    private TacticalAction chooseAction(Player player, RoundState round, PlayerId bombFetcher, int now) {
+    private TacticalAction chooseAction(Player player, RoundState round, PlayerId bombFetcher, int now, TacticalAction committed) {
         List<TacticalAction> candidates = candidatesFor(player, round, bombFetcher, now);
         TacticalAction best = null;
         double bestScore = Double.NEGATIVE_INFINITY;
         for (TacticalAction candidate : candidates) {
             double candidateScore = score(candidate, player, round, now);
+            if (isCurrentCommitment(candidate, committed)) {
+                candidateScore += STICKY_BONUS;
+            }
             if (candidateScore > bestScore) {
                 bestScore = candidateScore;
                 best = candidate;
@@ -299,6 +343,35 @@ public final class TacticalAi implements RoundDriver {
             lastRepositionTick.put(player.id(), now);
         }
         return relabelIfSwitchingSites(player, best);
+    }
+
+    /**
+     * Roadmap F4's identity test for the hysteresis bonus: does {@code candidate}
+     * represent the same physical commitment as {@code committed}, the player's
+     * currently-committed action (possibly {@code null} on a player's first-ever
+     * decision, which never matches anything)? {@link ZoneObjective} candidates
+     * ({@link Push}, {@link Hold}, {@link Rotate}, {@link Fallback}, {@link Trade})
+     * match purely on {@link ZoneObjective#zone()}, deliberately across those five
+     * types: {@code committed} is frequently a {@link Rotate} (a post-hoc relabel, never
+     * itself a raw candidate — see {@link #relabelIfSwitchingSites}) while the fresh
+     * candidate being compared against it is a raw {@link Push}/{@link Hold}, and
+     * "still headed to the same zone" is the same physical commitment regardless of
+     * which of those labels either one carries. Every other action type matches on
+     * class alone — there's exactly one instance of each in a given decision's
+     * candidate list, so class identity is unambiguous.
+     *
+     * @param candidate one of this decision's scored candidates
+     * @param committed the player's currently-committed action, or {@code null}
+     * @return whether the bonus applies to {@code candidate}
+     */
+    private static boolean isCurrentCommitment(TacticalAction candidate, TacticalAction committed) {
+        if (committed == null) {
+            return false;
+        }
+        if (candidate instanceof ZoneObjective candidateZone && committed instanceof ZoneObjective committedZone) {
+            return candidateZone.zone().equals(committedZone.zone());
+        }
+        return candidate.getClass().equals(committed.getClass());
     }
 
     /**

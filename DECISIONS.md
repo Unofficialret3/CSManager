@@ -2376,3 +2376,100 @@ primary verification signal for a placeholder-weights, pre-calibration stage.
 caused via a temporary scratch reproduction harness and a per-candidate score debug
 print, not guessed at); the rest of the 245-test engine suite, plus `batch`/`viewer`,
 pass unchanged.
+
+---
+
+## 2026-09-09 — F4: score-margin hysteresis, not adaptive duration or K-confirmations
+
+**Decision:** `TacticalAi.chooseAction` adds a fixed `STICKY_BONUS` (0.15) to whichever
+candidate's score matches the player's currently-committed action
+(`TacticalAi.isCurrentCommitment`) before comparing — a challenger has to clear the
+incumbent by more than that margin to win, not just edge past it on a fresh F3 noise
+draw. `COMMIT_TICKS` (30, F1's original flat placeholder) and the fixed strong-trigger
+list are untouched; F4 only changes *how* a reconsideration is decided once it happens,
+not *when* one happens.
+
+**Why this was needed, measured first:** F3 (previous entry) gave every reconsideration
+independent per-candidate noise. On 500 `arena_01` rounds at default attributes
+(`GameSense = 50`, `Consistency = 50`), only 4.4% of non-trigger reconsiderations
+actually changed the chosen action — the existing 30-tick window already absorbed most
+of F3's noise there. At `GameSense = 10, Consistency = 10` (this project's own worst
+case, and exactly the population the roadmap's D4 sweep is meant to show meaningfully
+*worse* decisions for), that jumped to 49.3%: roughly half of all "stable"
+reconsiderations were pure coin flips between near-tied candidates, not situational
+responses. This was measured with temporary debug counters in `TacticalAi` (removed
+before this change landed), not assumed from reading the code.
+
+**Alternatives considered (user comparison, three options plus a recommendation):**
+1. **Adaptive commit duration** — replace the flat `COMMIT_TICKS` with one computed from
+   how decisively the previous choice won (a landslide gets a long hold, a narrow win
+   gets an even longer one, specifically because narrow wins are the ones that flip).
+   Smallest diff from what already existed, and cheapest at batch scale (confident
+   decisions get reconsidered *less* often). Rejected as the primary fix because it only
+   delays the problem: whenever the window does eventually expire, the decision is still
+   made via naked noisy argmax with no stickiness at that moment, so a persistent
+   near-tie can still flip once the (longer) window runs out.
+2. **K-consecutive-confirmations** — track a separate "pending challenger" that must win
+   several reconsiderations in a row before actually taking over. Statistically the most
+   robust against one-off noise spikes without a hand-tuned score margin, and gives a
+   nice "reconsidering..." state for round logs/viewer. Rejected: needs new per-player
+   state (pending candidate + counter, reset logic) and stacks latency *on top of* the
+   existing window (K reconsiderations × 30 ticks before a real switch lands, unless the
+   window itself shrinks too) — more moving parts than the problem needs, and mapping a
+   0–100 `Discipline` attribute onto an integer confirmation count later is awkward
+   compared to a continuous score-space bonus.
+3. **Score-margin hysteresis (chosen)** — fixes the actual comparison directly (the
+   near-tie is what flips, so bias the near-tie), stays cost-neutral (same number of
+   `chooseAction` calls as before F4 existed), and gives F6's `Discipline` a one-line
+   future hook exactly like F3 did for `Composure`: `STICKY_BONUS` becomes
+   `BASE + Discipline-scaled term` once that attribute is unlocked, no new mechanism.
+   This is the standard "IAUS momentum" technique from utility-AI game design (Dave
+   Mark's Infinite Axis Utility System), not invented for this project.
+
+**Identity across the `Rotate` relabel.** `TacticalAi.isCurrentCommitment` matches
+`ZoneObjective` candidates (`Push`/`Hold`/`Rotate`/`Fallback`/`Trade`) purely on
+`.zone()`, deliberately across all five types: the committed action is frequently a
+`Rotate` (F2's post-hoc relabel, never itself a raw candidate — see the F2 entry above),
+while the fresh candidate being compared against it is a raw `Push`/`Hold` from
+`candidatesFor`, and "still headed to the same zone" is the same physical commitment no
+matter which label either one carries. Every other action type (`Peek`, `Reposition`,
+`Plant`, `Defuse`, `PickupBomb`) matches on class alone.
+
+**Bonus magnitude.** 0.15 sits comfortably above a typical player's F3 σ
+(`TacticalAi.scoreNoiseSigma`, ≈0.014 at default attributes) while staying below the
+kind of real, decisive score gap a genuine situational change produces (F2/F3 entries
+above show gaps of 0.25–0.4+ in such cases) — so real changes still win immediately, no
+separate trigger list needed for them. Deliberately *not* large enough to fully
+stabilize the worst-case roster (σ can reach ≈0.3+ there): F3 exists so low-`GameSense`/
+`Consistency` players behave more erratically, and F4 should reduce needless
+flip-flopping without erasing that differentiation. Placeholder like every other
+constant here, pending D6/G3.
+
+**Fingerprint:** `Scenario.fingerprint()` bumped `F3-v1` → `F4-v1`
+(`decision=scored-considerations-with-noise-and-hysteresis`).
+
+**Flip-flop measurement, before/after (same 500-round harness as above):** default
+attributes: switch rate 4.4% → 0.52% (flip-backs 0/18, down from 3/46). Worst-case
+roster: switch rate 49.3% → 23.2% (flip-backs 4/110, down from 14/240) — more than
+halved, and, as expected, not eliminated at the extreme end.
+
+**Batch sanity check, before/after (`--n 200 --seed 42`):** F3's A 40.5% / B 59.5%
+(plant 5.0%/0%, duration mean 17.6s) moves to A 31.0% / B 69.0% (plant 7.5%/0%,
+duration mean 22.5s). A large swing again, and expected for the same reason the F3
+before/after swing was: changing whether/when any player's decision differs at all
+diverges the whole downstream simulation trajectory (different movement → different
+duel timing → different RNG consumption from that point on), not just the tick where
+the difference originates. Reported as a data point, not tuned toward — same standing
+practice as every prior block.
+
+**DoD re-check (F3's own DoD, since F4 changes the mechanism it was measured through):**
+`--sweep GAME_SENSE --from 50 --to 90 --step 40 --n 300 --seed 42`: A's win rate moves
+from 31.7% [95% CI 26.7–37.1%] at `GameSense = 50` to 55.7% [50.0–61.2%] at
+`GameSense = 90` — non-overlapping CIs, a 24-point swing, still clearly measurable and
+correctly directed after F4.
+
+**Tests:** no existing test needed changes — `STICKY_BONUS` only suppresses switches
+that would otherwise have won by a margin smaller than it, and every `TacticalAiTest`
+scenario that depends on a specific winner was already built around a real, dominant
+score gap (own explicit design goal per the F2/F3 entries above), not a marginal one.
+The full engine/batch/viewer suite passes unchanged.

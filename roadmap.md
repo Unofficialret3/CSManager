@@ -960,6 +960,70 @@ plausibel, wenn du 20 zufällige Runden durchliest" wurde wie schon bei F1/F2 ni
 wörtliches manuelles Lesen abgehakt, sondern über Batch-Statistiken als primäres
 Verifikationssignal in diesem frühen, ungewichteten Stadium.
 
+**F4 implementiert und validiert (2026-09-09):** Vor der Implementierung wurde zuerst
+gemessen, nicht vermutet: mit temporären Debug-Zählern in `TacticalAi` (vor diesem
+Commit wieder entfernt) über 500 `arena_01`-Runden zeigt sich bei Standard-Attributen
+(`GameSense = 50`, `Consistency = 50`), dass nur 4,4 % der Nicht-Trigger-
+Neubewertungen die gewählte Aktion überhaupt ändern — das bestehende 30-Tick-Fenster
+absorbiert F3s Rauschen dort meist schon. Bei `GameSense = 10, Consistency = 10` (dem
+eigenen Worst Case des Projekts, genau die Population, für die der D4-Sweep messbar
+*schlechtere* Entscheidungen zeigen soll) steigt das auf 49,3 % — rund die Hälfte aller
+"stabilen" Neubewertungen waren reine Münzwürfe zwischen nahezu gleichauf liegenden
+Kandidaten, keine Situationsreaktionen.
+
+Nutzerentscheidung nach Drei-Optionen-Vergleich (siehe DECISIONS.md für den vollen
+Vergleich): **Score-Margin-Hysterese** — `TacticalAi.chooseAction` addiert jetzt einen
+festen `STICKY_BONUS` (0,15) auf den Score desjenigen Kandidaten, der mit der aktuell
+committeten Aktion übereinstimmt (`isCurrentCommitment`, das über den `Rotate`-Relabel
+hinweg rein über `ZoneObjective.zone()` vergleicht), bevor verglichen wird — ein
+Herausforderer muss den Incumbent um mehr als diese Marge schlagen, nicht ihn nur per
+frischem F3-Rauschzug knapp überbieten. `COMMIT_TICKS` (30, F1s ursprünglicher flacher
+Platzhalter) und die feste Strong-Trigger-Liste bleiben unverändert — F4 ändert nur
+*wie* eine Neubewertung entschieden wird, nicht *wann* eine stattfindet. Verworfene
+Alternativen: eine adaptive Commit-Dauer (verzögert Flip-Flopping nur, statt es zu
+beheben — sobald das inzwischen längere Fenster doch abläuft, entscheidet wieder
+nacktes, ungebremstes Argmax); ein "K aufeinanderfolgende Neubewertungen müssen
+übereinstimmen"-Zustandsautomat (statistisch am robustesten, aber neuer Pro-Spieler-
+Zustand und zusätzliche Latenz *obendrauf* auf das bestehende Fenster, plus eine
+0–100-`Discipline` später unelegant auf eine Ganzzahl abzubilden). Die Bonushöhe liegt
+deutlich über der σ eines Standard-Spielers (`scoreNoiseSigma`, ≈0,014 bei
+Standard-Attributen), aber unter einer echten, entscheidenden Score-Lücke (0,25–0,4+ in
+den F2/F3-Einträgen oben) — eine echte Situationsänderung gewinnt weiterhin sofort,
+ohne eigene Trigger-Liste dafür nötig. Bewusst *nicht* groß genug, um das Worst-Case-
+Roster vollständig zu stabilisieren (σ kann dort ≈0,3+ erreichen): F3 existiert genau
+damit Spieler mit niedrigem `GameSense`/`Consistency` unberechenbarer wirken, F4 soll
+unnötiges Flip-Flopping reduzieren, ohne diese Differenzierung wegzubügeln. Fingerprint
+auf `F4-v1` erhöht (`decision=scored-considerations-with-noise-and-hysteresis`).
+
+Flip-Flop-Messung, vorher/nachher (derselbe 500-Runden-Messaufbau): Standard-Attribute
+4,4 % → 0,52 % Switch-Rate (0/18 statt 3/46 Flip-Backs). Worst-Case-Roster: 49,3 % →
+23,2 % (4/110 statt 14/240 Flip-Backs) — mehr als halbiert, wie erwartet aber nicht
+verschwunden am oberen Ende. Batch-Sanity-Check (200 Runden, Seed 42) verschiebt F3s
+A 40,5 % / B 59,5 % zu A 31,0 % / B 69,0 % (Plant 7,5 %/0 %, Rundendauer im Schnitt
+22,5 s) — wieder ein großer Sprung, erwartet aus demselben Grund wie schon bei F3: sobald
+sich irgendeine Spielerentscheidung überhaupt ändert, divergiert die gesamte
+nachgelagerte Simulationstrajektorie (andere Bewegung → anderes Duell-Timing → andere
+RNG-Verbrauchsfolge ab diesem Punkt), nicht nur der Tick, an dem der Unterschied
+entsteht. Als Datenpunkt dokumentiert, nicht kalibriert. DoD-Nachprüfung (da F4 den
+Mechanismus ändert, über den F3s DoD gemessen wurde): derselbe GameSense-Sweep zeigt
+Team As Winrate weiterhin klar und richtig gerichtet steigend, von 31,7 %
+[95%-KI 26,7–37,1 %] bei `GameSense = 50` auf 55,7 % [50,0–61,2 %] bei `GameSense = 90`
+— ein Sprung um 24 Punkte, nicht überlappende Konfidenzintervalle.
+
+Kein bestehender Test musste angepasst werden: `STICKY_BONUS` unterdrückt nur Switches,
+die ohnehin nur mit einer kleineren Marge gewonnen hätten, und jedes `TacticalAiTest`-
+Szenario mit einem festgelegten Gewinner war schon vorher bewusst um eine echte,
+dominante Score-Lücke gebaut (siehe F2/F3-Einträge oben), nie um eine knappe.
+
+**Grenzen:** `COMMIT_TICKS` und die Strong-Trigger-Liste bleiben F1s flacher, nicht
+attribut- oder konfidenzmodulierter Platzhalter — F4 hat bewusst nur die *wie*-Hälfte
+seines eigenen Titels ("Hysterese / Commitment") umgesetzt, nicht die *wann*-Hälfte neu
+gebaut. `STICKY_BONUS` ist wie jede Konstante hier unkalibriert, D6/G3s Aufgabe bleibt
+offen. Der naheliegende künftige Anschluss ist eine Ein-Zeilen-Änderung, keine neue
+Mechanik: `STICKY_BONUS` wird `BASE + Discipline-skalierter Term`, sobald F6s
+`Discipline`-Attribut existiert — genau das Muster, das F3 für den künftigen
+`Composure`-Anschluss vorgezeichnet hat.
+
 ---
 
 #### F-A: Rollen sind weder Stats noch Tags — sondern eine dritte Ebene

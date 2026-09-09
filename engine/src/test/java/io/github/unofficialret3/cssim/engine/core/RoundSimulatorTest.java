@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RoundSimulatorTest {
@@ -331,6 +332,36 @@ class RoundSimulatorTest {
         assertEquals(before, simulator.beliefStateOf(recipient.id()).beliefAbout(t.id()));
         assertEquals(deathPosition, recipient.mover().position());
         assertEquals(InfoSource.COMM, simulator.beliefStateOf(survivor.id()).beliefAbout(t.id()).orElseThrow().source());
+    }
+
+    @Test
+    void immobilizedPlanterCannotFireAndDisengagesFromAnActiveTarget() {
+        GridMap map = singleZoneMap(10);
+        List<SightBlocker> blockers = List.of(new StaticSightBlocker(map));
+        Player planter = player(map, 1, Side.T, new GridPosition(4, 0), Attributes.AVERAGE);
+        Player ct = player(map, 2, Side.CT, new GridPosition(5, 0), Attributes.AVERAGE);
+        List<Player> players = List.of(planter, ct);
+
+        RoundRules rules = new RoundRules(300, 3, 100, 400, List.of(new ZoneId("Z")));
+        RoundState round = new RoundState(rules, map, players, planter.id());
+        RoundDriver ai = stationary(players);
+        Engine engine = new Engine(new MatchSetup(map.mapId()), 5L);
+        RoundSimulator simulator = new RoundSimulator(engine, round, map, blockers, weapon(), ai);
+
+        simulator.advanceOneTick();
+        assertEquals(ct.id(), simulator.combatStatusOf(planter.id()).target(), "sanity: mutual sight before planting");
+
+        round.startPlant(planter.id());
+        assertTrue(round.isImmobilized(planter.id()));
+
+        while (round.bomb().state() instanceof Planting) {
+            simulator.advanceOneTick();
+            assertEquals(CombatStatus.Phase.IDLE, simulator.combatStatusOf(planter.id()).phase(),
+                    "stays disengaged for the whole plant, even though the enemy is still right there");
+        }
+
+        assertTrue(round.bomb().state() instanceof Planted);
+        assertFalse(round.isImmobilized(planter.id()), "free to act again immediately once planted");
     }
 
     /** Holds combat fixtures in contact long enough for their real firing timelines. */

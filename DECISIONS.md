@@ -2124,3 +2124,55 @@ heuristic chain rather than real utility scoring, and none of the new constants
 (`COMMIT_TICKS`, `PEEK_*`, `ROTATE_CONFIDENCE_THRESHOLD`, ...) are calibrated — per this
 project's standing split, that's explicit D6/G3 work once real reference data exists,
 not something to backfill here by adjusting constants until a number looks better.
+
+---
+
+## 2026-09-09 — Enforcing the Plant/Defuse move-and-fire lock at the engine level
+
+**Decision:** Add `RoundState.isImmobilized(PlayerId)` — `true` while that player is the
+active planter (`Planting`) or defuser (`Defusing`). `RoundSimulator.advanceCombat()`
+now excludes an immobilized player from acquiring or firing (an existing contact ends
+the same way sight loss already does), while leaving them fully visible and killable —
+death is what actually interrupts a plant/defuse, already handled by
+`handleDeathFallout`. `TacticalAi` skips an immobilized player entirely: no decision, no
+movement, not even under a strong trigger (e.g. damage, which would otherwise force an
+immediate `Fallback`).
+
+**Why this wasn't already true:** nothing previously checked planting/defusing state in
+combat at all. A planter looked stationary only because `TacticalAi.pursuePlant` simply
+never reissues a path once already on-site — an AI-behavior accident, not an enforced
+rule. A different or buggy driver could have freely moved a "planting" player, and
+nothing stopped a planter from also fighting back mid-animation. Caught by the user
+directly, in the course of a design discussion about F2: real CS locks you out of both
+moving and shooting during either animation, and that's a real mechanic gap, not a
+detail.
+
+**This surfaced a modeling error in the same conversation, worth recording alongside
+it:** F1's `TacticalAi` had treated `Plant`/`Defuse`/`PickupBomb` as automatic once
+eligible — "always do this the instant you can" — rather than as genuine tactical
+decisions. The user's counter-examples are the actual CS decision space: fake-defusing
+to bait a peek instead of eating the fixed defuse time; clearing a site before
+committing to a 4-second-plus immobile plant; not grabbing a dropped bomb just because
+you're nearest to it, if you're about to lurk alone and taking it away from your team's
+actual push is strictly worse. The fix isn't in this commit (that's F2's job once
+designed) but the framing is now corrected: eligibility (can I do this at all) stays a
+hard boolean gate, but *whether to prioritize it over other eligible options* has to be
+a scored decision like everything else once real utility scoring exists — not an
+automatic win the instant it's legal.
+
+**Numbers checked against the user directly, both kept as-is:** plant duration stays
+3.2s / 32 ticks (`RoundRules.DEFAULT_PLANT_TICKS`) — the existing "commonly cited CS
+value" was correct, not the 4s first suggested. A 5s (with kit) vs 10s (no kit) defuse
+split needs a per-player kit flag; deliberately not added now — the existing
+`RoundRules` doc already reserves any kit/economy concept for Block J, and a half-built
+kit flag with nothing else around it would be exactly the kind of premature concept this
+project avoids elsewhere (see `Attributes`' own "an attribute exists only if a mechanic
+reads it and a statistic shows it" rule). Defuse stays a flat 10s for everyone until
+real economy exists.
+
+**Tests:** `RoundSimulatorTest.immobilizedPlanterCannotFireAndDisengagesFromAnActiveTarget`
+— a planter with an active contact disengages the instant planting starts and never
+reacquires while `Planting` persists, even with the enemy still visible; re-acquires
+immediately once `Planted`. `TacticalAiTest.immobilizedPlayerIsSkippedEntirelyEvenUnderAStrongTrigger`
+— an immobilized carrier's position is provably untouched across a tick where damage
+would otherwise force an immediate `Fallback`.

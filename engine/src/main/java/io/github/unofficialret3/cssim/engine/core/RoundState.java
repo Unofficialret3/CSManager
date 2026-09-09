@@ -178,6 +178,26 @@ public final class RoundState {
     }
 
     /**
+     * Returns whether a player is currently locked into planting or defusing — real CS
+     * allows neither shooting nor moving during either animation (interrupted only by
+     * death, which {@link #applyDamage}/{@link #reportDeath} already handle via
+     * {@link #handleDeathFallout}). This is a query only: nothing here enforces it by
+     * itself. {@code RoundSimulator} reads it to exclude the player from acquiring or
+     * firing; a {@code RoundDriver} is expected to read it too, to withhold movement —
+     * the same trust boundary this codebase already extends to any driver's movement
+     * authority (roadmap F0/F1).
+     *
+     * @param playerId the player to check
+     * @return {@code true} if {@code playerId} is the current planter (bomb
+     *         {@link Planting}) or defuser (bomb {@link Defusing})
+     */
+    public boolean isImmobilized(PlayerId playerId) {
+        BombState state = bomb.state();
+        return (state instanceof Planting planting && planting.planterId().equals(playerId))
+                || (state instanceof Defusing defusing && defusing.defuserId().equals(playerId));
+    }
+
+    /**
      * Picks up a dropped bomb.
      *
      * @param playerId the player attempting to pick up the bomb

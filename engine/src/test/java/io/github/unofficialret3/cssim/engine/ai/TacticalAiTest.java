@@ -104,6 +104,26 @@ class TacticalAiTest {
     }
 
     @Test
+    void immobilizedPlayerIsSkippedEntirelyEvenUnderAStrongTrigger() {
+        var f = new Fixture(corridorMap());
+        var carrier = f.add(1, Side.T, 6); // starts right on site A
+        f.add(2, Side.CT, 13); // isolated filler
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5);
+
+        f.ticks(1);
+        assertTrue(round(f).bomb().state() instanceof Planting, () -> "expected Planting, was " + round(f).bomb().state());
+        assertTrue(round(f).isImmobilized(carrier.id()));
+
+        var positionBefore = carrier.mover().position();
+        round(f).applyDamage(carrier.id(), 65); // 35 health left - would normally force an immediate Fallback
+        f.ticks(1);
+
+        assertEquals(positionBefore, carrier.mover().position(),
+                "immobilized players are skipped entirely by TacticalAi, even under a strong trigger");
+        assertTrue(round(f).bomb().state() instanceof Planting, "the plant itself continues uninterrupted");
+    }
+
+    @Test
     void plantSucceedsOnceTheCarrierReachesASite() {
         var f = new Fixture(corridorMap());
         var carrier = f.add(1, Side.T, 1);

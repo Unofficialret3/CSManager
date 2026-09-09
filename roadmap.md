@@ -410,6 +410,21 @@ Zeitablauf ohne Plant). Timings sind gängige CS-Richtwerte, nicht kalibriert
 (Block D6/G3). Noch nicht in `Engine`s Tick-Loop verdrahtet — das, und die
 Kampflogik, die tatsächlich Spieler tötet, sind C2–C5.
 
+**C1-Lücke geschlossen (2026-09-09):** Bis hierhin gab es keine echte Bewegungs-/
+Feuersperre während Planting/Defusing — dass ein Planter in Praxis stehen blieb, war
+reines AI-Verhalten (`TacticalAi` re-pfadet nicht, sobald es schon auf dem Site steht),
+kein erzwungenes Spielregel. Neu: `RoundState.isImmobilized(PlayerId)` — eine reine
+Abfrage, die während Planting (aktiver Planter) oder Defusing (aktiver Defuser) `true`
+liefert. `RoundSimulator.advanceCombat()` schließt einen immobilisierten Spieler jetzt
+explizit von Akquisition und Feuer aus (ein bestehender Kontakt endet wie bei
+Sichtverlust — `DISENGAGED`), bleibt aber weiterhin normal sichtbar und tötbar (Tod
+unterbricht Plant/Defuse bereits über `handleDeathFallout`). `TacticalAi` überspringt
+einen immobilisierten Spieler komplett — keine Entscheidung, keine Bewegung, auch nicht
+unter einem starken Auslöser (z. B. Schaden, der sonst sofort `Fallback` erzwingen
+würde). Timings selbst bleiben unverändert (Plant 3.2 s, Entschärfen ohne Kit 10 s,
+Bombenzünder 40 s — bereits vom Nutzer bestätigt); ein Entschärf-Kit (5 s) bleibt
+bewusst Block Js Wirtschaft vorbehalten, kein Halb-Feature vorab.
+
 **C3 implementiert (2026-09-07):** `DuelModel` (`engine.combat`), „kurvenbasierte"
 Variante nach 1.6: `t_react`/`t_aim`/`t_damage`, Sieger = niedrigere Gesamtzeit +
 Rauschen. `Aim` wurde dabei in drei Attribute aufgeteilt (siehe die 1.8-Verfeinerung

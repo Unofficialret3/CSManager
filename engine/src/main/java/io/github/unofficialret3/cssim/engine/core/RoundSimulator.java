@@ -29,6 +29,9 @@ import java.util.Objects;
  * Every player owns one target and weapon cooldown. Analytical firing quanta are
  * ordered within each tick; geometry is sampled once after that tick's movement.
  * Sight loss cancels direct fire, health persists, and other players may join a fight.
+ * A planting or defusing player ({@link RoundState#isImmobilized}) can neither acquire
+ * nor fire — an existing contact ends the same way sight loss does — though they remain
+ * fully visible and killable, which is what actually interrupts the plant/defuse.
  * The shared scenario weapon and placeholder movement policy remain until F1/J.
  */
 public final class RoundSimulator {
@@ -247,12 +250,13 @@ public final class RoundSimulator {
                 endContact(player, CombatActivity.Kind.DIED, now);
                 continue;
             }
+            boolean immobilized = round.isImmobilized(player.id());
             if (state.target != null) {
                 Player target = playerById(state.target);
                 if (!target.alive()) endContact(player, CombatActivity.Kind.TARGET_DOWN, now);
-                else if (!sees(player, target)) endContact(player, CombatActivity.Kind.DISENGAGED, now);
+                else if (immobilized || !sees(player, target)) endContact(player, CombatActivity.Kind.DISENGAGED, now);
             }
-            if (state.target == null) {
+            if (state.target == null && !immobilized) {
                 Player target = ordered.stream().filter(candidate -> sees(player, candidate))
                         .min(Comparator.comparingDouble((Player p) -> distanceBetween(player, p))
                                 .thenComparingInt(p -> p.id().value())).orElse(null);
@@ -278,7 +282,8 @@ public final class RoundSimulator {
             double earliest = end;
             for (Player candidate : ordered) {
                 FireState state = fire.get(candidate.id());
-                if (candidate.alive() && state.target != null && state.due < earliest) {
+                if (candidate.alive() && !round.isImmobilized(candidate.id()) && state.target != null
+                        && state.due < earliest) {
                     shooter = candidate;
                     earliest = state.due;
                 }

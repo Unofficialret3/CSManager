@@ -177,7 +177,10 @@ public final class TacticalAi implements RoundDriver {
         lastBombStateClass = bombState.getClass();
 
         for (Player player : ordered) {
-            if (!player.alive()) {
+            if (!player.alive() || round.isImmobilized(player.id())) {
+                // Real CS allows neither moving nor shooting while planting/defusing, and
+                // neither can be voluntarily cancelled - there's nothing to decide or do
+                // until it resolves (or death interrupts it, handled by RoundState itself).
                 continue;
             }
             Execution exec = executions.get(player.id());

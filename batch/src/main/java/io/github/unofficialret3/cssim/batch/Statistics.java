@@ -50,6 +50,7 @@ public final class Statistics {
                 }
                 case BombPlanted ignored -> planted = true;
                 case RoundEnded ended -> end = ended;
+                case io.github.unofficialret3.cssim.engine.core.CombatActivity ignored -> { }
                 case Tick ignored -> { }
             }
         }

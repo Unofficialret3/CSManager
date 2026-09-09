@@ -18,7 +18,6 @@ import javafx.scene.shape.ArcType;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
-import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -32,11 +31,29 @@ public final class ViewerApp extends Application {
     private final Button play = new Button("Play");
     private final Label status = new Label();
     private final Label inspector = new Label();
+    private final Label combatInspector = new Label();
+    private final ComboBox<String> mode = new ComboBox<>();
+    private String activeMode = "Standard round";
+    private final CheckBox showCombat = new CheckBox("Combat (ground truth)");
+    private final java.util.List<ShotTrace> shots = new java.util.ArrayList<>();
+    /**
+     * Frozen firing endpoints make a past hit independent of later movement.
+     * @param tick firing interval used to expire the trace
+     * @param actor zero-based viewer roster index
+     * @param x1 shooter x coordinate in map units at firing
+     * @param y1 shooter y coordinate in map units at firing
+     * @param x2 target x coordinate in map units at firing
+     * @param y2 target y coordinate in map units at firing
+     */
+    private record ShotTrace(int tick, int actor, double x1, double y1, double x2, double y2) { }
+
     private final TextArea log = new TextArea();
     private final VBox ctRows = new VBox(8);
     private final VBox tRows = new VBox(8);
     private final Label[] rosterLabels = new Label[10];
     private int eventCursor;
+    private int lastFireTick = -1;
+    private double lastFireTimeMs;
     private final Canvas canvas = new Canvas();
     private final Label tick = new Label();
     private final Label sight = new Label();
@@ -60,15 +77,15 @@ public final class ViewerApp extends Application {
     /**
      * Builds the map and playback controls.
      * @param stage the application window
-     * @throws IOException if the bundled arena cannot be read
-     * @throws IllegalArgumentException if the bundled map is invalid
+     * @throws java.io.UncheckedIOException if bundled map, roster or weapon inputs cannot be read
+     * @throws IllegalArgumentException if bundled inputs are invalid
      * @throws IllegalStateException if scenario initialization fails
      */
     @Override
-    public void start(Stage stage) throws IOException {
+    public void start(Stage stage) {
         scenario = new Scenario(Inputs.roster("", true), Inputs.roster("", false),
                 Inputs.map("arena_01"), Inputs.weapons(""), "ak_47", Side.T);
-        demo = new LiveRound(scenario, seed);
+        demo = new LiveRound(scenario, seed, activeMode);
         var step = new Button("Step");
         var reset = new Button("Reset");
         var speed = new Slider(.25, 8, 1);
@@ -102,8 +119,9 @@ public final class ViewerApp extends Application {
         reset.setOnAction(event -> {
             playback.stop();
             play.setText("Play");
-            demo = new LiveRound(scenario, seed);
+            demo = new LiveRound(scenario, seed, activeMode);
             eventCursor = 0;
+            shots.clear();
             log.clear();
             render();
         });
@@ -120,19 +138,27 @@ public final class ViewerApp extends Application {
         seedInput.setPrefWidth(100);
         var mapInput = new TextField("arena_01");
         mapInput.setPrefWidth(160);
+        mode.setId("combat-mode");
+        mode.getItems().addAll("Standard round", "Peek & retreat", "Support swing");
+        mode.getSelectionModel().selectFirst();
+        mode.setOnAction(event -> mapInput.setDisable(!mode.getValue().equals("Standard round")));
         var load = new Button("Load round");
         load.setOnAction(event -> {
             playback.stop();
             play.setText("Play");
             try {
                 long nextSeed = Long.parseLong(seedInput.getText().trim());
-                var next = new Scenario(scenario.a(), scenario.b(), Inputs.map(mapInput.getText().trim()),
-                        scenario.weapons(), scenario.weaponId(), scenario.aSide());
-                var session = new LiveRound(next, nextSeed);
+                String nextMode = mode.getValue();
+                boolean lab = !nextMode.equals("Standard round");
+                var next = new Scenario(scenario.a(), scenario.b(), Inputs.map(lab ? "combat_lab" : mapInput.getText().trim()),
+                        scenario.weapons(), lab ? "glock_18" : "ak_47", scenario.aSide());
+                var session = new LiveRound(next, nextSeed, nextMode);
+                activeMode = nextMode;
                 scenario = next;
                 seed = nextSeed;
                 demo = session;
                 eventCursor = 0;
+                shots.clear();
                 log.clear();
                 configureMap();
                 render();
@@ -141,8 +167,12 @@ public final class ViewerApp extends Application {
             }
         });
         var controls = new FlowPane(12, 8, play, step, reset, new Label("Speed"), speed, speedLabel, tick);
-        var setup = new FlowPane(12, 8, new Label("Map ID / JSON path"), mapInput, new Label("Seed"), seedInput, load);
-        var visibility = new FlowPane(12, 8, showLos, showCones, observer, sight);
+        var setup = new FlowPane(12, 8, mode, new Label("Map ID / JSON path"), mapInput, new Label("Seed"), seedInput, load);
+        showCombat.setSelected(true);
+        showCombat.setOnAction(event -> render());
+        showLos.setSelected(false);
+        showCones.setSelected(false);
+        var visibility = new FlowPane(12, 8, showCombat, showLos, showCones, observer, sight);
         perspective.setId("perspective-combo");
         perspective.getItems().addAll("Ground Truth", "Belief");
         perspective.getSelectionModel().selectFirst();
@@ -150,7 +180,9 @@ public final class ViewerApp extends Application {
         beliefNote.setWrapText(true);
         inspector.setId("inspector-label");
         inspector.setWrapText(true);
-        var details = new VBox(12, new Label("PLAYER INSPECTOR"), perspective, inspector, beliefNote);
+        combatInspector.setId("combat-inspector");
+        combatInspector.setWrapText(true);
+        var details = new VBox(12, new Label("PLAYER INSPECTOR"), perspective, combatInspector, inspector, beliefNote);
         details.setPadding(new Insets(12));
         details.setPrefWidth(260);
         var mapScroll = new ScrollPane(canvas);
@@ -164,7 +196,7 @@ public final class ViewerApp extends Application {
         });
         var mapArea = new BorderPane(mapScroll);
         mapArea.setBottom(new HBox(10, new Label("Map zoom"), zoom,
-                new Label("Cones and lines show geometry, not player knowledge.")));
+                new Label("Gold: reacting · Violet: aiming · Red: firing cadence · Bright line: recent hit")));
         for (int id = 0; id < 10; id++) {
             final int index = id;
             var row = new Label();
@@ -175,11 +207,17 @@ public final class ViewerApp extends Application {
             rosterLabels[id] = row;
             (demo.player(id).side() == Side.CT ? ctRows : tRows).getChildren().add(row);
         }
-        var teams = new VBox(12, new Label("COUNTER-TERRORISTS"), ctRows,
-                new Label("TERRORISTS"), tRows);
-        teams.setPadding(new Insets(12));
-        teams.setPrefWidth(235);
-        var middle = new BorderPane(mapArea, null, details, null, new ScrollPane(teams));
+        var ctTeam = new VBox(10, new Label("COUNTER-TERRORISTS"), ctRows);
+        var tTeam = new VBox(10, new Label("TERRORISTS"), tRows);
+        ctTeam.setPrefWidth(180);
+        tTeam.setPrefWidth(180);
+        var teams = new HBox(8, ctTeam, tTeam);
+        teams.setPadding(new Insets(10));
+        teams.setPrefWidth(390);
+        var teamScroll = new ScrollPane(teams);
+        teamScroll.setFitToWidth(true);
+        teamScroll.setPrefWidth(395);
+        var middle = new BorderPane(mapArea, null, details, null, teamScroll);
         log.setEditable(false);
         log.setId("round-log");
         log.setPrefRowCount(6);
@@ -198,6 +236,7 @@ public final class ViewerApp extends Application {
 
     private double cellSize = CELL;
 
+    /** Internal map projection setup rebuilds canvas dimensions and deterministic zone colors. */
     private void configureMap() {
         canvas.setWidth(demo.map().width() * cellSize);
         canvas.setHeight(demo.map().height() * cellSize);
@@ -209,6 +248,7 @@ public final class ViewerApp extends Application {
         }
     }
 
+    /** Internal playback action advances one real tick and stops automatically at round end. */
     private void advance() {
         demo.step();
         if (demo.round().isOver()) {
@@ -218,6 +258,7 @@ public final class ViewerApp extends Application {
         render();
     }
 
+    /** Internal JavaFX projection reads the current session without changing simulation state. */
     private void render() {
         var g = canvas.getGraphicsContext2D();
         g.setLineWidth(1);
@@ -237,6 +278,7 @@ public final class ViewerApp extends Application {
                 }
             }
         }
+        collectEvents();
         int selected = observer.getSelectionModel().getSelectedIndex() - 1;
         var targets = new StringBuilder();
         if (showCones.isSelected()) {
@@ -272,6 +314,7 @@ public final class ViewerApp extends Application {
                 }
             }
         }
+        if (showCombat.isSelected()) renderCombat(g, selected);
         g.setFont(Font.font(12));
         boolean beliefMode = selected >= 0 && "Belief".equals(perspective.getValue());
         for (int id = 0; id < 10; id++) {
@@ -319,17 +362,23 @@ public final class ViewerApp extends Application {
         tick.setText(String.format(Locale.ROOT, "Tick %d · %.1f s", demo.tick(), demo.tick() * Engine.TICK_MS / 1000.0));
         sight.setText(selected < 0 ? "All cone-filtered sightlines" : demo.name(selected) + " sightlines: "
                 + (targets.isEmpty() ? "nobody" : targets));
-        status.setText(demo.map().mapId() + " · Seed " + seed + " · CT "
+        status.setText(demo.map().mapId().value() + " · Seed " + seed + " · CT "
                 + demo.round().livingPlayers(Side.CT).size() + " alive / T " + demo.round().livingPlayers(Side.T).size()
                 + " alive · " + (demo.round().isOver() ? demo.round().outcome().toString() : "Round in progress")
                 + " · Bomb: " + bombStatus());
         for (int id = 0; id < 10; id++) {
             var player = demo.player(id);
-            rosterLabels[id].setText(String.format(Locale.ROOT, "p%d · %s%s%nIn hand: %s%nHP: %.1f / 100",
-                    player.id().value(), demo.name(id), player.alive() ? "" : " · DEAD", demo.weapon(id), player.health()));
+            rosterLabels[id].setText(String.format(Locale.ROOT, "p%d · %s%s%nIn hand: %s%nHP: %.1f / 100%n%s",
+                    player.id().value(), demo.name(id), player.alive() ? "" : " · DEAD", demo.weapon(id), player.health(), combatText(id)));
             rosterLabels[id].setStyle("-fx-background-color: " + (id == selected ? "#3a5068" : "#202e3d")
                     + "; -fx-text-fill: " + (!player.alive() ? "#8895a5" : player.side() == Side.CT ? "#65baff" : "#ffb454") + ";");
         }
+        combatInspector.setText((selected < 0 ? "Select a player to inspect combat." : "COMBAT · GROUND TRUTH\n" + combatText(selected))
+                + "\n\n" + switch (activeMode) {
+                    case "Peek & retreat" -> "Scripted lab: A1 backs into cover after taking damage. Health persists; the fight can end without a kill.";
+                    case "Support swing" -> "Scripted lab: A2 swings 300 ms after A1 engages B1. Both attackers share the same ongoing fight.";
+                    default -> "Each player has one target and one weapon cooldown. Movement continues during combat.";
+                });
         if (selected < 0) {
             inspector.setText("Select a player in either roster or the observer menu.\n\nViewing actual positions and health.");
             beliefNote.setText("Belief".equals(perspective.getValue())
@@ -347,14 +396,68 @@ public final class ViewerApp extends Application {
                     + "\n\nEquipment currently uses one shared scenario weapon; inventory and switching are not modeled.");
             beliefNote.setText("");
         }
+    }
+
+    /** Internal roster/inspector formatting of phase, target and next-boundary countdown. */
+    private String combatText(int index) {
+        var state = demo.combat(index);
+        return state.phase() + (state.target() == null ? "" : " → p" + state.target().value()
+                + String.format(Locale.ROOT, " · %.0f ms", state.remainingMs()));
+    }
+
+    /** Internal event cursor freezes recent hit endpoints and preserves ordered log timestamps. */
+    private void collectEvents() {
+        if (eventCursor == 0) lastFireTick = -1;
         var newEvents = new StringBuilder();
         var stream = demo.events().events();
         while (eventCursor < stream.size()) {
             var event = stream.get(eventCursor++);
+            if (event instanceof CombatActivity a && a.kind() == CombatActivity.Kind.FIRED) {
+                lastFireTick = a.tickIndex();
+                lastFireTimeMs = a.tickIndex() * (double) Engine.TICK_MS + a.offsetMs();
+                int actor = a.player().value() - 1;
+                var from = demo.position(actor);
+                var to = demo.position(a.target().value() - 1);
+                shots.add(new ShotTrace(a.tickIndex(), actor, from.x(), from.y(), to.x(), to.y()));
+            }
             if (!(event instanceof Tick)) newEvents.append(describe(event)).append('\n');
         }
+        shots.removeIf(shot -> demo.tick() - shot.tick() > 2);
         if (!newEvents.isEmpty()) log.appendText(newEvents.toString());
+    }
 
+    /** Internal ground-truth overlay distinguishes active targeting from historical hit traces. */
+    private void renderCombat(GraphicsContext g, int selected) {
+        double scale = cellSize / demo.map().cellSize();
+        for (int id = 0; id < 10; id++) {
+            if (selected >= 0 && selected != id) continue;
+            var state = demo.combat(id);
+            if (state.target() == null) continue;
+            var from = demo.position(id);
+            var to = demo.position(state.target().value() - 1);
+            Color color = switch (state.phase()) {
+                case REACTING -> Color.web("#ffd166");
+                case AIMING -> Color.web("#c792ea");
+                default -> Color.web("#ff626d");
+            };
+            g.setStroke(color);
+            g.setLineWidth(2);
+            g.setLineDashes(5, 5);
+            g.strokeLine(from.x() * scale, from.y() * scale, to.x() * scale, to.y() * scale);
+            g.setLineDashes();
+            g.strokeOval(to.x() * scale - 12, to.y() * scale - 12, 24, 24);
+            g.setFill(color);
+            g.setFont(Font.font(11));
+            g.fillText(state.phase() + " → p" + state.target().value(), from.x() * scale + 10, from.y() * scale + 20);
+        }
+        // Historical flashes are short-lived; a corpse never gets an active combat line.
+        for (ShotTrace shot : shots) {
+            if (selected >= 0 && shot.actor() != selected) continue;
+            g.setStroke(Color.web("#fff3bd", .8));
+            g.setLineWidth(3);
+            g.strokeLine(shot.x1() * scale, shot.y1() * scale, shot.x2() * scale, shot.y2() * scale);
+        }
+        g.setLineWidth(1);
     }
 
     /**
@@ -418,6 +521,7 @@ public final class ViewerApp extends Application {
         return text.toString();
     }
 
+    /** Internal HUD summary of the current bomb state and remaining timers. */
     private String bombStatus() {
         var bomb = demo.round().bomb().state();
         if (bomb instanceof Planted p) return String.format(Locale.ROOT, "%s · %.1fs fuse", p.site().value(), p.fuseTicksRemaining() * .1);
@@ -426,12 +530,24 @@ public final class ViewerApp extends Application {
         return bomb.getClass().getSimpleName();
     }
 
+    /** Internal name lookup keeps roster labels separate from stable engine player IDs. */
     private String identity(PlayerId id) {
         for (int i = 0; i < 10; i++) if (demo.player(i).id().equals(id)) return demo.name(i) + " (p" + id.value() + ")";
         return "p" + id.value();
     }
 
+    /** Internal live-log formatting uses firing offsets for their subsequent damage and kill. */
     private String describe(Event event) {
+        if (event instanceof CombatActivity a) return String.format(Locale.ROOT, "[%6.3fs] %s %s %s",
+                (a.tickIndex() * Engine.TICK_MS + a.offsetMs()) / 1000, identity(a.player()),
+                switch (a.kind()) {
+                    case ACQUIRED -> "acquires";
+                    case DISENGAGED -> "loses sight of";
+                    case FIRED -> "fires at";
+                    case TARGET_DOWN -> "stops: target down";
+                    case DIED -> "dies; cancels fire at";
+                    case ROUND_OVER -> "stops at round end:";
+                }, identity(a.target()));
         String prefix = String.format(Locale.ROOT, "[%6.1fs] ", (switch (event) {
             case Kill k -> k.tickIndex();
             case Damage d -> d.tickIndex();
@@ -439,6 +555,11 @@ public final class ViewerApp extends Application {
             case RoundEnded r -> r.tickIndex();
             default -> demo.tick();
         }) * .1);
+        // Damage/Kill immediately follow their firing activity in the ordered stream.
+        // Use that known offset in the live log; their raw export remains tick-granular.
+        int damageTick = event instanceof Damage d ? d.tickIndex() : event instanceof Kill k ? k.tickIndex() : -1;
+        if (damageTick >= 0 && damageTick == lastFireTick)
+            prefix = String.format(Locale.ROOT, "[%6.3fs] ", lastFireTimeMs / 1000);
         if (event instanceof Kill k) return prefix + identity(k.killer()) + " killed " + identity(k.victim())
                 + " · " + k.weapon().name() + (k.wasTrade() ? " · trade" : "");
         if (event instanceof Damage d) return prefix + identity(d.attacker()) + " → " + identity(d.victim())

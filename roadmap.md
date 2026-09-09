@@ -101,6 +101,13 @@ t_damage  Schüsse × Feuerrate bis Kill. Moduliert durch: Waffe, Armor,
 
 Gewinner = niedrigere Gesamtzeit, plus Rauschen. Die Streuung σ hängt an `Consistency` und Form.
 
+**F0-Präzisierung (2026-09-09):** Diese Gewinnerformel bleibt der isolierte C3-Benchmark.
+Echte Runden halten laufende Reaktions-/Ziel-/Feuerphasen pro Spieler; Zeit vergeht,
+Schaden wird schrittweise angewendet und Kontakt kann ohne Tod abbrechen. Die obigen
+Kurven bleiben Bausteine. Feueraktionen werden innerhalb des festen Ticks nach Zeit
+geordnet; Bewegung/Geometrie bleibt tickweise. Siehe Block F0 vor F1.
+
+
 Warum dieses Modell gut ist: Peeker's Advantage fällt **automatisch** heraus (der Peeker weiß, wann der Kampf beginnt, der Haltende muss reagieren). AWP-Dominanz auf Distanz fällt heraus. Entry-Fragging fällt heraus. Du musst nichts davon von Hand einbauen.
 
 Trades sind eine eigene Mechanik: Nach einem Kill bekommen Teamkollegen in Reichweite mit LOS eine Engagement-Chance gegen den Killer, der jetzt in einem Nachkampf-Zustand ist (repositioniert, nachlädt, evtl. angeschlagen).
@@ -688,12 +695,50 @@ E5 ist ein enorm starkes Debug-Werkzeug. Investier die Zeit.
 
 **Viewer-Vorbereitung (2026-09-09):** Der Debug-Viewer zeigt jetzt echte, einzeln
 getaktete Runden statt der B6-Patrouille: CT-/T-Roster mit Namen, aktueller Waffe und
-HP, Spielerinspektor, Event-Log, Map-/Seed-Auswahl und Zoom. E5 bleibt offen:
+HP, Spielerinspektor, Event-Log, Map-/Seed-Auswahl und Zoom. E5 war zu diesem Zeitpunkt offen:
 Ground Truth ist verfügbar, die Belief-Perspektive benötigt noch einen lesbaren
 Perception-Snapshot samt Quelle/Confidence/Alter. Keine künstlich aus LOS abgeleiteten
 Beliefs. Aktuell gilt die gemeinsame Szenario-Waffe; Primary-/Pistol-Slots und
 Waffenwechsel sind eine separate Engine-Erweiterung, Kauf-/Carry-Regeln bleiben J1.
 
+
+---
+
+### Block F0 — Unterbrechbare Kämpfe (vor F1)
+
+Expliziter Nutzerauftrag (2026-09-09): Kämpfe verbrauchen Simulationszeit und müssen
+nicht mit einem Tod enden. Kein zufälliger Escape-Wurf, kein vorab festgelegter Sieger.
+
+| # | Aufgabe | Wer |
+|---|---|---|
+| F0.1 | Pro Spieler ein aktives Ziel, Reaktions-/Zielphase und gemeinsame Feuerbereitschaft; analytische C3-Kurven weiterverwenden | S+D |
+| F0.2 | Bewegung/Wahrnehmung laufen während des Kampfes weiter; Sichtverlust bricht direkten Beschuss ab, Schaden bleibt bestehen | S+D |
+| F0.3 | Mehrere Angreifer können gleichzeitig Druck aufbauen; Zielwechsel kostet erneut Zeit, keine unabhängigen Voll-Duelle pro Gegner | S+D |
+| F0.4 | Feueraktionen nach simulierter Zeit innerhalb des 100-ms-Ticks, Gleichstand nach Spieler-ID; Tod verwirft ausstehende Aktionen | S+D |
+| F0.5 | Viewer: Ziele, Phasen/Restzeit, Feuerimpulse und Beginn/Abbruch im Event-Log | D |
+
+**DoD:** Erstkontakt tötet nicht sofort. Ein kurzer Peek kann ohne Tod enden, ein
+verwundeter Spieler kann Deckung erreichen, ein zweiter Angreifer kann während eines
+laufenden Kampfes eingreifen. Tote schießen nie, direkte Angriffe brauchen weiterhin
+eigene Sicht. Gleiche Seeds liefern identische Streams in Live und Batch. Regressionen
+prüfen Abbruch, Zielwechsel, Mehrfachangriff, Todes-Cancel und deterministische Ordnung.
+
+**F0 implementiert und validiert (2026-09-09):** `CombatTiming` verwendet die C3-Kurven,
+`RoundSimulator` hält pro Spieler Ziel/Deadlines/Cooldown; `CombatActivity` protokolliert
+Akquisition, Abbruch und Feuer mit Sub-Tick-Offset. `CombatStatus` liefert unveränderliche
+Viewer-Snapshots. `RoundDriver` trennt Bewegung/Blickrichtung vom Scheduler. Der Viewer
+zeigt beide Teams nebeneinander, farbige Ziel-/Phasenlinien und kurze Treffer-Spuren.
+Die Modi **Peek & retreat** und **Support swing** demonstrieren echte Scheduler-Ergebnisse
+mit geskripteter Bewegung auf `combat_lab` (Glock-18, feste Basisattribute, Seed 42).
+Tests prüfen auch dynamische Sichtblocker, Zielwechsel-Cooldown, exakte Zeitgleichstände,
+Roster-Reihenfolge, Live/Batch-Hashes und beide Desktop-Demos. F1/H bleiben offen.
+
+**Grenzen:** Geometrie/Bewegung bleibt bei 100 ms, nur Feuerzeitpunkte werden innerhalb
+dieses Intervalls geordnet. F0 baut keine Bullet-Physik, Recoil-Patterns, Magazine oder
+intelligente Retreat-/Blickentscheidungen (F1). H ergänzt explizites Suppressionsfeuer
+auf vermutete Positionen/Flächen: Smoke blockiert Wissen, nicht automatisch Geschosse.
+Keine heimliche Zielverfolgung unsichtbarer Gegner. Die bisherige atomare Kill-/Trade-
+Kette wird im Live-/Batch-Rundenpfad ersetzt; isolierte C3/C4-Benchmarks bleiben erhalten.
 
 ---
 

@@ -1849,3 +1849,67 @@ source/confidence/age behind it).
 
 **Left open:** the overlay only covers what E1-E4 already produce (sight/sound/death-
 info/comms, decay). No new event types or belief content were added for E5 itself.
+
+
+---
+
+## 2026-09-09 — F0: ongoing combat before tactical AI
+
+The user approved replacing atomic live duels with interruptible combat and requested
+viewer feedback. Each player owns one target, reaction/aim deadlines and one weapon
+cooldown shared across targets. Existing C3 curves supply reaction, aim, expected hit
+size and effective landed-hit interval; no complete winner is rolled in advance.
+Acquisition samples timing noise once in ascending player-ID order; reaction is clamped
+to at least one millisecond. Retain a visible target; only losing it or its death frees the
+target slot. Reacquisition/target changes pay reaction and aim again and cannot bypass
+weapon cooldown. Intelligent switching, turning and retreat choices remain F1.
+
+Movement and geometry update once per 100-ms tick. Firing deadlines within that tick
+are processed in chronological order, then ascending shooter ID on exact ties; this
+is deterministic serial execution, not parallelism. Recheck living state and directed
+sight before applying damage. A death immediately cancels the victim's pending fire
+and all targeting of that victim. Retarget after a firing-time death on the next tick; sight loss detected at the start
+of a tick may select another visible target immediately, with fresh acquisition delay.
+A firing quantum represents
+one expected landed hit, with miss cost in its interval (the existing C3 approximation),
+not ballistic bullet simulation. Health persists after contact ends. The atomic duel
+winner/partial-damage cap is no longer used for live rounds.
+
+A trade becomes an actual later kill of a recent teammate's killer (five-second window),
+not an immediate recursive engagement or bonus attack. Existing DuelModel.resolve and
+Trade standalone helpers remain benchmarks; their old automatic trade expectation buffs
+do not apply to the new round scheduler. Results and event hashes intentionally change.
+Combat activity carries a tick and within-tick offset; existing damage/kill export times
+remain tick-granular, with event ordinal preserving the exact emission order.
+
+Smoke spam remains H: explicitly target an uncertain area using beliefs, independently
+of direct visual target lock. This milestone only adds interruptible direct fire and
+keeps dynamic sight blockers rechecked. Viewer phase/target overlays describe ground
+truth and are labeled separately from E5 belief observations.
+
+
+**Implementation and validation:** `RoundDriver` is the movement/facing seam, implemented
+by the existing PlaceholderAi and viewer-only CombatLab scripts. The lab uses ten named
+players with unused teammates in enclosed rooms; fixed baseline skills (Consistency 100)
+and a shared Glock make the seed-42 wounded escape and support arrival easy to inspect.
+These scripts demonstrate mechanics, not completed F1 tactical intelligence. Phase and
+target snapshots are immutable; CombatActivity adds acquisition/end/firing events.
+All living visible enemies receive fresh sight each tick; target acquisition triggers
+one comms relay, rather than repeatedly flooding the queue while holding a target.
+Acquisition and comms-recipient RNG order are sorted by player ID. The `F0-v1` scenario
+fingerprint distinguishes the new round policy from historical results. Physical shots
+remain unavailable to neutral export: expected-hit quanta must not be counted as shots.
+
+Headless tests cover clean/wounded retreat, dynamic sight interruption, reacquisition,
+shared cooldown, support before death, exact firing-time tie cancellation, roster-order
+invariance, damage conservation and live/batch event-hash equality. Desktop smoke checks
+exercise both demonstrations alongside playback, reset and the existing E5 perspective.
+
+
+**Documentation audit:** The D6 reference contract now distinguishes F0 movement/timing
+from historical C5 assumptions, and explains why analytical hit activity cannot supply
+physical shot counts. Scheduler deadlines/cancellation, immutable snapshots, driver
+requirements and viewer helpers have Javadocs. An explicit documented BeliefState
+constructor preserves its previous default-constructor behavior and clears the existing
+Javadoc warning. The live log associates subsequent damage/death with the known firing
+offset; neutral export remains tick-granular.

@@ -43,6 +43,9 @@ public final class BeliefState {
 
     private final Map<PlayerId, EnemyBelief> beliefs = new LinkedHashMap<>();
 
+    /** Creates an empty knowledge store for one player in a fresh round. */
+    public BeliefState() { }
+
     /**
      * Records a new observation, replacing whatever belief this player held about that
      * enemy before. Every caller in {@code engine.perception} only calls this with a

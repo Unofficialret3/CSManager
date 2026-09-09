@@ -35,6 +35,9 @@ public final class RoundLogFormatter {
      */
     public String format(Event event) {
         return switch (event) {
+            case io.github.unofficialret3.cssim.engine.core.CombatActivity activity -> String.format(Locale.ROOT,
+                    "%.3fs: p%d %s p%d", seconds(activity.tickIndex()) + activity.offsetMs() / 1000,
+                    activity.player().value(), activity.kind(), activity.target().value());
             case Tick tick -> String.format(
                     Locale.ROOT,
                     "[tick %4d] %.1fs",

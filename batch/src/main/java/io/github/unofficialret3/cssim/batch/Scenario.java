@@ -58,7 +58,7 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
      * @return SHA-256 of roster, geometry, weapon and scenario-policy inputs
      */
     public String fingerprint() {
-        StringBuilder text = new StringBuilder("D5-v1;commands=T-first-CT-second;speed=200;expectation=0.5;armor=false;spawn=spread-row-major;rules=1150,32,100,400\n");
+        StringBuilder text = new StringBuilder("F0-v1;commands=T-first-CT-second;speed=200;combat=ongoing;target=retain-nearest-visible;fire-order=time-player-id;expectation=belief;movement=actual;armor=false;spawn=spread-row-major;rules=1150,32,100,400\n");
         text.append(a).append('\n').append(b).append('\n').append(aSide).append('\n');
         text.append(weapons.revision()).append('\n').append(weapons.require(weaponId)).append('\n');
         text.append(map.mapId()).append(':').append(map.cellSize()).append(':').append(map.width()).append(':').append(map.height()).append('\n');

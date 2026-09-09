@@ -13,12 +13,17 @@ final class LiveRound {
     private final Scenario scenario;
     private final Engine engine;
     private final RoundState round;
-    private final PlaceholderAi ai;
+    private final RoundDriver ai;
     private final RoundSimulator simulator;
     private final List<SightBlocker> blockers;
 
     /** Internal session factory follows the batch runner's spawn and command policy. */
-    LiveRound(Scenario scenario, long seed) {
+    LiveRound(Scenario scenario, long seed) { this(scenario, seed, "Standard round"); }
+
+    /** Internal optional combat demonstration; simulation rules remain shared. */
+    LiveRound(Scenario scenario, long seed, String mode) {
+        boolean lab = !mode.equals("Standard round");
+        boolean support = mode.equals("Support swing");
         this.scenario = scenario;
         var map = scenario.map();
         var players = new ArrayList<Player>();
@@ -28,24 +33,27 @@ final class LiveRound {
             var roster = team == 0 ? scenario.a() : scenario.b();
             for (int slot = 0; slot < 5; slot++) {
                 players.add(new Player(new PlayerId(team * 5 + slot + 1), side,
-                        new Mover(map, map.cellCenter(cells.get(slot * (cells.size() - 1) / 4)), 200),
-                        roster.players().get(slot).attributes()));
+                        new Mover(map, map.cellCenter(lab ? CombatLab.spawn(team * 5 + slot, support) : cells.get(slot * (cells.size() - 1) / 4)), lab ? 320 : 200),
+                        lab ? new Attributes(50, 50, 50, 50, 50, 100, 50) : roster.players().get(slot).attributes()));
             }
         }
         engine = new Engine(new MatchSetup(map.mapId()), seed);
         engine.submit(new DummyController().decide(engine.advanceToNextDecisionPoint()));
-        var rules = new RoundRules(RoundRules.DEFAULT_ROUND_TIME_TICKS, RoundRules.DEFAULT_PLANT_TICKS,
+        var rules = new RoundRules(lab ? 100 : RoundRules.DEFAULT_ROUND_TIME_TICKS, RoundRules.DEFAULT_PLANT_TICKS,
                 RoundRules.DEFAULT_DEFUSE_TICKS, RoundRules.DEFAULT_BOMB_FUSE_TICKS,
                 List.of(new ZoneId("A_SITE"), new ZoneId("B_SITE")));
         round = new RoundState(rules, map, players,
                 players.stream().filter(p -> p.side() == Side.T).findFirst().orElseThrow().id());
         var ordered = java.util.stream.Stream.concat(players.stream().filter(p -> p.side() == Side.T),
                 players.stream().filter(p -> p.side() == Side.CT)).toList();
-        ai = new PlaceholderAi(map, ordered, map.walkableCellsInZone(new ZoneId("A_SITE")).getFirst(),
+        ai = lab ? new CombatLab(map, support) : new PlaceholderAi(map, ordered, map.walkableCellsInZone(new ZoneId("A_SITE")).getFirst(),
                 map.walkableCellsInZone(new ZoneId("B_SITE")).getFirst());
         blockers = List.of(new StaticSightBlocker(map));
         simulator = new RoundSimulator(engine, round, map, blockers, scenario.weapons().require(scenario.weaponId()), ai);
     }
+
+    /** Internal combat snapshot keeps the viewer independent of scheduler implementation. */
+    CombatStatus combat(int index) { return simulator.combatStatusOf(player(index).id()); }
 
     /** Internal stepping keeps JavaFX cadence outside the simulation. */
     void step() { simulator.advanceOneTick(); }

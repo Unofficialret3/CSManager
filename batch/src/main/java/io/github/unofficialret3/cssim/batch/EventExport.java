@@ -35,7 +35,7 @@ import java.util.List;
  * expected magnitude of a landed hit rather than rolling a hit region), {@link Kill} and
  * {@link Damage} carry no positions or distance, and there is no economy, so equipment
  * values and buy types are unknown. {@code shots.csv} is written with its header and no
- * rows at all, because the engine emits no shot events — an empty table states that
+ * rows at all: expected-hit combat activity is not a physical shot count. An empty table states that
  * positively, where a missing file would be indistinguishable from a failed export.
  * {@code is_utility} and {@code has_armor} are written as {@code false} rather than empty:
  * those are true statements about the current scenario, not missing data.
@@ -156,6 +156,7 @@ public final class EventExport implements RoundEventSink, AutoCloseable {
                         hit.attacker().value(), hit.victim().value(), Double.toString(hit.amount()), "", hit.weapon().id(), false, "", eventIndex)));
                 case BombPlanted planted -> { if (plantTick == null) plantTick = planted.tickIndex(); }
                 case RoundEnded ended -> end = ended;
+                case io.github.unofficialret3.cssim.engine.core.CombatActivity ignored -> { }
                 case Tick ignored -> { }
             }
             eventIndex++;

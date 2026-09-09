@@ -110,4 +110,28 @@ class LiveRoundTest {
         }
         assertTrue(anyBelief, "a full 5v5 round should produce at least one recorded belief somewhere");
     }
+    @Test
+    void combatLabsDemonstrateWoundedEscapeAndHelpingALivingTeammate() {
+        var scenario = new Scenario(Inputs.roster("", true), Inputs.roster("", false),
+                Inputs.map("combat_lab"), Inputs.weapons(""), "glock_18", Side.T);
+        var peek = new LiveRound(scenario, 42, "Peek & retreat");
+        for (int i = 0; i < 30; i++) peek.step();
+        assertTrue(peek.player(0).alive() && peek.player(5).alive(), () -> peek.events().events().toString());
+        assertTrue(peek.player(0).health() < 100, "peeker first takes damage");
+        assertEquals(CombatStatus.Phase.IDLE, peek.combat(0).phase());
+        assertEquals(CombatStatus.Phase.IDLE, peek.combat(5).phase());
+        assertTrue(peek.events().events().stream().anyMatch(e -> e instanceof CombatActivity a && a.kind() == CombatActivity.Kind.DISENGAGED));
+        double health = peek.player(0).health(); peek.step(); assertEquals(health, peek.player(0).health());
+        var support = new LiveRound(scenario, 42, "Support swing");
+        boolean helpedBeforeDeath = false;
+        for (int i = 0; i < 30; i++) {
+            support.step();
+            if (support.events().events().stream().anyMatch(e -> e instanceof Damage d && d.attacker().value() == 2)) {
+                helpedBeforeDeath = support.player(0).alive();
+                break;
+            }
+        }
+        assertTrue(helpedBeforeDeath, () -> support.events().events().toString());
+    }
+
 }

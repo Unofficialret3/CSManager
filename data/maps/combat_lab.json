@@ -1,0 +1,53 @@
+{
+  "mapId": "combat_lab",
+  "cellSize": 32,
+  "width": 21,
+  "height": 13,
+  "legend": {
+    ".": {
+      "walkable": true,
+      "blocksSight": false
+    },
+    "#": {
+      "walkable": false,
+      "blocksSight": true
+    }
+  },
+  "cells": [
+    "#####################",
+    "#........#..........#",
+    "#........#..........#",
+    "#####################",
+    "#........#..........#",
+    "#........#..........#",
+    "#........#..........#",
+    "#........#..........#",
+    "#...................#",
+    "#...................#",
+    "#...................#",
+    "#...................#",
+    "#####################"
+  ],
+  "zoneLegend": {
+    ".": null,
+    "T": "T_SPAWN",
+    "C": "CT_SPAWN",
+    "A": "A_SITE",
+    "B": "B_SITE"
+  },
+  "zones": [
+    ".....................",
+    ".TTTTTTTT.CCCCCCCCCC.",
+    ".TTTTTTTT.CCCCCCCCCC.",
+    ".....................",
+    ".BBBBBBBB.AAAAAAAAAA.",
+    ".BBBBBBBB.AAAAAAAAAA.",
+    ".BBBBBBBB.AAAAAAAAAA.",
+    ".BBBBBBBB.AAAAAAAAAA.",
+    ".BBBBBBBBBAAAAAAAAAA.",
+    ".BBBBBBBBBAAAAAAAAAA.",
+    ".BBBBBBBBBAAAAAAAAAA.",
+    ".BBBBBBBBBAAAAAAAAAA.",
+    "....................."
+  ]
+}

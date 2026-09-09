@@ -15,7 +15,7 @@ public final class ViewerSmokeCheck {
 
     /**
      * Opens the real viewer and exercises its playback controls.
-     * @param args unused command-line arguments
+     * @param args optional output PNG path for the support-swing view
      */
     public static void main(String[] args) {
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
@@ -62,6 +62,25 @@ public final class ViewerSmokeCheck {
                         check(tick(stage) == paused + 1, "step after pause");
                         button(stage, "Reset").fire();
                         check(tick(stage) == 0, "reset returns to zero");
+                        @SuppressWarnings("unchecked")
+                        var combatMode = (ComboBox<String>) stage.getScene().lookup("#combat-mode");
+                        combatMode.getSelectionModel().select("Peek & retreat");
+                        button(stage, "Load round").fire();
+                        for (int i = 0; i < 30; i++) button(stage, "Step").fire();
+                        String events = ((javafx.scene.control.TextArea) stage.getScene().lookup("#round-log")).getText();
+                        check(events.contains("loses sight of"), "peek ends in disengagement");
+                        check(!((Label) stage.getScene().lookup("#player-1")).getText().contains("DEAD"), "peeker survives");
+                        button(stage, "Reset").fire();
+                        check(tick(stage) == 0, "lab reset");
+                        combatMode.getSelectionModel().select("Support swing");
+                        button(stage, "Load round").fire();
+                        perspectiveCombo.getSelectionModel().select("Ground Truth");
+                        observerCombo.getSelectionModel().select(0);
+                        for (int i = 0; i < 6; i++) button(stage, "Step").fire();
+                        check(((javafx.scene.control.TextArea) stage.getScene().lookup("#round-log")).getText().contains("acquires"),
+                                "engagement activity reaches the log");
+                        check(((Label) stage.getScene().lookup("#player-2")).getText().contains("→ p6"), "support acquires defender");
+                        if (args.length > 0) snapshot(stage, args[0]);
                         app.stop();
                         stage.close();
                         Platform.exit();
@@ -72,6 +91,18 @@ public final class ViewerSmokeCheck {
                 throw new RuntimeException(error);
             }
         });
+    }
+
+    /** Internal optional artifact writer captures this test's stage, never the desktop. */
+    private static void snapshot(Stage stage, String path) {
+        stage.getScene().getRoot().applyCss();
+        stage.getScene().getRoot().layout();
+        var frame = stage.getScene().getRoot().snapshot(null, null);
+        var png = new java.awt.image.BufferedImage((int) frame.getWidth(), (int) frame.getHeight(), java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < png.getHeight(); y++) for (int x = 0; x < png.getWidth(); x++)
+            png.setRGB(x, y, frame.getPixelReader().getArgb(x, y));
+        try { javax.imageio.ImageIO.write(png, "png", new java.io.File(path)); }
+        catch (java.io.IOException error) { throw new java.io.UncheckedIOException(error); }
     }
 
     private static Button button(Stage stage, String text) {

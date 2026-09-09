@@ -76,8 +76,9 @@ change with the newly emitted Damage/BombPlanted events.
 - **KAST:** fraction of player-rounds with at least one kill, assist, survival, or a
   traded death (logical OR, never a sum). Team KAST averages all five player-rounds.
 - **Traded death:** a teammate kills your killer within 50 ticks (5 seconds), inclusive.
-  This is derived from chronological kills, not `Kill.wasTrade`: C5 marks failed-trade
-  multikills as trade-chain kills too. Same-tick ties follow event order.
+  This is derived independently from chronological kills. F0 also sets `Kill.wasTrade`
+  for an actual kill of a recent teammate's killer; historical C5 flags described
+  automatic trade chains instead. Same-tick ties follow event order.
 - **Opening:** the first Kill in event order represents the opening duel. Team opening
   rate = rounds with any opening / all rounds; opening win rate excludes no-kill rounds.
   Player attempt rate = opening kills + deaths / rounds; player success excludes rounds
@@ -115,7 +116,9 @@ make that test compare a number against itself.
 region, so no headshot event exists. `distance` and positions are empty because `Kill`
 and `Damage` do not carry them. `eq_value_*`, `buy_type_*` and `equipment_value` are
 empty because there is no economy. `shots.csv` has its header and no rows, stating
-positively that the engine emits no shot events, where a missing file would be
+that physical shot counts are unavailable. F0's `CombatActivity.FIRED` denotes an
+expected landed-hit quantum (miss cost is folded into its interval), so exporting
+those as actual shots would fabricate accuracy statistics. A missing file would be
 indistinguishable from a failed export. `is_utility` and `has_armor` are written as
 `false` rather than empty: those are true statements about the current scenario, not
 missing data.
@@ -128,15 +131,24 @@ round IDs would collide across points or arms.
 
 ## Current simulation limitations
 
-The data describes C5: one shared weapon, no armor, fixed 200-unit movement speed,
-placeholder command cycling, movement-derived facing, expectation 0.5, and one
-fixed killer distance per trade chain. Analytic duel durations are not advanced into
-the round clock by C5; a rapid multi-kill chain can share a single tick.
+Rounds now use F0 ongoing combat: one shared weapon, no armor, fixed 200-unit
+movement speed, placeholder command cycling and movement-derived facing. E1–E4
+belief state supplies expectation. Reaction and aim deadlines advance on the round
+clock; effective hit intervals and hit damage reuse C3's analytic curves. Movement
+penalties now use actual movement rather than always assuming standing.
 
-The September 8 trade correction persists wounds after every engagement, including
-successful traders and killers who die later in the same chain. Damage/ADR/assists
-therefore include those wounds. Duel formulas and RNG consumption within a chain
-are unchanged; subsequent fights can change because survivors now retain their injuries.
+Players have one target and a shared weapon cooldown. Sight loss cancels pending
+direct fire, wounds persist, and additional attackers may join before anyone dies.
+Fire actions are ordered by simulated within-tick time and then player ID on exact
+ties. Geometry is still sampled once per 100-ms tick. Existing damage/kill CSV times
+remain tick-granular; `event_index` preserves ordered facts across those tables.
+Combat activity is ignored by metric reduction and neutral export. There is no
+instant trade chain, recoil/ballistics, ammo/reloading, or suppressive fire yet.
+
+The scenario fingerprint now starts with `F0-v1` and identifies the new combat policy.
+Old C5 outcomes and calibration results are not interchangeable with F0 results.
+Standalone DuelModel/Trade tests still cover the original analytic benchmarks;
+ongoing-round tests verify damage conservation, cancellation, trades and determinism.
 
 The D5 follow-up fixes label-dependent command assignment: T slots always receive
 GO_A/GO_B/HOLD/GO_A/GO_B, CT slots HOLD/GO_A/GO_B/HOLD/GO_A. The first T carries the

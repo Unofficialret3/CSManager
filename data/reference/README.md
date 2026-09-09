@@ -6,7 +6,8 @@ carries the numbers.
 
 Every claim below about the current code was checked against the repository on
 2026-09-08 (`DuelModel`, `Combatant`, `RoundSimulator`, `batch/README.md`,
-`data/maps/arena_01.json`).
+`data/maps/arena_01.json`). F0 round-timing, movement and output notes were updated
+on 2026-09-09; historical C5 calibration observations do not describe F0 outcomes.
 
 ---
 
@@ -19,7 +20,7 @@ constants are on record as placeholders to be refitted in D6/G3 (`DECISIONS.md`,
 2026-09-07, "C3 uses curve-based modulator shapes"; also `DuelModel`'s own class
 Javadoc). If a target distribution is compared against a simulation that is missing
 utility, economy, a complete belief state (sight/sound/death-info exist since E1/E2,
-2026-09-08; communication and decay/inference — E3/E4 — don't yet), real maps and real
+2026-09-08; communication and confidence decay arrived with E3/E4 on 2026-09-09), real maps and real
 decision-making, then any constant
 fitted to close that gap absorbs the missing mechanics. It looks like successful
 calibration, and it has to be torn out at H5 ("komplette Neukalibrierung") and again
@@ -42,7 +43,7 @@ State as of 2026-09-08 (D1–D5 complete, D6 open).
 | Economy: buys, saves, force, armour, kit | `RoundSimulator` gives every player the same AK-47 and `armored = false` | round-level lethality is not comparable |
 | Utility | none | real ADR includes utility damage; real duels are shaped by flashes |
 | Real maps | synthetic `arena_01`: 33 × 19 cells at `cellSize = 32`, so ~1056 × 608 game units | every *spatial* statistic is not comparable, and the duel-distance range tops out around 1200 units |
-| Perception: sound, comms, holding an angle | `PlaceholderAi`; facing from movement delta; `PLACEHOLDER_EXPECTATION` fixed at 0.5 for both sides | contact frequency and who-shoots-first are placeholder artefacts |
+| Perception: sound, comms, holding an angle | `PlaceholderAi`; facing from movement delta; E1–E4 belief-based expectation; F0 ongoing combat | tactical contact selection is still a placeholder; timing now advances on the round clock |
 | Movement while shooting | `RoundSimulator` always passes `MovementState.STANDING` | the movement penalties are never exercised in a round |
 | Bomb pickup, retakes, defaults | bomb carrier fixed, dropped bombs never picked up | plant rate is an artefact — see `BALANCE.md`, 2026-09-08 |
 
@@ -65,6 +66,10 @@ quantities a demo parser measures per shot:
 | `effectiveDamagePerShot` | health damage per landed hit, by distance and victim armour | yes — `player_hurt.dmg_health` |
 | `effectiveIntervalMs` | time between successive landed hits, same attacker on same victim | yes |
 | `tReact`, `tAim` | not directly observable | no — only their sum enters observable timings |
+
+F0's `CombatTiming` reuses these curves for ongoing rounds; it does not call the
+atomic `DuelModel.resolve` winner selection. Level-A function measurements still apply,
+but old whole-duel win rates or round distributions must be rerun under the new scheduler.
 
 That splits D6's work in two, with very different gating.
 
@@ -166,12 +171,19 @@ Checked against the code, so the extractor does not wait for data that will neve
 - **No discrete headshot event.** `headshotChance` scales the *expected magnitude* of a
   landed hit; no hit region is ever rolled. Headshot share is therefore a Level A target
   only — `batch` can never report it.
-- **No shot count in round output.** `shotsNeeded` and `effectiveIntervalMs` are internal
-  to duel resolution; a round emits `Damage` and `Kill`, not shots.
-- **Armour and movement are never exercised in a round.** `RoundSimulator.toCombatant`
-  hardcodes `MovementState.STANDING` and `armored = false`. Both branches exist in
-  `DuelModel` and are reachable only at Level A until an economy (J) and real movement
-  states (F) arrive.
+- **No physical shot count in round output.** F0 emits `CombatActivity.FIRED` for an
+  expected landed-hit quantum, followed by actual health damage. Misses are represented
+  by longer hit intervals; those quanta cannot be used as physical shot counts or
+  accuracy denominators. The neutral `shots.csv` remains header-only.
+- **Armour is not exercised in a round.** `RoundSimulator.toCombatant` still sets
+  `armored = false`; armour branches remain Level A until equipment/economy exists.
+- **Movement penalties are exercised since F0.** Position changes produce RUNNING;
+  the first stationary tick is JUST_STOPPED, then STANDING. Distinct walking speeds,
+  scoped movement and tactical counter-strafing are not implemented.
+- **Firing time advances, geometry remains tick-sampled.** F0 orders firing within
+  100-ms intervals; direct fire is interrupted when the next geometry sample loses
+  sight. Neutral damage/kill timestamps remain tick-granular and event ordinals
+  preserve ordering. Suppressive fire, ballistics and recoil remain unavailable.
 
 ---
 

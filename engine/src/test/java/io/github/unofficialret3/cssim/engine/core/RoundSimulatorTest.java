@@ -97,7 +97,7 @@ class RoundSimulatorTest {
 
         RoundRules rules = new RoundRules(300, 32, 100, 400, List.of());
         RoundState round = new RoundState(rules, map, players, t.id());
-        PlaceholderAi ai = new PlaceholderAi(map, players, new GridPosition(9, 0), new GridPosition(0, 0));
+        RoundDriver ai = stationary(players);
         Engine engine = new Engine(new MatchSetup(map.mapId()), 7L);
         RoundSimulator simulator = new RoundSimulator(engine, round, map, blockers, weapon(), ai);
 
@@ -128,7 +128,7 @@ class RoundSimulatorTest {
 
         RoundRules rules = new RoundRules(300, 32, 100, 400, List.of());
         RoundState round = new RoundState(rules, map, players, t.id());
-        PlaceholderAi ai = new PlaceholderAi(map, players, new GridPosition(9, 0), new GridPosition(0, 0));
+        RoundDriver ai = stationary(players);
         Engine engine = new Engine(new MatchSetup(map.mapId()), 3L);
         RoundSimulator simulator = new RoundSimulator(engine, round, map, blockers, weapon(), ai);
 
@@ -275,6 +275,8 @@ class RoundSimulatorTest {
         var engine = new Engine(new MatchSetup(map.mapId()), 7);
         var simulator = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), weapon(), ai);
         simulator.advanceOneTick();
+        assertTrue(ct.alive(), "contact is not an instant kill");
+        simulator.runToCompletion();
         assertTrue(t.alive());
         assertTrue(!ct.alive());
         assertEquals(100, t.health());
@@ -292,10 +294,15 @@ class RoundSimulatorTest {
         Player trader = player(map, 3, Side.CT, new GridPosition(6, 0), Attributes.AVERAGE);
         var players = List.of(t, victim, trader);
         var round = new RoundState(new RoundRules(30, 32, 100, 400, List.of()), map, players, t.id());
-        var ai = new PlaceholderAi(map, players, new GridPosition(8, 0), new GridPosition(9, 0));
+        RoundDriver ai = new RoundDriver() {
+            /** Hold all players still to keep the tested sight direction unchanged. */
+            @Override public void advanceOneTick(RoundState state) { }
+            /** Every player looks east, so the CTs never see T to their west. */
+            @Override public double facingDegrees(PlayerId id) { return 0; }
+        };
         var engine = new Engine(new MatchSetup(map.mapId()), 7);
         var simulator = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), weapon(), ai);
-        simulator.advanceOneTick();
+        simulator.runToCompletion();
         // T can shoot both backs in normal contacts; neither CT can initiate a trade.
         assertTrue(engine.state().eventStream().events().stream().filter(Kill.class::isInstance)
                 .map(Kill.class::cast).noneMatch(Kill::wasTrade));
@@ -324,6 +331,18 @@ class RoundSimulatorTest {
         assertEquals(before, simulator.beliefStateOf(recipient.id()).beliefAbout(t.id()));
         assertEquals(deathPosition, recipient.mover().position());
         assertEquals(InfoSource.COMM, simulator.beliefStateOf(survivor.id()).beliefAbout(t.id()).orElseThrow().source());
+    }
+
+    /** Holds combat fixtures in contact long enough for their real firing timelines. */
+    private static RoundDriver stationary(List<Player> players) {
+        return new RoundDriver() {
+            /** Stationary fixture has no movement decisions. */
+            @Override public void advanceOneTick(RoundState round) { }
+            /** Opposing fixtures look toward each other. */
+            @Override public double facingDegrees(PlayerId id) {
+                return players.stream().filter(p -> p.id().equals(id)).findFirst().orElseThrow().side() == Side.T ? 0 : 180;
+            }
+        };
     }
 
 }

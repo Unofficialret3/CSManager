@@ -8,14 +8,25 @@ The bundled `arena_01` opens paused at tick zero in a real 5v5 round.
 
 - **Play / Pause**, **Step**, **Speed** (0.25–8×), and **Reset** control live playback.
   Completion pauses automatically; Reset replays the same setup and seed.
-- **Load round** accepts a bundled map ID (`arena_01`, `control_01`) or JSON path and a seed.
-- CT and T lists show every player's roster name, in-hand weapon, HP and death status.
+- In **Standard round**, **Load round** accepts a bundled map ID (`arena_01`, `control_01`) or JSON path and a seed.
+- Choose **Peek & retreat**, then **Load round**, to watch A1 take damage and back into
+  cover. Choose **Support swing** to watch A2 join A1's ongoing fight against B1.
+  These are scripted movement demonstrations on `combat_lab`, using the real combat
+  scheduler, shared Glock-18s and fixed baseline attributes (Consistency 100).
+  Seed 42 is the verified demonstration; Reset repeats the loaded mode and seed.
+- CT and T lists appear side by side with every player's name, in-hand weapon, HP,
+  death status and combat phase/target.
   Select a row or observer to inspect the player's zone and directional sightlines.
   Dead players remain as crosses at their death positions, without facing or vision markers.
 - Pan the map and use **Map zoom** for larger maps. Dark cells are walls;
   hatched walkable cells block sight. Facing and 90° cones follow the actual round AI.
   Cone wedges are short angular guides, not range limits or wall-clipped visibility.
-- The event log shows damage, kills, trades, plants and the outcome in emission order.
+- **Combat (ground truth)** shows a dashed line to each active target: gold for
+  reacting, violet for aiming, red for firing cadence. The roster/inspector countdown
+  is the time until the next phase boundary or hit. Bright solid lines mark hits from
+  the last 200 ms; these are historical traces, not current sightlines.
+- The event log shows target acquisition, sight loss, firing, damage, deaths, trades,
+  plants and the outcome in emission order. Combat activity includes within-tick time.
 - **Player inspector > Perspective** switches between **Ground Truth** (actual
   positions/health) and **Belief** (roadmap E5): pick an observer, then Belief mode
   fades every enemy to a small dim dot at their *true* position and instead draws a
@@ -28,10 +39,18 @@ The bundled `arena_01` opens paused at tick zero in a real 5v5 round.
   subject to belief.
 
 This is a ground-truth debugger with one perception overlay (E5's belief perspective).
-The current simulator uses one shared AK-47 for everyone, without inventory or switching.
+Standard viewer rounds use one shared AK-47; the scripted combat labs use Glock-18s.
+There is no inventory or weapon switching.
 The display reports that actual weapon; primary + pistol slots and active-weapon changes
 need a separate engine feature. Full matches and economy remain later roadmap work.
 Team lists are part of live viewing only; the batch workbench is unchanged.
+
+Combat progresses over simulation time: players can move out of sight, retain wounds,
+and join fights before a teammate dies. Each player has one target and one shared
+weapon cooldown. Death cancels pending fire; there is no preselected duel winner or
+instant trade chain. Direct fire needs sight at the time of the hit. Movement/geometry
+updates every 100 ms, with firing ordered analytically within that interval. Smoke
+spam and intelligent retreat/turning decisions remain H and F1 respectively.
 
 Live and batch execution share `RoundSimulator.advanceOneTick()`. No replay frames
 are stored, and playback speed never changes simulation time or RNG consumption.
@@ -39,7 +58,8 @@ Headless parity tests compare complete live and batch event hashes on both bundl
 
 Run `./gradlew test` for regression tests, or `./gradlew :viewer:desktopSmokeCheck`
 to open a temporary window and verify rosters, Play/Pause/Step, speed, Reset, and the
-belief perspective toggle.
+belief perspective toggle, plus both combat demonstrations.
+Use `-PviewerSnapshot=/tmp/combat-viewer.png` with that task to capture the support view.
 
 ## Batch statistics and sweeps (D1–D4)
 

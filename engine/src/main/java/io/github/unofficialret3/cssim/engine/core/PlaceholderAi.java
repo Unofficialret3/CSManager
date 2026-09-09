@@ -16,7 +16,7 @@ import java.util.List;
  * real decision-making: look-direction and turn-timing are explicitly F1's job, not
  * this class's (roadmap B7's own note on that).
  */
-public final class PlaceholderAi {
+public final class PlaceholderAi implements RoundDriver {
 
     private final GridMap map;
     private final GridPosition siteATarget;

@@ -13,6 +13,7 @@ tasks.register<JavaExec>("desktopSmokeCheck") {
     dependsOn(tasks.testClasses)
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass.set("io.github.unofficialret3.cssim.viewer.ViewerSmokeCheck")
+    if (project.hasProperty("viewerSnapshot")) args(project.property("viewerSnapshot").toString())
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
@@ -20,6 +21,7 @@ tasks.register<JavaExec>("desktopSmokeCheck") {
 tasks.processResources {
     from(rootProject.file("data/maps/arena_01.json")) { into("maps") }
     from(rootProject.file("data/maps/control_01.json")) { into("maps") }
+    from(rootProject.file("data/maps/combat_lab.json")) { into("maps") }
 }
 
 dependencies {

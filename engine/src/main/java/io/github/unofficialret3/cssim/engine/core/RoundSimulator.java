@@ -1,10 +1,8 @@
 package io.github.unofficialret3.cssim.engine.core;
 
 import io.github.unofficialret3.cssim.engine.combat.Combatant;
-import io.github.unofficialret3.cssim.engine.combat.DuelModel;
-import io.github.unofficialret3.cssim.engine.combat.DuelResult;
+import io.github.unofficialret3.cssim.engine.combat.CombatTiming;
 import io.github.unofficialret3.cssim.engine.combat.MovementState;
-import io.github.unofficialret3.cssim.engine.combat.Trade;
 import io.github.unofficialret3.cssim.engine.combat.WeaponDefinition;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.Position;
@@ -27,26 +25,11 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Drives a full round to completion (roadmap C5): each tick, moves players via
- * {@link PlaceholderAi}, checks directional contact between living opposing players
- * (roadmap C3: "gerichtete Sicht ... für Kontakt"), resolves any contact through
- * {@link DuelModel}, applies the result to {@link RoundState}, resolves trades through
- * {@link Trade}, and emits {@link Kill}/{@link RoundEnded} events into the shared
- * {@link Engine}'s {@link EventStream} — the same RNG instance drives both the tick
- * loop and every duel (roadmap 1.1: exactly one RNG per match).
- *
- * <p>Placeholder AI, but combat's {@code expectation} input is real: each living
- * player's {@link BeliefState} (roadmap E1) is updated from direct sight, sound
- * (footsteps on a zone change, gunfire on any resolved duel, a bomb plant), and death
- * info (roadmap E2), and {@link #toCombatant} reads it instead of a flat placeholder —
- * see {@link Perception} for exactly what gets recorded and when. A sighting also gets
- * queued for relay to the observer's own teammates (roadmap E3), delayed a few ticks
- * and possibly dropped or muted by {@code Communication} — see {@link Comms}. Everything
- * else here stays a placeholder: every player uses the same fixed weapon, nobody is
- * armored, and look targets/buy decisions belong to later blocks (F1, J), not this class.
- *
- * <p>Each trade uses the current pair's distance, directed sight and surviving health.
- * Facing changes during a duel are not modeled; an unseen opponent cannot be shot.
+ * Drives movement, perception and interruptible combat on the match's single timeline.
+ * Every player owns one target and weapon cooldown. Analytical firing quanta are
+ * ordered within each tick; geometry is sampled once after that tick's movement.
+ * Sight loss cancels direct fire, health persists, and other players may join a fight.
+ * The shared scenario weapon and placeholder movement policy remain until F1/J.
  */
 public final class RoundSimulator {
 
@@ -57,13 +40,40 @@ public final class RoundSimulator {
     private final GridMap map;
     private final List<SightBlocker> blockers;
     private final WeaponDefinition defaultWeapon;
-    private final PlaceholderAi ai;
+    private final RoundDriver ai;
     /** Every living player's belief state, keyed by their own id (roadmap E1). */
     private final Map<PlayerId, BeliefState> beliefs = new LinkedHashMap<>();
     /** Each player's zone as of the end of the previous tick — footstep-sound trigger. */
     private final Map<PlayerId, ZoneId> lastZone = new LinkedHashMap<>();
     /** Relayed sightings not yet delivered (roadmap E3), in the order {@link Comms#relay} queued them. */
     private final List<PendingComm> pendingComms = new ArrayList<>();
+    /** Stable ID order defines acquisition RNG consumption and exact-time tie breaks. */
+    private final List<Player> ordered;
+    /** Scheduler-owned timelines; exposed only through immutable status snapshots. */
+    private final Map<PlayerId, FireState> fire = new LinkedHashMap<>();
+    /** Tick-local movement classification supplies the combat curves. */
+    private final Map<PlayerId, MovementState> movement = new LinkedHashMap<>();
+    /** Last actual kill per player, retained for subsequent trade classification. */
+    private final Map<PlayerId, Integer> lastKillTick = new LinkedHashMap<>();
+    /** Inclusive five-second trade window, aligned with batch statistics. */
+    private static final int TRADE_WINDOW_TICKS = 50;
+
+    /** Mutable deadlines stay internal; consumers receive immutable CombatStatus records. */
+    private static final class FireState {
+        /** Current enemy, or null after contact ends. */
+        private PlayerId target;
+        /** Absolute simulated milliseconds when reaction finishes. */
+        private double reactionEnds;
+        /** Absolute simulated milliseconds when acquisition aim finishes. */
+        private double aimEnds;
+        /** Next firing deadline after both aim and weapon readiness. */
+        private double due;
+        /** Shared weapon deadline; deliberately survives target loss and reacquisition. */
+        private double weaponReady;
+        /** Whether this acquisition has emitted a firing quantum. */
+        private boolean fired;
+    }
+
 
     /**
      * Sets up a round simulation.
@@ -77,9 +87,7 @@ public final class RoundSimulator {
      *                      {@code StaticSightBlocker} for the map
      * @param defaultWeapon the weapon every player is treated as carrying (no economy
      *                      yet — that's Block J)
-     * @param ai            the placeholder AI driving movement/plant/defuse — built
-     *                      separately so its command assignment isn't tied to this
-     *                      class's constructor
+     * @param ai            deterministic movement/facing policy for this round's players
      */
     public RoundSimulator(
             Engine engine,
@@ -87,21 +95,24 @@ public final class RoundSimulator {
             GridMap map,
             List<SightBlocker> blockers,
             WeaponDefinition defaultWeapon,
-            PlaceholderAi ai) {
+            RoundDriver ai) {
         this.engine = engine;
         this.round = round;
         this.map = map;
         this.blockers = blockers;
         this.defaultWeapon = defaultWeapon;
         this.ai = ai;
-        for (Player player : round.players()) {
+        ordered = round.players().stream().sorted(Comparator.comparingInt(p -> p.id().value())).toList();
+        for (Player player : ordered) {
             beliefs.put(player.id(), new BeliefState());
+            fire.put(player.id(), new FireState());
+            movement.put(player.id(), MovementState.STANDING);
         }
     }
 
     /**
-     * Runs the round tick by tick until {@link RoundState#isOver()}, then emits a final
-     * {@link RoundEnded} event.
+     * Runs complete simulation ticks until the round ends. The terminating tick emits
+     * one {@link RoundEnded}; calls on an already finished round do nothing.
      */
     public void runToCompletion() {
         while (!round.isOver()) advanceOneTick();
@@ -109,14 +120,25 @@ public final class RoundSimulator {
 
     /**
      * Advances one complete simulation tick in the same order as batch execution.
+     * Delivers pending comms, advances movement, samples geometry/perception, resolves
+     * due fire chronologically, then advances round timers and the engine clock.
+     * Fire at the interval's exclusive upper boundary belongs to the following tick.
      * Emits the final round event exactly once; subsequent calls do nothing.
      */
     public void advanceOneTick() {
         if (round.isOver()) return;
         deliverPendingComms();
+        var positions = ordered.stream().map(p -> p.mover().position()).toList();
         ai.advanceOneTick(round);
+        for (int i = 0; i < ordered.size(); i++) {
+            Player p = ordered.get(i);
+            boolean moved = !positions.get(i).equals(p.mover().position());
+            MovementState previous = movement.get(p.id());
+            movement.put(p.id(), moved ? MovementState.RUNNING
+                    : previous == MovementState.RUNNING ? MovementState.JUST_STOPPED : MovementState.STANDING);
+        }
         detectFootsteps();
-        resolveContacts();
+        advanceCombat();
         BombState beforeBombTick = round.bomb().state();
         round.advanceOneTick();
         engine.advanceOneTick();
@@ -125,6 +147,8 @@ public final class RoundSimulator {
             recordPlantSound(planting.planterId());
         }
         if (round.isOver()) {
+            for (Player player : ordered) endContact(player, CombatActivity.Kind.ROUND_OVER,
+                    engine.state().tickIndex() * (double) Engine.TICK_MS);
             engine.state().eventStream().add(new RoundEnded(engine.state().tickIndex(), round.outcome()));
         }
     }
@@ -183,7 +207,7 @@ public final class RoundSimulator {
         if (zone == null) {
             return;
         }
-        Comms.relay(pendingComms, observer, round.livingPlayers(observer.side()), target.id(), zone,
+        Comms.relay(pendingComms, observer, ordered.stream().filter(p -> p.alive() && p.side() == observer.side()).toList(), target.id(), zone,
                 Perception.SIGHT_CONFIDENCE, engine.state().rng(), engine.state().tickIndex());
     }
 
@@ -196,24 +220,7 @@ public final class RoundSimulator {
                 Perception.PLANT_RADIUS_CELLS, Perception.PLANT_CONFIDENCE, tick);
     }
 
-    /** Only living shooters with a directed sightline emit this engagement's gunfire/sighting. */
-    private void recordContact(Player a, Player b, boolean aSeesB, boolean bSeesA) {
-        int tick = engine.state().tickIndex();
-        if (aSeesB) Perception.recordSound(beliefs, a, round.livingPlayers(b.side()), map,
-                Perception.GUNFIRE_RADIUS_CELLS, Perception.SOUND_CONFIDENCE, tick);
-        if (bSeesA) Perception.recordSound(beliefs, b, round.livingPlayers(a.side()), map,
-                Perception.GUNFIRE_RADIUS_CELLS, Perception.SOUND_CONFIDENCE, tick);
-        // Sound first, then more precise directed sight; never upgrade hearing to sight.
-        if (aSeesB) {
-            Perception.recordSighting(beliefs, a, b, map, tick);
-            relaySight(a, b);
-        }
-        if (bSeesA) {
-            Perception.recordSighting(beliefs, b, a, map, tick);
-            relaySight(b, a);
-        }
-    }
-
+    /** Internal identity lookup keeps mutable players inside the round scheduler. */
     private Player playerById(PlayerId id) {
         for (Player player : round.players()) {
             if (player.id().equals(id)) {
@@ -223,116 +230,130 @@ public final class RoundSimulator {
         throw new IllegalArgumentException("unknown player " + id);
     }
 
-    private void resolveContacts() {
-        for (Player t : round.livingPlayers(Side.T)) {
-            for (Player ct : round.livingPlayers(Side.CT)) {
-                if (!t.alive() || !ct.alive()) {
-                    continue; // one of them may have just died to an earlier pair this tick
-                }
-                if (contact(t, ct)) {
-                    resolveDuel(t, ct);
-                }
-            }
-        }
-    }
-
-    private boolean contact(Player a, Player b) {
-        return sees(a, b) || sees(b, a);
-    }
-
+    /** Internal direct-fire eligibility combines living state, enemy side, cone and blockers. */
     private boolean sees(Player observer, Player target) {
-        return observer.alive() && target.alive()
+        return observer.alive() && target.alive() && observer.side() != target.side()
                 && new SightCone(ai.facingDegrees(observer.id()), SIGHT_FIELD_OF_VIEW_DEGREES)
                 .isVisible(map, observer.mover().position(), target.mover().position(), blockers);
     }
 
-    private void resolveDuel(Player a, Player b) {
-        Combatant aCombatant = toCombatant(a, b);
-        Combatant bCombatant = toCombatant(b, a);
-        boolean aSeesB = sees(a, b);
-        boolean bSeesA = sees(b, a);
-        // Read pre-contact expectation before recording new information.
-        recordContact(a, b, aSeesB, bSeesA);
-        DuelResult result = DuelModel.resolve(aCombatant, bCombatant, engine.state().rng(), aSeesB, bSeesA);
-
-        Player winner = result.aWon() ? a : b;
-        Player loser = result.aWon() ? b : a;
-
-        applyWound(winner, loser, result.winnerHealthRemaining());
-        recordLethalDamage(winner, loser);
-        round.reportDeath(loser.id());
-        Perception.recordDeath(beliefs, winner, round.livingPlayers(loser.side()), map, engine.state().tickIndex());
-        engine.state().eventStream()
-                .add(new Kill(engine.state().tickIndex(), winner.id(), loser.id(), defaultWeapon, false));
-
-        attemptTrade(winner, loser);
-    }
-
-    private void attemptTrade(Player killer, Player victim) {
-        Position killerPosition = killer.mover().position();
-        List<Player> eligible = new ArrayList<>();
-        for (Player teammate : round.livingPlayers(victim.side())) {
-            if (sees(teammate, killer) && Trade.isEligible(map, killerPosition, teammate.mover().position(), blockers)) {
-                eligible.add(teammate);
+    /** Internal scheduler: acquire in ID order, then consume only due fire in time/ID order. */
+    private void advanceCombat() {
+        double now = engine.state().tickIndex() * (double) Engine.TICK_MS;
+        double end = now + Engine.TICK_MS;
+        for (Player player : ordered) {
+            FireState state = fire.get(player.id());
+            if (!player.alive()) {
+                endContact(player, CombatActivity.Kind.DIED, now);
+                continue;
+            }
+            if (state.target != null) {
+                Player target = playerById(state.target);
+                if (!target.alive()) endContact(player, CombatActivity.Kind.TARGET_DOWN, now);
+                else if (!sees(player, target)) endContact(player, CombatActivity.Kind.DISENGAGED, now);
+            }
+            if (state.target == null) {
+                Player target = ordered.stream().filter(candidate -> sees(player, candidate))
+                        .min(Comparator.comparingDouble((Player p) -> distanceBetween(player, p))
+                                .thenComparingInt(p -> p.id().value())).orElse(null);
+                if (target != null) {
+                    var timing = CombatTiming.acquire(toCombatant(player, target), engine.state().rng());
+                    state.target = target.id();
+                    state.reactionEnds = now + timing.reactionMs();
+                    state.aimEnds = state.reactionEnds + timing.aimMs();
+                    state.due = Math.max(state.aimEnds, state.weaponReady);
+                    state.fired = false;
+                    activity(player, target.id(), CombatActivity.Kind.ACQUIRED, now);
+                    relaySight(player, target);
+                }
             }
         }
-        if (eligible.isEmpty()) {
-            return;
+        // Continuously visible enemies stay current even while the player aims elsewhere.
+        // Acquisition above reads old expectation before this tick's new sight updates.
+        for (Player observer : ordered) for (Player target : ordered) if (sees(observer, target)) {
+            Perception.recordSighting(beliefs, observer, target, map, engine.state().tickIndex());
         }
-        eligible.sort(Comparator.comparingDouble((Player p) -> distanceBetween(killer, p))
-                .thenComparingInt(p -> p.id().value()));
-
-        // Resolve and publish one attempt at a time. Later candidates cannot emit
-        // gunfire or sightings for an engagement that never occurs because the killer died.
-        for (Player trader : eligible) {
-            if (!killer.alive()) return;
-            if (!sees(trader, killer)) continue;
-            Combatant killerCombatant = toCombatant(killer, trader);
-            Combatant traderCombatant = toCombatant(trader, killer);
-            boolean killerSeesTrader = sees(killer, trader);
-            recordContact(killer, trader, killerSeesTrader, true);
-            DuelResult engagement = Trade.resolveEngagement(killerCombatant, traderCombatant,
-                    killerSeesTrader, engine.state().rng());
-            if (engagement.aWon()) {
-                applyWound(trader, killer, engagement.winnerHealthRemaining());
-                recordLethalDamage(trader, killer);
-                round.reportDeath(killer.id());
-                Perception.recordDeath(beliefs, trader, round.livingPlayers(killer.side()), map, engine.state().tickIndex());
-                engine.state().eventStream()
-                        .add(new Kill(engine.state().tickIndex(), trader.id(), killer.id(), defaultWeapon, true));
-                return;
+        while (true) {
+            Player shooter = null;
+            double earliest = end;
+            for (Player candidate : ordered) {
+                FireState state = fire.get(candidate.id());
+                if (candidate.alive() && state.target != null && state.due < earliest) {
+                    shooter = candidate;
+                    earliest = state.due;
+                }
             }
-            applyWound(killer, trader, engagement.winnerHealthRemaining());
-            recordLethalDamage(killer, trader);
-            round.reportDeath(trader.id());
-            Perception.recordDeath(beliefs, killer, round.livingPlayers(trader.side()), map, engine.state().tickIndex());
-            engine.state().eventStream()
-                    .add(new Kill(engine.state().tickIndex(), killer.id(), trader.id(), defaultWeapon, true));
+            if (shooter == null) break;
+            FireState state = fire.get(shooter.id());
+            Player target = playerById(state.target);
+            if (!sees(shooter, target)) {
+                endContact(shooter, target.alive() ? CombatActivity.Kind.DISENGAGED : CombatActivity.Kind.TARGET_DOWN, earliest);
+                continue;
+            }
+            var attacker = toCombatant(shooter, target);
+            double amount = Math.min(target.health(), CombatTiming.damage(attacker, toCombatant(target, shooter)));
+            activity(shooter, target.id(), CombatActivity.Kind.FIRED, earliest);
+            Perception.recordSound(beliefs, shooter, round.livingPlayers(target.side()), map,
+                    Perception.GUNFIRE_RADIUS_CELLS, Perception.SOUND_CONFIDENCE, engine.state().tickIndex());
+            // Hearing a shot must not replace a still-valid direct sighting with weaker sound info.
+            for (Player observer : ordered) if (sees(observer, shooter))
+                Perception.recordSighting(beliefs, observer, shooter, map, engine.state().tickIndex());
+            engine.state().eventStream().add(new Damage(engine.state().tickIndex(), shooter.id(), target.id(), amount, defaultWeapon));
+            round.applyDamage(target.id(), amount);
+            state.fired = true;
+            state.weaponReady = earliest + CombatTiming.intervalMs(attacker);
+            state.due = state.weaponReady;
+            if (!target.alive()) {
+                Integer previousKill = lastKillTick.get(target.id());
+                boolean trade = previousKill != null && engine.state().tickIndex() - previousKill <= TRADE_WINDOW_TICKS;
+                engine.state().eventStream().add(new Kill(engine.state().tickIndex(), shooter.id(), target.id(), defaultWeapon, trade));
+                lastKillTick.put(shooter.id(), engine.state().tickIndex());
+                Perception.recordDeath(beliefs, shooter, round.livingPlayers(target.side()), map, engine.state().tickIndex());
+                endContact(target, CombatActivity.Kind.DIED, earliest);
+                for (Player observer : ordered) if (target.id().equals(fire.get(observer.id()).target))
+                    endContact(observer, CombatActivity.Kind.TARGET_DOWN, earliest);
+            }
         }
-
     }
 
-    private void applyWound(Player player, Player attacker, double healthRemaining) {
-        double damageTaken = player.health() - healthRemaining;
-        if (damageTaken > 0) {
-            recordDamage(attacker, player, damageTaken);
-            round.applyDamage(player.id(), damageTaken);
-        }
+    /** Internal cancellation clears the target while preserving the shared weapon cooldown. */
+    private void endContact(Player player, CombatActivity.Kind reason, double time) {
+        FireState state = fire.get(player.id());
+        if (state.target == null) return;
+        activity(player, state.target, reason, time);
+        state.target = null;
     }
 
-    private void recordLethalDamage(Player attacker, Player victim) {
-        recordDamage(attacker, victim, victim.health());
+    /** Internal event emission converts absolute simulated milliseconds to tick plus offset. */
+    private void activity(Player player, PlayerId target, CombatActivity.Kind kind, double time) {
+        int tick = (int) (time / Engine.TICK_MS);
+        engine.state().eventStream().add(new CombatActivity(tick, time - tick * (double) Engine.TICK_MS, player.id(), target, kind));
     }
 
-    private void recordDamage(Player attacker, Player victim, double amount) {
-        engine.state().eventStream().add(new Damage(engine.state().tickIndex(), attacker.id(), victim.id(), amount, defaultWeapon));
+    /**
+     * Reads combat phase and remaining simulated time without exposing mutable deadlines.
+     * @param id player in this round
+     * @return immutable current snapshot, including dead and idle players; remaining
+     *         time is measured from the current engine tick boundary
+     * @throws IllegalArgumentException if id is unknown
+     */
+    public CombatStatus combatStatusOf(PlayerId id) {
+        Player player = playerById(id);
+        FireState state = fire.get(id);
+        if (!player.alive()) return new CombatStatus(id, null, CombatStatus.Phase.DEAD, 0);
+        if (state.target == null) return new CombatStatus(id, null, CombatStatus.Phase.IDLE, 0);
+        double now = engine.state().tickIndex() * (double) Engine.TICK_MS;
+        if (now < state.reactionEnds) return new CombatStatus(id, state.target, CombatStatus.Phase.REACTING, state.reactionEnds - now);
+        if (!state.fired && now < state.aimEnds) return new CombatStatus(id, state.target, CombatStatus.Phase.AIMING, state.aimEnds - now);
+        return new CombatStatus(id, state.target, CombatStatus.Phase.FIRING, Math.max(0, state.due - now));
     }
 
+    /** Internal projection uses current movement, health, distance and belief-based expectation. */
     private Combatant toCombatant(Player self, Player opponent) {
         double distance = distanceBetween(self, opponent);
         double expectation = expectationOf(self, opponent);
         return new Combatant(
-                self.attributes(), defaultWeapon, distance, MovementState.STANDING, expectation, false,
+                self.attributes(), defaultWeapon, distance, movement.get(self.id()), expectation, false,
                 self.health());
     }
 
@@ -349,6 +370,7 @@ public final class RoundSimulator {
         return beliefs.get(self.id()).expectationOf(opponent.id(), opponentZone, engine.state().tickIndex(), self.attributes().gameSense());
     }
 
+    /** Internal continuous-position distance shared by selection and current hit calculations. */
     private static double distanceBetween(Player a, Player b) {
         Position pa = a.mover().position();
         Position pb = b.mover().position();

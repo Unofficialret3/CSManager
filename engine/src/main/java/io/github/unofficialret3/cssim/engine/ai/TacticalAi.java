@@ -1,5 +1,6 @@
 package io.github.unofficialret3.cssim.engine.ai;
 
+import io.github.unofficialret3.cssim.engine.core.Attributes;
 import io.github.unofficialret3.cssim.engine.core.Carried;
 import io.github.unofficialret3.cssim.engine.core.BombState;
 import io.github.unofficialret3.cssim.engine.core.Defusing;
@@ -8,6 +9,7 @@ import io.github.unofficialret3.cssim.engine.core.Planted;
 import io.github.unofficialret3.cssim.engine.core.Planting;
 import io.github.unofficialret3.cssim.engine.core.Player;
 import io.github.unofficialret3.cssim.engine.core.PlayerId;
+import io.github.unofficialret3.cssim.engine.core.Rng;
 import io.github.unofficialret3.cssim.engine.core.RoundDriver;
 import io.github.unofficialret3.cssim.engine.core.RoundSimulator;
 import io.github.unofficialret3.cssim.engine.core.RoundState;
@@ -66,6 +68,42 @@ import java.util.Optional;
  * two-phase construction as {@code KnowledgeBasedFacing}): build this driver first,
  * construct the simulator with it, then call {@link #attachSimulator} once before the
  * first tick.
+ *
+ * <p><b>Roadmap F3 — decision noise.</b> {@link #score} no longer returns the raw
+ * weighted-geometric-mean value: a Gaussian draw is added on top, so the highest-scoring
+ * candidate isn't always the one actually chosen. This is the same shape
+ * {@code engine.combat.DuelModel} already uses for duel timing —
+ * {@code base + rng.nextGaussian() * sigma(...)} — reused deliberately rather than
+ * invented fresh, so the engine has one noise vocabulary, not two (three noise-injection
+ * points were considered for F3: this one — additive noise on the final score, matching
+ * the roadmap's own wording for {@code GameSense}, "Rauschen auf Utility-Scores"; noise
+ * on individual {@link Consideration} factors instead, which is more mechanistically
+ * realistic but bigger and harder to validate against the DoD sweep; and softmax/
+ * probabilistic selection instead of noised argmax, which is cheaper in RNG draws but
+ * forks the noise model away from {@code DuelModel}'s. See {@code DECISIONS.md},
+ * 2026-09-09, for the full comparison). {@link #scoreNoiseSigma} folds in three factors:
+ * {@code Consistency} sets the noise floor exactly like {@code DuelModel.sigma} does for
+ * duels; {@code GameSense} scales it down further (better inference, less second-
+ * guessing); and a pressure proxy ({@link #pressureOf}) adds on top. That proxy is a
+ * flat, placeholder stand-in for the real {@code pressure × slope(Composure)} term the
+ * roadmap already specifies (1.8) — {@code Composure} itself isn't unlocked until Block
+ * G/J, and no match-level score/round-importance state exists yet for this driver to
+ * read, so today's "Druck" is intra-round only: how outnumbered this player's team
+ * currently is, the one signal from the roadmap's own example list ("Clutch-Situation
+ * (1vX), Rundenwichtigkeit, Turnierstufe, Punktestand") available this early. Swapping in
+ * the real Composure-modulated term later only touches {@link #scoreNoiseSigma}.
+ *
+ * <p>Consuming this noise needs its own {@link Rng} draw per scored candidate, in
+ * {@link #candidatesFor}'s enumeration order — deterministic for a given seed and round
+ * state (roadmap 1.1), but no longer necessarily reproducible by reasoning about
+ * enumeration order alone the way a pre-F3 tie was: a coincidental exact tie between two
+ * real candidates (the kind {@code DECISIONS.md}'s F2 entry documents fixing via
+ * enumeration order, e.g. a stale zone history floating {@link Fallback} up to
+ * {@link Push}/{@link Hold}'s level) is now broken by the same noise that makes a
+ * low-{@code GameSense}, high-pressure player's judgment wobble in the first place —
+ * intentional, not a regression: once real decision noise exists, "which of two
+ * equally-attractive options wins" is exactly the kind of call noise should be allowed
+ * to unsettle.
  */
 public final class TacticalAi implements RoundDriver {
 
@@ -87,6 +125,26 @@ public final class TacticalAi implements RoundDriver {
      *  way an actually-zero {@code informationUrgency} would be. Placeholder. */
     static final double MIN_FACTOR = 0.1;
 
+    /** Score-noise σ floor at {@code Consistency = 100} — even a metronomic player
+     *  retains some residual decision noise. Same role as {@code DuelModel.SIGMA_BASE_MS},
+     *  own constant since the score scale (roughly {@link #MIN_FACTOR}–1.0) has nothing
+     *  to do with duel timing's millisecond scale. Placeholder, pending D6/G3. */
+    static final double SCORE_SIGMA_BASE = 0.02;
+    /** Extra σ added at {@code Consistency = 0}, on top of {@link #SCORE_SIGMA_BASE} —
+     *  same shape as {@code DuelModel.SIGMA_SCALE_MS}. Placeholder. */
+    static final double SCORE_SIGMA_SCALE = 0.20;
+    /** Same shape exponent as {@code DuelModel.SIGMA_EXPONENT}; kept separate in case the
+     *  two curves ever need to diverge. Placeholder. */
+    static final double SCORE_SIGMA_EXPONENT = 2.0;
+    /** Multiplier floor on {@code Consistency}'s baseline σ at {@code GameSense = 100} —
+     *  a flawless read still carries some judgment noise, it doesn't vanish. At
+     *  {@code GameSense = 0} the multiplier is 1 (no reduction at all). Placeholder. */
+    static final double GAME_SENSE_NOISE_FLOOR = 0.4;
+    /** Extra σ added per full unit of {@link #pressureOf}'s [0, 1) proxy — a flat
+     *  stand-in for the roadmap's real {@code pressure × slope(Composure)} term (1.8),
+     *  since {@code Composure} isn't unlocked until Block G/J. Placeholder. */
+    static final double PRESSURE_SIGMA_SLOPE = 0.15;
+
     private enum PeekPhase { GOING_OUT, HOLDING, RETURNING }
 
     /** Mutable per-player runtime state; mirrors {@code RoundSimulator}'s own private
@@ -105,6 +163,7 @@ public final class TacticalAi implements RoundDriver {
     private final ZoneId siteA;
     private final ZoneId siteB;
     private final AiWeights weights;
+    private final Rng rng;
     private final Map<PlayerId, Execution> executions = new LinkedHashMap<>();
     private final Map<PlayerId, Double> facing = new LinkedHashMap<>();
     private final Map<PlayerId, Position> lastPosition = new LinkedHashMap<>();
@@ -127,14 +186,18 @@ public final class TacticalAi implements RoundDriver {
      * @param siteB   the other bomb site zone
      * @param weights per-action, per-{@link Consideration} weights (roadmap F2),
      *                typically loaded from {@code data/ai_weights.json}
+     * @param rng     the match's single RNG instance (roadmap 1.1), used to draw this
+     *                round's decision noise (roadmap F3, see {@link #score})
+     * @throws NullPointerException if {@code rng} is null
      */
-    public TacticalAi(GridMap map, List<Player> players, ZoneId siteA, ZoneId siteB, AiWeights weights) {
+    public TacticalAi(GridMap map, List<Player> players, ZoneId siteA, ZoneId siteB, AiWeights weights, Rng rng) {
         this.map = map;
         this.players = players;
         this.ordered = players.stream().sorted(Comparator.comparingInt(p -> p.id().value())).toList();
         this.siteA = siteA;
         this.siteB = siteB;
         this.weights = weights;
+        this.rng = Objects.requireNonNull(rng, "rng");
         for (Player player : players) {
             executions.put(player.id(), new Execution());
             facing.put(player.id(), 0.0);
@@ -297,7 +360,13 @@ public final class TacticalAi implements RoundDriver {
 
     /** Weighted geometric mean of every {@link Consideration} configured for this
      *  candidate's action type — one near-zero factor pulls the whole score down
-     *  instead of being diluted away, unlike a plain average. */
+     *  instead of being diluted away, unlike a plain average — plus roadmap F3's
+     *  decision noise: one {@link Rng#nextGaussian()} draw per call, scaled by
+     *  {@link #scoreNoiseSigma}. Draws happen in whatever order {@link #candidatesFor}
+     *  enumerates candidates, itself deterministic for a given seed and round state, so
+     *  this stays reproducible even though it's no longer pure. The returned value can
+     *  fall outside {@code [MIN_FACTOR, 1]} once noise is added — callers only ever
+     *  compare it, never assume that range. */
     private double score(TacticalAction candidate, Player player, RoundState round, int now) {
         List<Consideration> considerations = ConsiderationRegistry.considerationsFor(actionName(candidate));
         TacticalContext ctx = new TacticalContext(player, round, map, simulator, now);
@@ -312,7 +381,51 @@ public final class TacticalAi implements RoundDriver {
             weightedLogSum += weight * Math.log(factor);
             totalWeight += weight;
         }
-        return totalWeight == 0 ? MIN_FACTOR : Math.exp(weightedLogSum / totalWeight);
+        double base = totalWeight == 0 ? MIN_FACTOR : Math.exp(weightedLogSum / totalWeight);
+        double sigma = scoreNoiseSigma(player.attributes(), pressureOf(player, round));
+        return base + rng.nextGaussian() * sigma;
+    }
+
+    /**
+     * Roadmap F3's decision-noise standard deviation for one player's scores this tick:
+     * {@code Consistency} sets the baseline (same curve shape as
+     * {@code engine.combat.DuelModel.sigma}), {@code GameSense} scales that baseline down
+     * further (better inference, less second-guessing, down to {@link
+     * #GAME_SENSE_NOISE_FLOOR} of baseline at 100), and {@code pressure} adds a flat
+     * extra term on top — the roadmap's own {@code Composure} formula shape
+     * ({@code σ_base + pressure × slope}, 1.8) with a placeholder constant slope standing
+     * in for {@code slope(Composure)} until that attribute is unlocked (Block G/J).
+     *
+     * @param attributes the scored player's attributes
+     * @param pressure   this player's current pressure proxy, see {@link #pressureOf}
+     * @return the Gaussian standard deviation to draw this player's score noise from
+     */
+    static double scoreNoiseSigma(Attributes attributes, double pressure) {
+        double consistencyFraction = attributes.consistency() / 100.0;
+        double baseline = SCORE_SIGMA_BASE + SCORE_SIGMA_SCALE * Math.pow(1 - consistencyFraction, SCORE_SIGMA_EXPONENT);
+        double gameSenseFraction = attributes.gameSense() / 100.0;
+        double gameSenseFactor = GAME_SENSE_NOISE_FLOOR + (1 - GAME_SENSE_NOISE_FLOOR) * (1 - gameSenseFraction);
+        return baseline * gameSenseFactor + pressure * PRESSURE_SIGMA_SLOPE;
+    }
+
+    /**
+     * Roadmap F3's "Druck" (pressure) proxy: how outnumbered {@code player}'s team
+     * currently is, as a fraction of the living enemy team — {@code 0} at even numbers or
+     * a numeric advantage, approaching (but never reaching) {@code 1} in a lopsided
+     * clutch. The only pressure signal available this early: the roadmap's own example
+     * list ("Clutch-Situation (1vX), Rundenwichtigkeit, Turnierstufe, Punktestand", 1.8)
+     * starts with exactly this one, and the rest need match-level score/round-importance
+     * state that doesn't exist before Block J.
+     *
+     * @param player the player under evaluation
+     * @param round  the round to read living-player counts from
+     * @return the pressure proxy, in {@code [0, 1)}
+     */
+    static double pressureOf(Player player, RoundState round) {
+        int own = round.livingPlayers(player.side()).size();
+        Side enemySide = player.side() == Side.T ? Side.CT : Side.T;
+        int enemy = round.livingPlayers(enemySide).size();
+        return enemy == 0 ? 0.0 : Math.max(0.0, (enemy - own) / (double) enemy);
     }
 
     /** The JSON/registry key for one action instance's type. */

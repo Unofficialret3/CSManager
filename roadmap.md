@@ -895,6 +895,71 @@ weder `PlaceholderAi`s Rush-Pfad noch `TacticalAi`s Konstanten
 (`COMMIT_TICKS`, `PEEK_*`, `ROTATE_CONFIDENCE_THRESHOLD`, ...) sind kalibriert; das
 bleibt explizit D6/G3s Aufgabe.
 
+**F3 implementiert und validiert (2026-09-09):** `TacticalAi.score()` addiert jetzt ein
+`Rng.nextGaussian() * sigma`-Rauschen auf den deterministischen gewichteten
+geometrischen Mittelwert — dieselbe Form, die `engine.combat.DuelModel.resolve` bereits
+für Duell-Timing verwendet (`base + rng.nextGaussian() * sigma(...)`), bewusst
+wiederverwendet statt neu erfunden, damit der Engine eine einzige Rausch-Vokabular hat,
+nicht zwei. Drei Ansätze standen zur Wahl (Nutzerentscheidung, siehe DECISIONS.md für
+den vollen Vergleich): additives Rauschen auf den finalen Score (gewählt — deckt sich
+wörtlich mit der Roadmap-Formulierung zu `GameSense`, "Rauschen auf Utility-Scores");
+Rauschen auf einzelne `Consideration`-Faktoren (realistischer, aber deutlich mehr
+RNG-Verbrauch und schwerer gegen die DoD-Sweep zu validieren); Softmax/probabilistische
+Auswahl statt genoistem Argmax (am billigsten in RNG-Zügen, spaltet aber das
+Rausch-Modell vom `DuelModel`-Vorbild ab). `scoreNoiseSigma` kombiniert drei Faktoren:
+`Consistency` liefert das Grundniveau über dieselbe Kurvenform wie `DuelModel.sigma`
+(eigene Konstanten, da die Score-Skala nichts mit der Millisekunden-Skala von
+Duell-Timing zu tun hat); `GameSense` skaliert dieses Grundniveau zusätzlich herunter,
+bis auf `GAME_SENSE_NOISE_FLOOR` (0,4) bei `GameSense = 100`; `Druck`
+(`TacticalAi.pressureOf`) addiert einen dritten, flachen Term obendrauf. `Druck` ist vor
+Block G/J ein reiner Platzhalter-Proxy — `Composure` selbst ist erst dort verfügbar, und
+kein Match-Score/Rundenwichtigkeits-Zustand existiert vor Block J —, daher liest
+`pressureOf` ausschließlich das eine Signal aus der Roadmap-Beispielliste (1.8), das
+schon jetzt existiert: wie zahlenmäßig unterlegen das eigene Team gerade ist
+(`max(0, (lebendeGegner − eigeneLebende) / lebendeGegner)`, in `[0, 1)`). Der spätere
+Composure-Anschluss ist eine Ein-Zeilen-Änderung in `scoreNoiseSigma`, kein neuer
+Mechanismus.
+
+Eine echte Wechselwirkung mit F2s eigenem Tie-Break-Fix wurde dabei gefunden und
+durchdacht, nicht weggebügelt: ein exakter Score-Gleichstand (z. B. `Push(A_SITE)` vs.
+`Push(B_SITE)`, beide zu Rundenbeginn echt unkommittiert) wurde bisher deterministisch
+per Enumerationsreihenfolge entschieden — jetzt bekommt jeder Kandidat einen eigenen,
+unabhängigen Rausch-Zug, wodurch ein exakter Gleichstand fast nie unverändert übersteht:
+er wird zum seed-abhängigen Münzwurf statt zum garantierten Default-Gewinn. Das ist
+gewollt, keine Regression — sobald echtes Entscheidungsrauschen existiert, ist genau
+das die Art Entscheidung, die es durcheinanderbringen soll. Drei `TacticalAiTest`-Fälle
+mussten dafür angepasst werden (nicht ihre eigentliche Aussage, nur ihr Aufbau, der
+bisher unbemerkt auf dem alten deterministischen Gleichstand ruhte) — siehe DECISIONS.md
+für alle drei im Detail, gefunden über einen temporären Scratch-Reproduktions-Test und
+Score-Debug-Ausgaben, nicht vermutet.
+
+Fingerprint auf `F3-v1` erhöht (`decision=scored-considerations-with-noise`).
+Batch-Sanity-Check (200 Runden, Seed 42) verschiebt F2s ausgeglichenes Bild (A 48,0 % /
+B 52,0 %, Plant 5,5 %/0 %, Rundendauer im Schnitt 20,4 s) zu A 40,5 % / B 59,5 % (Plant
+5,0 %/0 %, Rundendauer im Schnitt 17,6 s) — als Datenpunkt dokumentiert, nicht
+kalibriert: bei `Consistency = 50`/`GameSense = 50` für beide Standard-Rosters tragen
+jetzt beide Seiten echtes, unkalibriertes Entscheidungsrauschen, keine Werteentscheidung
+darüber, wem dieses Rauschen bei diesen Platzhalter-Gewichten zufällig nützt. DoD-Prüfung
+("`GameSense` 50 vs. 90 ergibt einen messbaren, sinnvoll gerichteten Winrate-
+Unterschied"): `--sweep GAME_SENSE --from 50 --to 90 --step 40 --n 300 --seed 42` zeigt
+Team As Winrate von 47,0 % [95%-KI 41,4–52,6 %] bei `GameSense = 50` auf 58,3 %
+[52,7–63,8 %] bei `GameSense = 90` steigen — knapp nicht überlappende Konfidenzintervalle,
+ein echter, richtig gerichteter Sprung um 11,3 Punkte (höheres `GameSense` schärft sowohl
+Duelle über C3 als auch beruhigt es Entscheidungsrauschen über F3; der Sweep misst beide
+Effekte zusammen, genau wie von der DoD verlangt).
+
+**Grenzen:** Der Druck-Proxy ist bewusst intra-round-only (numerische Unterlegenheit) —
+Rundenwichtigkeit, Turnierstufe und Punktestand aus der Roadmap-Beispielliste (1.8)
+brauchen Match-Score/Rundenwichtigkeits-Zustand, der erst mit Block J existiert; der
+echte `Composure`-Term ersetzt den aktuellen `PRESSURE_SIGMA_SLOPE`-Platzhalter dann in
+`scoreNoiseSigma`, nicht daneben. Alle Sigma-Konstanten (`SCORE_SIGMA_BASE`,
+`SCORE_SIGMA_SCALE`, `SCORE_SIGMA_EXPONENT`, `GAME_SENSE_NOISE_FLOOR`,
+`PRESSURE_SIGMA_SLOPE`) sind unkalibrierte Platzhalter wie jede andere Konstante in
+diesem Projekt, D6/G3s Aufgabe bleibt offen. Das DoD-Kriterium "Round-Logs lesen sich
+plausibel, wenn du 20 zufällige Runden durchliest" wurde wie schon bei F1/F2 nicht als
+wörtliches manuelles Lesen abgehakt, sondern über Batch-Statistiken als primäres
+Verifikationssignal in diesem frühen, ungewichteten Stadium.
+
 ---
 
 #### F-A: Rollen sind weder Stats noch Tags — sondern eine dritte Ebene

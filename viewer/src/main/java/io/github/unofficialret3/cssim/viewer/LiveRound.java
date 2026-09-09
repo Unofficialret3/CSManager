@@ -53,7 +53,7 @@ final class LiveRound {
         if (lab) {
             ai = new CombatLab(map, support);
         } else {
-            var tactical = new TacticalAi(map, ordered, new ZoneId("A_SITE"), new ZoneId("B_SITE"), Inputs.aiWeights(""));
+            var tactical = new TacticalAi(map, ordered, new ZoneId("A_SITE"), new ZoneId("B_SITE"), Inputs.aiWeights(""), engine.state().rng());
             look = new KnowledgeBasedFacing(tactical, map, ordered);
             ai = look;
             tacticalAi = tactical;

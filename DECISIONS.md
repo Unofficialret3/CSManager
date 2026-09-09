@@ -2267,3 +2267,112 @@ winning on a fresh death-info belief; `Rotate` only appearing when the winning z
 actually differs from the previously-committed site, `Push`/`Hold` otherwise; the
 Fallback-enumeration-order regression above; and the immobilization/strong-trigger
 behavior from the prior entry, unchanged and re-verified under real scoring.
+
+---
+
+## 2026-09-09 — F3: additive Gaussian noise on the final score, not per-Consideration or softmax
+
+**Decision:** `TacticalAi.score()` adds one `Rng.nextGaussian() * sigma` draw on top of
+the deterministic weighted-geometric-mean value, exactly the shape
+`engine.combat.DuelModel.resolve` already uses for duel timing
+(`base + rng.nextGaussian() * sigma(...)`). `sigma` (`TacticalAi.scoreNoiseSigma`) folds
+in three factors: `Consistency` sets the baseline via the same curve shape as
+`DuelModel.sigma` (own constants — the score scale, roughly `MIN_FACTOR`–1.0, has
+nothing to do with duel timing's millisecond scale); `GameSense` scales that baseline
+down further, to `GAME_SENSE_NOISE_FLOOR` (0.4) of it at `GameSense = 100`; and a
+pressure proxy (`TacticalAi.pressureOf`) adds a flat extra term on top.
+
+**Alternatives considered:**
+1. Noise on individual `Consideration` factors instead of the final score (e.g.
+   `BeliefMatch`, `ThreatAbsence`) — more mechanistically realistic (ties noise to a
+   specific misread rather than a generic "misjudged the option"), but multiplies RNG
+   draws per decision several-fold, compounds nonlinearly through the geometric mean per
+   action differently, and makes the DoD's "GameSense 50 vs 90 measurable, sensibly-
+   directed winrate delta" much harder to validate (which of several perturbed factors
+   caused a given pick, when it misbehaves). Also a bigger `ai/`-internals change than
+   this roadmap item's own scope calls for.
+2. Softmax/probabilistic selection over the deterministic scores instead of noised
+   argmax — cheapest in RNG draws (one categorical draw per decision instead of one
+   Gaussian per candidate), and a legitimate classic Utility-AI technique. Rejected
+   because it forks the engine's noise vocabulary in two: `DuelModel` already committed
+   to additive-Gaussian, and a softmax temperature has no natural relationship to that
+   scale or to the roadmap's own `σ_base + pressure × slope(Composure)` formula (1.8) —
+   wiring `Composure` in later (Block G/J) would mean deriving a second pressure-response
+   curve from scratch instead of reusing the first.
+
+**Rationale for the winner:** the roadmap's own wording for `GameSense` (1.8) is
+literally "Rauschen auf Utility-Scores" — additive score noise is what's specified, not
+implied. Reusing `DuelModel`'s exact `base + gaussian*sigma` shape keeps the engine to
+one noise vocabulary a human can hold in their head (CLAUDE.md), and the Composure
+hookup later is a one-line change to `scoreNoiseSigma` (swap the flat
+`PRESSURE_SIGMA_SLOPE` constant for `pressure * slope(Composure)`), not a new mechanism.
+
+**Pressure proxy, before `Composure` exists:** the roadmap's own example list for what
+should drive `Druck` is "Clutch-Situation (1vX), Rundenwichtigkeit (Matchpoint,
+Verlängerung), Turnierstufe/LAN, Punktestand" (1.8) — everything past the first needs
+match-level score/round-importance state that doesn't exist before Block J, and
+`Composure` itself isn't unlocked until Block G/J either. `pressureOf` implements only
+the first: `max(0, (livingEnemies - livingOwnTeam) / livingEnemies)`, in `[0, 1)`. Swap
+target for the real Composure-modulated pressure term once G/J lands.
+
+**A real interaction with F2's own tie-break fix was found and worked through, not
+patched over.** F2's entry above documents a deliberate fix: an exact-value tie between
+two candidates (common — e.g. `Push(A_SITE)` and `Push(B_SITE)` both genuinely
+uncommitted at round start, or two zero-weighted actions both floored at `MIN_FACTOR`)
+was broken by enumeration order, so the safe default reliably won over something
+disruptive. Once every candidate gets its own independent noise draw, an *exact* tie
+essentially never survives noise unperturbed — it becomes a per-seed coin flip between
+the tied candidates instead of a deterministic enumeration-order pick. This is judged
+intentional, not a regression: once real decision noise exists, "which of two genuinely
+equally-attractive options wins" is exactly the kind of call noise is supposed to be
+allowed to unsettle — a human player facing a truly symmetric choice doesn't reliably
+break it the same way every time either. It surfaced as three `TacticalAiTest` failures
+(caught by the full suite, not assumed away): two players independently timing-diverged
+to different bomb sites on a zero-signal first decision before the bomb even dropped
+(`pickupBombPrefersATeammateWithBetterCommitment` — fixed by making the nearer,
+lower-player-ID teammate evaluate *before* the other one physically moves within the
+same tick, so `TeamCommitment` reads real pre-movement adjacency instead of an
+accidental enumeration-order artifact); a `Push`/`Push` site tie no longer reliably
+converging both players onto the same site first, breaking a later `Rotate`-relabel
+demonstration that depended on it (`rotateRelabelsOnlyWhenTheWinningSiteActuallyChanges`
+— fixed with a small `distanceConfidence` tiebreak weight alongside the test's dominant
+`teamBalance` one, so the *initial* site choice is a real, noise-dominating gap instead
+of a mathematical tie, while the later teamBalance-driven switch this test actually
+exercises is untouched); and a mid-`Peek`-return player's `Hold(A)`/`Hold(B)`
+re-evaluation (while physically off-site, so `Peek` itself isn't even a candidate) no
+longer reliably returning to the original site
+(`peekWinsWithNoInformationAndReturnsToTheSite` — same fix, a small `distanceConfidence`
+weight on `Hold`, since the player is always physically nearer the site it started at
+and is returning to). A new `TacticalAiTest` helper,
+`weightsFavoringWithTiebreak(favoredAction, favoredConsideration, tiebreakAction,
+tiebreakConsideration, tiebreakWeight)`, documents this pattern for future tests that
+need one specific side of an exact tie, as distinct from
+`fallbackDoesNotWinATieOverTheSafeDefault`-style tests that cover the tie-break behavior
+itself.
+
+**Fingerprint:** `Scenario.fingerprint()` bumped `F2-v1` → `F3-v1`
+(`decision=scored-considerations-with-noise`).
+
+**Batch sanity check, before/after (`--n 200 --seed 42`):** F2's roughly balanced A
+48.0% / B 52.0% (plant 5.5%/0%, duration mean 20.4s) moves to A 40.5% / B 59.5% (plant
+5.0%/0%, duration mean 17.6s) once decision noise is added on top of the same
+`ai_weights.json`. Reported as a data point, not tuned toward — same standing practice
+as every prior block, and expected: `Consistency = 50`/`GameSense = 50` for both default
+rosters means both sides carry real, un-calibrated decision noise now, not a value
+judgment about which side that noise happens to favor at these placeholder weights.
+
+**DoD check (roadmap F3: "`GameSense` 50 vs. 90 ergibt einen messbaren, sinnvoll
+gerichteten Winrate-Unterschied"):** `--sweep GAME_SENSE --from 50 --to 90 --step 40 --n
+300 --seed 42` (team A only, team B fixed at 50): A's win rate moves from 47.0% [95% CI
+41.4–52.6%] at `GameSense = 50` to 58.3% [52.7–63.8%] at `GameSense = 90` — barely-
+overlapping CIs, a real and correctly-directed 11.3-point swing (higher `GameSense` both
+sharpens combat via C3 and quiets decision noise via F3; this sweep measures their
+combined effect, which is what the DoD asks for). Round-log plausibility (the DoD's
+other check, "20 zufällige Runden durchliest") wasn't done as a literal manual read this
+round either, matching F1/F2's own practice of leaning on batch statistics as the
+primary verification signal for a placeholder-weights, pre-calibration stage.
+
+**Tests:** all three affected `TacticalAiTest` scenarios fixed as described above (root-
+caused via a temporary scratch reproduction harness and a per-candidate score debug
+print, not guessed at); the rest of the 245-test engine suite, plus `batch`/`viewer`,
+pass unchanged.

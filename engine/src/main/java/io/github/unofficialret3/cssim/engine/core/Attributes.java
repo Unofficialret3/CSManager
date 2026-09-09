@@ -32,9 +32,10 @@ package io.github.unofficialret3.cssim.engine.core;
  * @param gameSense     reads crosshair placement / expectation quality, lowering
  *                      {@code t_react} and {@code t_aim} in the duel model (C3); also
  *                      the speed and correctness of confidence decay and the strength
- *                      of elimination-based inference on a belief (E4)
- * @param consistency   reads the baseline standard deviation (σ) on duels (C3), and later
- *                      on decisions generally
+ *                      of elimination-based inference on a belief (E4); also scales
+ *                      down decision-score noise as it rises (F3)
+ * @param consistency   reads the baseline standard deviation (σ) on duels (C3), and,
+ *                      with the same curve shape, on tactical-decision scores (F3)
  * @param communication reads the comms channel's per-listener drop probability and
  *                      confidence discount (E3) — both the sender's and receiver's value
  *                      matter for one relayed message, per roadmap 1.7

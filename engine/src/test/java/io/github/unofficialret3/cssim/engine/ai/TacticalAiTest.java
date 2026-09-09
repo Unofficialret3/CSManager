@@ -87,6 +87,30 @@ class TacticalAiTest {
         return new AiWeights("test-headtohead", weights);
     }
 
+    /** Like {@link #weightsFavoring}, plus a small extra weight on one more (action,
+     *  consideration) pair - since F3, two candidates that both floor at exactly
+     *  {@link TacticalAi#MIN_FACTOR} no longer tie deterministically by enumeration
+     *  order (see {@code TacticalAi}'s F3 class doc): each gets its own independent
+     *  decision-noise draw, so an otherwise-exact tie becomes a coin flip. A test that
+     *  needs one particular side of such a tie deterministically (not the tie-break
+     *  behavior itself, which {@code fallbackDoesNotWinATieOverTheSafeDefault}-style
+     *  tests cover directly) should give the intended winner a small real edge here,
+     *  well above decision-noise magnitude, instead of relying on enumeration order. */
+    private static AiWeights weightsFavoringWithTiebreak(String favoredAction, String favoredConsideration,
+                                                           String tiebreakAction, String tiebreakConsideration, double tiebreakWeight) {
+        Map<String, Map<String, Double>> weights = new LinkedHashMap<>();
+        for (String action : ConsiderationRegistry.actionNames()) {
+            Map<String, Double> perConsideration = new LinkedHashMap<>();
+            for (Consideration c : ConsiderationRegistry.considerationsFor(action)) {
+                boolean isFavored = action.equals(favoredAction) && c.name().equals(favoredConsideration);
+                boolean isTiebreak = action.equals(tiebreakAction) && c.name().equals(tiebreakConsideration);
+                perConsideration.put(c.name(), isFavored ? 1.0 : (isTiebreak ? tiebreakWeight : 0.0));
+            }
+            weights.put(action, perConsideration);
+        }
+        return new AiWeights("test-tiebreak", weights);
+    }
+
     private static final class Fixture {
         private final GridMap map;
         private final List<Player> players = new ArrayList<>();
@@ -106,8 +130,8 @@ class TacticalAiTest {
 
         void start(long seed, double damage, ZoneId siteA, ZoneId siteB, int plantTicks, int defuseTicks, AiWeights weights) {
             var weapon = new WeaponDefinition("test", "Test", WeaponCategory.RIFLE, List.of(Side.T, Side.CT), 0, damage, 1, 1, 1, 600);
-            tactical = new TacticalAi(map, players, siteA, siteB, weights);
             var engine = new Engine(new MatchSetup(map.mapId()), seed);
+            tactical = new TacticalAi(map, players, siteA, siteB, weights, engine.state().rng());
             round = new RoundState(new RoundRules(1000, plantTicks, defuseTicks, 400, List.of(siteA, siteB)), map, players,
                     players.stream().filter(p -> p.side() == Side.T).findFirst().orElseThrow().id());
             sim = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), weapon, tactical);
@@ -183,12 +207,23 @@ class TacticalAiTest {
     void pickupBombPrefersATeammateWithBetterCommitment() {
         var f = new Fixture(corridorMap());
         var carrier = f.add(1, Side.T, 1);
-        var fetcher = f.add(2, Side.T, 5); // in MID, closer to where the carrier will drop it
-        f.add(3, Side.T, 4); // also in MID, near the fetcher - gives it real team commitment
+        // Nearer to the drop (and the lower player ID, so it's evaluated first within a
+        // tick - see below) than its teammate below: real designated fetcher.
+        var fetcher = f.add(2, Side.T, 4); // in MID, well within pathing range of the drop at T_SPAWN
+        f.add(3, Side.T, 5); // also in MID, near the fetcher - gives it real team commitment
         f.add(4, Side.CT, 13); // isolated filler
         f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("PickupBomb", "teamCommitment"));
 
-        f.ticks(1); // let the carrier start moving away from spawn, without much time for anyone else to drift
+        // Dropped before anyone's first-ever decision, and fetcher (the nearer one) has
+        // the lower player ID: TacticalAi evaluates and moves players in ascending-ID
+        // order within a tick (roadmap 1.1's fixed consumption order), so fetcher's own
+        // PickupBomb-vs-Push decision is scored *before* its teammate has moved at all -
+        // teamCommitment reads real, undisturbed adjacency. Getting this order backwards
+        // (nearer teammate evaluated *second*) would have it read post-movement state
+        // instead: the first-evaluated player already relocated toward whichever
+        // Push(A)/Push(B) won its own, separately-noised tie (see TacticalAi's F3 class
+        // doc), possibly right out of the zone, zeroing teamCommitment for real before
+        // PickupBomb ever gets a fair, non-floored score to win with.
         round(f).reportDeath(carrier.id());
         assertTrue(round(f).bomb().state() instanceof Dropped, "carrier's death should drop the bomb");
 
@@ -280,12 +315,19 @@ class TacticalAiTest {
         var t1 = f.add(2, Side.T, 1);
         var t2 = f.add(3, Side.T, 1);
         f.add(4, Side.CT, 13); // isolated filler
-        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("Push", "teamBalance"));
+        // A small distanceConfidence weight alongside teamBalance's dominant one: at
+        // tick 0 teamBalance is genuinely tied (nobody committed to either site yet), and
+        // since F3 an exact tie is a per-candidate noise coin flip, not an enumeration-
+        // order default (see TacticalAi's F3 class doc) - both players start closer to
+        // A_SITE than B_SITE, so this breaks that initial tie deterministically without
+        // touching the later teamBalance-driven switch this test actually exercises.
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5,
+                weightsFavoringWithTiebreak("Push", "teamBalance", "Push", "distanceConfidence", 0.3));
 
         f.ticks(1);
         assertTrue(tactical(f).currentActionFor(t1.id()) instanceof Push, "first-ever choice is never a relabel");
 
-        f.ticks(15); // both travel to A (tied team balance at tick 0, distance/enumeration order breaks the tie)
+        f.ticks(15); // both travel to A (nearer to spawn - see the distanceConfidence tiebreak above)
         assertEquals(A_SITE, zoneOf(f.map, t1));
         assertEquals(A_SITE, zoneOf(f.map, t2));
 
@@ -299,7 +341,15 @@ class TacticalAiTest {
         var f = new Fixture(corridorMap());
         f.add(1, Side.T, 13); // isolated filler - just needs to exist as the (unused) bomb carrier
         var ct = f.add(2, Side.CT, 6); // starts at A_SITE
-        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("Peek", "informationUrgency"));
+        // A small distanceConfidence weight on Hold: once the peek's own commit window
+        // elapses while ct is still off-site (mid hold/return), Peek isn't a candidate
+        // (candidatesFor only offers it while atASite) and Hold(A)/Hold(B) both floor at
+        // MIN_FACTOR - an exact tie F3 now breaks per-candidate by noise rather than
+        // enumeration order (see TacticalAi's F3 class doc). ct is always nearer A_SITE
+        // (where it started and is returning to) than B_SITE during that window, so this
+        // breaks the tie deterministically without touching Peek's own dominant score.
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5,
+                weightsFavoringWithTiebreak("Peek", "informationUrgency", "Hold", "distanceConfidence", 0.3));
 
         f.ticks(1); // already at the site, no belief about anyone - Peek should win
         assertTrue(tactical(f).currentActionFor(ct.id()) instanceof Peek);

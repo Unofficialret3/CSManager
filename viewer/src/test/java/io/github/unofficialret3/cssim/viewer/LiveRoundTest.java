@@ -70,4 +70,44 @@ class LiveRoundTest {
             }
         }
     }
+
+    /** Roadmap E5: a real round populates at least one belief, and its zone marker lands on the map. */
+    @Test
+    void beliefsArePopulatedDuringARealRoundAndZoneCentersAreOnTheMap() {
+        var scenario = new Scenario(Inputs.roster("", true), Inputs.roster("", false),
+                Inputs.map("arena_01"), Inputs.weapons(""), "ak_47", Side.T);
+        var live = new LiveRound(scenario, 41);
+
+        // Before any contact, nobody believes anything about anyone.
+        for (int observer = 0; observer < 10; observer++) {
+            for (int target = 0; target < 10; target++) {
+                if (observer == target) continue;
+                assertTrue(live.beliefAbout(observer, target).isEmpty());
+            }
+        }
+
+        live.finish();
+
+        boolean anyBelief = false;
+        for (int observer = 0; observer < 10; observer++) {
+            for (int target = 0; target < 10; target++) {
+                if (observer == target || live.player(observer).side() == live.player(target).side()) continue;
+                var belief = live.beliefAbout(observer, target);
+                if (belief.isEmpty()) continue;
+                anyBelief = true;
+                var b = belief.get();
+
+                double confidence = live.decayedConfidence(observer, b);
+                assertTrue(confidence >= 0 && confidence <= 1, "decayed confidence must stay in [0, 1]");
+
+                var center = live.zoneCenter(b.lastKnownZone());
+                var cell = live.map().gridPositionOf(center);
+                assertTrue(cell.x() >= 0 && cell.x() < live.map().width());
+                assertTrue(cell.y() >= 0 && cell.y() < live.map().height());
+                assertEquals(b.lastKnownZone(), live.map().cellAt(cell.x(), cell.y()).zoneId(),
+                        "a rectangular zone's cell-center average should land back inside that same zone");
+            }
+        }
+        assertTrue(anyBelief, "a full 5v5 round should produce at least one recorded belief somewhere");
+    }
 }

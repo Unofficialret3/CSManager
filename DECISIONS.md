@@ -1803,3 +1803,49 @@ damage/kill events. Record the loser's nonlethal damage before their lethal dama
 so the event log no longer suggests a corpse fired. A separate immediate trade may kill
 the original winner at the same tick; that is two sequential engagements, not a mutual
 kill in one duel.
+
+---
+
+## 2026-09-09 — E5: belief perspective is an overlay toggle, not a separate view
+
+**`RoundSimulator.beliefStateOf(PlayerId)` becomes public**, moved out of the
+test-only section it lived in since E1. It hands back the live, mutable
+`BeliefState` — read-only by convention, not by type, the same trust boundary this
+codebase already extends to `Player` and `RoundState` (both freely handed to
+consumers who could technically mutate them but are documented not to). Adding a
+defensive read-only wrapper type was considered and rejected as inconsistent with
+that existing pattern, and premature: nothing outside `engine` writes to a
+`BeliefState` today, and the viewer is the only external reader.
+
+**Decision: Belief mode is an overlay on Ground Truth, not a separate exclusive
+render path.** The roadmap frames E5 as a "toggle," which could mean either "flip
+between two completely different views" or "toggle an overlay on top of the existing
+one." The DoD text — "see that p3 suspects an enemy on A who has long been on B" —
+specifically requires seeing *both* the belief and the truth at once to notice they
+disagree; a strict either/or toggle would force memorizing one view while looking at
+the other. So `ViewerApp`'s existing "Ground Truth"/"Belief" perspective combo (already
+scaffolded, unused, by the "Overhaul live round debugger" work) drives an overlay:
+in Belief mode, an enemy's true position fades to a small, unlabeled, low-alpha dot
+(still visible for comparison) while a glowing marker appears at the *believed* zone's
+center, opacity scaled by decayed confidence. Teammates and the observer render
+normally regardless of mode — belief only exists about enemies (`EnemyBelief`'s own
+naming), so applying the overlay to your own side would be meaningless.
+
+**Zone markers, not position markers.** `EnemyBelief` only ever stores a `ZoneId`
+(roadmap 1.7's own granularity), never a position — so a belief marker is drawn at a
+new `LiveRound.zoneCenter(ZoneId)`, the unweighted average of the zone's walkable
+cells' centers. For the rectangular zones every bundled map (`arena_01`, `control_01`)
+and the hand-built `Map1.json` currently use, this average always lands back inside a
+cell belonging to that same zone (verified directly in `LiveRoundTest`, not assumed) —
+an oddly-shaped or disconnected zone could in principle average out to a point outside
+itself, which would need a real polygon-centroid or "closest interior cell" fix if it
+ever comes up. Not built preemptively for zone shapes nothing currently produces.
+
+**Inspector panel duplicates the map overlay as text**, listing every enemy's believed
+zone, source, age and confidence, and naming the actual zone whenever it disagrees —
+the DoD's "and trace why" half, which a glowing dot alone can't fully answer (you can
+see a mismatch on the map, but not *why* the belief thinks what it thinks without the
+source/confidence/age behind it).
+
+**Left open:** the overlay only covers what E1-E4 already produce (sight/sound/death-
+info/comms, decay). No new event types or belief content were added for E5 itself.

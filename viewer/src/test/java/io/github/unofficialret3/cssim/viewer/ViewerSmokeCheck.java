@@ -3,6 +3,7 @@ package io.github.unofficialret3.cssim.viewer;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.stage.Stage;
@@ -31,6 +32,24 @@ public final class ViewerSmokeCheck {
                 check(((Label) stage.getScene().lookup("#player-10")).getText().contains("100.0"), "full roster health");
                 button(stage, "Step").fire();
                 check(tick(stage) == 1, "single step");
+
+                // Roadmap E5: select an observer, switch to belief perspective, and
+                // confirm the inspector actually renders belief text (not the
+                // ground-truth panel, and not a stale placeholder) without throwing -
+                // exercises the live GraphicsContext belief-marker path too.
+                @SuppressWarnings("unchecked")
+                var observerCombo = (ComboBox<String>) stage.getScene().lookup("#observer-combo");
+                @SuppressWarnings("unchecked")
+                var perspectiveCombo = (ComboBox<String>) stage.getScene().lookup("#perspective-combo");
+                observerCombo.getSelectionModel().select(1);
+                perspectiveCombo.getSelectionModel().select("Belief");
+                String inspectorText = ((Label) stage.getScene().lookup("#inspector-label")).getText();
+                check(inspectorText.contains("beliefs"), "belief perspective shows a belief summary");
+                perspectiveCombo.getSelectionModel().select("Ground Truth");
+                check(!((Label) stage.getScene().lookup("#inspector-label")).getText().contains("beliefs"),
+                        "switching back to ground truth restores the normal inspector panel");
+                perspectiveCombo.getSelectionModel().select("Belief");
+
                 ((Slider) stage.getScene().lookup("#playback-speed")).setValue(.5);
                 button(stage, "Play").fire();
                 later(() -> {

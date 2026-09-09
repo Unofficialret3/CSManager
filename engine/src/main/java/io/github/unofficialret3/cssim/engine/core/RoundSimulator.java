@@ -24,6 +24,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Drives a full round to completion (roadmap C5): each tick, moves players via
@@ -354,17 +355,28 @@ public final class RoundSimulator {
         return Math.hypot(pa.x() - pb.x(), pa.y() - pb.y());
     }
 
-    // ---- Test-only hooks --------------------------------------------------------------
-    // Package-private: only RoundSimulatorTest uses these, to inspect/seed belief state
-    // and read the exact expectation a duel would use, without re-deriving DuelModel's
-    // math or scripting a multi-seed statistical scenario (roadmap E1/E2's whole point
-    // is that expectation now depends on perception, not a flat constant - these hooks
-    // let a test prove that directly).
-
-    /** @return the belief state a real duel would read for this player */
-    BeliefState beliefStateOf(PlayerId id) {
-        return beliefs.get(id);
+    /**
+     * Returns one player's live belief state — the same object {@link #toCombatant}
+     * itself reads for expectation (roadmap E1/E5). Read-only by convention, not by
+     * type: this hands back the actual mutable {@link BeliefState}, the same trust
+     * boundary this codebase already extends to {@link Player} and {@link RoundState}.
+     * Calling {@link BeliefState#update} on it from outside this class would corrupt
+     * a live match's belief tracking — a consumer like a viewer's perception inspector
+     * must only read it.
+     *
+     * @param id the player whose belief state to return
+     * @return that player's {@link BeliefState}
+     * @throws NullPointerException if {@code id} isn't a player in this round
+     */
+    public BeliefState beliefStateOf(PlayerId id) {
+        return Objects.requireNonNull(beliefs.get(id), () -> id + " is not a player in this round");
     }
+
+    // ---- Test-only hooks --------------------------------------------------------------
+    // Package-private: only RoundSimulatorTest uses this, to read the exact expectation
+    // a duel would use without re-deriving DuelModel's math or scripting a multi-seed
+    // statistical scenario (roadmap E1/E2's whole point is that expectation now depends
+    // on perception, not a flat constant - this hook lets a test prove that directly).
 
     /** @return the exact expectation {@link #toCombatant} would compute for this contact right now */
     double expectationOfForTest(Player self, Player opponent) {

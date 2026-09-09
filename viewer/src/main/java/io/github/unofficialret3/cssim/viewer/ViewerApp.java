@@ -9,6 +9,7 @@ import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
@@ -40,6 +41,8 @@ public final class ViewerApp extends Application {
     private final Label tick = new Label();
     private final Label sight = new Label();
     private final ComboBox<String> observer = new ComboBox<>();
+    private final ComboBox<String> perspective = new ComboBox<>();
+    private final Label beliefNote = new Label();
     private final CheckBox showLos = new CheckBox("Visible targets");
     private final CheckBox showCones = new CheckBox("Sight cones");
     private final Map<String, Color> zoneColors = new LinkedHashMap<>();
@@ -104,6 +107,7 @@ public final class ViewerApp extends Application {
             log.clear();
             render();
         });
+        observer.setId("observer-combo");
         observer.getItems().add("All observers");
         for (int id = 0; id < 10; id++) observer.getItems().add(demo.name(id));
         observer.getSelectionModel().select(0);
@@ -139,11 +143,12 @@ public final class ViewerApp extends Application {
         var controls = new FlowPane(12, 8, play, step, reset, new Label("Speed"), speed, speedLabel, tick);
         var setup = new FlowPane(12, 8, new Label("Map ID / JSON path"), mapInput, new Label("Seed"), seedInput, load);
         var visibility = new FlowPane(12, 8, showLos, showCones, observer, sight);
-        var perspective = new ComboBox<String>();
-        perspective.getItems().add("Ground Truth");
+        perspective.setId("perspective-combo");
+        perspective.getItems().addAll("Ground Truth", "Belief");
         perspective.getSelectionModel().selectFirst();
-        var beliefNote = new Label("E5: player beliefs will appear here once perception snapshots are exposed.");
+        perspective.setOnAction(event -> render());
         beliefNote.setWrapText(true);
+        inspector.setId("inspector-label");
         inspector.setWrapText(true);
         var details = new VBox(12, new Label("PLAYER INSPECTOR"), perspective, inspector, beliefNote);
         details.setPadding(new Insets(12));
@@ -268,10 +273,15 @@ public final class ViewerApp extends Application {
             }
         }
         g.setFont(Font.font(12));
+        boolean beliefMode = selected >= 0 && "Belief".equals(perspective.getValue());
         for (int id = 0; id < 10; id++) {
             var p = demo.position(id);
             double x = p.x() / demo.map().cellSize() * cellSize;
             double y = p.y() / demo.map().cellSize() * cellSize;
+            // In belief mode, an enemy's *true* position is drawn faint and unlabeled -
+            // still visible for comparison, but not the prominent, labeled marker that
+            // would make it look like the observer actually knows it.
+            boolean fadeToTruth = beliefMode && id != selected && demo.player(id).side() != demo.player(selected).side();
             g.setFill(!demo.player(id).alive() ? Color.GRAY : demo.player(id).side() == Side.T ? Color.web("#ffb454") : Color.web("#65baff"));
             if (!demo.player(id).alive()) {
                 g.setStroke(Color.web("#a5adb8"));
@@ -279,11 +289,17 @@ public final class ViewerApp extends Application {
                 g.strokeLine(x - 7, y - 7, x + 7, y + 7);
                 g.strokeLine(x - 7, y + 7, x + 7, y - 7);
                 g.setFill(Color.web("#a5adb8"));
-                g.fillText("p" + demo.player(id).id().value() + " DEAD", x + 10, y - 8);
+                if (!fadeToTruth) g.fillText("p" + demo.player(id).id().value() + " DEAD", x + 10, y - 8);
                 if (id == selected) {
                     g.setStroke(Color.WHITE);
                     g.strokeOval(x - 11, y - 11, 22, 22);
                 }
+                continue;
+            }
+            if (fadeToTruth) {
+                g.setGlobalAlpha(.25);
+                g.fillOval(x - 5, y - 5, 10, 10);
+                g.setGlobalAlpha(1);
                 continue;
             }
             g.fillOval(x - 7, y - 7, 14, 14);
@@ -299,6 +315,7 @@ public final class ViewerApp extends Application {
             g.setFill(Color.WHITE);
             g.fillText("p" + demo.player(id).id().value(), x + 9, y - 8);
         }
+        if (beliefMode) renderBeliefs(g, selected);
         tick.setText(String.format(Locale.ROOT, "Tick %d · %.1f s", demo.tick(), demo.tick() * Engine.TICK_MS / 1000.0));
         sight.setText(selected < 0 ? "All cone-filtered sightlines" : demo.name(selected) + " sightlines: "
                 + (targets.isEmpty() ? "nobody" : targets));
@@ -313,14 +330,22 @@ public final class ViewerApp extends Application {
             rosterLabels[id].setStyle("-fx-background-color: " + (id == selected ? "#3a5068" : "#202e3d")
                     + "; -fx-text-fill: " + (!player.alive() ? "#8895a5" : player.side() == Side.CT ? "#65baff" : "#ffb454") + ";");
         }
-        if (selected < 0) inspector.setText("Select a player in either roster or the observer menu.\n\nViewing actual positions and health.");
-        else {
+        if (selected < 0) {
+            inspector.setText("Select a player in either roster or the observer menu.\n\nViewing actual positions and health.");
+            beliefNote.setText("Belief".equals(perspective.getValue())
+                    ? "Select an observer above to see their beliefs." : "");
+        } else if (beliefMode) {
+            inspector.setText(beliefSummary(selected));
+            beliefNote.setText("Faint dots are true positions. Glowing markers are what "
+                    + demo.name(selected) + " currently believes about each enemy.");
+        } else {
             var p = demo.player(selected);
             var cell = demo.map().gridPositionOf(p.mover().position());
             inspector.setText(demo.name(selected) + " · " + p.side() + "\nZone: "
                     + demo.map().cellAt(cell.x(), cell.y()).zoneId() + "\nIn hand: " + demo.weapon(selected)
                     + "\nHP: " + String.format(Locale.ROOT, "%.1f", p.health())
                     + "\n\nEquipment currently uses one shared scenario weapon; inventory and switching are not modeled.");
+            beliefNote.setText("");
         }
         var newEvents = new StringBuilder();
         var stream = demo.events().events();
@@ -330,6 +355,67 @@ public final class ViewerApp extends Application {
         }
         if (!newEvents.isEmpty()) log.appendText(newEvents.toString());
 
+    }
+
+    /**
+     * Draws one glowing marker per enemy {@code observer} has a belief about, at the
+     * believed zone's center rather than the enemy's true position (roadmap E5) — the
+     * whole point being that these two can disagree. Confidence (after decay) controls
+     * opacity, so a barely-trusted, aging read visibly fades compared to a fresh one.
+     */
+    private void renderBeliefs(GraphicsContext g, int observer) {
+        g.setFont(Font.font(12));
+        for (int id = 0; id < 10; id++) {
+            if (id == observer || demo.player(id).side() == demo.player(observer).side()) continue;
+            var belief = demo.beliefAbout(observer, id);
+            if (belief.isEmpty()) continue;
+            var b = belief.get();
+            double confidence = demo.decayedConfidence(observer, b);
+            var center = demo.zoneCenter(b.lastKnownZone());
+            double x = center.x() / demo.map().cellSize() * cellSize;
+            double y = center.y() / demo.map().cellSize() * cellSize;
+            g.setGlobalAlpha(.35 + .65 * confidence);
+            g.setFill(Color.web("#ffe45e"));
+            g.fillOval(x - 9, y - 9, 18, 18);
+            g.setStroke(Color.web("#ffe45e"));
+            g.setLineWidth(2);
+            g.strokeOval(x - 9, y - 9, 18, 18);
+            g.setGlobalAlpha(1);
+            g.setFill(Color.web("#ffe45e"));
+            double ageSeconds = (demo.tick() - b.lastUpdatedTick()) * Engine.TICK_MS / 1000.0;
+            g.fillText(String.format(Locale.ROOT, "p%d? %s %.1fs", demo.player(id).id().value(), b.source(), ageSeconds),
+                    x + 11, y - 9);
+        }
+    }
+
+    /**
+     * The text version of what {@link #renderBeliefs} draws — one line per enemy,
+     * naming the actual zone alongside a wrong belief so a mismatch is immediately
+     * readable, not just visually inferable from the map (roadmap E5's DoD: "see that
+     * p3 suspects an enemy on A who has long been on B, and trace why").
+     */
+    private String beliefSummary(int observer) {
+        var text = new StringBuilder(demo.name(observer) + "'s beliefs about the enemy team\n");
+        for (int id = 0; id < 10; id++) {
+            if (id == observer || demo.player(id).side() == demo.player(observer).side()) continue;
+            text.append('\n').append(demo.name(id)).append(" (p").append(demo.player(id).id().value()).append("): ");
+            var belief = demo.beliefAbout(observer, id);
+            if (belief.isEmpty()) {
+                text.append("no information");
+                continue;
+            }
+            var b = belief.get();
+            double confidence = demo.decayedConfidence(observer, b);
+            double ageSeconds = (demo.tick() - b.lastUpdatedTick()) * Engine.TICK_MS / 1000.0;
+            var trueCell = demo.map().gridPositionOf(demo.position(id));
+            var trueZone = demo.map().cellAt(trueCell.x(), trueCell.y()).zoneId();
+            text.append(String.format(Locale.ROOT, "believes %s (%s, %.1fs ago, %.0f%% confidence)",
+                    b.lastKnownZone().value(), b.source(), ageSeconds, confidence * 100));
+            if (!b.lastKnownZone().equals(trueZone)) {
+                text.append(" — actually ").append(trueZone == null ? "an unnamed zone" : trueZone.value());
+            }
+        }
+        return text.toString();
     }
 
     private String bombStatus() {

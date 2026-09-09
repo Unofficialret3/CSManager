@@ -16,9 +16,18 @@ The bundled `arena_01` opens paused at tick zero in a real 5v5 round.
   hatched walkable cells block sight. Facing and 90° cones follow the actual round AI.
   Cone wedges are short angular guides, not range limits or wall-clipped visibility.
 - The event log shows damage, kills, trades, plants and the outcome in emission order.
+- **Player inspector > Perspective** switches between **Ground Truth** (actual
+  positions/health) and **Belief** (roadmap E5): pick an observer, then Belief mode
+  fades every enemy to a small dim dot at their *true* position and instead draws a
+  glowing marker at the zone that observer currently believes each enemy occupies —
+  faded by how much the belief has decayed. The inspector panel lists, per enemy, the
+  believed zone, source (`SIGHT`/`SOUND`/`DEATH_INFO`/`COMM`), age and confidence, and
+  names the actual zone whenever it disagrees with the belief — the concrete "p3
+  suspects an enemy on A who has long been on B" case the roadmap names as E5's DoD.
+  Teammates and the observer itself always render as ground truth; only enemies are
+  subject to belief.
 
-This is a ground-truth debugger. The player inspector reserves space for E5's belief
-perspective; it does not yet expose perception state or infer beliefs from sightlines.
+This is a ground-truth debugger with one perception overlay (E5's belief perspective).
 The current simulator uses one shared AK-47 for everyone, without inventory or switching.
 The display reports that actual weapon; primary + pistol slots and active-weapon changes
 need a separate engine feature. Full matches and economy remain later roadmap work.
@@ -29,7 +38,8 @@ are stored, and playback speed never changes simulation time or RNG consumption.
 Headless parity tests compare complete live and batch event hashes on both bundled maps.
 
 Run `./gradlew test` for regression tests, or `./gradlew :viewer:desktopSmokeCheck`
-to open a temporary window and verify rosters, Play/Pause/Step, speed and Reset.
+to open a temporary window and verify rosters, Play/Pause/Step, speed, Reset, and the
+belief perspective toggle.
 
 ## Batch statistics and sweeps (D1–D4)
 

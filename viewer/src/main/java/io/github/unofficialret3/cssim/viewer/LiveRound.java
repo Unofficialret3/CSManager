@@ -3,8 +3,10 @@ package io.github.unofficialret3.cssim.viewer;
 import io.github.unofficialret3.cssim.batch.Scenario;
 import io.github.unofficialret3.cssim.engine.core.*;
 import io.github.unofficialret3.cssim.engine.map.*;
+import io.github.unofficialret3.cssim.engine.perception.EnemyBelief;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /** Viewer-owned live session; package-private so UI state never becomes engine policy. */
 final class LiveRound {
@@ -71,5 +73,29 @@ final class LiveRound {
     boolean visible(int observer, int target) {
         return observer != target && player(observer).alive() && player(target).alive()
                 && cone(observer).isVisible(map(), position(observer), position(target), blockers);
+    }
+
+    /** Internal perception query (roadmap E5): what {@code observer} currently believes about {@code target}, if anything. */
+    Optional<EnemyBelief> beliefAbout(int observer, int target) {
+        return simulator.beliefStateOf(player(observer).id()).beliefAbout(player(target).id());
+    }
+
+    /** Internal decay query: a belief's confidence right now, from {@code observer}'s own GameSense. */
+    double decayedConfidence(int observer, EnemyBelief belief) {
+        return io.github.unofficialret3.cssim.engine.perception.BeliefState.decayedConfidence(
+                belief, tick(), player(observer).attributes().gameSense());
+    }
+
+    /** Internal representative point for a zone (roadmap E5): the average center of its walkable cells. */
+    Position zoneCenter(ZoneId zone) {
+        var cells = map().walkableCellsInZone(zone);
+        double sumX = 0;
+        double sumY = 0;
+        for (GridPosition cell : cells) {
+            Position center = map().cellCenter(cell);
+            sumX += center.x();
+            sumY += center.y();
+        }
+        return new Position(sumX / cells.size(), sumY / cells.size());
     }
 }

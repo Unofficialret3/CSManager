@@ -670,6 +670,18 @@ harten Zählung, exakt wie vom Nutzer gewünscht — ist aber bewusst **nirgends
 verdrahtet**: reine Grundlage für F1s Peek/Aggressions-Entscheidung, die es noch nicht
 gibt. Volle Design-Begründung: `DECISIONS.md`.
 
+**E5 implementiert (2026-09-09):** `RoundSimulator.beliefStateOf(PlayerId)` ist jetzt
+öffentlich (vorher testonly) — lesend vertraut, wie schon bei `Player`/`RoundState`
+üblich. Der Live-Viewer bekommt einen „Perspective"-Umschalter (Ground Truth ↔ Belief)
+neben dem bestehenden Observer-Dropdown: In Belief-Ansicht verblasst jeder gegnerische
+Spieler zu einem kleinen, unauffälligen Punkt an seiner **echten** Position, während ein
+leuchtender Marker an der **geglaubten** Zone erscheint — Helligkeit nach Confidence
+(inkl. E4-Zerfall). Das Inspector-Panel listet pro Gegner geglaubte Zone, Quelle, Alter
+und Confidence und nennt explizit die tatsächliche Zone, wenn sie abweicht — genau der
+DoD-Fall. Eigenes Team und der Beobachter selbst bleiben immer Ground Truth. Getestet
+per `LiveRoundTest` (Kopfinvariante: Zonen-Mittelpunkt liegt wieder in derselben Zone)
+und einem erweiterten `desktopSmokeCheck`.
+
 **DoD:** E5 funktioniert. Du kannst im Viewer sehen, dass p3 einen Gegner auf A vermutet, der längst auf B ist — und nachvollziehen, warum.
 
 E5 ist ein enorm starkes Debug-Werkzeug. Investier die Zeit.

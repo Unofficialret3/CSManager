@@ -1,5 +1,7 @@
 package io.github.unofficialret3.cssim.batch;
 
+import io.github.unofficialret3.cssim.engine.ai.AiWeights;
+import io.github.unofficialret3.cssim.engine.ai.AiWeightsLoader;
 import io.github.unofficialret3.cssim.engine.combat.WeaponCatalog;
 import io.github.unofficialret3.cssim.engine.combat.WeaponCatalogLoader;
 import io.github.unofficialret3.cssim.engine.core.Attributes;
@@ -73,6 +75,17 @@ public final class Inputs {
      */
     public static WeaponCatalog weapons(String path) {
         return WeaponCatalogLoader.load(path.isBlank() ? resource("/weapons.json") : read(path));
+    }
+
+    /**
+     * Loads F2's AI Consideration weights from disk or the bundled default.
+     * @param path file path or blank
+     * @return immutable weights
+     * @throws IllegalArgumentException if the weights JSON is invalid
+     * @throws UncheckedIOException if the file/resource cannot be read
+     */
+    public static AiWeights aiWeights(String path) {
+        return AiWeightsLoader.load(path.isBlank() ? resource("/ai_weights.json") : read(path));
     }
 
     private static String read(String path) {

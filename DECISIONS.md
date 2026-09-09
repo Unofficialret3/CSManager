@@ -2176,3 +2176,94 @@ reacquires while `Planting` persists, even with the enemy still visible; re-acqu
 immediately once `Planted`. `TacticalAiTest.immobilizedPlayerIsSkippedEntirelyEvenUnderAStrongTrigger`
 — an immobilized carrier's position is provably untouched across a tick where damage
 would otherwise force an immediate `Fallback`.
+
+---
+
+## 2026-09-09 — F2 Approach B: Considerations + JSON weights, all ten actions scored
+
+**Decision:** Implemented Approach B, as chosen by the user after a two-approach
+comparison: a Consideration's response-curve *shape* stays hardcoded Java (mirroring
+`engine.combat.DuelModel`'s own hardcoded curve constants — same "calibration constants
+nobody can tune correctly before real reference data exists" reasoning as the
+2026-09-07 entry), while its *weight* per action is external JSON
+(`data/ai_weights.json`), mirroring `weapons.json`/`WeaponCatalogLoader`'s existing
+schema conventions (`schemaVersion`/`revision`/`metadata`, `engine.data.JsonParser`
+reuse, unknown-field rejection). `AiWeightsLoader` additionally validates every action
+and consideration name in the JSON against `ConsiderationRegistry` — a typo is a load-
+time `IllegalArgumentException`, not a silently-ignored 0 weight.
+
+Twelve `Consideration`s were added (`HealthConfidence`/`HealthUrgency` as an explicit
+inverse pair, `DistanceConfidence`, `TeamBalance`, `InformationUrgency`, `BeliefMatch`,
+`ThreatAbsence`, `FuseUrgency`, `TeammatesCovering`, `TeamCommitment`,
+`RepositionBoredom`), each a small 0–1 "higher is better for this action" formula —
+never a negated weight on something else, so a low-is-good raw signal (e.g. "enemies
+still unaccounted for, for `Defuse`") gets its own higher-is-better Consideration
+(`ThreatAbsence`) instead. `ConsiderationRegistry` is the static, shared source of truth
+for which Considerations apply to which of the ten actions, used both by
+`TacticalAi.score()` and by `AiWeightsLoader`'s validation.
+
+Scoring combines a candidate's applicable Considerations via a **weighted geometric
+mean** (`exp(Σ weight·ln(clamp(factor, MIN_FACTOR, 1.0)) / Σweight)`, `MIN_FACTOR =
+0.1`): a single near-zero factor drags the whole score down instead of being diluted
+away by an arithmetic average, and the floor keeps one weak-but-nonzero-weighted
+Consideration from reading as a full disqualification. `candidatesFor` still hard-gates
+*eligibility* exactly as F1 did (can't plant without the bomb, can't defuse without a
+planted bomb, `PickupBomb` only for the tick's designated nearest carrier candidate) —
+that part of the user's correction was never in dispute. What changed is that
+`Plant`/`Defuse`/`PickupBomb` are no longer automatic wins the instant they're eligible:
+they're scored candidates like everything else, exactly as the user insisted ("should I
+defuse now or fake-defuse and fight; should I pick the bomb up from spawn or leave it
+for my team — it is all judgement").
+
+**Rotate becomes a relabel, not a scored candidate.** Once `Push(A)`/`Push(B)` (or
+`Hold(A)`/`Hold(B)`) compete directly on score every cycle, a separately-scored "should
+I switch sites" judgment would double-count that same decision. `Rotate` is now applied
+post-hoc in `relabelIfSwitchingSites`: if the winning zone-based candidate differs from
+the player's previously-committed site (tracked via `lastSiteChoice`), the *same* action
+is relabeled `Rotate(zone)` for logging/testing; execution is identical either way (the
+new `ZoneObjective` marker interface, implemented by `Push`/`Hold`/`Rotate`/
+`Fallback`/`Trade`, is what lets zone-based Considerations like `DistanceConfidence` and
+`TeamBalance` operate generically across all of them).
+
+**A real production bug, not just a test artifact, was caught and fixed during this
+work:** with all candidates enumerated, ties (common whenever several actions score
+near-identically, e.g. a clean scenario with nothing threatening) are broken by
+enumeration order (`candidateScore > bestScore`, strict `>`, first-enumerated wins —
+still fully deterministic, no RNG). `candidatesFor` originally enumerated
+`Fallback`/`Trade` *before* `Push`/`Hold`, so a real but stale zone-history entry (e.g.
+left over from a legitimate `Peek` round-trip) could make `Fallback` spuriously eligible
+and win a tie against `Push`/`Hold` on a healthy player who should never have retreated.
+Fixed by reordering `candidatesFor` so `Push`/`Hold` are enumerated first: a tie should
+favor the safe default (stay put / keep pushing) over something as disruptive as
+`Fallback` actually moving the player, which now needs a real, positive score to win —
+not just a bare eligibility check plus enumeration order. Found via a live-run debug
+harness while chasing an unexpected mid-round position shift; see
+`peekWinsWithNoInformationAndReturnsToTheSite` for the regression test.
+
+**Fingerprint:** `Scenario.fingerprint()` bumped `F1-v2` → `F2-v1`
+(`decision=scored-considerations`), and now also appends `Inputs.aiWeights("")`'s own
+content so a weights-file change is fingerprint-visible, matching how map/weapon content
+is already folded in.
+
+**Batch sanity check, before/after (`--n 200 --seed 42`):** F1-complete's fixed priority
+chain had produced a lopsided ~83%/17% win split. With all ten actions genuinely
+competing on score — `Push`/`Hold` site choice now emergent via `TeamBalance` instead of
+fixed-alternating, `Plant`/`Defuse`/`PickupBomb` no longer automatic wins — the same
+scenario now resolves roughly balanced: A 48.0% / B 52.0% (95% CI overlapping), plant
+rate 5.5%/0%, duration mean 20.4s (p50 4.2s, p90/max 115.0s). Reported as a data point
+per this project's standing practice, not tuned toward: the weights in
+`ai_weights.json` are explicitly unsourced starting guesses (see the file's own
+`metadata.verification`), pending Block D6/G3 calibration against real reference data.
+
+**Tests:** `ConsiderationsTest` — one direct `score()` test per Consideration, isolated
+from `TacticalAi`'s multi-tick decision timing. `TacticalAiTest` — rewritten around
+`headToHead(favoredAction, favoredConsideration, competingAction, competingConsideration)`
+(all other action/consideration weight pairs zeroed, so the outcome isolates exactly one
+Consideration's effect), covering: `PickupBomb` losing to a nearby default when the
+player is about to lurk alone (`TeamCommitment`); `Defuse` winning when the site reads
+clear and losing when a threat belief exists (`ThreatAbsence`) — constructed via direct
+`RoundState` API calls to avoid a sight-belief being auto-recorded by proximity; `Trade`
+winning on a fresh death-info belief; `Rotate` only appearing when the winning zone
+actually differs from the previously-committed site, `Push`/`Hold` otherwise; the
+Fallback-enumeration-order regression above; and the immobilization/strong-trigger
+behavior from the prior entry, unchanged and re-verified under real scoring.

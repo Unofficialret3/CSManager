@@ -22,6 +22,7 @@ import io.github.unofficialret3.cssim.engine.perception.EnemyBelief;
 import io.github.unofficialret3.cssim.engine.perception.InfoSource;
 import io.github.unofficialret3.cssim.engine.perception.Perception;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,7 +31,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * A {@link RoundDriver} implementing roadmap F1's full Action-Set: {@link Push},
+ * A {@link RoundDriver} implementing roadmap F1/F2's full Action-Set: {@link Push},
  * {@link Hold}, {@link Rotate}, {@link Fallback}, {@link Trade}, {@link Peek},
  * {@link Reposition}, {@link Plant}, {@link Defuse}, {@link PickupBomb}. Replaces
  * {@code PlaceholderAi} and F1's own first-stage {@code DisengageAi} reflex in
@@ -38,14 +39,28 @@ import java.util.Optional;
  * fixture for combat-mechanic tests unrelated to tactics; {@code DisengageAi} is
  * retired outright, its exact behavior now {@link Fallback}).
  *
- * <p>Chooses one action per player via a fixed-priority heuristic chain — an honest
- * placeholder for F2's real utility-scoring framework (Considerations, response curves,
- * JSON weights), which doesn't exist yet. A chosen action is held for at least
- * {@link #COMMIT_TICKS} before being reconsidered, unless a strong trigger (damage
- * taken, a newly-acquired combat target, or a bomb-state change) forces an earlier
- * re-evaluation — the roadmap's own "Praktische Falle" warns that switching actions
- * with no commitment at all causes constant flip-flopping; this is a minimal, hardcoded
- * stand-in for F4's real hysteresis framework, not that framework itself.
+ * <p>Every eligible action is a real, scored candidate every decision cycle — including
+ * {@link Plant}/{@link Defuse}/{@link PickupBomb}, which F1 originally hard-priority-
+ * gated as "always do this the instant it's legal." That was a modeling error the user
+ * caught directly: whether to plant blind or clear a site first, defuse immediately or
+ * hold an angle and bait a peek, grab a dropped bomb or leave it for a teammate who's
+ * actually with the group — these are judgment calls, not automatic wins just because
+ * they're legal. Eligibility (can this player do this at all right now) is still a hard
+ * gate in {@link #candidatesFor}; *priority* among eligible candidates is always scored
+ * via {@link Consideration}s, combined by a weighted geometric mean
+ * ({@link #score}) so one near-zero factor can't be diluted away by an average — this
+ * project's Approach B choice for F2 (DECISIONS.md, 2026-09-09): a Consideration's
+ * response-curve *shape* is a small hardcoded Java formula (same spirit as
+ * {@code engine.combat.DuelModel}'s own hardcoded curve constants), while its *weight*
+ * per action comes from {@code data/ai_weights.json} via {@link AiWeights}.
+ *
+ * <p>A chosen action is held for at least {@link #COMMIT_TICKS} before being
+ * reconsidered, unless a strong trigger (damage taken, a newly-acquired combat target,
+ * a bomb-state change, or a fresh death-info belief) forces an earlier re-evaluation —
+ * the roadmap's own "Praktische Falle" warns that switching actions with no commitment
+ * at all causes constant flip-flopping; this is a minimal, hardcoded stand-in for F4's
+ * real hysteresis framework, not that framework itself, and is unchanged from F1: it
+ * decides *when* to re-run the decision, orthogonal to *how* the decision is scored.
  *
  * <p>Needs the owning {@link RoundSimulator} for belief/combat-status reads (the same
  * two-phase construction as {@code KnowledgeBasedFacing}): build this driver first,
@@ -54,23 +69,23 @@ import java.util.Optional;
  */
 public final class TacticalAi implements RoundDriver {
 
-    /** Health fraction below which {@link Fallback} triggers. Ported from the retired
-     *  {@code DisengageAi}'s identical placeholder constant. */
-    static final double FALLBACK_HEALTH_FRACTION = 0.4;
     /** Minimum ticks a chosen action is held before being reconsidered, absent a strong
      *  trigger. Placeholder — a stand-in for F4's real commitment framework. */
     static final int COMMIT_TICKS = 30;
     /** How long a {@link Peek} holds at the neighboring zone's boundary before returning. */
     static final int PEEK_HOLD_TICKS = 20;
-    /** Minimum ticks between two {@link Peek}s by the same player. */
+    /** Minimum ticks between two {@link Peek}s by the same player — an eligibility gate,
+     *  not scored: physically not ready to peek again immediately. */
     static final int PEEK_COOLDOWN_TICKS = 60;
-    /** {@link Peek} triggers when {@code BeliefState.stillUnaccounted} is within this
-     *  much of the full enemy count — "essentially no confident read on anyone." */
-    static final double PEEK_ACCOUNTED_THRESHOLD = 0.5;
-    /** Minimum decayed confidence for a belief to justify {@link Rotate}. */
-    static final double ROTATE_CONFIDENCE_THRESHOLD = 0.5;
-    /** Minimum ticks between two {@link Reposition}s by the same player. */
+    /** Minimum ticks between two {@link Reposition}s by the same player — an eligibility
+     *  gate, not scored, for the same reason as {@link #PEEK_COOLDOWN_TICKS}. */
     static final int REPOSITION_COOLDOWN_TICKS = 90;
+    /** Score floor for any single {@link Consideration} factor in {@link #score}, so one
+     *  weak-but-nonzero-weight consideration can't collapse an otherwise strong
+     *  candidate to exactly zero — e.g. {@link Peek} having no specific belief lead
+     *  (a common, unremarkable case) shouldn't be scored as if it were disqualified the
+     *  way an actually-zero {@code informationUrgency} would be. Placeholder. */
+    static final double MIN_FACTOR = 0.1;
 
     private enum PeekPhase { GOING_OUT, HOLDING, RETURNING }
 
@@ -89,12 +104,13 @@ public final class TacticalAi implements RoundDriver {
     private final List<Player> ordered;
     private final ZoneId siteA;
     private final ZoneId siteB;
-    private final Map<PlayerId, ZoneId> defaultObjective = new LinkedHashMap<>();
+    private final AiWeights weights;
     private final Map<PlayerId, Execution> executions = new LinkedHashMap<>();
     private final Map<PlayerId, Double> facing = new LinkedHashMap<>();
     private final Map<PlayerId, Position> lastPosition = new LinkedHashMap<>();
     private final Map<PlayerId, ZoneId> currentZone = new LinkedHashMap<>();
     private final Map<PlayerId, ZoneId> previousZone = new LinkedHashMap<>();
+    private final Map<PlayerId, ZoneId> lastSiteChoice = new LinkedHashMap<>();
     private final Map<PlayerId, Double> lastHealth = new LinkedHashMap<>();
     private final Map<PlayerId, Boolean> hadTargetLastTick = new LinkedHashMap<>();
     private final Map<PlayerId, Integer> lastPeekTick = new LinkedHashMap<>();
@@ -103,21 +119,22 @@ public final class TacticalAi implements RoundDriver {
     private RoundSimulator simulator;
 
     /**
-     * Assigns every player a default objective and creates their execution state.
+     * Creates the execution state every player needs.
      *
      * @param map     the map being played
      * @param players every player in the round, in any order
      * @param siteA   one bomb site zone
      * @param siteB   the other bomb site zone
+     * @param weights per-action, per-{@link Consideration} weights (roadmap F2),
+     *                typically loaded from {@code data/ai_weights.json}
      */
-    public TacticalAi(GridMap map, List<Player> players, ZoneId siteA, ZoneId siteB) {
+    public TacticalAi(GridMap map, List<Player> players, ZoneId siteA, ZoneId siteB, AiWeights weights) {
         this.map = map;
         this.players = players;
         this.ordered = players.stream().sorted(Comparator.comparingInt(p -> p.id().value())).toList();
         this.siteA = siteA;
         this.siteB = siteB;
-        assignObjectives(players.stream().filter(p -> p.side() == Side.T).toList());
-        assignObjectives(players.stream().filter(p -> p.side() == Side.CT).toList());
+        this.weights = weights;
         for (Player player : players) {
             executions.put(player.id(), new Execution());
             facing.put(player.id(), 0.0);
@@ -126,12 +143,6 @@ public final class TacticalAi implements RoundDriver {
             hadTargetLastTick.put(player.id(), false);
             lastPeekTick.put(player.id(), Integer.MIN_VALUE / 2);
             lastRepositionTick.put(player.id(), Integer.MIN_VALUE / 2);
-        }
-    }
-
-    private void assignObjectives(List<Player> side) {
-        for (int i = 0; i < side.size(); i++) {
-            defaultObjective.put(side.get(i).id(), i % 2 == 0 ? siteA : siteB);
         }
     }
 
@@ -208,58 +219,137 @@ public final class TacticalAi implements RoundDriver {
     // ---- Decision --------------------------------------------------------------------
 
     private TacticalAction chooseAction(Player player, RoundState round, PlayerId bombFetcher, int now) {
+        List<TacticalAction> candidates = candidatesFor(player, round, bombFetcher, now);
+        TacticalAction best = null;
+        double bestScore = Double.NEGATIVE_INFINITY;
+        for (TacticalAction candidate : candidates) {
+            double candidateScore = score(candidate, player, round, now);
+            if (candidateScore > bestScore) {
+                bestScore = candidateScore;
+                best = candidate;
+            }
+        }
+        if (best instanceof Peek) {
+            lastPeekTick.put(player.id(), now);
+        }
+        if (best instanceof Reposition) {
+            lastRepositionTick.put(player.id(), now);
+        }
+        return relabelIfSwitchingSites(player, best);
+    }
+
+    /**
+     * Enumerates every action this player is currently eligible for — eligibility (can
+     * they do this at all) is a hard gate here; whether it's a *good* idea is entirely
+     * {@link #score}'s job, not this method's.
+     */
+    private List<TacticalAction> candidatesFor(Player player, RoundState round, PlayerId bombFetcher, int now) {
+        List<TacticalAction> candidates = new ArrayList<>();
         BombState bombState = round.bomb().state();
         if (player.side() == Side.CT && (bombState instanceof Planted
                 || (bombState instanceof Defusing defusing && defusing.defuserId().equals(player.id())))) {
-            return new Defuse();
+            candidates.add(new Defuse());
         }
         if (player.side() == Side.T && ((bombState instanceof Carried carried && carried.carrierId().equals(player.id()))
                 || (bombState instanceof Planting planting && planting.planterId().equals(player.id())))) {
-            return new Plant();
+            candidates.add(new Plant());
         }
         if (player.side() == Side.T && player.id().equals(bombFetcher)) {
-            return new PickupBomb();
+            candidates.add(new PickupBomb());
         }
-        if (player.health() < FALLBACK_HEALTH_FRACTION * Player.FULL_HEALTH) {
-            ZoneId fallbackZone = previousZone.get(player.id());
-            if (fallbackZone != null) {
-                return new Fallback(fallbackZone);
-            }
+        // Push/Hold enumerated before the situational overrides below: with all-zero or
+        // tied weights, ties go to the first-enumerated candidate, and the safe default
+        // (stay put / keep pushing) should win a tie over something as disruptive as
+        // Fallback actually moving the player - Fallback/Trade need a real, positive
+        // score to win, not just a bare eligibility check plus enumeration order.
+        if (player.side() == Side.T) {
+            candidates.add(new Push(siteA));
+            candidates.add(new Push(siteB));
+        } else {
+            candidates.add(new Hold(siteA));
+            candidates.add(new Hold(siteB));
         }
-        ZoneId objective = defaultObjective.get(player.id());
-        ZoneId myZone = Perception.zoneOf(map, player);
-        // Peek/Reposition are things you do FROM your held objective, not detours on the
-        // way to it - gating them on "already arrived" is what stops a player from
-        // getting sidetracked (and stuck behind Peek's/Reposition's own cooldowns)
-        // before ever actually reaching or holding their objective at all.
-        boolean atObjective = myZone != null && myZone.equals(objective);
+        ZoneId fallbackZone = previousZone.get(player.id());
+        if (fallbackZone != null) {
+            candidates.add(new Fallback(fallbackZone));
+        }
         if (simulator != null) {
-            Optional<ZoneId> tradeZone = freshDeathInfoZone(player, now);
-            if (tradeZone.isPresent()) {
-                return new Trade(tradeZone.get());
-            }
-            ZoneId otherSite = objective.equals(siteA) ? siteB : siteA;
-            if (simulator.combatStatusOf(player.id()).target() == null
-                    && hasConfidentBeliefInZone(player, otherSite, now)) {
-                return new Rotate(otherSite);
-            }
-            if (atObjective && myZone != null && shouldPeek(player, round, now)) {
-                List<ZoneId> neighbors = map.zoneNeighbors(myZone);
-                if (!neighbors.isEmpty()) {
-                    lastPeekTick.put(player.id(), now);
-                    return new Peek(myZone, pickPeekTarget(player, neighbors));
-                }
+            freshDeathInfoZone(player, now).ifPresent(zone -> candidates.add(new Trade(zone)));
+        }
+        ZoneId myZone = Perception.zoneOf(map, player);
+        // Only offer Peek/Reposition once actually on a site - both are things you do
+        // from a held position, not detours on the way to one; without this, a player
+        // still traveling toward their first site could get sidetracked into either
+        // (and then sit behind its own cooldown) before ever arriving anywhere.
+        boolean atASite = myZone != null && (myZone.equals(siteA) || myZone.equals(siteB));
+        if (atASite && simulator != null && simulator.combatStatusOf(player.id()).target() == null
+                && now - lastPeekTick.get(player.id()) >= PEEK_COOLDOWN_TICKS) {
+            for (ZoneId neighbor : map.zoneNeighbors(myZone)) {
+                candidates.add(new Peek(myZone, neighbor));
             }
         }
-        if (atObjective && !player.mover().isMoving()
+        if (atASite && !player.mover().isMoving()
                 && now - lastRepositionTick.get(player.id()) >= REPOSITION_COOLDOWN_TICKS) {
-            Optional<GridPosition> alternate = pickRepositionCell(player);
-            if (alternate.isPresent()) {
-                lastRepositionTick.put(player.id(), now);
-                return new Reposition(alternate.get());
-            }
+            pickRepositionCell(player).ifPresent(cell -> candidates.add(new Reposition(cell)));
         }
-        return player.side() == Side.T ? new Push(objective) : new Hold(objective);
+        return candidates;
+    }
+
+    /** Weighted geometric mean of every {@link Consideration} configured for this
+     *  candidate's action type — one near-zero factor pulls the whole score down
+     *  instead of being diluted away, unlike a plain average. */
+    private double score(TacticalAction candidate, Player player, RoundState round, int now) {
+        List<Consideration> considerations = ConsiderationRegistry.considerationsFor(actionName(candidate));
+        TacticalContext ctx = new TacticalContext(player, round, map, simulator, now);
+        double weightedLogSum = 0;
+        double totalWeight = 0;
+        for (Consideration consideration : considerations) {
+            double weight = weights.weight(actionName(candidate), consideration.name());
+            if (weight <= 0) {
+                continue;
+            }
+            double factor = Math.max(MIN_FACTOR, Math.min(1.0, consideration.score(ctx, candidate)));
+            weightedLogSum += weight * Math.log(factor);
+            totalWeight += weight;
+        }
+        return totalWeight == 0 ? MIN_FACTOR : Math.exp(weightedLogSum / totalWeight);
+    }
+
+    /** The JSON/registry key for one action instance's type. */
+    private static String actionName(TacticalAction action) {
+        return switch (action) {
+            case Push ignored -> "Push";
+            case Hold ignored -> "Hold";
+            case Rotate ignored -> "Rotate";
+            case Fallback ignored -> "Fallback";
+            case Trade ignored -> "Trade";
+            case Peek ignored -> "Peek";
+            case Reposition ignored -> "Reposition";
+            case Plant ignored -> "Plant";
+            case Defuse ignored -> "Defuse";
+            case PickupBomb ignored -> "PickupBomb";
+        };
+    }
+
+    /**
+     * {@link Rotate} is never itself a scored candidate — {@link Push}/{@link Hold}
+     * already compete directly for both sites every cycle, so a separate "should I
+     * switch" judgment would double-count that same comparison. This relabels the
+     * winning {@link Push}/{@link Hold} as {@link Rotate} only when its zone differs
+     * from the site this player was previously committed to, purely so round logs and
+     * tests can tell "kept pushing A" apart from "switched to B."
+     */
+    private TacticalAction relabelIfSwitchingSites(Player player, TacticalAction chosen) {
+        ZoneId zone = switch (chosen) {
+            case Push push -> push.zone();
+            case Hold hold -> hold.zone();
+            default -> null;
+        };
+        if (zone == null) {
+            return chosen;
+        }
+        ZoneId previousSite = lastSiteChoice.put(player.id(), zone);
+        return previousSite != null && !previousSite.equals(zone) ? new Rotate(zone) : chosen;
     }
 
     private boolean detectStrongTrigger(Player player, boolean bombStateChanged, int now) {
@@ -300,53 +390,6 @@ public final class TacticalAi implements RoundDriver {
             }
         }
         return Optional.empty();
-    }
-
-    private boolean hasConfidentBeliefInZone(Player player, ZoneId zone, int now) {
-        BeliefState beliefs = simulator.beliefStateOf(player.id());
-        double gameSense = player.attributes().gameSense();
-        for (Player candidate : players) {
-            if (candidate.side() == player.side()) {
-                continue;
-            }
-            Optional<EnemyBelief> belief = beliefs.beliefAbout(candidate.id());
-            if (belief.isPresent() && zone.equals(belief.get().lastKnownZone())
-                    && BeliefState.decayedConfidence(belief.get(), now, gameSense) >= ROTATE_CONFIDENCE_THRESHOLD) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean shouldPeek(Player player, RoundState round, int now) {
-        if (simulator.combatStatusOf(player.id()).target() != null) {
-            return false;
-        }
-        if (now - lastPeekTick.get(player.id()) < PEEK_COOLDOWN_TICKS) {
-            return false;
-        }
-        Side opposingSide = player.side() == Side.T ? Side.CT : Side.T;
-        List<PlayerId> aliveEnemyIds = round.livingPlayers(opposingSide).stream().map(Player::id).toList();
-        if (aliveEnemyIds.isEmpty()) {
-            return false;
-        }
-        double unaccounted = simulator.beliefStateOf(player.id())
-                .stillUnaccounted(aliveEnemyIds, now, player.attributes().gameSense());
-        return unaccounted >= aliveEnemyIds.size() - PEEK_ACCOUNTED_THRESHOLD;
-    }
-
-    private ZoneId pickPeekTarget(Player player, List<ZoneId> neighbors) {
-        BeliefState beliefs = simulator.beliefStateOf(player.id());
-        for (Player candidate : players) {
-            if (candidate.side() == player.side()) {
-                continue;
-            }
-            Optional<EnemyBelief> belief = beliefs.beliefAbout(candidate.id());
-            if (belief.isPresent() && neighbors.contains(belief.get().lastKnownZone())) {
-                return belief.get().lastKnownZone();
-            }
-        }
-        return neighbors.get(0);
     }
 
     private PlayerId designatedBombFetcher(RoundState round) {
@@ -561,5 +604,16 @@ public final class TacticalAi implements RoundDriver {
             facing.put(player.id(), Math.toDegrees(Math.atan2(dy, dx)));
         }
         lastPosition.put(player.id(), current);
+    }
+
+    // ---- Test-only hooks --------------------------------------------------------------
+    // Package-private: only TacticalAiTest uses this, to observe exactly which action
+    // won scoring (including the Rotate-vs-Push/Hold relabel) without re-deriving it
+    // from position alone — mirrors RoundSimulator's own expectationOfForTest hook.
+
+    /** @return the action currently committed for this player, or {@code null} before their first decision */
+    TacticalAction currentActionFor(PlayerId id) {
+        Execution exec = executions.get(id);
+        return exec == null ? null : exec.action;
     }
 }

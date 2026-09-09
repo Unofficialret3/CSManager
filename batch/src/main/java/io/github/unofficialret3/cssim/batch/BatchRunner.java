@@ -1,5 +1,6 @@
 package io.github.unofficialret3.cssim.batch;
 
+import io.github.unofficialret3.cssim.engine.ai.AiWeights;
 import io.github.unofficialret3.cssim.engine.ai.TacticalAi;
 import io.github.unofficialret3.cssim.engine.core.*;
 import io.github.unofficialret3.cssim.engine.map.*;
@@ -16,6 +17,10 @@ import java.util.stream.IntStream;
 public final class BatchRunner {
     /** User-adjustable batch ceiling; interactive default is ten, not this maximum. */
     public static final int MAX_ROUNDS = 100_000;
+    /** Roadmap F2's Consideration weights, loaded once and shared by every round - not
+     *  per-scenario input yet (unlike the roster/weapon catalog), since nothing varies
+     *  it per run today; D6/G3 calibration is the first thing expected to need that. */
+    private static final AiWeights AI_WEIGHTS = Inputs.aiWeights("");
     private BatchRunner() { }
 
     /**
@@ -184,7 +189,7 @@ public final class BatchRunner {
         // Side-first command assignment preserves tactics when A/B labels are swapped.
         var aiPlayers = java.util.stream.Stream.concat(players.stream().filter(p -> p.side() == Side.T),
                 players.stream().filter(p -> p.side() == Side.CT)).toList();
-        var tactical = new TacticalAi(map, aiPlayers, new ZoneId("A_SITE"), new ZoneId("B_SITE"));
+        var tactical = new TacticalAi(map, aiPlayers, new ZoneId("A_SITE"), new ZoneId("B_SITE"), AI_WEIGHTS);
         var look = new KnowledgeBasedFacing(tactical, map, aiPlayers);
         var simulator = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), scenario.weapons().require(scenario.weaponId()), look);
         look.attachSimulator(simulator);

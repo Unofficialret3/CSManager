@@ -828,6 +828,36 @@ als reine Kampf-Mechanik-Testfixture bestehen (`RoundSimulatorTest`,
 `RoundTelemetryTest`, `PlaceholderAiTest`, `RoundDemo`) — losgelöst von taktischer
 Intelligenz.
 
+**F2 implementiert und validiert (2026-09-09):** Nutzerentscheidung: Approach B —
+`Consideration`-Kurvenform bleibt fest verdrahtetes Java (wie `DuelModel`s eigene
+Kurvenkonstanten), nur das Gewicht je (Aktion, Consideration)-Paar kommt aus
+`data/ai_weights.json` (`AiWeights`/`AiWeightsLoader`, gleiches Schema wie
+`weapons.json`). Ausgangspunkt war ein Modellierungsfehler, den der Nutzer direkt
+benannt hat: F1 hatte `Plant`/`Defuse`/`PickupBomb` als automatischen Gewinn behandelt,
+sobald sie zulässig waren — dabei sind "jetzt defusen oder fake-defusen und den Rest
+wegkämpfen", "Site erst clearen oder blind planten", "die Bombe vom Spawn holen oder dem
+Team überlassen, das geschlossen pusht" echte Ermessensentscheidungen. Jetzt bleibt
+Zulässigkeit (`candidatesFor`) eine harte Schranke, aber *alle zehn* Aktionen konkurrieren
+über einen gewichteten geometrischen Mittelwert (`score`, `MIN_FACTOR`-Bodenwert 0,1
+gegen Verwässerung durch einen einzelnen schwachen Faktor). Zwölf neue `Consideration`s
+(`HealthConfidence`/`-Urgency`, `DistanceConfidence`, `TeamBalance`,
+`InformationUrgency`, `BeliefMatch`, `ThreatAbsence`, `FuseUrgency`,
+`TeammatesCovering`, `TeamCommitment`, `RepositionBoredom`) decken alle zehn Aktionen ab,
+zentral nachgeschlagen über `ConsiderationRegistry`. `Rotate` wird nicht mehr separat
+bewertet, sondern ist ein reines Relabel: sobald `Push`/`Hold` direkt gegeneinander
+punkten, würde ein eigenes "soll ich wechseln"-Urteil dieselbe Entscheidung doppelt
+zählen — `relabelIfSwitchingSites` markiert nachträglich nur, wenn sich die gewonnene
+Zone gegenüber der zuletzt committeten unterscheidet. Ein echter Enumerationsreihenfolge-
+Bug wurde dabei in Produktionscode gefunden und behoben: `Fallback`/`Trade` standen vor
+`Push`/`Hold` in `candidatesFor`, wodurch ein Gleichstand (z. B. nach einem legitimen
+`Peek`-Ausflug mit stehengebliebener Zonenhistorie) fälschlich an `Fallback` ging statt
+an den sicheren Default — siehe DECISIONS.md für Details. Fingerprint auf `F2-v1`
+erhöht. Batch-Sanity-Check (200 Runden, Seed 42) zeigt eine deutliche Verschiebung
+gegenüber F1-complete (~83/17 % Sieg-Split) hin zu einem ausgeglicheneren Bild (48/52 %,
+Plant-Rate 5,5 %/0 %) — als Datenpunkt dokumentiert, nicht auf eine Zahl hin
+kalibriert; die Gewichte in `ai_weights.json` sind ausdrücklich ungeprüfte
+Startwerte, D6/G3s Aufgabe bleibt offen.
+
 Zwei bereits vorbereitete, aber bewusst nie verdrahtete Engine-Teile finden hier ihren
 ersten Verbraucher: `BeliefState.stillUnaccounted` (E4) treibt jetzt `Peek`s Auslöser
 direkt; `Perception.recordDeath`s `DEATH_INFO`-Beleif (E2) treibt `Trade` direkt — beides

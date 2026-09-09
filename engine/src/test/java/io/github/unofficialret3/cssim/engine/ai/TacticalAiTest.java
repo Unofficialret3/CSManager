@@ -4,17 +4,18 @@ import io.github.unofficialret3.cssim.engine.combat.WeaponCategory;
 import io.github.unofficialret3.cssim.engine.combat.WeaponDefinition;
 import io.github.unofficialret3.cssim.engine.core.*;
 import io.github.unofficialret3.cssim.engine.map.*;
-import io.github.unofficialret3.cssim.engine.perception.BeliefState;
 import io.github.unofficialret3.cssim.engine.perception.EnemyBelief;
 import io.github.unofficialret3.cssim.engine.perception.InfoSource;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Behavior tests for the F1 Action-Set decision layer. */
+/** Behavior tests for the F2 scored Action-Set decision layer. */
 class TacticalAiTest {
     private static final Attributes STEADY = new Attributes(50, 50, 50, 50, 50, 100, 50);
     private static final ZoneId T_SPAWN = new ZoneId("T_SPAWN");
@@ -43,6 +44,49 @@ class TacticalAiTest {
         return io.github.unofficialret3.cssim.engine.perception.Perception.zoneOf(map, p);
     }
 
+    /** Every registered consideration weighted equally at 1.0 - a fair fight between
+     *  candidates, used wherever a test doesn't need one factor to dominate. */
+    private static AiWeights uniformWeights() {
+        Map<String, Map<String, Double>> weights = new LinkedHashMap<>();
+        for (String action : ConsiderationRegistry.actionNames()) {
+            Map<String, Double> perConsideration = new LinkedHashMap<>();
+            for (Consideration c : ConsiderationRegistry.considerationsFor(action)) {
+                perConsideration.put(c.name(), 1.0);
+            }
+            weights.put(action, perConsideration);
+        }
+        return new AiWeights("test-uniform", weights);
+    }
+
+    /** Every (action, consideration) pair at a token weight, except the one named pair
+     *  at a dominant weight - isolates whether a single consideration, when it clearly
+     *  matters for that action, can win against competing actions regardless of exact
+     *  map geometry: every unfavored candidate has zero total weight, so it scores
+     *  exactly {@code TacticalAi.MIN_FACTOR} (the zero-weight floor) - any candidate
+     *  with a real, positive score for the favored consideration beats that cleanly. */
+    private static AiWeights weightsFavoring(String favoredAction, String favoredConsideration) {
+        return headToHead(favoredAction, favoredConsideration, null, null);
+    }
+
+    /** Like {@link #weightsFavoring}, but also gives one specific competing action a
+     *  real (non-floored) baseline via one of its own considerations - needed whenever
+     *  a test cares about the *losing* side too (e.g. "holds instead of defusing"),
+     *  since two candidates both floored at the zero-weight minimum would otherwise tie. */
+    private static AiWeights headToHead(String favoredAction, String favoredConsideration,
+                                         String competingAction, String competingConsideration) {
+        Map<String, Map<String, Double>> weights = new LinkedHashMap<>();
+        for (String action : ConsiderationRegistry.actionNames()) {
+            Map<String, Double> perConsideration = new LinkedHashMap<>();
+            for (Consideration c : ConsiderationRegistry.considerationsFor(action)) {
+                boolean isFavored = action.equals(favoredAction) && c.name().equals(favoredConsideration);
+                boolean isCompeting = action.equals(competingAction) && c.name().equals(competingConsideration);
+                perConsideration.put(c.name(), (isFavored || isCompeting) ? 1.0 : 0.0);
+            }
+            weights.put(action, perConsideration);
+        }
+        return new AiWeights("test-headtohead", weights);
+    }
+
     private static final class Fixture {
         private final GridMap map;
         private final List<Player> players = new ArrayList<>();
@@ -60,9 +104,9 @@ class TacticalAiTest {
             return p;
         }
 
-        void start(long seed, double damage, ZoneId siteA, ZoneId siteB, int plantTicks, int defuseTicks) {
+        void start(long seed, double damage, ZoneId siteA, ZoneId siteB, int plantTicks, int defuseTicks, AiWeights weights) {
             var weapon = new WeaponDefinition("test", "Test", WeaponCategory.RIFLE, List.of(Side.T, Side.CT), 0, damage, 1, 1, 1, 600);
-            tactical = new TacticalAi(map, players, siteA, siteB);
+            tactical = new TacticalAi(map, players, siteA, siteB, weights);
             var engine = new Engine(new MatchSetup(map.mapId()), seed);
             round = new RoundState(new RoundRules(1000, plantTicks, defuseTicks, 400, List.of(siteA, siteB)), map, players,
                     players.stream().filter(p -> p.side() == Side.T).findFirst().orElseThrow().id());
@@ -76,31 +120,31 @@ class TacticalAiTest {
     }
 
     @Test
-    void defaultActionsAlternateSitesByRosterOrderForBothSides() {
+    void pushPrefersTheLessCommittedSiteOverASimpleDefaultAssignment() {
         var f = new Fixture(corridorMap());
-        var t1 = f.add(1, Side.T, 1);
-        var t2 = f.add(2, Side.T, 1);
-        var ctFiller = f.add(3, Side.CT, 13); // isolated behind the wall - never interacts
-        f.start(42, 0.01, A_SITE, B_SITE, 5, 5);
-        f.ticks(40);
+        var committed = f.add(1, Side.T, 6); // already sitting in A_SITE
+        var deciding = f.add(2, Side.T, 1);
+        f.add(3, Side.CT, 13); // isolated filler - a round with no living opponent ends instantly
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("Push", "teamBalance"));
 
-        assertEquals(A_SITE, zoneOf(f.map, t1), "first T (index 0) pushes site A");
-        assertEquals(B_SITE, zoneOf(f.map, t2), "second T (index 1) pushes site B");
-        assertTrue(ctFiller.alive());
+        f.ticks(30);
+
+        assertEquals(B_SITE, zoneOf(f.map, deciding),
+                "a teammate already at A should make B look better than a fixed roster-order assignment would");
+        assertEquals(A_SITE, zoneOf(f.map, committed), "the already-committed player has no reason to move");
     }
 
     @Test
-    void ctDefaultActionsHoldAlternatingSites() {
+    void holdReachesAndSettlesAtASite() {
         var f = new Fixture(corridorMap());
-        var tFiller = f.add(1, Side.T, 13); // isolated behind the wall - never interacts
-        var ct1 = f.add(2, Side.CT, 1);
-        var ct2 = f.add(3, Side.CT, 1);
-        f.start(42, 0.01, A_SITE, B_SITE, 5, 5);
-        f.ticks(60); // long enough to also finish a Peek cycle triggered once holding settles
+        f.add(1, Side.T, 13); // isolated filler - the (unused) bomb carrier
+        var ct = f.add(2, Side.CT, 1);
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, uniformWeights());
 
-        assertEquals(A_SITE, zoneOf(f.map, ct1), "first CT (index 0) holds site A");
-        assertEquals(B_SITE, zoneOf(f.map, ct2), "second CT (index 1) holds site B");
-        assertTrue(tFiller.alive());
+        f.ticks(40);
+
+        ZoneId zone = zoneOf(f.map, ct);
+        assertTrue(A_SITE.equals(zone) || B_SITE.equals(zone), () -> "expected a site, was " + zone);
     }
 
     @Test
@@ -108,14 +152,14 @@ class TacticalAiTest {
         var f = new Fixture(corridorMap());
         var carrier = f.add(1, Side.T, 6); // starts right on site A
         f.add(2, Side.CT, 13); // isolated filler
-        f.start(42, 0.01, A_SITE, B_SITE, 5, 5);
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, uniformWeights());
 
         f.ticks(1);
         assertTrue(round(f).bomb().state() instanceof Planting, () -> "expected Planting, was " + round(f).bomb().state());
         assertTrue(round(f).isImmobilized(carrier.id()));
 
         var positionBefore = carrier.mover().position();
-        round(f).applyDamage(carrier.id(), 65); // 35 health left - would normally force an immediate Fallback
+        round(f).applyDamage(carrier.id(), 90); // 10 health left - would normally force an immediate Fallback
         f.ticks(1);
 
         assertEquals(positionBefore, carrier.mover().position(),
@@ -126,9 +170,9 @@ class TacticalAiTest {
     @Test
     void plantSucceedsOnceTheCarrierReachesASite() {
         var f = new Fixture(corridorMap());
-        var carrier = f.add(1, Side.T, 1);
+        f.add(1, Side.T, 1);
         f.add(2, Side.CT, 13); // isolated filler
-        f.start(42, 0.01, A_SITE, B_SITE, 5, 5);
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, uniformWeights());
 
         f.ticks(60);
 
@@ -136,105 +180,129 @@ class TacticalAiTest {
     }
 
     @Test
-    void pickupBombRetrievesADroppedBombAfterTheCarrierDies() {
+    void pickupBombPrefersATeammateWithBetterCommitment() {
         var f = new Fixture(corridorMap());
         var carrier = f.add(1, Side.T, 1);
-        var teammate = f.add(2, Side.T, 5); // starts in MID, closer to where the carrier will drop it
-        f.add(3, Side.CT, 13); // isolated filler
-        f.start(42, 0.01, A_SITE, B_SITE, 5, 5);
+        var fetcher = f.add(2, Side.T, 5); // in MID, closer to where the carrier will drop it
+        f.add(3, Side.T, 4); // also in MID, near the fetcher - gives it real team commitment
+        f.add(4, Side.CT, 13); // isolated filler
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("PickupBomb", "teamCommitment"));
 
-        f.ticks(3); // let the carrier start moving away from spawn
+        f.ticks(1); // let the carrier start moving away from spawn, without much time for anyone else to drift
         round(f).reportDeath(carrier.id());
         assertTrue(round(f).bomb().state() instanceof Dropped, "carrier's death should drop the bomb");
 
         f.ticks(60);
 
-        // The bomb can only leave Dropped by being picked up - if it's gone all the way
-        // to Planting/Planted, that's even stronger proof the teammate fetched it first.
         assertFalse(round(f).bomb().state() instanceof Dropped,
-                () -> "expected the teammate to fetch the dropped bomb, bomb is " + round(f).bomb().state());
-        assertTrue(teammate.alive());
+                () -> "expected the well-commitmented fetcher to grab the dropped bomb, bomb is " + round(f).bomb().state());
+        assertTrue(fetcher.alive());
     }
 
     @Test
-    void defuseSucceedsOnceACtReachesAPlantedBomb() {
-        var f = new Fixture(corridorMap());
-        f.add(1, Side.T, 6); // starts right on site A
-        f.add(2, Side.CT, 6); // also starts right on site A, holding it
-        f.start(42, 0.01, A_SITE, B_SITE, 3, 3);
+    void defuseWinsWhenTheSiteReadsClearButLosesWhenAThreatBeliefExists() {
+        AiWeights weights = headToHead("Defuse", "threatAbsence", "Hold", "healthConfidence");
 
-        f.ticks(20);
+        // The planter is removed via the round's own API (not combat) before TacticalAi
+        // ever ticks, so no sight/sound between planter and defuser can contaminate the
+        // defuser's belief state - the "clear" case needs to be genuinely clear, not
+        // clear-except-for-the-visible-enemy-standing-right-there.
+        var clear = new Fixture(corridorMap());
+        var clearPlanter = clear.add(1, Side.T, 6);
+        var clearDefuser = clear.add(2, Side.CT, 8);
+        clear.start(1, 0.01, A_SITE, B_SITE, 3, 3, weights);
+        round(clear).startPlant(clearPlanter.id());
+        for (int i = 0; i < 3; i++) round(clear).advanceOneTick();
+        round(clear).reportDeath(clearPlanter.id());
+        clear.ticks(1);
 
-        assertTrue(round(f).bomb().state() instanceof Defused, () -> "expected Defused, was " + round(f).bomb().state());
+        assertTrue(tactical(clear).currentActionFor(clearDefuser.id()) instanceof Defuse,
+                () -> "expected Defuse on a genuinely clear site, was " + tactical(clear).currentActionFor(clearDefuser.id()));
+
+        var threatened = new Fixture(corridorMap());
+        var threatenedPlanter = threatened.add(1, Side.T, 6);
+        var enemyMarker = threatened.add(2, Side.T, 13); // isolated - only its id is used, an enemy from the CT defuser's perspective
+        var threatenedDefuser = threatened.add(3, Side.CT, 8);
+        threatened.start(1, 0.01, A_SITE, B_SITE, 3, 3, weights);
+        round(threatened).startPlant(threatenedPlanter.id());
+        for (int i = 0; i < 3; i++) round(threatened).advanceOneTick();
+        round(threatened).reportDeath(threatenedPlanter.id());
+        int now = threatened.sim.currentTick();
+        threatened.sim.beliefStateOf(threatenedDefuser.id())
+                .update(new EnemyBelief(enemyMarker.id(), A_SITE, now, 1.0, InfoSource.SIGHT));
+        threatened.ticks(1);
+
+        assertFalse(tactical(threatened).currentActionFor(threatenedDefuser.id()) instanceof Defuse,
+                () -> "a believed threat at the site should make holding win over an immediate defuse, was "
+                        + tactical(threatened).currentActionFor(threatenedDefuser.id()));
     }
 
     @Test
-    void fallbackRetreatsOneZoneWhenHurtAndCanRetriggerAfterTheCommitWindow() {
+    void fallbackWinsWhenCriticallyHurt() {
         var f = new Fixture(corridorMap());
-        f.add(1, Side.T, 13); // isolated filler - the (unused) bomb carrier, so Plant never preempts t's Fallback
+        f.add(1, Side.T, 13); // isolated filler - the (unused) bomb carrier, so Plant never preempts Fallback
         var t = f.add(2, Side.T, 1); // T_SPAWN
         f.add(3, Side.CT, 13); // isolated filler
-        f.start(42, 0.01, A_SITE, B_SITE, 5, 5);
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("Fallback", "healthUrgency"));
 
-        f.ticks(4); // still walking through MID toward A_SITE; previousZone is now T_SPAWN
+        f.ticks(4); // still walking through MID toward a site; previousZone is now T_SPAWN
         assertEquals(MID, zoneOf(f.map, t));
 
-        round(f).applyDamage(t.id(), 65); // 35 health left, below the 40% threshold
+        round(f).applyDamage(t.id(), 90); // 10 health left - critically hurt
         f.ticks(10); // strong trigger fires next tick; plenty of time to fully retreat
+
         assertEquals(T_SPAWN, zoneOf(f.map, t), "retreats exactly one zone back, not all the way to spawn and beyond");
-
-        f.ticks(40); // resumes pushing once the fallback settles, well past the commit window
-        assertNotEquals(T_SPAWN, zoneOf(f.map, t), "not one-shot - resumes pushing once the fallback settles");
-
-        ZoneId beforeSecondHit = zoneOf(f.map, t);
-        round(f).applyDamage(t.id(), 5); // still below the threshold
-        f.ticks(10);
-        assertNotEquals(beforeSecondHit, zoneOf(f.map, t),
-                "still-low health keeps re-triggering Fallback, unlike the retired one-shot DisengageAi reflex");
+        assertTrue(tactical(f).currentActionFor(t.id()) instanceof Fallback);
     }
 
     @Test
-    void tradeMovesTowardAFreshDeathInfoBelief() {
+    void tradeWinsWithAFreshDeathInfoBelief() {
         var f = new Fixture(corridorMap());
-        var survivor = f.add(1, Side.T, 1);
-        var enemyZoneMarker = f.add(2, Side.CT, 13); // isolated - only its id is used, kept invisible
-        f.start(42, 0.01, A_SITE, B_SITE, 5, 5);
+        f.add(1, Side.T, 13); // isolated filler - the (unused) bomb carrier, so Plant never competes with Trade
+        var survivor = f.add(2, Side.T, 1);
+        var enemyZoneMarker = f.add(3, Side.CT, 13); // isolated - only its id is used, kept invisible
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("Trade", "beliefMatch"));
         f.ticks(1);
 
         int now = f.sim.currentTick();
-        BeliefState beliefs = f.sim.beliefStateOf(survivor.id());
-        beliefs.update(new EnemyBelief(enemyZoneMarker.id(), B_SITE, now, 1.0, InfoSource.DEATH_INFO));
+        f.sim.beliefStateOf(survivor.id()).update(new EnemyBelief(enemyZoneMarker.id(), B_SITE, now, 1.0, InfoSource.DEATH_INFO));
 
         f.ticks(1);
-        assertNotEquals(A_SITE, zoneOf(f.map, survivor), "abandons the default push toward A to chase the trade");
+        assertTrue(tactical(f).currentActionFor(survivor.id()) instanceof Trade, "picks up the trade over its default push");
         f.ticks(30);
         assertEquals(B_SITE, zoneOf(f.map, survivor), "ends up at the believed killer's zone");
     }
 
     @Test
-    void rotateSwitchesToTheOtherSiteOnAConfidentBelief() {
+    void rotateRelabelsOnlyWhenTheWinningSiteActuallyChanges() {
         var f = new Fixture(corridorMap());
-        var t = f.add(1, Side.T, 1); // default objective is A_SITE (first T)
-        var enemy = f.add(2, Side.CT, 13); // isolated - only its id is used, kept invisible
-        f.start(42, 0.01, A_SITE, B_SITE, 5, 5);
+        f.add(1, Side.T, 13); // isolated filler - the (unused) bomb carrier, so Plant never competes with Push
+        var t1 = f.add(2, Side.T, 1);
+        var t2 = f.add(3, Side.T, 1);
+        f.add(4, Side.CT, 13); // isolated filler
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("Push", "teamBalance"));
+
         f.ticks(1);
+        assertTrue(tactical(f).currentActionFor(t1.id()) instanceof Push, "first-ever choice is never a relabel");
 
-        int now = f.sim.currentTick();
-        f.sim.beliefStateOf(t.id()).update(new EnemyBelief(enemy.id(), B_SITE, now, 1.0, InfoSource.SIGHT));
+        f.ticks(15); // both travel to A (tied team balance at tick 0, distance/enumeration order breaks the tie)
+        assertEquals(A_SITE, zoneOf(f.map, t1));
+        assertEquals(A_SITE, zoneOf(f.map, t2));
 
-        f.ticks(30);
-
-        assertEquals(B_SITE, zoneOf(f.map, t), "rotates to B once a confident belief places an enemy there");
+        f.ticks(20); // past the commit window - t1 re-evaluates first and now sees t2 already at A
+        assertTrue(tactical(f).currentActionFor(t1.id()) instanceof Rotate,
+                "same Push/Hold executor, but now labeled Rotate since the winning site changed from last time");
     }
 
     @Test
-    void peekStepsIntoANeighborZoneThenReturns() {
+    void peekWinsWithNoInformationAndReturnsToTheSite() {
         var f = new Fixture(corridorMap());
         f.add(1, Side.T, 13); // isolated filler - just needs to exist as the (unused) bomb carrier
-        var ct = f.add(2, Side.CT, 6); // starts at A_SITE, which is also its default objective
-        f.start(42, 0.01, A_SITE, B_SITE, 5, 5);
+        var ct = f.add(2, Side.CT, 6); // starts at A_SITE
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("Peek", "informationUrgency"));
 
-        f.ticks(1); // already at the objective, no belief about anyone - Peek should trigger
+        f.ticks(1); // already at the site, no belief about anyone - Peek should win
+        assertTrue(tactical(f).currentActionFor(ct.id()) instanceof Peek);
         assertNotEquals(A_SITE, zoneOf(f.map, ct), "left the site to peek into a neighboring zone");
 
         f.ticks(TacticalAi.PEEK_HOLD_TICKS + 20);
@@ -244,5 +312,9 @@ class TacticalAiTest {
 
     private static RoundState round(Fixture f) {
         return f.round;
+    }
+
+    private static TacticalAi tactical(Fixture f) {
+        return f.tactical;
     }
 }

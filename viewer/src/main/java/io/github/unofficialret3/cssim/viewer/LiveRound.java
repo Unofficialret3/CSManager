@@ -1,5 +1,6 @@
 package io.github.unofficialret3.cssim.viewer;
 
+import io.github.unofficialret3.cssim.batch.Inputs;
 import io.github.unofficialret3.cssim.batch.Scenario;
 import io.github.unofficialret3.cssim.engine.ai.TacticalAi;
 import io.github.unofficialret3.cssim.engine.core.*;
@@ -52,7 +53,7 @@ final class LiveRound {
         if (lab) {
             ai = new CombatLab(map, support);
         } else {
-            var tactical = new TacticalAi(map, ordered, new ZoneId("A_SITE"), new ZoneId("B_SITE"));
+            var tactical = new TacticalAi(map, ordered, new ZoneId("A_SITE"), new ZoneId("B_SITE"), Inputs.aiWeights(""));
             look = new KnowledgeBasedFacing(tactical, map, ordered);
             ai = look;
             tacticalAi = tactical;

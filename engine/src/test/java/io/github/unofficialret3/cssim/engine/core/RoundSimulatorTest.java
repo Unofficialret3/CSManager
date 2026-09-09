@@ -119,8 +119,8 @@ class RoundSimulatorTest {
     void aClusterOfTeammatesCanProduceMultipleKillsInOneRound() {
         GridMap map = openMap(10);
         List<SightBlocker> blockers = List.of(new StaticSightBlocker(map));
-        Attributes strong = new Attributes(100, 100, 100, 100, 100, 100);
-        Attributes weak = new Attributes(0, 0, 0, 0, 0, 0);
+        Attributes strong = new Attributes(100, 100, 100, 100, 100, 100, 50);
+        Attributes weak = new Attributes(0, 0, 0, 0, 0, 0, 50);
         Player t = player(map, 1, Side.T, new GridPosition(4, 0), strong);
         Player ct1 = player(map, 2, Side.CT, new GridPosition(5, 0), weak);
         Player ct2 = player(map, 3, Side.CT, new GridPosition(6, 0), weak);
@@ -210,5 +210,57 @@ class RoundSimulatorTest {
         boolean tKnowsCt = simulator.beliefStateOf(t.id()).beliefAbout(ct.id()).isPresent();
         boolean ctKnowsT = simulator.beliefStateOf(ct.id()).beliefAbout(t.id()).isPresent();
         assertTrue(tKnowsCt && ctKnowsT, "a resolved contact must record a mutual sight belief for both sides");
+    }
+
+    /** Two open pockets (cells 0-2 and 4-6) separated by one wall cell (3), sharing one zone. */
+    private static GridMap wallSeparatedSingleZoneMap() {
+        String json = """
+                {
+                  "mapId": "test",
+                  "cellSize": 32,
+                  "width": 7,
+                  "height": 1,
+                  "legend": {
+                    ".": { "walkable": true, "blocksSight": false },
+                    "#": { "walkable": false, "blocksSight": true }
+                  },
+                  "cells": ["...#..."],
+                  "zoneLegend": { "Z": "ZONE", ".": null },
+                  "zones": ["ZZZ.ZZZ"]
+                }
+                """;
+        return GridMapLoader.load(json);
+    }
+
+    @Test
+    void aSightingIsRelayedByCommsToATeammateWhoNeverSawItDirectly() {
+        GridMap map = wallSeparatedSingleZoneMap();
+        List<SightBlocker> blockers = List.of(new StaticSightBlocker(map));
+        // T is heavily favored so it survives the duel - the round must keep running
+        // past the fight for the comms delay (a few ticks) to actually land.
+        // Both sides get consistency=100 (minimal own noise) so the stat gap decides
+        // the fight reliably - a weak-but-noisy loser could otherwise get lucky and
+        // flip who survives, which would end the round before comms can be delivered.
+        Attributes strongCombat = new Attributes(100, 100, 100, 100, 100, 100, 50);
+        Attributes weakCombatGoodComms = new Attributes(0, 0, 0, 0, 0, 100, 100);
+        Attributes goodComms = new Attributes(50, 50, 50, 50, 50, 50, 100);
+        Player t = player(map, 1, Side.T, new GridPosition(1, 0), strongCombat);
+        Player ct1 = player(map, 2, Side.CT, new GridPosition(2, 0), weakCombatGoodComms);
+        // Behind the wall: never gets direct LOS on t, and Trade.isEligible needs LOS
+        // too, so it can only ever learn about t via a relayed comms message.
+        Player ct2 = player(map, 3, Side.CT, new GridPosition(5, 0), goodComms);
+        List<Player> players = List.of(t, ct1, ct2);
+
+        RoundRules rules = new RoundRules(300, 32, 100, 400, List.of());
+        RoundState round = new RoundState(rules, map, players, t.id());
+        PlaceholderAi ai = new PlaceholderAi(map, players, new GridPosition(6, 0), new GridPosition(0, 0));
+        Engine engine = new Engine(new MatchSetup(map.mapId()), 7L);
+        RoundSimulator simulator = new RoundSimulator(engine, round, map, blockers, weapon(), ai);
+
+        simulator.runToCompletion();
+
+        var relayed = simulator.beliefStateOf(ct2.id()).beliefAbout(t.id());
+        assertTrue(relayed.isPresent(), "ct2 should have learned about t through comms, despite the wall");
+        assertEquals(io.github.unofficialret3.cssim.engine.perception.InfoSource.COMM, relayed.get().source());
     }
 }

@@ -644,6 +644,24 @@ Expectation-Werte bleiben unverändert (dokumentierter Seam). Bewusst offen gela
 auf expliziten Wunsch: keine neuen `Event`-Typen, kein Round-Log sichtbar — das bleibt
 E5 (weiterhin „D"). Volle Design-Begründung: `DECISIONS.md`.
 
+**E3/E4 implementiert (2026-09-09), ebenfalls delegiert:** `Attributes` bekommt ein
+siebtes Feld `communication` (jeder Konstruktor-Aufruf, das Roster-JSON-Schema, `Skill`s
+Sweep-Enum und die README-Schemata wurden mitgezogen — ein brechender, kein additiver
+Schema-Wechsel). Neues `engine.perception.Comms`: relayt eine direkte Sichtung an die
+eigenen Teamkollegen, verzögert um wenige Ticks („sehen → denken → sagen", explizit
+keine echte Latenz) und pro Empfänger entweder ganz verworfen oder mit abgewerteter
+Confidence zugestellt, moduliert durch `Communication` beider Seiten — bewusst nur für
+Sicht, nicht Sound/Todesinfo (Begründung: `DECISIONS.md`). Confidence-Decay ersetzt den
+alten harten `STALE_AFTER_TICKS`-Cutoff durch eine Exponentialkurve; `GameSense` steuert
+die Zerfallsgeschwindigkeit, und zwar so, dass **höheres** `GameSense` **schneller**
+zerfällt (mit dem Nutzer vorab abgestimmt) — ein scharfer Spieler erkennt veraltete
+Information korrekt als veraltet, ein schwacher Spieler hält zu lange daran fest und
+lässt sich davon ködern. Die Inferenz aus 1.7 („3 auf A gesehen, also höchstens 2
+woanders") existiert als `BeliefState.stillUnaccounted` — konfidenzgewichtet statt einer
+harten Zählung, exakt wie vom Nutzer gewünscht — ist aber bewusst **nirgends
+verdrahtet**: reine Grundlage für F1s Peek/Aggressions-Entscheidung, die es noch nicht
+gibt. Volle Design-Begründung: `DECISIONS.md`.
+
 **DoD:** E5 funktioniert. Du kannst im Viewer sehen, dass p3 einen Gegner auf A vermutet, der längst auf B ist — und nachvollziehen, warum.
 
 E5 ist ein enorm starkes Debug-Werkzeug. Investier die Zeit.

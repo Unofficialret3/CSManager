@@ -1667,3 +1667,99 @@ perception snapshot (observer, enemy, last-known zone, source, confidence, age).
 Ground truth is the only available perspective until that exists. Geometric sightlines
 must not be presented as beliefs. E3/E4 perception and AI code were not changed;
 their tick updates should remain in the shared single-step path.
+
+---
+
+## 2026-09-09 — E3/E4: comms channel, confidence decay, and inert inference groundwork
+
+**`Communication` joins `Attributes`** as a seventh field (roadmap 1.8: "ein Attribut
+existiert nur, wenn genau eine Mechanik es liest" — E3's comms channel is that
+mechanic). Every `new Attributes(...)` call site, the roster JSON schema
+(`data/rosters/*.json`, `Inputs.parseRoster`'s allowlist), `Skill`'s sweep enum, and
+`batch`/`data` README schema docs were updated together — `Inputs.parseRoster` rejects
+both unknown *and* missing fields, so this is a breaking schema change for any
+externally authored roster file, not additive.
+
+**E3 — comms channel.** Delegated at the user's explicit request (same as E1/E2), with
+the design settled over several rounds before writing code:
+
+- **Scoped to sight only**, not sound or death info. A heard footstep/gunshot/plant
+  already physically reaches every listener within `Perception`'s radius constants — a
+  verbal relay on top would extend that reach, not fill a gap direct perception can't.
+  Death info is written by `Perception.recordDeath` to *every* living teammate already,
+  synchronously — the same way a real kill feed is unavoidably team-wide and instant,
+  not something a player chooses to call out; there's no "rest of the team" left to
+  relay to. Sight, by contrast, is witnessed by exactly the one or two players actually
+  looking at that instant, which is the actual gap comms exists to fill. Extending this
+  to sound later (a teammate too far to hear something directly, but told anyway) is a
+  reasonable, separately-scoped follow-up.
+- **New `engine.perception.Comms`**, deliberately not folded into `Perception`: every
+  `Perception` method is RNG-free by design (its own class doc says so), and a comms
+  roll genuinely needs one. Keeping the draw in its own class confines E3's one
+  RNG-consumption-order concern to a single place rather than complicating
+  `Perception`'s existing "pure function" guarantee. `RoundSimulator` calls
+  `Comms.relay` right after every `Perception.recordSight`, in both directions, so the
+  RNG draw sequence (one per teammate, in `livingPlayers`'s fixed order) is itself fixed
+  per tick (roadmap 1.1).
+- **Drop-or-deliver, not content corruption.** A per-teammate roll either drops the
+  message outright (probability rising as either side's `Communication` falls, capped
+  at `Comms.MAX_DROP_CHANCE = 0.5` so even the worst comms usually gets *something*
+  through) or delivers it with confidence discounted by both sides' `Communication`
+  (`Comms.MIN_CONFIDENCE_RETENTION = 0.5` floor at zero combined quality). A third
+  option — corrupting the *zone* reported, not just dropping/discounting — was
+  considered and rejected: a spatially plausible wrong zone (confusing A_Long with
+  A_Short, not A_Site with CT_Spawn) needs some notion of which zones are near each
+  other, which nothing in this engine tracks (sound propagation floods cells directly,
+  no persistent zone-adjacency structure — the same reason that was left out of E1/E2).
+- **Near-instant delivery, not real latency**, per explicit user direction:
+  `Comms.CALLOUT_DELAY_TICKS = 3` (300ms) models "see, think, say," not a communications
+  delay. `Communication` was deliberately kept out of the delay calculation entirely —
+  mixing drop-probability, confidence, *and* timing off one attribute would make it hard
+  to tell which knob a debugging session is actually looking at, the same debuggability
+  bar Block E's "S — ohne Ausnahme" scoping exists to protect.
+- **Delivery queue:** `PendingComm` records + `RoundSimulator`'s new
+  `pendingComms` list, drained by `deliverPendingComms()` at the very start of each
+  `advanceOneTick()` — before movement or contact resolution, so a callout landing this
+  tick can still inform this same tick's `expectationOf`, matching how a fresh
+  sight/sound update already does.
+
+**E4 — confidence decay.** `BeliefState.expectationOf` gained a `gameSense` parameter
+and lost `STALE_AFTER_TICKS` entirely — no hard cutoff remains. `decayedConfidence`
+applies `confidence * 0.5^(elapsed/halfLife)`, with `halfLife` interpolated from
+`MAX_HALF_LIFE_TICKS = 200` (10s, `gameSense = 0`) down to `MIN_HALF_LIFE_TICKS = 50`
+(5s, `gameSense = 100`).
+
+**Higher `GameSense` decays *faster*, confirmed with the user before building it** —
+the alternative (higher `GameSense` = slower decay, "better memory") was rejected: nothing
+else in this model frames `GameSense` as memory duration (it's crosshair placement,
+inference quality, utility-score noise elsewhere), and "a sharp player correctly
+recognizes stale information as stale and discounts it quickly, a dull player keeps
+trusting an old read and gets baited by it" is the more tactically interesting failure
+mode — it gives low `GameSense` a visible, specific downside instead of just "worse at
+everything a bit."
+
+**E4 — inference, deliberately inert.** `BeliefState.stillUnaccounted` implements
+roadmap 1.7's own example ("3 enemies seen on A, so at most 2 elsewhere") as a
+confidence-weighted expected count (`aliveEnemies.size() - Σ decayedConfidence`) rather
+than a hard integer built from a confidence threshold — the user specifically asked for
+this over a threshold/bump version, so a shaky read (low confidence, or aged by decay)
+only partially removes an enemy from the "could still be anywhere" pool instead of
+counting as a crisp yes/no. **This method is not called from `expectationOf` or
+anywhere else** — fully implemented, fully tested, deliberately not wired in. The
+user's own framing: a player who has correctly narrowed "at most ~1 enemy left" should
+be able to trust that and peek confidently for an isolated 1v1 — but *making* that
+choice is a decision (peek vs. hold), which is F1's Action-Set/utility-scoring job, not
+a belief-state concern, and F1 doesn't exist yet (`PlaceholderAi` has no
+peek/aggression variable at all). Wiring a guessed effect size into `expectationOf` now,
+before anything exists to calibrate against, would mean F-block later has to reverse-
+engineer or fight an arbitrary existing effect instead of just calling
+`stillUnaccounted` directly for the decision it was built for. `GameSense` already
+gates it correctly (via the same `decayedConfidence` decay speed), so no separate
+"inference quality" knob was added.
+
+**What changed in `RoundSimulator`:** `beliefs.get(self.id()).expectationOf(...)` now
+passes `self.attributes().gameSense()`; a `pendingComms` field and
+`deliverPendingComms()`/`relaySight()` methods were added; `resolveDuel` and
+`attemptTrade`'s trader loop each call `relaySight` in both directions right after
+`Perception.recordSight`. `DuelModel` and `Trade` remain untouched — same seam as
+E1/E2.

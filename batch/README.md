@@ -36,8 +36,8 @@ row-major walkable cells; site targets use the first walkable cell of each site.
 `data/rosters/team_a.json` and `team_b.json` are editable examples. Each roster has
 `schemaVersion: 1`, a nonblank team `name`, and five `players` in fixed slot order.
 Each member has a distinct nonblank `name` and `attributes` with finite fractional `aim`,
-`rifling`, `awping`, `reaction`, `gameSense`, `consistency` values in [0,100]. Missing
-or unknown fields fail before simulation. IDs 1–5 belong to A, 6–10 to B even when
+`rifling`, `awping`, `reaction`, `gameSense`, `consistency`, `communication` values in
+[0,100]. Missing or unknown fields fail before simulation. IDs 1–5 belong to A, 6–10 to B even when
 sides switch. The batch runner gives C5 the T roster first, then CT, preserving
 within-side slot order. Commands therefore stay fixed by side when A/B labels change.
 
@@ -88,8 +88,9 @@ change with the newly emitted Damage/BombPlanted events.
 
 Assist/trade thresholds are explicit project definitions, not asserted HLTV formulas.
 The sweep changes one selected skill for **all five A players**; everything else,
-including B's attributes and the seed list, remains fixed. All six implemented skills
-are supported; no Discipline/Communication/Composure fields are invented.
+including B's attributes and the seed list, remains fixed. All seven implemented
+skills are supported (E3 added `Communication`); no Discipline/Composure fields are
+invented.
 
 ## D6 neutral event export
 
@@ -173,7 +174,7 @@ CI. The original B6/B7 viewer remains available via `./gradlew :viewer:run`.
 
 ## Fractional sweeps
 
-The workbench defaults to `From 0.01`, `To 99.9`, `Step 10`. All six attributes accept
+The workbench defaults to `From 0.01`, `To 99.9`, `Step 10`. All seven attributes accept
 finite values throughout [0,100], including the requested 0.01–99.9 range, in both
 JSON rosters and sweeps. Use a decimal point in the UI/CLI and JSON.
 

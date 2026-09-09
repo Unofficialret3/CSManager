@@ -45,9 +45,10 @@ public final class Inputs {
         List<Roster.Member> players = new ArrayList<>();
         for (Object row : rows) {
             Map<?, ?> member = object(row, List.of("name", "attributes"));
-            Map<?, ?> skills = object(member.get("attributes"), List.of("aim", "rifling", "awping", "reaction", "gameSense", "consistency"));
+            Map<?, ?> skills = object(member.get("attributes"), List.of("aim", "rifling", "awping", "reaction", "gameSense", "consistency", "communication"));
             players.add(new Roster.Member(string(member, "name"), new Attributes(number(skills, "aim"), number(skills, "rifling"),
-                    number(skills, "awping"), number(skills, "reaction"), number(skills, "gameSense"), number(skills, "consistency"))));
+                    number(skills, "awping"), number(skills, "reaction"), number(skills, "gameSense"), number(skills, "consistency"),
+                    number(skills, "communication"))));
         }
         return new Roster(string(root, "name"), players);
     }

@@ -24,21 +24,21 @@ class TradeTest {
 
     @Test
     void postFightKillerExpectationAtZeroGameSenseIsExactlyTheFloor() {
-        Combatant killer = combatant(new Attributes(50, 50, 50, 50, 0, 50), Combatant.FULL_HEALTH);
+        Combatant killer = combatant(new Attributes(50, 50, 50, 50, 0, 50, 50), Combatant.FULL_HEALTH);
 
         assertEquals(0.1, Trade.postFightKillerExpectation(killer), DELTA);
     }
 
     @Test
     void postFightKillerExpectationAtMaxGameSenseIsFloorPlusBonus() {
-        Combatant killer = combatant(new Attributes(50, 50, 50, 50, 100, 50), Combatant.FULL_HEALTH);
+        Combatant killer = combatant(new Attributes(50, 50, 50, 50, 100, 50, 50), Combatant.FULL_HEALTH);
 
         assertEquals(0.75, Trade.postFightKillerExpectation(killer), DELTA); // 0.1 + 0.65
     }
 
     @Test
     void postFightKillerExpectationNeverReachesTheTradersFullOne() {
-        Combatant killer = combatant(new Attributes(100, 100, 100, 100, 100, 100), Combatant.FULL_HEALTH);
+        Combatant killer = combatant(new Attributes(100, 100, 100, 100, 100, 100, 50), Combatant.FULL_HEALTH);
 
         assertTrue(Trade.postFightKillerExpectation(killer) < Trade.TRADER_EXPECTATION);
     }
@@ -132,7 +132,7 @@ class TradeTest {
         // (see DuelModel's class doc). What must hold regardless of calibration is that
         // more killer skill measurably helps - the same relative-comparison approach
         // used throughout DuelModelTest.
-        Attributes strong = new Attributes(100, 100, 100, 100, 100, 100);
+        Attributes strong = new Attributes(100, 100, 100, 100, 100, 100, 50);
         Attributes average = Attributes.AVERAGE;
         Combatant strongKiller = new Combatant(
                 strong, weapon(30, 600), 300, MovementState.STANDING, 0.5, false, Combatant.FULL_HEALTH);
@@ -164,8 +164,8 @@ class TradeTest {
 
     @Test
     void overwhelminglyStrongerTraderKillsTheKiller() {
-        Attributes strong = new Attributes(100, 100, 100, 100, 100, 100);
-        Attributes weak = new Attributes(0, 0, 0, 0, 0, 0);
+        Attributes strong = new Attributes(100, 100, 100, 100, 100, 100, 50);
+        Attributes weak = new Attributes(0, 0, 0, 0, 0, 0, 50);
         Combatant killer = new Combatant(
                 weak, weapon(30, 600), 300, MovementState.STANDING, 0.5, false, Combatant.FULL_HEALTH);
         Combatant trader = new Combatant(

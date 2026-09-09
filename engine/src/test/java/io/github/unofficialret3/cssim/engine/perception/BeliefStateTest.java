@@ -4,16 +4,19 @@ import io.github.unofficialret3.cssim.engine.core.PlayerId;
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BeliefStateTest {
 
     private static final PlayerId ENEMY = new PlayerId(9);
+    private static final PlayerId ENEMY_2 = new PlayerId(10);
     private static final ZoneId MID = new ZoneId("MID");
     private static final ZoneId A_SITE = new ZoneId("A_SITE");
+    private static final double AVERAGE_GAME_SENSE = 50;
 
     @Test
     void hasNoBeliefAboutAnEnemyUntilOneIsRecorded() {
@@ -38,7 +41,7 @@ class BeliefStateTest {
     void expectationIsTheFloorWithNoBeliefAtAll() {
         BeliefState state = new BeliefState();
 
-        assertEquals(BeliefState.NO_INFORMATION_EXPECTATION, state.expectationOf(ENEMY, MID, 0));
+        assertEquals(BeliefState.NO_INFORMATION_EXPECTATION, state.expectationOf(ENEMY, MID, 0, AVERAGE_GAME_SENSE));
     }
 
     @Test
@@ -48,27 +51,30 @@ class BeliefStateTest {
 
         // Full confidence, but about A_SITE - contact is happening at MID instead, so
         // this specific contact is still a positional surprise ("I knew he was on A").
-        assertEquals(BeliefState.NO_INFORMATION_EXPECTATION, state.expectationOf(ENEMY, MID, 0));
+        assertEquals(BeliefState.NO_INFORMATION_EXPECTATION, state.expectationOf(ENEMY, MID, 0, AVERAGE_GAME_SENSE));
     }
 
     @Test
-    void expectationIsTheFloorOnceTheBeliefIsStale() {
+    void expectationApproachesTheFloorAsABeliefGrowsOldEnough() {
         BeliefState state = new BeliefState();
         state.update(new EnemyBelief(ENEMY, MID, 0, 1.0, InfoSource.SIGHT));
 
-        int justStale = BeliefState.STALE_AFTER_TICKS + 1;
-        assertEquals(BeliefState.NO_INFORMATION_EXPECTATION, state.expectationOf(ENEMY, MID, justStale));
+        // No hard cutoff anymore (E4): far enough out, decay has done effectively all
+        // the work a STALE_AFTER_TICKS cliff used to do in one step.
+        int wayPastStale = (int) (50 * BeliefState.MAX_HALF_LIFE_TICKS);
+        double expectation = state.expectationOf(ENEMY, MID, wayPastStale, AVERAGE_GAME_SENSE);
+
+        assertEquals(BeliefState.NO_INFORMATION_EXPECTATION, expectation, 1e-6);
     }
 
     @Test
-    void expectationScalesWithConfidenceWhileFreshAndZoneMatched() {
+    void expectationScalesWithConfidenceWhileFresh() {
         BeliefState state = new BeliefState();
         state.update(new EnemyBelief(ENEMY, MID, 5, 1.0, InfoSource.SIGHT));
 
-        int stillFresh = 5 + BeliefState.STALE_AFTER_TICKS;
-        double expectation = state.expectationOf(ENEMY, MID, stillFresh);
+        double expectation = state.expectationOf(ENEMY, MID, 5, AVERAGE_GAME_SENSE);
 
-        assertEquals(1.0, expectation, 1e-9, "full confidence should mean full expectation");
+        assertEquals(1.0, expectation, 1e-9, "full confidence, zero elapsed time, should mean full expectation");
     }
 
     @Test
@@ -78,8 +84,8 @@ class BeliefStateTest {
         BeliefState sight = new BeliefState();
         sight.update(new EnemyBelief(ENEMY, MID, 0, 1.0, InfoSource.SIGHT));
 
-        double soundExpectation = sound.expectationOf(ENEMY, MID, 0);
-        double sightExpectation = sight.expectationOf(ENEMY, MID, 0);
+        double soundExpectation = sound.expectationOf(ENEMY, MID, 0, AVERAGE_GAME_SENSE);
+        double sightExpectation = sight.expectationOf(ENEMY, MID, 0, AVERAGE_GAME_SENSE);
 
         assertTrue(soundExpectation < sightExpectation);
         assertTrue(soundExpectation > BeliefState.NO_INFORMATION_EXPECTATION,
@@ -91,8 +97,9 @@ class BeliefStateTest {
         BeliefState state = new BeliefState();
         assertThrows(NullPointerException.class, () -> state.update(null));
         assertThrows(NullPointerException.class, () -> state.beliefAbout(null));
-        assertThrows(NullPointerException.class, () -> state.expectationOf(null, MID, 0));
-        assertThrows(NullPointerException.class, () -> state.expectationOf(ENEMY, null, 0));
+        assertThrows(NullPointerException.class, () -> state.expectationOf(null, MID, 0, AVERAGE_GAME_SENSE));
+        assertThrows(NullPointerException.class, () -> state.expectationOf(ENEMY, null, 0, AVERAGE_GAME_SENSE));
+        assertThrows(NullPointerException.class, () -> state.stillUnaccounted(null, 0, AVERAGE_GAME_SENSE));
     }
 
     @Test
@@ -101,7 +108,88 @@ class BeliefStateTest {
         PlayerId otherEnemy = new PlayerId(11);
         state.update(new EnemyBelief(ENEMY, MID, 0, 1.0, InfoSource.SIGHT));
 
-        assertFalse(state.beliefAbout(otherEnemy).isPresent());
-        assertEquals(BeliefState.NO_INFORMATION_EXPECTATION, state.expectationOf(otherEnemy, MID, 0));
+        assertTrue(state.beliefAbout(otherEnemy).isEmpty());
+        assertEquals(BeliefState.NO_INFORMATION_EXPECTATION, state.expectationOf(otherEnemy, MID, 0, AVERAGE_GAME_SENSE));
+    }
+
+    // --- decayedConfidence: roadmap E4 -------------------------------------------------
+
+    @Test
+    void decayedConfidenceIsUnchangedBeforeAnyTimeHasElapsed() {
+        EnemyBelief belief = new EnemyBelief(ENEMY, MID, 10, 0.8, InfoSource.SIGHT);
+
+        assertEquals(0.8, BeliefState.decayedConfidence(belief, 10, AVERAGE_GAME_SENSE));
+        assertEquals(0.8, BeliefState.decayedConfidence(belief, 5, AVERAGE_GAME_SENSE), "a query before the belief's own tick shouldn't decay it");
+    }
+
+    @Test
+    void decayedConfidenceHalvesAfterOneHalfLife() {
+        EnemyBelief belief = new EnemyBelief(ENEMY, MID, 0, 1.0, InfoSource.SIGHT);
+
+        double afterOneHalfLifeAtMaxGameSense = BeliefState.decayedConfidence(belief, (int) BeliefState.MIN_HALF_LIFE_TICKS, 100);
+
+        assertEquals(0.5, afterOneHalfLifeAtMaxGameSense, 1e-6);
+    }
+
+    @Test
+    void higherGameSenseDecaysFaster() {
+        EnemyBelief belief = new EnemyBelief(ENEMY, MID, 0, 1.0, InfoSource.SIGHT);
+        int elapsed = 60;
+
+        double sharpPlayer = BeliefState.decayedConfidence(belief, elapsed, 100);
+        double dullPlayer = BeliefState.decayedConfidence(belief, elapsed, 0);
+
+        assertTrue(sharpPlayer < dullPlayer,
+                "high GameSense should recognize stale information as stale faster, not hold onto it longer");
+    }
+
+    @Test
+    void decayedConfidenceRejectsNullBelief() {
+        assertThrows(NullPointerException.class, () -> BeliefState.decayedConfidence(null, 0, AVERAGE_GAME_SENSE));
+    }
+
+    // --- stillUnaccounted: roadmap E4 inference groundwork -----------------------------
+
+    @Test
+    void stillUnaccountedIsTheFullRosterWithNoBeliefsAtAll() {
+        BeliefState state = new BeliefState();
+
+        double unaccounted = state.stillUnaccounted(List.of(ENEMY, ENEMY_2), 0, AVERAGE_GAME_SENSE);
+
+        assertEquals(2.0, unaccounted, 1e-9);
+    }
+
+    @Test
+    void aFreshFullConfidenceBeliefRemovesNearlyOneFromThePool() {
+        BeliefState state = new BeliefState();
+        state.update(new EnemyBelief(ENEMY, A_SITE, 0, 1.0, InfoSource.SIGHT));
+
+        double unaccounted = state.stillUnaccounted(List.of(ENEMY, ENEMY_2), 0, AVERAGE_GAME_SENSE);
+
+        assertEquals(1.0, unaccounted, 1e-9, "one of two enemies is fully accounted for, one isn't tracked at all");
+    }
+
+    @Test
+    void aWeakOrStaleBeliefOnlyPartiallyAccountsForAnEnemy() {
+        BeliefState confident = new BeliefState();
+        confident.update(new EnemyBelief(ENEMY, A_SITE, 0, 1.0, InfoSource.SIGHT));
+        BeliefState shaky = new BeliefState();
+        shaky.update(new EnemyBelief(ENEMY, A_SITE, 0, 0.3, InfoSource.SOUND));
+
+        double confidentUnaccounted = confident.stillUnaccounted(List.of(ENEMY), 0, AVERAGE_GAME_SENSE);
+        double shakyUnaccounted = shaky.stillUnaccounted(List.of(ENEMY), 0, AVERAGE_GAME_SENSE);
+
+        assertTrue(shakyUnaccounted > confidentUnaccounted,
+                "a low-confidence read should leave more of that enemy 'still unaccounted for' than a certain one");
+    }
+
+    @Test
+    void stillUnaccountedNeverGoesNegative() {
+        BeliefState state = new BeliefState();
+        state.update(new EnemyBelief(ENEMY, A_SITE, 0, 1.0, InfoSource.SIGHT));
+
+        double unaccounted = state.stillUnaccounted(List.of(ENEMY), 0, AVERAGE_GAME_SENSE);
+
+        assertTrue(unaccounted >= 0);
     }
 }

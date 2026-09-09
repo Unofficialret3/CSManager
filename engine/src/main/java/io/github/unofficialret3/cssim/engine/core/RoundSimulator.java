@@ -13,10 +13,15 @@ import io.github.unofficialret3.cssim.engine.map.SightBlocker;
 import io.github.unofficialret3.cssim.engine.map.SightCone;
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
 import io.github.unofficialret3.cssim.engine.perception.BeliefState;
+import io.github.unofficialret3.cssim.engine.perception.Comms;
+import io.github.unofficialret3.cssim.engine.perception.EnemyBelief;
+import io.github.unofficialret3.cssim.engine.perception.InfoSource;
+import io.github.unofficialret3.cssim.engine.perception.PendingComm;
 import io.github.unofficialret3.cssim.engine.perception.Perception;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,9 +39,11 @@ import java.util.Map;
  * player's {@link BeliefState} (roadmap E1) is updated from direct sight, sound
  * (footsteps on a zone change, gunfire on any resolved duel, a bomb plant), and death
  * info (roadmap E2), and {@link #toCombatant} reads it instead of a flat placeholder —
- * see {@link Perception} for exactly what gets recorded and when. Everything else here
- * stays a placeholder: every player uses the same fixed weapon, nobody is armored, and
- * look targets/buy decisions belong to later blocks (F1, J), not this class.
+ * see {@link Perception} for exactly what gets recorded and when. A sighting also gets
+ * queued for relay to the observer's own teammates (roadmap E3), delayed a few ticks
+ * and possibly dropped or muted by {@code Communication} — see {@link Comms}. Everything
+ * else here stays a placeholder: every player uses the same fixed weapon, nobody is
+ * armored, and look targets/buy decisions belong to later blocks (F1, J), not this class.
  *
  * <p>A trade's killer distance is a known simplification: {@link Trade#resolveChain}
  * reuses one {@link Combatant} (and therefore one fixed distance) across however many
@@ -58,6 +65,8 @@ public final class RoundSimulator {
     private final Map<PlayerId, BeliefState> beliefs = new LinkedHashMap<>();
     /** Each player's zone as of the end of the previous tick — footstep-sound trigger. */
     private final Map<PlayerId, ZoneId> lastZone = new LinkedHashMap<>();
+    /** Relayed sightings not yet delivered (roadmap E3), in the order {@link Comms#relay} queued them. */
+    private final List<PendingComm> pendingComms = new ArrayList<>();
 
     /**
      * Sets up a round simulation.
@@ -107,6 +116,7 @@ public final class RoundSimulator {
      */
     public void advanceOneTick() {
         if (round.isOver()) return;
+        deliverPendingComms();
         ai.advanceOneTick(round);
         detectFootsteps();
         resolveContacts();
@@ -147,6 +157,35 @@ public final class RoundSimulator {
                 lastZone.put(player.id(), currentZone);
             }
         }
+    }
+
+    /**
+     * Writes every relayed sighting whose delivery tick has arrived into its
+     * recipient's belief state (roadmap E3), then forgets it. Runs before anything
+     * else this tick, so a callout landing right now can still inform this same tick's
+     * contact resolution — matching how a fresh sight/sound update already does.
+     */
+    private void deliverPendingComms() {
+        int tick = engine.state().tickIndex();
+        Iterator<PendingComm> pending = pendingComms.iterator();
+        while (pending.hasNext()) {
+            PendingComm comm = pending.next();
+            if (comm.deliveryTick() <= tick) {
+                beliefs.get(comm.recipient())
+                        .update(new EnemyBelief(comm.enemyId(), comm.zone(), tick, comm.confidence(), InfoSource.COMM));
+                pending.remove();
+            }
+        }
+    }
+
+    /** Queues {@code observer}'s sighting of {@code target} for relay to {@code observer}'s own teammates (roadmap E3). */
+    private void relaySight(Player observer, Player target) {
+        ZoneId zone = Perception.zoneOf(map, target);
+        if (zone == null) {
+            return;
+        }
+        Comms.relay(pendingComms, observer, round.livingPlayers(observer.side()), target.id(), zone,
+                Perception.SIGHT_CONFIDENCE, engine.state().rng(), engine.state().tickIndex());
     }
 
     /** A plant is a global audio/HUD cue in real CS — heard by every living player, both sides. */
@@ -205,6 +244,8 @@ public final class RoundSimulator {
         // overwriting gunfire's belief for exactly those two is the intended order.
         recordGunfire(a, b);
         Perception.recordSight(beliefs, a, b, map, engine.state().tickIndex());
+        relaySight(a, b);
+        relaySight(b, a);
         DuelResult result = DuelModel.resolve(aCombatant, bCombatant, engine.state().rng());
 
         Player winner = result.aWon() ? a : b;
@@ -249,6 +290,8 @@ public final class RoundSimulator {
         for (Player trader : eligible) {
             recordGunfire(killer, trader);
             Perception.recordSight(beliefs, killer, trader, map, engine.state().tickIndex());
+            relaySight(killer, trader);
+            relaySight(trader, killer);
         }
 
         TradeChainResult chain = Trade.resolveChain(killerCombatant, traderCombatants, engine.state().rng());
@@ -308,7 +351,7 @@ public final class RoundSimulator {
         if (opponentZone == null) {
             return BeliefState.NO_INFORMATION_EXPECTATION;
         }
-        return beliefs.get(self.id()).expectationOf(opponent.id(), opponentZone, engine.state().tickIndex());
+        return beliefs.get(self.id()).expectationOf(opponent.id(), opponentZone, engine.state().tickIndex(), self.attributes().gameSense());
     }
 
     private static double distanceBetween(Player a, Player b) {

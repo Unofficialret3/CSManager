@@ -49,7 +49,7 @@ class RoundTelemetryTest {
             // placeholder, so the parallel standalone computation must match that.
             double expectation = BeliefState.NO_INFORMATION_EXPECTATION;
             var full = new Combatant(Attributes.AVERAGE,weapon,0,MovementState.STANDING,expectation,false);
-            var strong = new Attributes(80,80,80,80,80,20);
+            var strong = new Attributes(80,80,80,80,80,20, 50);
             var initial = DuelModel.resolve(new Combatant(strong,weapon,0,MovementState.STANDING,expectation,false),full,rng);
             if (!initial.aWon()) continue;
             var wounded = new Combatant(strong,weapon,0,MovementState.STANDING,expectation,false,initial.winnerHealthRemaining());

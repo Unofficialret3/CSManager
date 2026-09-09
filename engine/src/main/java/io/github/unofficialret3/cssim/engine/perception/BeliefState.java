@@ -4,6 +4,7 @@ import io.github.unofficialret3.cssim.engine.core.PlayerId;
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -25,12 +26,20 @@ public final class BeliefState {
     public static final double NO_INFORMATION_EXPECTATION = 0.1;
 
     /**
-     * How long a belief stays usable for computing expectation, in ticks, before it's
-     * treated as if it never existed. A placeholder for Block E4's real confidence-decay
-     * curve — a hard cutoff instead of a smooth falloff, so a single early sighting can't
-     * grant permanent full expectation for the rest of the round.
+     * The decay half-life, in ticks, at {@code gameSense == 100} — confidence decays
+     * fastest (most correctly) here. Roadmap E4: {@code GameSense} governs decay speed,
+     * not memory duration — a sharp player recognizes stale information as stale and
+     * discounts it quickly; a low-{@code GameSense} player keeps trusting old reads too
+     * long and gets baited by them (see {@link #MAX_HALF_LIFE_TICKS}).
      */
-    public static final int STALE_AFTER_TICKS = 100; // 10 real-time seconds at TICK_MS=100
+    public static final double MIN_HALF_LIFE_TICKS = 50; // 5s at TICK_MS=100, gameSense=100
+
+    /**
+     * The decay half-life, in ticks, at {@code gameSense == 0} — confidence decays
+     * slowest here, so a stale belief keeps granting high expectation for far longer
+     * than it should.
+     */
+    public static final double MAX_HALF_LIFE_TICKS = 200; // 20s at TICK_MS=100, gameSense=0
 
     private final Map<PlayerId, EnemyBelief> beliefs = new LinkedHashMap<>();
 
@@ -50,6 +59,8 @@ public final class BeliefState {
 
     /**
      * Returns the current belief about one enemy, if any has ever been recorded.
+     * Confidence is returned exactly as stored — not decayed; see
+     * {@link #expectationOf} for the decayed reading.
      *
      * @param enemyId the enemy to look up
      * @return the belief, or empty if none has been recorded yet
@@ -63,28 +74,100 @@ public final class BeliefState {
     /**
      * How much this player should expect contact with one specific enemy, right now, in
      * the given zone — {@code Combatant.expectation()}'s input (roadmap C3/1.6).
-     * {@link #NO_INFORMATION_EXPECTATION} unless a belief about that exact enemy exists,
-     * was recorded in that exact zone, and is no older than {@link #STALE_AFTER_TICKS} —
-     * a belief about the right enemy in the <em>wrong</em> zone is still a positional
-     * surprise ("I knew he was on A, not here"). Otherwise scales linearly with the
-     * belief's stored confidence, floored at {@link #NO_INFORMATION_EXPECTATION} so even
-     * a low-confidence match counts for something over no information at all.
+     * {@link #NO_INFORMATION_EXPECTATION} unless a belief about that exact enemy exists
+     * and was recorded in that exact zone — a belief about the right enemy in the
+     * <em>wrong</em> zone is still a positional surprise ("I knew he was on A, not
+     * here"). Otherwise scales with the belief's confidence after exponential decay
+     * (roadmap E4), floored at {@link #NO_INFORMATION_EXPECTATION} so even a
+     * heavily-decayed match counts for something over no information at all. No hard
+     * staleness cutoff exists anymore — decay alone asymptotically approaches the floor
+     * (see {@link #decayedConfidence}), which is what replaced E1/E2's original
+     * {@code STALE_AFTER_TICKS} placeholder.
      *
      * @param enemyId     the enemy contact is happening with
      * @param contactZone the zone the contact is actually happening in
      * @param now         the current tick
+     * @param gameSense   the querying player's {@code GameSense}, {@code [0, 100]} —
+     *                    see {@link #decayedConfidence}
      * @return expectation in {@code [NO_INFORMATION_EXPECTATION, 1]}
      * @throws NullPointerException if {@code enemyId} or {@code contactZone} is null
      */
-    public double expectationOf(PlayerId enemyId, ZoneId contactZone, int now) {
+    public double expectationOf(PlayerId enemyId, ZoneId contactZone, int now, double gameSense) {
         Objects.requireNonNull(enemyId, "enemyId");
         Objects.requireNonNull(contactZone, "contactZone");
         EnemyBelief belief = beliefs.get(enemyId);
-        if (belief == null
-                || !belief.lastKnownZone().equals(contactZone)
-                || now - belief.lastUpdatedTick() > STALE_AFTER_TICKS) {
+        if (belief == null || !belief.lastKnownZone().equals(contactZone)) {
             return NO_INFORMATION_EXPECTATION;
         }
-        return NO_INFORMATION_EXPECTATION + (1 - NO_INFORMATION_EXPECTATION) * belief.confidence();
+        double decayed = decayedConfidence(belief, now, gameSense);
+        return NO_INFORMATION_EXPECTATION + (1 - NO_INFORMATION_EXPECTATION) * decayed;
+    }
+
+    /**
+     * Applies exponential decay to a belief's stored confidence based on how long ago
+     * it was recorded (roadmap E4). The half-life shrinks from
+     * {@link #MAX_HALF_LIFE_TICKS} at {@code gameSense == 0} to
+     * {@link #MIN_HALF_LIFE_TICKS} at {@code gameSense == 100} — see this class's
+     * {@link #MIN_HALF_LIFE_TICKS} doc for why higher {@code GameSense} means <em>faster</em>
+     * decay, not slower.
+     *
+     * @param belief    the belief to decay
+     * @param now       the current tick; if not after {@code belief}'s own tick, no
+     *                  decay has happened yet and the stored confidence is returned as-is
+     * @param gameSense the querying player's {@code GameSense}, {@code [0, 100]}
+     * @return the decayed confidence, in {@code [0, 1]}
+     * @throws NullPointerException if {@code belief} is null
+     */
+    public static double decayedConfidence(EnemyBelief belief, int now, double gameSense) {
+        Objects.requireNonNull(belief, "belief");
+        int elapsed = now - belief.lastUpdatedTick();
+        if (elapsed <= 0) {
+            return belief.confidence();
+        }
+        double halfLife = MAX_HALF_LIFE_TICKS - (MAX_HALF_LIFE_TICKS - MIN_HALF_LIFE_TICKS) * (gameSense / 100.0);
+        return belief.confidence() * Math.pow(0.5, elapsed / halfLife);
+    }
+
+    /**
+     * The confidence-weighted number of {@code aliveEnemies} this belief state has no
+     * usable read on right now — roadmap 1.7's own inference example ("3 enemies seen
+     * on A, so at most 2 elsewhere"), expressed as a continuous expected count rather
+     * than a hard integer: a fresh, full-confidence sighting removes very nearly one
+     * enemy from the "could still be anywhere" pool, while a stale or low-confidence
+     * read only partially does, so weak inputs correctly produce a softer estimate
+     * instead of a false-precise headcount.
+     *
+     * <p><strong>Not wired into {@link #expectationOf} or anything else yet.</strong>
+     * This is deliberately inert groundwork for Block F: knowing "at most ~1 enemy is
+     * realistically still out there" is what would let an aggressive peek for an
+     * isolated 1v1 be a reasoned decision instead of a guess, but making that call is
+     * F1's Action-Set/utility-scoring job, not a belief-state concern — F1 doesn't
+     * exist yet ({@code PlaceholderAi} has no peek/aggression decision at all). Wiring
+     * this into {@code expectationOf} now, before anything can consume it for an actual
+     * decision, would mean guessing at an effect size with no real behavior to calibrate
+     * against — exactly the kind of premature tuning Block E's own "S — ohne Ausnahme"
+     * scoping exists to avoid. F1/F-block should call this directly once it has a
+     * decision to feed it into.
+     *
+     * @param aliveEnemies every currently-alive opposing player
+     * @param now          the current tick
+     * @param gameSense    the querying player's {@code GameSense}, {@code [0, 100]} —
+     *                      gates decay the same way {@link #expectationOf} uses it, so a
+     *                      sharp player's count reflects reality faster than a dull
+     *                      player's does
+     * @return the expected number of {@code aliveEnemies} with no fresh, confident,
+     *         tracked belief right now — never negative
+     * @throws NullPointerException if {@code aliveEnemies} is null
+     */
+    public double stillUnaccounted(List<PlayerId> aliveEnemies, int now, double gameSense) {
+        Objects.requireNonNull(aliveEnemies, "aliveEnemies");
+        double accounted = 0;
+        for (PlayerId enemy : aliveEnemies) {
+            EnemyBelief belief = beliefs.get(enemy);
+            if (belief != null) {
+                accounted += decayedConfidence(belief, now, gameSense);
+            }
+        }
+        return Math.max(0, aliveEnemies.size() - accounted);
     }
 }

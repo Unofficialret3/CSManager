@@ -43,7 +43,7 @@ class DuelModelTest {
     @Test
     void effectiveAimForPistolIgnoresRiflingAndAwping() {
         Combatant c = combatant(
-                new Attributes(80, 0, 0, 0, 0, 0), weapon(WeaponCategory.PISTOL, 1, 1, 1, 1, 1),
+                new Attributes(80, 0, 0, 0, 0, 0, 50), weapon(WeaponCategory.PISTOL, 1, 1, 1, 1, 1),
                 0, MovementState.STANDING, 0.0, false);
 
         assertEquals(0.8, DuelModel.effectiveAim(c), DELTA);
@@ -52,7 +52,7 @@ class DuelModelTest {
     @Test
     void effectiveAimForRifleAtZeroRiflingIsFloorScaled() {
         Combatant c = combatant(
-                new Attributes(100, 0, 0, 0, 0, 0), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                new Attributes(100, 0, 0, 0, 0, 0, 50), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
                 0, MovementState.STANDING, 0.0, false);
 
         assertEquals(0.6, DuelModel.effectiveAim(c), DELTA); // CATEGORY_SKILL_FLOOR
@@ -61,7 +61,7 @@ class DuelModelTest {
     @Test
     void effectiveAimForRifleAtFullRiflingIsUnscaled() {
         Combatant c = combatant(
-                new Attributes(100, 100, 0, 0, 0, 0), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                new Attributes(100, 100, 0, 0, 0, 0, 50), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
                 0, MovementState.STANDING, 0.0, false);
 
         assertEquals(1.0, DuelModel.effectiveAim(c), DELTA);
@@ -70,7 +70,7 @@ class DuelModelTest {
     @Test
     void effectiveAimForSmgReadsRiflingJustLikeRifle() {
         Combatant c = combatant(
-                new Attributes(100, 100, 0, 0, 0, 0), weapon(WeaponCategory.SMG, 1, 1, 1, 1, 1),
+                new Attributes(100, 100, 0, 0, 0, 0, 50), weapon(WeaponCategory.SMG, 1, 1, 1, 1, 1),
                 0, MovementState.STANDING, 0.0, false);
 
         assertEquals(1.0, DuelModel.effectiveAim(c), DELTA);
@@ -79,7 +79,7 @@ class DuelModelTest {
     @Test
     void effectiveAimForSniperReadsAwpingNotRifling() {
         Combatant c = combatant(
-                new Attributes(100, 0, 100, 0, 0, 0), weapon(WeaponCategory.SNIPER, 1, 1, 1, 1, 1),
+                new Attributes(100, 0, 100, 0, 0, 0, 50), weapon(WeaponCategory.SNIPER, 1, 1, 1, 1, 1),
                 0, MovementState.STANDING, 0.0, false);
 
         assertEquals(1.0, DuelModel.effectiveAim(c), DELTA); // full awping, zero rifling - rifling unused here
@@ -90,7 +90,7 @@ class DuelModelTest {
     @Test
     void tReactAtFullExpectationAndZeroSkillIsExactlyMinReact() {
         Combatant c = combatant(
-                new Attributes(0, 0, 0, 0, 0, 0), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                new Attributes(0, 0, 0, 0, 0, 0, 50), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
                 0, MovementState.STANDING, 1.0, false);
 
         assertEquals(50.0, DuelModel.tReact(c), DELTA);
@@ -99,7 +99,7 @@ class DuelModelTest {
     @Test
     void tReactAtZeroExpectationAndZeroSkillIsExactlyBaseReact() {
         Combatant c = combatant(
-                new Attributes(0, 0, 0, 0, 0, 0), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                new Attributes(0, 0, 0, 0, 0, 0, 50), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
                 0, MovementState.STANDING, 0.0, false);
 
         assertEquals(500.0, DuelModel.tReact(c), DELTA);
@@ -108,10 +108,10 @@ class DuelModelTest {
     @Test
     void tReactAtMaxSkillAppliesFullSixtyPercentReduction() {
         Combatant expected = combatant(
-                new Attributes(0, 0, 0, 100, 100, 0), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                new Attributes(0, 0, 0, 100, 100, 0, 50), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
                 0, MovementState.STANDING, 1.0, false);
         Combatant surprised = combatant(
-                new Attributes(0, 0, 0, 100, 100, 0), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                new Attributes(0, 0, 0, 100, 100, 0, 50), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
                 0, MovementState.STANDING, 0.0, false);
 
         assertEquals(20.0, DuelModel.tReact(expected), DELTA); // 50 * (1 - 0.6)
@@ -123,7 +123,7 @@ class DuelModelTest {
     @Test
     void tAimAtZeroExpectationZeroAimStandingCloseRangeIsExactlyBaseFlickTime() {
         Combatant c = combatant(
-                new Attributes(0, 0, 0, 0, 100, 0), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                new Attributes(0, 0, 0, 0, 100, 0, 50), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
                 0, MovementState.STANDING, 0.0, false);
 
         assertEquals(200.0, DuelModel.tAim(c), DELTA);
@@ -132,7 +132,7 @@ class DuelModelTest {
     @Test
     void tAimAtFullExpectationAndSkillAppliesBothMaxReductions() {
         Combatant c = combatant(
-                new Attributes(100, 100, 0, 0, 100, 0), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                new Attributes(100, 100, 0, 0, 100, 0, 50), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
                 0, MovementState.STANDING, 1.0, false);
 
         // effectiveAim = 1.0 (full aim, full rifling); 200 * (1-0.7) * (1-0.5) = 30
@@ -142,10 +142,10 @@ class DuelModelTest {
     @Test
     void sniperCategoryAddsScopeInTimeOnTopOfEverythingElse() {
         Combatant rifle = combatant(
-                new Attributes(100, 100, 0, 0, 100, 0), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                new Attributes(100, 100, 0, 0, 100, 0, 50), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
                 0, MovementState.STANDING, 1.0, false);
         Combatant sniper = combatant(
-                new Attributes(100, 0, 100, 0, 100, 0), weapon(WeaponCategory.SNIPER, 1, 1, 1, 1, 1),
+                new Attributes(100, 0, 100, 0, 100, 0, 50), weapon(WeaponCategory.SNIPER, 1, 1, 1, 1, 1),
                 0, MovementState.STANDING, 1.0, false);
 
         assertEquals(30.0, DuelModel.tAim(rifle), DELTA);
@@ -204,7 +204,7 @@ class DuelModelTest {
     @Test
     void tDamageWithZeroAimUsesOnlyTheHeadshotChanceFloor() {
         WeaponDefinition w = weapon(WeaponCategory.RIFLE, 25, 0.5, 1.0, 2.0, 600);
-        Combatant self = combatant(new Attributes(0, 0, 0, 0, 0, 0), w, 0, MovementState.STANDING, 0.0, false);
+        Combatant self = combatant(new Attributes(0, 0, 0, 0, 0, 0, 50), w, 0, MovementState.STANDING, 0.0, false);
         Combatant unarmoredOpponent = combatant(
                 Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, false);
 
@@ -218,7 +218,7 @@ class DuelModelTest {
     @Test
     void tDamageWithFullEffectiveAimHasAHigherHeadshotChanceAndKillsFaster() {
         WeaponDefinition w = weapon(WeaponCategory.RIFLE, 25, 0.5, 1.0, 2.0, 600);
-        Combatant self = combatant(new Attributes(100, 100, 0, 0, 0, 0), w, 0, MovementState.STANDING, 0.0, false);
+        Combatant self = combatant(new Attributes(100, 100, 0, 0, 0, 0, 50), w, 0, MovementState.STANDING, 0.0, false);
         Combatant unarmoredOpponent = combatant(
                 Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, false);
 
@@ -231,7 +231,7 @@ class DuelModelTest {
     @Test
     void armoredOpponentIncreasesTimeToKillViaArmorPenetration() {
         WeaponDefinition w = weapon(WeaponCategory.RIFLE, 25, 0.5, 1.0, 2.0, 600);
-        Combatant self = combatant(new Attributes(0, 0, 0, 0, 0, 0), w, 0, MovementState.STANDING, 0.0, false);
+        Combatant self = combatant(new Attributes(0, 0, 0, 0, 0, 0, 50), w, 0, MovementState.STANDING, 0.0, false);
         Combatant armoredOpponent = combatant(Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, true);
 
         // effectiveDamage = 25 * 1.05 * 0.5 = 13.125, shotsNeeded = ceil(100/13.125) = 8
@@ -242,7 +242,7 @@ class DuelModelTest {
     @Test
     void tDamageAgainstAWoundedOpponentNeedsFewerShots() {
         WeaponDefinition w = weapon(WeaponCategory.RIFLE, 25, 0.5, 1.0, 2.0, 600);
-        Combatant self = combatant(new Attributes(0, 0, 0, 0, 0, 0), w, 0, MovementState.STANDING, 0.0, false);
+        Combatant self = combatant(new Attributes(0, 0, 0, 0, 0, 0, 50), w, 0, MovementState.STANDING, 0.0, false);
         Combatant woundedOpponent = new Combatant(
                 Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, false, 20.0);
 
@@ -257,7 +257,7 @@ class DuelModelTest {
     @Test
     void partialDamageDealtIsZeroWhenCutoffIsBeforeTheAttackersFirstShot() {
         WeaponDefinition w = weapon(WeaponCategory.RIFLE, 25, 0.5, 1.0, 2.0, 600);
-        Combatant attacker = combatant(new Attributes(0, 0, 0, 0, 0, 0), w, 0, MovementState.STANDING, 0.0, false);
+        Combatant attacker = combatant(new Attributes(0, 0, 0, 0, 0, 0, 50), w, 0, MovementState.STANDING, 0.0, false);
         Combatant defender = combatant(Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, false);
 
         // attacker's firstShotTime = tReact(500) + tAim(200) = 700ms
@@ -267,7 +267,7 @@ class DuelModelTest {
     @Test
     void partialDamageDealtCountsExactlyOneShotJustAfterTheFirstShotTime() {
         WeaponDefinition w = weapon(WeaponCategory.RIFLE, 25, 0.5, 1.0, 2.0, 600);
-        Combatant attacker = combatant(new Attributes(0, 0, 0, 0, 0, 0), w, 0, MovementState.STANDING, 0.0, false);
+        Combatant attacker = combatant(new Attributes(0, 0, 0, 0, 0, 0, 50), w, 0, MovementState.STANDING, 0.0, false);
         Combatant defender = combatant(Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, false);
 
         // firstShotTime = 700ms, effectiveInterval = 100/0.65 ~= 153.8ms; cutoff at 750ms
@@ -279,7 +279,7 @@ class DuelModelTest {
     @Test
     void partialDamageDealtIsCappedOneShotShortOfTheAttackersOwnKillingBlow() {
         WeaponDefinition w = weapon(WeaponCategory.RIFLE, 25, 0.5, 1.0, 2.0, 600);
-        Combatant attacker = combatant(new Attributes(0, 0, 0, 0, 0, 0), w, 0, MovementState.STANDING, 0.0, false);
+        Combatant attacker = combatant(new Attributes(0, 0, 0, 0, 0, 0, 50), w, 0, MovementState.STANDING, 0.0, false);
         Combatant defender = combatant(Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, false);
 
         // attacker's own shotsNeeded against a full-health defender is 4 (miss chance
@@ -291,7 +291,7 @@ class DuelModelTest {
     @Test
     void partialDamageDealtCapAdjustsForAnAlreadyWoundedDefender() {
         WeaponDefinition w = weapon(WeaponCategory.RIFLE, 25, 0.5, 1.0, 2.0, 600);
-        Combatant attacker = combatant(new Attributes(0, 0, 0, 0, 0, 0), w, 0, MovementState.STANDING, 0.0, false);
+        Combatant attacker = combatant(new Attributes(0, 0, 0, 0, 0, 0, 50), w, 0, MovementState.STANDING, 0.0, false);
         Combatant woundedDefender = new Combatant(
                 Attributes.AVERAGE, w, 0, MovementState.STANDING, 0.0, false, 30.0);
 
@@ -304,8 +304,8 @@ class DuelModelTest {
     @Test
     void winnerHealthRemainingIsFullHealthOnAnOverwhelmingCleanWin() {
         WeaponDefinition w = weapon(WeaponCategory.RIFLE, 25, 0.5, 1.0, 2.0, 600);
-        Attributes max = new Attributes(100, 100, 100, 100, 100, 100);
-        Attributes min = new Attributes(0, 0, 0, 0, 0, 0);
+        Attributes max = new Attributes(100, 100, 100, 100, 100, 100, 50);
+        Attributes min = new Attributes(0, 0, 0, 0, 0, 0, 50);
         Combatant fast = combatant(max, w, 0, MovementState.STANDING, 1.0, false);
         Combatant slow = combatant(min, w, 0, MovementState.STANDING, 0.0, false);
 
@@ -383,8 +383,8 @@ class DuelModelTest {
     @Test
     void higherAimWinsMoreOftenAllElseEqualOnRifles() {
         WeaponDefinition w = weapon(WeaponCategory.RIFLE, 30, 0.7, 0.97, 4.0, 600);
-        Attributes goodAim = new Attributes(100, 50, 50, 50, 50, 50);
-        Attributes poorAim = new Attributes(0, 50, 50, 50, 50, 50);
+        Attributes goodAim = new Attributes(100, 50, 50, 50, 50, 50, 50);
+        Attributes poorAim = new Attributes(0, 50, 50, 50, 50, 50, 50);
         Combatant skilled = combatant(goodAim, w, 300, MovementState.STANDING, 0.5, false);
         Combatant unskilled = combatant(poorAim, w, 300, MovementState.STANDING, 0.5, false);
 
@@ -403,8 +403,8 @@ class DuelModelTest {
     @Test
     void higherRiflingWinsMoreOftenOnRiflesEvenWithEqualAim() {
         WeaponDefinition w = weapon(WeaponCategory.RIFLE, 30, 0.7, 0.97, 4.0, 600);
-        Attributes goodRifling = new Attributes(70, 100, 50, 50, 50, 50);
-        Attributes poorRifling = new Attributes(70, 0, 50, 50, 50, 50);
+        Attributes goodRifling = new Attributes(70, 100, 50, 50, 50, 50, 50);
+        Attributes poorRifling = new Attributes(70, 0, 50, 50, 50, 50, 50);
         Combatant skilled = combatant(goodRifling, w, 300, MovementState.STANDING, 0.5, false);
         Combatant unskilled = combatant(poorRifling, w, 300, MovementState.STANDING, 0.5, false);
 
@@ -423,8 +423,8 @@ class DuelModelTest {
     @Test
     void higherAwpingWinsMoreOftenOnSnipersEvenWithEqualAim() {
         WeaponDefinition w = weapon(WeaponCategory.SNIPER, 115, 0.975, 0.99, 1.0, 41);
-        Attributes goodAwping = new Attributes(70, 50, 100, 50, 50, 50);
-        Attributes poorAwping = new Attributes(70, 50, 0, 50, 50, 50);
+        Attributes goodAwping = new Attributes(70, 50, 100, 50, 50, 50, 50);
+        Attributes poorAwping = new Attributes(70, 50, 0, 50, 50, 50, 50);
         Combatant skilled = combatant(goodAwping, w, 300, MovementState.STANDING, 0.5, false);
         Combatant unskilled = combatant(poorAwping, w, 300, MovementState.STANDING, 0.5, false);
 

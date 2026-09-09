@@ -10,7 +10,8 @@
         "awping": 50,
         "reaction": 50,
         "gameSense": 50,
-        "consistency": 50
+        "consistency": 50,
+        "communication": 50
       }
     },
     {
@@ -21,7 +22,8 @@
         "awping": 50,
         "reaction": 50,
         "gameSense": 50,
-        "consistency": 50
+        "consistency": 50,
+        "communication": 50
       }
     },
     {
@@ -32,7 +34,8 @@
         "awping": 50,
         "reaction": 50,
         "gameSense": 50,
-        "consistency": 50
+        "consistency": 50,
+        "communication": 50
       }
     },
     {
@@ -43,7 +46,8 @@
         "awping": 50,
         "reaction": 50,
         "gameSense": 50,
-        "consistency": 50
+        "consistency": 50,
+        "communication": 50
       }
     },
     {
@@ -54,7 +58,8 @@
         "awping": 50,
         "reaction": 50,
         "gameSense": 50,
-        "consistency": 50
+        "consistency": 50,
+        "communication": 50
       }
     }
   ]

@@ -1,5 +1,10 @@
 # D6 reference pipeline
 
+For broad demo collection (all discovered events, player movement/aim/economy state,
+grenade trajectories, resumable directory processing), start with the
+[telemetry archive guide](ARCHIVE.md). Its CSVs can feed this existing neutral
+pipeline using `extract_demos --from-archive`, without parsing the demo again.
+
 Implemented: strict neutral-export reader, shared Python metrics, live Java/Python
 golden test in CI, local CS2 demo adapter, manifest replay and a **partial descriptive**
 reference snapshot builder. No combat parameters are fitted. Full D6 is still open:

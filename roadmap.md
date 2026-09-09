@@ -1772,3 +1772,13 @@ Runden (259 regulär / 28 OT), alle Scores geprüft. `cohort.py` verbindet p1/p2
 Rundenzähler und Steam-IDs, verweigert Lücken/Duplikate und trennt OT von Regulation.
 Snapshot samt Quellen/Hashes: `data/reference/cologne-mirage-v2/`. 4.886 bedingte
 Trefferbeobachtungen; weiterhin beschreibend/gegated, kein Fit. Andere Maps unangetastet.
+
+**D6-Telemetriearchiv (2026-09-10):** `tools/refstats/archive_demos.py` ergänzt den
+engen Vergleichsadapter um alle entdeckten Events, Spieler-Zustandsverläufe
+(Position/Blick/Bewegung/Waffe/Ökonomie/Flash), Granaten-Trajektorien und
+Coverage-/Hash-Metadaten als CSV. Verzeichnis-Batches, geprüfte Wiederaufnahme,
+konfigurierbare Tick-Abtastung und zusätzliche Parser-Felder; Event-Ticks samt
+Vorgängertick immer enthalten. `extract_demos --from-archive` speist bestehende
+Metriken ohne erneutes Demo-Parsen. Reale Mirage-Demo geprüft (47 Tabellen,
+22 vollständige Runden). D6-Gates/Fit-Abnahme bleiben unverändert offen; keine
+F6-/Engine-Änderungen. Bedienung und Grenzen: `tools/refstats/ARCHIVE.md`.

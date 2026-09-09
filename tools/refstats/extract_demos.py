@@ -169,6 +169,19 @@ def cell(value):
     return str(value)
 
 
+def write_export(data, tables, directory):
+    """Write a fresh neutral export, retaining the raw observations for audit."""
+    directory = Path(directory)
+    directory.mkdir(parents=True)
+    for table, columns in FIELDS.items():
+        with (directory/(table+".csv")).open("w",encoding="utf-8",newline="") as file:
+            writer=csv.DictWriter(file,fieldnames=columns.split(","),lineterminator="\n")
+            writer.writeheader();writer.writerows(data[table])
+    (directory/"source.json").write_text(json.dumps(data["source"],indent=2,allow_nan=False)+"\n",encoding="utf-8")
+    (directory/"raw-events.json").write_text(json.dumps(tables,ensure_ascii=False,allow_nan=False)+"\n",encoding="utf-8")
+    return data
+
+
 def extract(demo, directory, metadata):
     """Parse a demo once for events, once for freeze snapshots; write a new output directory."""
     from demoparser2 import DemoParser
@@ -200,22 +213,16 @@ def extract(demo, directory, metadata):
                   parser={"tool":"demoparser2","version":PARSER_VERSION},header=header,
                   gameBuild=header.get("patch_version","unknown"))
     data = normalize(tables,snapshots,source)
-    directory.mkdir(parents=True)
-    for table, columns in FIELDS.items():
-        with (directory/(table+".csv")).open("w",encoding="utf-8",newline="") as file:
-            writer=csv.DictWriter(file,fieldnames=columns.split(","),lineterminator="\n")
-            writer.writeheader();writer.writerows(data[table])
-    (directory/"source.json").write_text(json.dumps(data["source"],indent=2,allow_nan=False)+"\n",encoding="utf-8")
     # Retain every parsed selected event, including warmup and excluded rounds, for audit
     # and future metrics. No second download on another patch is necessary.
-    (directory/"raw-events.json").write_text(json.dumps(tables,ensure_ascii=False,allow_nan=False)+"\n",encoding="utf-8")
-    return data
+    return write_export(data, tables, directory)
 
 
 def main():
     """Require explicit dataset provenance; parser test files cannot masquerade as pro data."""
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("demo");parser.add_argument("--out",required=True)
+    parser.add_argument("--from-archive",action="store_true",help="Read an archive directory instead of reparsing a .dem")
     parser.add_argument("--map",default="de_mirage");parser.add_argument("--event",required=True)
     parser.add_argument("--match-url",required=True);parser.add_argument("--played-at",required=True)
     parser.add_argument("--sample-kind",choices=["professional","parser-test"],required=True)
@@ -223,7 +230,11 @@ def main():
     args=parser.parse_args()
     if not math.isfinite(args.tick_rate) or args.tick_rate<=0: parser.error("Invalid tick rate")
     source=dict(map=args.map,event=args.event,matchUrl=args.match_url,playedAt=args.played_at,sampleKind=args.sample_kind,tickRate=args.tick_rate)
-    data=extract(args.demo,args.out,source)
+    if args.from_archive:
+        from .archive_reader import extract_archive
+        data=extract_archive(args.demo,args.out,source)
+    else:
+        data=extract(args.demo,args.out,source)
     print("Exported %d complete rounds; excluded %d. %s"%(len(data["rounds"]),len(data["source"]["excludedRounds"]),args.out))
 
 

@@ -2840,3 +2840,23 @@ and a complete no-op after, at the other site. `TeammatesNearbyTest` covers the
 condition directly. `RoleCatalogLoaderTest` gained coverage for `"if"` parsing
 (present/absent, unknown condition, unknown field, non-boolean `negate`). 295 tests
 total in the engine module, all passing.
+
+## 2026-09-10 — D6 broad telemetry archive alongside the comparability adapter
+
+The user requested extraction for current and future calibration work while F6 is
+being developed separately. Added `tools/refstats/archive_demos.py`: all discovered
+events, broad player state, full grenade trajectories, player information and item-drop
+records, with native columns and per-table coverage/type/hash metadata. CSV collection
+is intentionally independent of professional-cohort eligibility and retains warmup,
+restarts and incomplete rounds. Hash-addressed archives support verified resume and
+local directory batches. Default eight-tick player sampling additionally retains every
+event tick and its predecessor; full-tick sampling and extra parser fields are explicit
+options. Queries materialize in the pinned parser, so demos run serially.
+
+`extract_demos --from-archive` streams freeze snapshots and restores typed event facts
+into the existing normalizer and shared metrics, preserving D6's gates and definitions.
+It requires match provenance and validates archive integrity, map and tick rate. This
+avoids requiring another demo parse just to recompute the current reference metrics.
+No engine/F6 code or calibration constants changed. Intent, reaction time, shot targets,
+role compliance and hidden attributes are not inferred from telemetry. See
+`tools/refstats/ARCHIVE.md` for schemas, limitations and the real-demo integration check.

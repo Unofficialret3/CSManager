@@ -1024,6 +1024,82 @@ Mechanik: `STICKY_BONUS` wird `BASE + Discipline-skalierter Term`, sobald F6s
 `Discipline`-Attribut existiert — genau das Muster, das F3 für den künftigen
 `Composure`-Anschluss vorgezeichnet hat.
 
+**F5 implementiert und validiert (2026-09-09):** Neuer `Disposition`-Record
+(`engine.core`, drei Achsen — `aggression`, `independence`, `utilityFocus`, jeweils ein
+vorzeichenbehafteter Lean in `[-1, 1]`, siehe F-A unten), an `Player` neben `Attributes`
+angehängt, mit `Disposition.NEUTRAL` als Default über einen Konstruktor-Overload für
+jeden Aufrufer, der keine eigene Disposition mitgibt. `TacticalAi.score` liest die
+geteilte `data/ai_weights.json`-Tabelle nicht mehr direkt — jeder (Aktion,
+Consideration)-Weight-Lookup läuft jetzt über das neue `engine.ai.DispositionBias.
+effectiveWeight`, das die geteilte Baseline mit der Disposition des bewerteten Spielers
+verzerrt. Das ist die linke Hälfte von F6s eigener künftiger Formel
+`finalWeights = lerp(dispositionBias, roleTarget, effectiveDiscipline)` (F-B) — F6 muss
+nur noch den zweiten Lerp-Operanden ergänzen, sobald `Role`/`Discipline` existieren,
+nicht diese Schicht neu bauen.
+
+Nutzerentscheidung nach Drei-Optionen-Vergleich (siehe DECISIONS.md für den vollen
+Vergleich): **Pro-Spieler-Weight-Bias** — gewählt trotz größerem Aufwand jetzt, weil es
+F6 direkt etwas zum Weiterbauen gibt. Verworfen: drei neue `Consideration`s
+(`DispositionAggression`/`Independence`/`UtilityFocus`), risikoärmer und billiger, aber
+gibt F6 nichts — F6 müsste dieselbe Pro-Spieler-Weight-Bias-Maschinerie dann ohnehin von
+Grund auf bauen, nur unter Zeitdruck; ein hartes Eligibility-Gate (z. B. `Push` für
+niedrige `aggression` gar nicht erst als Kandidat), verworfen, weil es direkt einer
+bereits etablierten Projektregel widerspricht (siehe F2-Eintrag oben: Eligibility ist
+eine harte Schranke, Priorität eine Ermessensfrage, ein Trait darf eine legale Option
+nicht automatisch disqualifizieren) — ein durchgehend passives Team könnte strukturell
+unfähig werden, je einen Site anzulaufen, selbst wenn es offensichtlich richtig wäre.
+
+Eine echte algebraische Falle wurde vor dem Ausliefern gefunden, nicht danach: der
+erste Entwurf skalierte eine Aktions-Gewichtsreihe komplett uniform (z. B. jede
+Consideration von `Push` um denselben `aggression`-Faktor) — das hat **null Effekt**
+auf `TacticalAi.score`s Ergebnis, da der gewichtete geometrische Mittelwert
+skaleninvariant gegenüber einer uniformen Skalierung aller Gewichte in der Summe ist
+(kürzt sich zwischen Zähler und `totalWeight` heraus). Derselbe Grenzfall trifft noch
+härter zu, wann immer eine Aktion nur eine einzige Consideration mit Gewicht > 0 hat
+(der Regelfall in diesem Projekts eigenen `weightsFavoring`/`headToHead`-Testhelfern):
+jedes positive Gewicht auf einem Einzelterm liefert dasselbe Ergebnis — `DispositionBias`
+bleibt in solchen Tests bauartbedingt unsichtbar, kein Bug. Der reale Effekt zeigt sich
+erst, wenn sich die Considerations einer Aktion relativ zueinander verschieben, oder
+unter der echten, mehrgliedrigen `ai_weights.json`.
+
+Acht kuratierte Zellen, kein volles Raster: `Push:distanceConfidence` /
+`Hold:distanceConfidence` / `Fallback:distanceConfidence` stehen sich bei `aggression`
+entgegen; `Peek:informationUrgency` / `Reposition:boredom` (beide `+independence`) gegen
+`Trade:beliefMatch` (`-independence`); `PickupBomb:teamCommitment` /
+`Defuse:teammatesCovering` (beide Richtung Support-Pol, `-utilityFocus`).
+`utilityFocus` erreicht bewusst nur zwei Zellen — dem aktuellen Zehn-Aktionen-Set fehlt
+eine explizite "Duell suchen"-Aktion für den "eigene Frags"-Pol; Block Hs
+Utility-Entscheidungen (sobald H4 landet) sind ein deutlich stärkeres künftiges Zuhause
+für diese Achse. Grenzen (`[-1, 1]` statt `[0, 100]`, da bipolarer Lean statt
+unipolarer Skill-Magnitude) und Bias-Stärke (`STRENGTH = 0,7`) sind Projekt-eigene,
+unbelegte Platzhalter-Entscheidungen, siehe DECISIONS.md. Fingerprint auf `F5-v1`
+erhöht (`decision=scored-considerations-with-noise-hysteresis-and-disposition`).
+
+Für jeden bestehenden Spieler als unwirksam verifiziert: `Disposition.NEUTRAL` (der
+Default über `Player`s Vier-Argument-Konstruktor — jeder `Roster`-geladene,
+`PlaceholderAi`-Fixture- und Vor-F5-Test-Spieler) reproduziert `score`s Vor-F5-Ausgabe
+bit-für-bit — der Batch-Sanity-Check (200 Runden, Seed 42) ist **identisch zu F4s
+eigenen Zahlen bis auf die Nachkommastelle** (A 31,0 % / B 69,0 %, Plant 7,5 %/0 %,
+Rundendauer im Schnitt 22,5 s). Als Bestätigung dokumentiert, nicht als neuer
+Datenpunkt: dieser Umbau war als verhaltensneutral für heutige Rosters geplant, und ist
+es messbar auch. `Roster`/`data/*.json`-Rosterladen trägt noch keine `Disposition` —
+das zu erweitern ist Block Ks Aufgabe (echte Spielergenerierung), passend zu F-Cs
+eigener Einordnung unten.
+
+Tests: `DispositionBiasTest` prüft `effectiveWeight`s Mathematik direkt (Neutral
+reproduziert die Basis exakt, jede Achsen-Extremwert liefert exakt `exp(±STRENGTH)` nur
+auf den eigenen Zellen, eine echte aber nicht-kuratierte Zelle bleibt selbst bei
+maximaler Disposition unberührt, ein Null-/Negativ-Basisgewicht wird nie eingeschaltet).
+Ein neuer `TacticalAiTest` erfüllt F5s eigene DoD direkt: zwei Spieler, identische
+Attribute, nur `independence` unterschiedlich (+1 vs. −1), gleiche Karte/Gewichte/
+frische Death-Info-Belief — der solo-leanende Spieler wählt `Push`, der
+gruppenleanende `Trade`. Bewusst auf der jeweils ersten Entscheidung gemessen (kein
+vorher committetes Ziel), um F4s `STICKY_BONUS` als Störgröße zu vermeiden, mit einem
+rauscharmen Attributprofil (`GameSense = 100, Consistency = 100`), damit die
+Disposition-Score-Lücke (~0,06) deutlich über F3s Rauschboden (σ ≈ 0,008) liegt statt
+gegen ihn anzutreten — die Marge wurde vorab in einem Wegwerf-Scratch-Test berechnet,
+dieselbe empirie-zuerst-Disziplin wie schon bei F3/F4.
+
 ---
 
 #### F-A: Rollen sind weder Stats noch Tags — sondern eine dritte Ebene

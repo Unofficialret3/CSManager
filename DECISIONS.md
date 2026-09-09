@@ -2473,3 +2473,114 @@ that would otherwise have won by a margin smaller than it, and every `TacticalAi
 scenario that depends on a specific winner was already built around a real, dominant
 score gap (own explicit design goal per the F2/F3 entries above), not a marginal one.
 The full engine/batch/viewer suite passes unchanged.
+
+---
+
+## 2026-09-09 — F5: per-player weight bias (`dispositionBias`), not new Considerations or a hard gate
+
+**Decision:** A new `Disposition` record (`engine.core`, three axes — `aggression`,
+`independence`, `utilityFocus`, each a signed lean in `[-1, 1]`) attaches to `Player`
+alongside `Attributes`, defaulting to `Disposition.NEUTRAL` via a convenience
+constructor overload for every caller that doesn't supply one. `TacticalAi.score` no
+longer reads `weights` (the shared `data/ai_weights.json` table) directly — every
+(action, consideration) weight lookup now goes through the new
+`engine.ai.DispositionBias.effectiveWeight`, which biases that shared baseline by the
+scored player's `Disposition`. This is the left half of F6's own eventual
+`finalWeights = lerp(dispositionBias, roleTarget, effectiveDiscipline)` (roadmap F-B) —
+F6 only needs to add the second lerp operand once `Role`/`Discipline` exist, not build
+this layer from scratch.
+
+**Alternatives considered (user comparison, three options plus a recommendation):**
+1. **Three new `Consideration`s** (`DispositionAggression`/`Independence`/
+   `UtilityFocus`), scored and weighted in `ai_weights.json` exactly like the existing
+   twelve. Lowest-risk, cheapest, zero new architecture — the recommended option going
+   in. Not chosen because it hands F6 nothing: F6's own `lerp(dispositionBias, …)`
+   formula needs a per-player weight-bias layer to lerp *into*, and this option leaves
+   `weights` as one shared table, meaning F6 would need to build exactly the machinery
+   below anyway, on a compressed timeline once Role/Discipline actually land.
+2. **Hard candidate-eligibility gate** (e.g. a low-`aggression` player's
+   `candidatesFor` never even offers `Push`). Rejected outright: this directly
+   contradicts an already-established project rule — see the F2 entry above,
+   "eligibility is a hard gate, priority is a judgment call, a trait must not
+   auto-disqualify a legal option." A fully passive team could become structurally
+   unable to ever approach a site, even when it's obviously the right call (man-
+   advantage, bomb about to blow) — a real degenerate-round risk, not just a style
+   concern.
+3. **Per-player weight bias (chosen)** — matches the roadmap's own formula shape
+   directly, and least total future work across F5+F6 combined, at the cost of being
+   the larger lift *now*.
+
+**A real algebraic trap, found before it shipped, not after:** the first design drafted
+for this was "disposition scales one action's *entire* weight row uniformly" (e.g. every
+one of `Push`'s considerations multiplied by the same `aggression`-derived factor).
+That has **zero effect** on `TacticalAi.score`'s output: the weighted geometric mean
+(`exp(Σ weight·ln(factor) / Σweight)`) is scale-invariant to uniformly scaling every
+weight in the sum by the same constant — it cancels between the numerator and
+`totalWeight`. The same degenerate case bites even harder whenever an action has only
+one nonzero-weight consideration at all (the common case in this project's own
+`weightsFavoring`/`headToHead` test-isolation helpers): *any* positive weight on a lone
+term produces the identical result, so `DispositionBias`'s effect is invisible in those
+tests by construction, not a bug — the real per-cell effect only shows up once an
+action's *own* considerations shift relative to each other, or under the real,
+multi-consideration `ai_weights.json`. Caught by hand-deriving the math before writing
+the mapping, not by a failing test.
+
+**Cell selection — eight, not a full grid.** `DispositionBias` biases a small, curated
+set of eight (action, consideration) cells, not every cell for every action: `Push:
+distanceConfidence` / `Hold:distanceConfidence` / `Fallback:distanceConfidence` oppose
+each other on `aggression` (a push-leaning player's advance is driven more by "am I
+close enough," a hold-leaning player's caution less so); `Peek:informationUrgency` /
+`Reposition:boredom` (both `+independence`) versus `Trade:beliefMatch` (`-independence`)
+— solo-leaning players act on their own initiative more, and divert for a teammate's
+death less; `PickupBomb:teamCommitment` / `Defuse:teammatesCovering` (both toward the
+support pole, `-utilityFocus`) — a support-leaning player weighs "does this serve the
+team" more before fetching the bomb or committing to a defuse. `utilityFocus` reaches
+only two cells, deliberately: the current ten-action Action-Set has no explicit
+"hunt a duel" action for its "eigene Frags" pole to grab onto. Block H's utility (nade)
+decisions, once H4 lands, are a much stronger future home for that axis than anything
+available now — flagged as a known, honest limitation rather than forced onto a weak
+cell.
+
+**Bounds — `[-1, 1]`, not `[0, 100]`.** Unlike `Attributes` (unipolar skill magnitude,
+0–100, matching the roadmap's own "`Aim 85`" style references), each `Disposition` axis
+is an explicitly bipolar lean ("Raum nehmen ↔ Raum halten"), where the roadmap's own
+"A ↔ B" framing has no natural zero point at either end. A signed `[-1, 1]` range with
+`0` as true neutral matches that shape directly and simplifies the bias math (the axis
+value plugs straight into `exp(axisValue * STRENGTH)` with the correct sign already
+baked in) — this project's own choice, not specified by the roadmap, logged here per
+this file's own purpose.
+
+**Bias magnitude.** `STRENGTH = 0.7` (`exp(±0.7)` ≈ a 2×/0.5× swing at a fully-leaned
+axis) — same placeholder status as every constant in this codebase, pending D6/G3.
+
+**Fingerprint:** `Scenario.fingerprint()` bumped `F4-v1` → `F5-v1`
+(`decision=scored-considerations-with-noise-hysteresis-and-disposition`).
+
+**Verified inert for every existing player.** `Disposition.NEUTRAL` (the default via
+`Player`'s 4-arg constructor — every `Roster`-loaded, `PlaceholderAi`-fixture, and
+pre-F5-test player) reproduces `score`'s pre-F5 output bit-for-bit: the batch sanity
+check (`--n 200 --seed 42`) is **identical to F4's own recorded numbers down to the
+decimal** — A 31.0%/B 69.0% (plant 7.5%/0%), duration mean 22.5s (min 2.6s, p50 4.3s,
+p90/max 115.0s). Reported as confirmation, not a new data point: this refactor was
+designed to be behaviorally inert for today's rosters, and it measurably is. `Roster`/
+`data/*.json` roster loading doesn't carry `Disposition` yet — extending it is Block K's
+job (real player generation), matching roadmap F-C's own framing ("Direkt relevant für
+den Manager-Teil (Block K)... deshalb gehört die Datenstruktur schon in F5" — F5 stands
+up the data structure and mechanic, Block K populates it).
+
+**Tests:** `DispositionBiasTest` — direct tests of `effectiveWeight`'s math: `NEUTRAL`
+reproduces the base weight exactly; each axis's extreme (`±1`) produces exactly
+`exp(±STRENGTH)` on its own cells; a real, nonzero, but non-curated cell
+(`Push:healthConfidence`) is untouched even at maximally extreme disposition; a
+zero/negative base weight is never turned on by bias. `TacticalAiTest` — one new
+behavioral test, `independenceBiasesTradeVsPushOnTheFirstDecision`, satisfying F5's own
+DoD directly: two players, identical `Attributes`, only `independence` differing
+(`+1` vs. `-1`), same map/weights/fresh death-info belief — the solo-leaning player
+picks `Push`, the grouped-leaning player picks `Trade`. Deliberately scored on each
+player's *first-ever* decision (no prior committed action) to avoid F4's
+`STICKY_BONUS` as a confound, and built with a low-noise `Attributes` profile
+(`GameSense = 100, Consistency = 100`) so the ~0.06 disposition-driven score gap sits
+comfortably above F3's noise floor (σ ≈ 0.008) instead of racing it — the margin was
+hand-derived with `Consideration.score` calls in a throwaway scratch harness before
+being written into the real test, the same empirical-first discipline used throughout
+F3/F4. The full engine/batch/viewer suite passes unchanged.

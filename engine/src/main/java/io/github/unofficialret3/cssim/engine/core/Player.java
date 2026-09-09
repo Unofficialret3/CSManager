@@ -16,11 +16,16 @@ public final class Player {
     private final Side side;
     private final Mover mover;
     private final Attributes attributes;
+    private final Disposition disposition;
     private boolean alive = true;
     private double health = FULL_HEALTH;
 
     /**
-     * Creates a player, alive, at whatever position its {@link Mover} starts at.
+     * Creates a player, alive, at whatever position its {@link Mover} starts at, with a
+     * neutral {@link Disposition} (roadmap F5) — a convenience for callers that don't
+     * care about personality-level bias: most engine tests, {@code PlaceholderAi}
+     * fixtures, and every {@code Roster}-loaded player until Block K generates real
+     * dispositions.
      *
      * @param id         this player's identifier
      * @param side       this player's team side
@@ -28,10 +33,25 @@ public final class Player {
      * @param attributes this player's skill attributes
      */
     public Player(PlayerId id, Side side, Mover mover, Attributes attributes) {
+        this(id, side, mover, attributes, Disposition.NEUTRAL);
+    }
+
+    /**
+     * Creates a player, alive, at whatever position its {@link Mover} starts at.
+     *
+     * @param id          this player's identifier
+     * @param side        this player's team side
+     * @param mover       this player's position and movement
+     * @param attributes  this player's skill attributes
+     * @param disposition this player's disposition (roadmap F5) — what they want to do,
+     *                    distinct from {@code attributes}' what they're capable of
+     */
+    public Player(PlayerId id, Side side, Mover mover, Attributes attributes, Disposition disposition) {
         this.id = id;
         this.side = side;
         this.mover = mover;
         this.attributes = attributes;
+        this.disposition = disposition;
     }
 
     /**
@@ -68,6 +88,15 @@ public final class Player {
      */
     public Attributes attributes() {
         return attributes;
+    }
+
+    /**
+     * Returns this player's disposition.
+     *
+     * @return the {@link Disposition}
+     */
+    public Disposition disposition() {
+        return disposition;
     }
 
     /**

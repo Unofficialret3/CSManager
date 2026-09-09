@@ -18,6 +18,9 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Behavior tests for the F2 scored Action-Set decision layer. */
 class TacticalAiTest {
     private static final Attributes STEADY = new Attributes(50, 50, 50, 50, 50, 100, 50);
+    /** Maximum GameSense/Consistency - minimizes F3 decision noise, for tests that need
+     *  a disposition-driven score gap to survive comfortably regardless of noise draw. */
+    private static final Attributes LOW_NOISE = new Attributes(50, 50, 50, 50, 100, 100, 50);
     private static final ZoneId T_SPAWN = new ZoneId("T_SPAWN");
     private static final ZoneId MID = new ZoneId("MID");
     private static final ZoneId A_SITE = new ZoneId("A_SITE");
@@ -38,6 +41,10 @@ class TacticalAiTest {
 
     private static Player player(GridMap map, int id, Side side, int x) {
         return new Player(new PlayerId(id), side, new Mover(map, map.cellCenter(new GridPosition(x, 0)), 320), STEADY);
+    }
+
+    private static Player player(GridMap map, int id, Side side, int x, Disposition disposition) {
+        return new Player(new PlayerId(id), side, new Mover(map, map.cellCenter(new GridPosition(x, 0)), 320), STEADY, disposition);
     }
 
     private static ZoneId zoneOf(GridMap map, Player p) {
@@ -124,6 +131,17 @@ class TacticalAiTest {
 
         Player add(int id, Side side, int x) {
             Player p = player(map, id, side, x);
+            players.add(p);
+            return p;
+        }
+
+        Player add(int id, Side side, int x, Disposition disposition) {
+            Player p = player(map, id, side, x, disposition);
+            players.add(p);
+            return p;
+        }
+
+        Player addRaw(Player p) {
             players.add(p);
             return p;
         }
@@ -306,6 +324,57 @@ class TacticalAiTest {
         assertTrue(tactical(f).currentActionFor(survivor.id()) instanceof Trade, "picks up the trade over its default push");
         f.ticks(30);
         assertEquals(B_SITE, zoneOf(f.map, survivor), "ends up at the believed killer's zone");
+    }
+
+    /** Trade's beliefMatch weighted against distanceConfidence, and Push against its own
+     *  distanceConfidence alone - roadmap F5's own DoD, "two players with identical
+     *  Attributes but different Disposition behave visibly differently": same map,
+     *  weights and belief, only {@code independence} differs. */
+    private static AiWeights tradeVsPushWeights() {
+        Map<String, Map<String, Double>> weights = new LinkedHashMap<>();
+        for (String action : ConsiderationRegistry.actionNames()) {
+            Map<String, Double> perConsideration = new LinkedHashMap<>();
+            for (Consideration c : ConsiderationRegistry.considerationsFor(action)) {
+                double w = switch (action + ":" + c.name()) {
+                    case "Trade:beliefMatch", "Trade:distanceConfidence", "Push:distanceConfidence" -> 1.0;
+                    default -> 0.0;
+                };
+                perConsideration.put(c.name(), w);
+            }
+            weights.put(action, perConsideration);
+        }
+        return new AiWeights("test-disposition", weights);
+    }
+
+    /** LOW_NOISE keeps F3's decision noise minimal so the disposition-driven score gap
+     *  (roughly 0.06, well above LOW_NOISE's σ ≈ 0.008) survives regardless of noise draw. */
+    private static Player lowNoiseSurvivor(GridMap map, int x, Disposition disposition) {
+        return new Player(new PlayerId(2), Side.T, new Mover(map, map.cellCenter(new GridPosition(x, 0)), 320), LOW_NOISE, disposition);
+    }
+
+    @Test
+    void independenceBiasesTradeVsPushOnTheFirstDecision() {
+        var weights = tradeVsPushWeights();
+
+        var solo = new Fixture(corridorMap());
+        solo.add(1, Side.T, 13); // isolated filler - the (unused) bomb carrier
+        var soloSurvivor = solo.addRaw(lowNoiseSurvivor(solo.map, 4, new Disposition(0, 1.0, 0)));
+        var soloMarker = solo.add(3, Side.CT, 13); // isolated - only its id is used
+        solo.start(42, 0.01, A_SITE, B_SITE, 5, 5, weights);
+        solo.sim.beliefStateOf(soloSurvivor.id()).update(new EnemyBelief(soloMarker.id(), B_SITE, 0, 1.0, InfoSource.DEATH_INFO));
+        solo.ticks(1);
+        assertTrue(tactical(solo).currentActionFor(soloSurvivor.id()) instanceof Push,
+                () -> "solo-leaning (independence=+1) should skip the trade, was " + tactical(solo).currentActionFor(soloSurvivor.id()));
+
+        var grouped = new Fixture(corridorMap());
+        grouped.add(1, Side.T, 13);
+        var groupedSurvivor = grouped.addRaw(lowNoiseSurvivor(grouped.map, 4, new Disposition(0, -1.0, 0)));
+        var groupedMarker = grouped.add(3, Side.CT, 13);
+        grouped.start(42, 0.01, A_SITE, B_SITE, 5, 5, weights);
+        grouped.sim.beliefStateOf(groupedSurvivor.id()).update(new EnemyBelief(groupedMarker.id(), B_SITE, 0, 1.0, InfoSource.DEATH_INFO));
+        grouped.ticks(1);
+        assertTrue(tactical(grouped).currentActionFor(groupedSurvivor.id()) instanceof Trade,
+                () -> "grouped-leaning (independence=-1) should take the trade, was " + tactical(grouped).currentActionFor(groupedSurvivor.id()));
     }
 
     @Test

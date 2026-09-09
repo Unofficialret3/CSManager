@@ -4,6 +4,7 @@ import io.github.unofficialret3.cssim.engine.core.Attributes;
 import io.github.unofficialret3.cssim.engine.core.Carried;
 import io.github.unofficialret3.cssim.engine.core.BombState;
 import io.github.unofficialret3.cssim.engine.core.Defusing;
+import io.github.unofficialret3.cssim.engine.core.Disposition;
 import io.github.unofficialret3.cssim.engine.core.Dropped;
 import io.github.unofficialret3.cssim.engine.core.Planted;
 import io.github.unofficialret3.cssim.engine.core.Planting;
@@ -132,6 +133,28 @@ import java.util.Optional;
  * is untouched), and gives F6's `Discipline` a one-line future hook exactly like F3 did
  * for `Composure`: `STICKY_BONUS` becomes `BASE + Discipline-scaled term` once that
  * attribute is unlocked, no new mechanism required.
+ *
+ * <p><b>Roadmap F5 — disposition.</b> {@link #score} no longer reads {@link #weights}
+ * directly: every (action, consideration) weight lookup goes through
+ * {@link DispositionBias#effectiveWeight}, which biases the shared
+ * {@code data/ai_weights.json} baseline by the scored player's {@link Disposition} — the
+ * left half of F6's eventual {@code finalWeights = lerp(dispositionBias, roleTarget,
+ * effectiveDiscipline)} (roadmap F-B); F6 only needs to add the second lerp operand once
+ * `Role`/`Discipline` exist, not rebuild this layer. Chosen (user comparison, see
+ * {@code DECISIONS.md}, 2026-09-09) over adding three new disposition-reading
+ * {@link Consideration}s instead — a lower-risk, lower-effort option that satisfies F5's
+ * own DoD just as well, but would leave {@link #weights} untouched and give F6 nothing
+ * to build on, meaning F6 would need to invent this same per-player weight-bias
+ * machinery from scratch anyway — and over a hard candidate-eligibility gate (e.g. a
+ * low-aggression player never even offered {@link Push}), rejected as directly
+ * contradicting this project's own established "eligibility is a hard gate, priority is
+ * a judgment call" rule (see the F2 entry in {@code DECISIONS.md}): a fully passive team
+ * could become structurally unable to ever approach a site, even when it's obviously the
+ * right call. {@code Disposition.NEUTRAL} (the default for every {@code Player} that
+ * doesn't explicitly supply one) reproduces {@link #score}'s pre-F5 output bit-for-bit —
+ * {@link DispositionBias} biases a small, deliberately curated set of cells, never a
+ * whole action's weight row uniformly, since a uniform per-action multiplier is
+ * mathematically inert in a normalized weighted mean (see that class's own doc).
  */
 public final class TacticalAi implements RoundDriver {
 
@@ -433,20 +456,23 @@ public final class TacticalAi implements RoundDriver {
 
     /** Weighted geometric mean of every {@link Consideration} configured for this
      *  candidate's action type — one near-zero factor pulls the whole score down
-     *  instead of being diluted away, unlike a plain average — plus roadmap F3's
-     *  decision noise: one {@link Rng#nextGaussian()} draw per call, scaled by
-     *  {@link #scoreNoiseSigma}. Draws happen in whatever order {@link #candidatesFor}
-     *  enumerates candidates, itself deterministic for a given seed and round state, so
-     *  this stays reproducible even though it's no longer pure. The returned value can
-     *  fall outside {@code [MIN_FACTOR, 1]} once noise is added — callers only ever
-     *  compare it, never assume that range. */
+     *  instead of being diluted away, unlike a plain average — using this player's own
+     *  effective weights (roadmap F5, {@link DispositionBias#effectiveWeight}: the
+     *  shared {@link #weights} baseline, biased by this player's {@link Disposition}),
+     *  plus roadmap F3's decision noise: one {@link Rng#nextGaussian()} draw per call,
+     *  scaled by {@link #scoreNoiseSigma}. Draws happen in whatever order
+     *  {@link #candidatesFor} enumerates candidates, itself deterministic for a given
+     *  seed and round state, so this stays reproducible even though it's no longer pure.
+     *  The returned value can fall outside {@code [MIN_FACTOR, 1]} once noise is added —
+     *  callers only ever compare it, never assume that range. */
     private double score(TacticalAction candidate, Player player, RoundState round, int now) {
         List<Consideration> considerations = ConsiderationRegistry.considerationsFor(actionName(candidate));
         TacticalContext ctx = new TacticalContext(player, round, map, simulator, now);
         double weightedLogSum = 0;
         double totalWeight = 0;
         for (Consideration consideration : considerations) {
-            double weight = weights.weight(actionName(candidate), consideration.name());
+            double weight = DispositionBias.effectiveWeight(
+                    weights, actionName(candidate), consideration.name(), player.disposition());
             if (weight <= 0) {
                 continue;
             }

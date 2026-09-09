@@ -30,6 +30,21 @@ public final class ViewerSmokeCheck {
                 check(tick(stage) == 0, "initial tick");
                 check(((Label) stage.getScene().lookup("#player-1")).getText().contains("AK-47"), "equipped weapon");
                 check(((Label) stage.getScene().lookup("#player-10")).getText().contains("100.0"), "full roster health");
+                @SuppressWarnings("unchecked")
+                var maps = (ComboBox<ViewerInputs.MapChoice>) stage.getScene().lookup("#map-selection");
+                @SuppressWarnings("unchecked")
+                var weapons = (ComboBox<ViewerInputs.WeaponChoice>) stage.getScene().lookup("#weapon-selection");
+                check(maps.getItems().stream().anyMatch(m -> m.name().equals("Map1")), "user-created map is listed");
+                check(weapons.getItems().size() == io.github.unofficialret3.cssim.batch.Inputs.weapons("").weapons().size(), "full weapon catalog");
+                maps.getSelectionModel().select(maps.getItems().stream().filter(m -> m.name().equals("control_01")).findFirst().orElseThrow());
+                weapons.getSelectionModel().select(weapons.getItems().stream().filter(w -> w.id().equals("awp")).findFirst().orElseThrow());
+                button(stage, "Load round").fire();
+                check(((Label) stage.getScene().lookup("#player-1")).getText().contains("AWP"), "selected weapon is equipped");
+                button(stage, "Reset").fire();
+                check(((Label) stage.getScene().lookup("#player-10")).getText().contains("AWP"), "reset retains weapon");
+                maps.getSelectionModel().select(maps.getItems().stream().filter(m -> m.name().equals("arena_01")).findFirst().orElseThrow());
+                weapons.getSelectionModel().select(weapons.getItems().stream().filter(w -> w.id().equals("ak_47")).findFirst().orElseThrow());
+                button(stage, "Load round").fire();
                 button(stage, "Step").fire();
                 check(tick(stage) == 1, "single step");
 

@@ -1913,3 +1913,21 @@ requirements and viewer helpers have Javadocs. An explicit documented BeliefStat
 constructor preserves its previous default-constructor behavior and clears the existing
 Javadoc warning. The live log associates subsequent damage/death with the known firing
 offset; neutral export remains tick-granular.
+
+
+---
+
+## 2026-09-09 — Viewer map and weapon dropdowns
+
+Map choices come from a build-generated, sorted index of all `data/maps/*.json`
+files, and all those maps are bundled. A resource index works inside installed JARs
+without relying on the working directory or hardcoding map names. Map menu labels use
+filenames rather than internal mapId, so an editor file such as Map1.json with an
+internal `untitled` ID stays recognizable. Open map adds external JSON files to the
+same menu. Validation happens on load, so an incomplete map does not block startup.
+
+Weapon choices include the full catalog with readable names and stable IDs; the
+selected weapon is passed into the actual scenario for every player. Labs retain their
+required combat_lab geometry and default to Glock-18, but allow weapon experiments.
+Switching back to standard restores its prior selections; Reset replays the loaded
+scenario rather than unapplied dropdown edits. No engine behavior changed.

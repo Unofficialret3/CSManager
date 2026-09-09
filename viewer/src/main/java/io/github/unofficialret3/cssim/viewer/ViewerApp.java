@@ -136,12 +136,48 @@ public final class ViewerApp extends Application {
         showCones.setOnAction(event -> render());
         var seedInput = new TextField(Long.toString(seed));
         seedInput.setPrefWidth(100);
-        var mapInput = new TextField("arena_01");
+        var mapInput = new ComboBox<ViewerInputs.MapChoice>();
+        mapInput.setId("map-selection");
+        mapInput.getItems().setAll(ViewerInputs.maps());
+        mapInput.getSelectionModel().select(mapInput.getItems().stream().filter(m -> m.name().equals("arena_01")).findFirst().orElseThrow());
         mapInput.setPrefWidth(160);
+        var weaponInput = new ComboBox<ViewerInputs.WeaponChoice>();
+        weaponInput.setId("weapon-selection");
+        weaponInput.getItems().setAll(scenario.weapons().weapons().stream()
+                .map(w -> new ViewerInputs.WeaponChoice(w.id(), w.name())).toList());
+        weaponInput.getSelectionModel().select(weaponInput.getItems().stream().filter(w -> w.id().equals("ak_47")).findFirst().orElseThrow());
+        weaponInput.setPrefWidth(160);
+        var standardMap = new javafx.beans.property.SimpleObjectProperty<>(mapInput.getValue());
+        var standardWeapon = new javafx.beans.property.SimpleObjectProperty<>(weaponInput.getValue());
+        var importMap = new Button("Open map…");
+        importMap.setOnAction(event -> {
+            var chooser = new javafx.stage.FileChooser();
+            chooser.setTitle("Open map JSON");
+            chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Map JSON", "*.json"));
+            var file = chooser.showOpenDialog(stage);
+            if (file != null) {
+                var choice = ViewerInputs.external(file.toPath());
+                if (!mapInput.getItems().contains(choice)) mapInput.getItems().add(choice);
+                mapInput.getSelectionModel().select(choice);
+            }
+        });
         mode.setId("combat-mode");
         mode.getItems().addAll("Standard round", "Peek & retreat", "Support swing");
         mode.getSelectionModel().selectFirst();
-        mode.setOnAction(event -> mapInput.setDisable(!mode.getValue().equals("Standard round")));
+        mode.setOnAction(event -> {
+            boolean lab = !mode.getValue().equals("Standard round");
+            if (lab && !mapInput.isDisabled()) {
+                standardMap.set(mapInput.getValue());
+                standardWeapon.set(weaponInput.getValue());
+                mapInput.getSelectionModel().select(mapInput.getItems().stream().filter(m -> m.name().equals("combat_lab") && m.bundled()).findFirst().orElseThrow());
+                weaponInput.getSelectionModel().select(weaponInput.getItems().stream().filter(w -> w.id().equals("glock_18")).findFirst().orElseThrow());
+            } else if (!lab && mapInput.isDisabled()) {
+                mapInput.getSelectionModel().select(standardMap.get());
+                weaponInput.getSelectionModel().select(standardWeapon.get());
+            }
+            mapInput.setDisable(lab);
+            importMap.setDisable(lab);
+        });
         var load = new Button("Load round");
         load.setOnAction(event -> {
             playback.stop();
@@ -149,9 +185,8 @@ public final class ViewerApp extends Application {
             try {
                 long nextSeed = Long.parseLong(seedInput.getText().trim());
                 String nextMode = mode.getValue();
-                boolean lab = !nextMode.equals("Standard round");
-                var next = new Scenario(scenario.a(), scenario.b(), Inputs.map(lab ? "combat_lab" : mapInput.getText().trim()),
-                        scenario.weapons(), lab ? "glock_18" : "ak_47", scenario.aSide());
+                var next = new Scenario(scenario.a(), scenario.b(), mapInput.getValue().load(),
+                        scenario.weapons(), weaponInput.getValue().id(), scenario.aSide());
                 var session = new LiveRound(next, nextSeed, nextMode);
                 activeMode = nextMode;
                 scenario = next;
@@ -167,7 +202,7 @@ public final class ViewerApp extends Application {
             }
         });
         var controls = new FlowPane(12, 8, play, step, reset, new Label("Speed"), speed, speedLabel, tick);
-        var setup = new FlowPane(12, 8, mode, new Label("Map ID / JSON path"), mapInput, new Label("Seed"), seedInput, load);
+        var setup = new FlowPane(12, 8, mode, new Label("Map"), mapInput, importMap, new Label("Weapon"), weaponInput, new Label("Seed"), seedInput, load);
         showCombat.setSelected(true);
         showCombat.setOnAction(event -> render());
         showLos.setSelected(false);

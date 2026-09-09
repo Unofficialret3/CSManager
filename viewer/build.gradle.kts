@@ -17,11 +17,22 @@ tasks.register<JavaExec>("desktopSmokeCheck") {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
-// Bundle the demo maps so installed distributions also work outside the repository.
+// Every repository map is packaged and indexed, including user-created maps.
+val viewerMaps = rootProject.fileTree("data/maps") { include("*.json") }
+val generateMapIndex = tasks.register("generateMapIndex") {
+    inputs.files(viewerMaps)
+    val index = layout.buildDirectory.file("generated/map-index/maps/index.txt")
+    outputs.file(index)
+    doLast {
+        val destination = index.get().asFile
+        destination.parentFile.mkdirs()
+        destination.writeText(viewerMaps.files.sortedBy { it.name }.joinToString("\n", postfix = "\n") { it.name })
+    }
+}
 tasks.processResources {
-    from(rootProject.file("data/maps/arena_01.json")) { into("maps") }
-    from(rootProject.file("data/maps/control_01.json")) { into("maps") }
-    from(rootProject.file("data/maps/combat_lab.json")) { into("maps") }
+    dependsOn(generateMapIndex)
+    from(viewerMaps) { into("maps") }
+    from(layout.buildDirectory.dir("generated/map-index"))
 }
 
 dependencies {

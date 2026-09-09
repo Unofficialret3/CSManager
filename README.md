@@ -8,12 +8,18 @@ The bundled `arena_01` opens paused at tick zero in a real 5v5 round.
 
 - **Play / Pause**, **Step**, **Speed** (0.25–8×), and **Reset** control live playback.
   Completion pauses automatically; Reset replays the same setup and seed.
-- In **Standard round**, **Load round** accepts a bundled map ID (`arena_01`, `control_01`) or JSON path and a seed.
+- Choose **Map** and **Weapon** from dropdowns, then **Load round**. The map menu
+  includes every `data/maps/*.json` file (including `Map1`), packaged automatically
+  on the next build/run. Weapon choices include the complete catalog and apply to all
+  players. **Open map…** adds an external JSON file to the map menu.
+  Reset retains the loaded map, weapon and seed.
 - Choose **Peek & retreat**, then **Load round**, to watch A1 take damage and back into
   cover. Choose **Support swing** to watch A2 join A1's ongoing fight against B1.
   These are scripted movement demonstrations on `combat_lab`, using the real combat
-  scheduler, shared Glock-18s and fixed baseline attributes (Consistency 100).
-  Seed 42 is the verified demonstration; Reset repeats the loaded mode and seed.
+  scheduler and fixed baseline attributes (Consistency 100). Labs lock the map and
+  default to shared Glock-18s; another weapon can be selected for experiments.
+  Seed 42 with Glock-18 is the verified demonstration. Returning to Standard round
+  restores its previous map/weapon selections.
 - CT and T lists appear side by side with every player's name, in-hand weapon, HP,
   death status and combat phase/target.
   Select a row or observer to inspect the player's zone and directional sightlines.
@@ -39,7 +45,8 @@ The bundled `arena_01` opens paused at tick zero in a real 5v5 round.
   subject to belief.
 
 This is a ground-truth debugger with one perception overlay (E5's belief perspective).
-Standard viewer rounds use one shared AK-47; the scripted combat labs use Glock-18s.
+Standard viewer rounds default to a shared AK-47; combat labs default to Glock-18s.
+Both use the selected catalog weapon for every player after Load round.
 There is no inventory or weapon switching.
 The display reports that actual weapon; primary + pistol slots and active-weapon changes
 need a separate engine feature. Full matches and economy remain later roadmap work.

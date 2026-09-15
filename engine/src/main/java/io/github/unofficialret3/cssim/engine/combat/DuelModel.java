@@ -68,6 +68,8 @@ public final class DuelModel {
     private static final double BASE_REACT_MS = 500.0;
     private static final double MIN_REACT_MS = 50.0;
     private static final double REACT_SKILL_MAX_REDUCTION = 0.6;
+    /** Placeholder (roadmap H2, unsourced): at max flash penalty, reaction time doubles. */
+    private static final double FLASH_REACT_PENALTY_MAX = 1.0;
 
     private static final double BASE_FLICK_MS = 200.0;
     private static final double SCOPE_IN_MS = 5.0;
@@ -172,7 +174,8 @@ public final class DuelModel {
         double surprise = Math.pow(1 - self.expectation(), 2);
         double base = MIN_REACT_MS + (BASE_REACT_MS - MIN_REACT_MS) * surprise;
         double reactSkill = (self.attributes().reaction() + self.attributes().gameSense()) / 200.0;
-        return base * (1 - Math.pow(reactSkill, 1.5) * REACT_SKILL_MAX_REDUCTION);
+        return base * (1 - Math.pow(reactSkill, 1.5) * REACT_SKILL_MAX_REDUCTION)
+                * (1 + FLASH_REACT_PENALTY_MAX * self.flashPenalty());
     }
 
     static double tAim(Combatant self) {

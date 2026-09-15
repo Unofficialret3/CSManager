@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class CombatantTest {
@@ -14,6 +15,39 @@ class CombatantTest {
         return new WeaponDefinition(
                 "test_weapon", "Test Weapon", WeaponCategory.RIFLE, List.of(Side.T, Side.CT), 0,
                 30, 0.7, 0.97, 4.0, 600);
+    }
+
+    @Test
+    void sixArgConvenienceConstructorDefaultsToNoFlashPenalty() {
+        Combatant c = new Combatant(Attributes.AVERAGE, weapon(), 0, MovementState.STANDING, 0.5, false);
+
+        assertEquals(0.0, c.flashPenalty());
+    }
+
+    @Test
+    void sevenArgConvenienceConstructorDefaultsToNoFlashPenalty() {
+        Combatant c = new Combatant(Attributes.AVERAGE, weapon(), 0, MovementState.STANDING, 0.5, false, 40.0);
+
+        assertEquals(0.0, c.flashPenalty());
+    }
+
+    @Test
+    void canonicalConstructorCarriesAnExplicitFlashPenalty() {
+        Combatant c = new Combatant(Attributes.AVERAGE, weapon(), 0, MovementState.STANDING, 0.5, false, 100.0, 0.75);
+
+        assertEquals(0.75, c.flashPenalty());
+    }
+
+    @Test
+    void flashPenaltyBelowZeroThrows() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new Combatant(Attributes.AVERAGE, weapon(), 0, MovementState.STANDING, 0.5, false, 100.0, -0.01));
+    }
+
+    @Test
+    void flashPenaltyAboveOneThrows() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new Combatant(Attributes.AVERAGE, weapon(), 0, MovementState.STANDING, 0.5, false, 100.0, 1.01));
     }
 
     @Test

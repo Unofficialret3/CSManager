@@ -5,10 +5,15 @@ import io.github.unofficialret3.cssim.engine.core.Damage;
 import io.github.unofficialret3.cssim.engine.core.Engine;
 import io.github.unofficialret3.cssim.engine.core.Event;
 import io.github.unofficialret3.cssim.engine.core.EventStream;
+import io.github.unofficialret3.cssim.engine.core.FireDamage;
+import io.github.unofficialret3.cssim.engine.core.FireKill;
 import io.github.unofficialret3.cssim.engine.core.Kill;
+import io.github.unofficialret3.cssim.engine.core.PlayerBlinded;
 import io.github.unofficialret3.cssim.engine.core.RoundEnded;
 import io.github.unofficialret3.cssim.engine.core.Side;
 import io.github.unofficialret3.cssim.engine.core.Tick;
+import io.github.unofficialret3.cssim.engine.core.UtilityActive;
+import io.github.unofficialret3.cssim.engine.core.UtilityThrown;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -158,6 +163,12 @@ public final class EventExport implements RoundEventSink, AutoCloseable {
                 case RoundEnded ended -> end = ended;
                 case io.github.unofficialret3.cssim.engine.core.CombatActivity ignored -> { }
                 case Tick ignored -> { }
+                // Utility (Block H) isn't exported yet - a scoped follow-up, not this item's job.
+                case UtilityThrown ignored -> { }
+                case UtilityActive ignored -> { }
+                case PlayerBlinded ignored -> { }
+                case FireDamage ignored -> { }
+                case FireKill ignored -> { }
             }
             eventIndex++;
         }

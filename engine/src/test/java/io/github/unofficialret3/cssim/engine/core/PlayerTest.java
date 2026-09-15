@@ -100,4 +100,106 @@ class PlayerTest {
         assertFalse(player.alive());
         assertEquals(0.0, player.health());
     }
+
+    @Test
+    void notFlashedByDefault() {
+        Player player = player();
+
+        assertFalse(player.isFullyBlind(0));
+        assertEquals(0.0, player.flashPenalty(0));
+    }
+
+    @Test
+    void applyFlashMakesFullyBlindForTheFullBlindWindow() {
+        Player player = player();
+
+        player.applyFlash(10, 5, 3);
+
+        assertTrue(player.isFullyBlind(10));
+        assertTrue(player.isFullyBlind(14));
+        assertFalse(player.isFullyBlind(15), "full-blind window is [10, 15)");
+    }
+
+    @Test
+    void flashPenaltyIsMaximalThroughoutTheFullBlindWindow() {
+        Player player = player();
+
+        player.applyFlash(10, 5, 3);
+
+        assertEquals(1.0, player.flashPenalty(10));
+        assertEquals(1.0, player.flashPenalty(14));
+    }
+
+    @Test
+    void flashPenaltyDecaysLinearlyAcrossTheFadeWindowThenHitsZero() {
+        Player player = player();
+
+        player.applyFlash(10, 5, 3); // full-blind [10,15), fade [15,18)
+
+        assertFalse(player.isFullyBlind(15), "fade window is sight-clear, only reaction is affected");
+        assertEquals(1.0, player.flashPenalty(15), 1e-9);
+        assertEquals(2.0 / 3.0, player.flashPenalty(16), 1e-9);
+        assertEquals(1.0 / 3.0, player.flashPenalty(17), 1e-9);
+        assertEquals(0.0, player.flashPenalty(18));
+    }
+
+    @Test
+    void aWeakerLaterFlashNeverShortensAnExistingWindow() {
+        Player player = player();
+        player.applyFlash(0, 5, 3); // full-blind [0,5), fade [5,8)
+
+        player.applyFlash(2, 1, 1); // would end sooner than the flash already in effect
+
+        assertTrue(player.isFullyBlind(4), "the earlier, longer flash must still be in effect");
+        assertEquals(1.0 / 3.0, player.flashPenalty(7), 1e-9, "the earlier flash's fade window must still be in effect");
+    }
+
+    @Test
+    void aStrongerLaterFlashExtendsTheWindow() {
+        Player player = player();
+        player.applyFlash(0, 2, 1); // full-blind [0,2), fade [2,3)
+
+        player.applyFlash(0, 10, 1); // stronger, thrown at the same instant
+
+        assertTrue(player.isFullyBlind(9));
+        assertFalse(player.isFullyBlind(10));
+    }
+
+    @Test
+    void applyFlashRejectsNegativeInputs() {
+        Player player = player();
+
+        assertThrows(IllegalArgumentException.class, () -> player.applyFlash(-1, 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> player.applyFlash(0, -1, 1));
+        assertThrows(IllegalArgumentException.class, () -> player.applyFlash(0, 1, -1));
+    }
+
+    @Test
+    void fireExposureStartsAtZero() {
+        Player player = player();
+
+        assertEquals(0, player.fireExposureTicks());
+    }
+
+    @Test
+    void updateFireExposureIncrementsWhileInFire() {
+        Player player = player();
+
+        player.updateFireExposure(true);
+        player.updateFireExposure(true);
+        player.updateFireExposure(true);
+
+        assertEquals(3, player.fireExposureTicks());
+    }
+
+    @Test
+    void updateFireExposureResetsAsSoonAsTheyLeaveFire() {
+        Player player = player();
+        player.updateFireExposure(true);
+        player.updateFireExposure(true);
+
+        player.updateFireExposure(false);
+
+        assertEquals(0, player.fireExposureTicks());
+    }
 }

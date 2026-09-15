@@ -141,11 +141,15 @@ public final class Trade {
         return POST_FIGHT_KILLER_EXPECTATION_FLOOR + POST_FIGHT_KILLER_EXPECTATION_GAMESENSE_BONUS * gameSenseFraction;
     }
 
-    private static Combatant withExpectation(Combatant c, double expectation) {
-        return new Combatant(c.attributes(), c.weapon(), c.distance(), c.movementState(), expectation, c.armored(), c.health());
+    /** Package-private for direct testing, same reason {@code DuelModel.tReact} is. */
+    static Combatant withExpectation(Combatant c, double expectation) {
+        return new Combatant(c.attributes(), c.weapon(), c.distance(), c.movementState(), expectation, c.armored(),
+                c.health(), c.flashPenalty());
     }
 
-    private static Combatant withHealth(Combatant c, double health) {
-        return new Combatant(c.attributes(), c.weapon(), c.distance(), c.movementState(), c.expectation(), c.armored(), health);
+    /** Package-private for direct testing, same reason {@code DuelModel.tReact} is. */
+    static Combatant withHealth(Combatant c, double health) {
+        return new Combatant(c.attributes(), c.weapon(), c.distance(), c.movementState(), c.expectation(), c.armored(),
+                health, c.flashPenalty());
     }
 }

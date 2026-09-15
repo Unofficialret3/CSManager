@@ -52,6 +52,29 @@ public final class Pathfinder {
      *                                    map's bounds
      */
     public static Optional<List<GridPosition>> findPath(GridMap map, GridPosition start, GridPosition goal) {
+        return findPath(map, start, goal, List.of());
+    }
+
+    /**
+     * Finds the shortest path between two cells, same as {@link #findPath(GridMap,
+     * GridPosition, GridPosition)}, but treating every {@code hazards} entry's {@link
+     * PathHazard#extraCost} as additional cost on top of the normal move cost (roadmap
+     * H3) — a route can still cross a hazard if there's no cheaper way around, it just
+     * won't be preferred. An empty {@code hazards} list behaves identically to the
+     * plain overload.
+     *
+     * @param map     the map to search
+     * @param start   the starting cell
+     * @param goal    the destination cell
+     * @param hazards extra-cost sources to route around where possible
+     * @return the path from {@code start} to {@code goal} inclusive, in order, or
+     *         {@link Optional#empty()} if {@code start} or {@code goal} isn't walkable,
+     *         or no walkable path connects them
+     * @throws IndexOutOfBoundsException if {@code start} or {@code goal} is outside the
+     *                                    map's bounds
+     */
+    public static Optional<List<GridPosition>> findPath(
+            GridMap map, GridPosition start, GridPosition goal, List<PathHazard> hazards) {
         if (!map.cellAt(start.x(), start.y()).walkable() || !map.cellAt(goal.x(), goal.y()).walkable()) {
             return Optional.empty();
         }
@@ -105,7 +128,7 @@ public final class Pathfinder {
                     continue;
                 }
 
-                double stepCost = diagonal ? DIAGONAL_COST : ORTHOGONAL_COST;
+                double stepCost = (diagonal ? DIAGONAL_COST : ORTHOGONAL_COST) + extraCostAt(nx, ny, hazards);
                 double tentativeG = gScore[current.y()][current.x()] + stepCost;
                 if (tentativeG < gScore[ny][nx]) {
                     gScore[ny][nx] = tentativeG;
@@ -118,6 +141,20 @@ public final class Pathfinder {
         }
 
         return Optional.empty();
+    }
+
+    /** Sums every hazard's extra cost at one cell - additive, since multiple fires
+     * overlapping a cell should be worse to cross than either alone. */
+    private static double extraCostAt(int x, int y, List<PathHazard> hazards) {
+        if (hazards.isEmpty()) {
+            return 0.0;
+        }
+        GridPosition cell = new GridPosition(x, y);
+        double extra = 0.0;
+        for (PathHazard hazard : hazards) {
+            extra += hazard.extraCost(cell);
+        }
+        return extra;
     }
 
     private static boolean canCutCorner(GridMap map, int x, int y, int[] direction) {

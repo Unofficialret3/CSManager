@@ -3255,3 +3255,260 @@ These are guardrail observations, not calibration acceptance. The policy fingerp
 advances to `F7-v4-geometry-facing`; historical reports remain tied
 to their original fingerprints. Small maps remain regression fixtures, not realism
 targets. F7/G3 and H5 remain the owners of later balance calibration.
+
+## 2026-09-15 — H1: smoke as a stateful dynamic occluder, not a record; flight modeled as pure delay
+
+**Decision:** `engine.utility.SmokeCloud` implements `SightBlocker` as a small mutable
+class with an `advanceOneTick()` bump plus an internal elapsed-tick counter — not an
+immutable `record`, and not a class that reaches into `engine.core.Engine`/`MatchState`
+to ask "what tick is it." `RoundSimulator` ticks every `SmokeCloud` currently in its
+(now-mutable) `blockers` list once per `advanceOneTick()`, right before `advanceCombat()`.
+
+**Rationale:** `SightBlocker.isBlocked(GridPosition)` takes no tick parameter by design
+(its own Javadoc: adding smokes later shouldn't require changing the interface or the
+raycast). A stateful cloud that owns only elapsed time, updated externally, mirrors
+`Mover`'s existing "caller advances, object answers queries against its own state"
+split — and avoids adding a *second* cross-reference between `core` and `map`/`utility`
+on top of the one that already exists: `engine.map.Mover` already imports
+`engine.core.Engine` for `TICK_MS`, and `engine.core.RoundSimulator` needs to depend on
+`SmokeCloud` to call its own `throwSmoke`. If `SmokeCloud` also depended on
+`engine.core.Engine` for "now," that would be a second, unrelated `core ↔ utility`
+reference alongside the existing `core ↔ map` one — not something worth introducing
+just to avoid a per-tick counter bump.
+
+**New package:** `engine.utility`, not `engine.map` or `engine.combat`. Smoke only needs
+`map` (it's a pure LOS concept), but flash (H2, player state), Molotov (H3, pathfinding
+cost + damage) and HE/decoy (H4) are all cross-cutting in ways neither `map` nor
+`combat` alone fits — `utility` is deliberately the future home for all of Block H's
+grenade types, not smoke-specific.
+
+**Flight is a time delay, not a trajectory:** no arc, no collision, no miss chance — a
+thrown smoke always lands exactly on its target cell after
+`distance / FLIGHT_SPEED_CELLS_PER_TICK` ticks (rounded up, minimum one). Modeling an
+actual lob arc was considered and rejected for H1: nothing sources a real CS throw
+velocity, and simulating a trajectory just to occlude a landing point buys no behavior
+the roadmap's H1 DoD asks for. Bloom (a further fixed delay after landing before the
+cloud blocks anything) was kept as a separate phase rather than folded into "flight"
+because it's conceptually a different real-world delay (canister opening vs. arriving)
+and the user specifically asked for both to be modeled.
+
+**Placeholder constants, explicitly not sourced:** `RADIUS_CELLS` (4.5, ≈144 units),
+`FLIGHT_SPEED_CELLS_PER_TICK` (2.0, ≈640 units/s) and `BLOOM_TICKS` (15, ≈1.5s) have no
+citation anywhere — unlike `ACTIVE_TICKS` (180, ≈18s), which traces to the user-supplied
+estimate already in `data/weapon-sources.md`. All four get the same treatment
+`DuelModel`'s curve constants get: documented as placeholders on the class itself,
+expected to move under a later calibration pass, never presented as measured.
+
+**Deferred, not fixed here:** `Trade.resolveChain`'s trader `expectation = 1.0` ("perfect
+info" via the death notification) still ignores smoke entirely, even though a smoke now
+existing between the trader and the killer's last known position is exactly the
+situation flagged for Block H back when `Trade` was built (see the 2026-09-07 entry
+above). The user explicitly chose to keep H1's diff scoped to the occluder mechanism and
+track the `Trade` fix as its own follow-up (H1b in `roadmap.md`) rather than bundle it in.
+
+**Events, but no AI wiring:** `throwSmoke` emits `UtilityThrown`/`UtilityActive` (see the
+entry below) so the round log shows what happened, but no AI decides when/where to call
+it — that's explicitly out of scope, deferred to H4. The user asked for the entry point
+to be "future-proof" for that hookup; `throwSmoke(PlayerId thrower, GridPosition target)`
+takes exactly the two pieces of information an eventual AI decision already has to
+produce, so H4 should be able to call it directly without reshaping the method.
+
+## 2026-09-15 — H1's round-log visibility: new generic `UtilityThrown`/`UtilityActive` events, not a reuse of `Damage`/`Kill`
+
+**Decision:** Two new `Event` types, `UtilityThrown(tickIndex, thrower, kind, target)`
+and `UtilityActive(tickIndex, kind, zone, ticksLeft)` (`kind` a new `UtilityKind` enum),
+restore the event sketch roadmap 1.2 originally proposed and never built. `throwSmoke`
+emits `UtilityThrown` immediately; `SmokeCloud` gained a one-line `justActivated()`
+query (`elapsedTicks == flightTicks + bloomTicks`) so `RoundSimulator.advanceUtility`
+can emit `UtilityActive` exactly once, at the tick a cloud finishes blooming, without
+`SmokeCloud` itself needing to know events exist.
+
+**Why not reuse `Damage`/`Kill`:** neither fits a grenade throw at all — there's no
+damage, no victim, no `WeaponDefinition` to attribute a throw to. A generic pair of
+"thrown"/"became active" events, parameterized by `UtilityKind`, is the right shape for
+something that isn't combat.
+
+**Why exactly once, not a per-tick broadcast:** a `UtilityActive` emitted every tick a
+cloud stays active (up to 180 ticks) would flood the round log the same way raw `Tick`
+events already do — why those are filtered out of `batch:run`'s own report (see the C5
+note above). One discrete "just happened" event per transition matches every other
+event in the stream (`Kill`, `BombPlanted`, etc.).
+
+**Blast radius from `Event` being sealed:** adding these two `permits` entries broke
+compilation at every place outside `engine` that switches over `Event` exhaustively —
+`batch`'s `RoundLogFormatter`, `Statistics`, `EventExport`, and `viewer`'s `ArenaDemo`
+(`ViewerApp`'s own switch has a `default` case and needed no change). `RoundLogFormatter`
+got real text for both, since round-log visibility was the actual point.
+`Statistics`/`EventExport`/`ArenaDemo` got `ignored -> {}`, matching the existing
+precedent for `Tick`/`CombatActivity` there — utility stats/CSV/viewer rendering is
+real scope, just not this item's.
+
+## 2026-09-15 — H2: flash as two-phase player state, one deliberately narrow `engine.combat` change
+
+**Decision:** Flash blindness lives directly on `engine.core.Player` (`applyFlash`,
+`isFullyBlind`, `flashPenalty`) as two absolute end-ticks, `flashFullBlindUntilTick`
+and `flashFadeUntilTick`, the same "mutable state + package-private mutator" pattern
+`health`/`alive`/`takeDamage` already use. It is two phases, not one continuous value:
+full blindness (`sees()` returns `false` outright for that player as observer) then a
+separate fading window (sight is back, but `Combatant.flashPenalty` — a new field,
+externally supplied exactly like `expectation` — scales `DuelModel.tReact`).
+
+**Rationale:** A single blindness value that fully blocks sight until it hits zero
+would make the "affects t_react" half of roadmap H2's own requirement ("Flash: Zustand
+am Spieler, wirkt auf `t_react` *und* Sicht") permanently unobservable — by the time
+sight is back, the value would already be zero, so the reaction penalty could never
+show up in a measurable way. Two independent phases make both effects real and
+separately testable, which matches this project's own G-block rule that a mechanism
+without a measurable effect shouldn't exist. Confirmed with the user before
+implementing (2026-09-15) rather than assumed.
+
+**The only `engine.combat` change, made with explicit user go-ahead (2026-09-15):**
+`Combatant` gains one field, `flashPenalty` (`[0, 1]`, validated the same way
+`expectation`/`health` already are), and `DuelModel.tReact` gains one multiplicative
+term, `(1 + FLASH_REACT_PENALTY_MAX * self.flashPenalty())`, applied alongside the
+existing skill-reduction term rather than restructuring the function.
+`FLASH_REACT_PENALTY_MAX = 1.0` (doubles reaction time at max penalty) is an unsourced
+placeholder, same treatment as everything else here. `CombatTiming` needed no change —
+`acquire()` already just forwards to `DuelModel.tReact(combatant)`. Two pre-existing
+`Trade` helpers (`withExpectation`, `withHealth`) rebuild a `Combatant` with one field
+changed; both were silently dropping whatever `flashPenalty` the original carried
+before this change (an oversight predating H2, invisible until this field existed) —
+fixed to preserve it, and both changed from `private` to package-private so a test can
+verify that directly, the same reason `DuelModel.tReact` itself is package-private.
+
+**Targeting reuses `sees()`'s own machinery, not a new geometry system:** a flashbang
+detonation checks every living player's FOV + LOS to the detonation point with the
+exact same `SightCone`+`blockers` combination `sees()` already assembles. This is why
+a smoke sitting between a victim and a flash already protects them without any
+special-casing — `blockers` is shared state, not flash-specific logic.
+
+**One shared intensity, not two invented curves:** `engine.utility.FlashBang.exposureAt`
+scales both `fullBlindTicks` and `fadeTicks` off one distance-driven `k ∈ [0, 1]`
+(1.0 at point-blank, 0.0 at/beyond `MAX_EFFECTIVE_RANGE_UNITS`), rather than inventing
+an independent falloff curve for each phase. A barely-caught victim at the edge of
+range gets a short version of both phases, decaying to no effect at all, rather than a
+hard binary cutoff. View-angle-within-cone falloff (center-of-view vs. edge-of-view)
+and exposure-time tracking (how long they'd been looking before it popped) are both
+explicitly deferred — user decision, 2026-09-15, same treatment as H1's bullet/HE-opens-
+smoke deferral. Only `MAX_FULL_BLIND_TICKS` (~5s) traces to a sourced estimate
+(`data/weapon-sources.md`); `MAX_FADE_TICKS` and `MAX_EFFECTIVE_RANGE_UNITS` have no
+source at all.
+
+**Detonation is a one-shot event, not a persistent occluder:** unlike `SmokeCloud`,
+which stays in the blocker list forever and self-reports `false` once expired, a
+flashbang detonates once. `RoundSimulator` holds a private `PendingFlash` (mirroring
+the existing private `FireState` pattern) with a `ticksRemaining` countdown, decremented
+once per `advanceUtility()` call — deliberately a relative countdown, not a comparison
+against an absolute `engine.state().tickIndex()` value, to keep its timing semantics
+identical to `SmokeCloud`'s own "one call = one tick of progress" model rather than
+depending on exactly when within a tick `tickIndex()` is read. Consumed entries are
+removed from `pendingFlashes` once detonated; unlike `blockers`, there is no
+"answers false forever" requirement here since nothing outside this class ever holds a
+reference to a `PendingFlash`.
+
+**No side/team exemption, including the thrower:** every living player gets checked for
+exposure, matching how other mechanics here don't special-case sides. Real competitive
+CS sometimes limits self-flash duration; not modeled, not asked for.
+
+**New shared helper extracted from H1's `SmokeCloud`:** `engine.utility.GrenadeFlight`
+(package `engine.utility`, `public` because `RoundSimulator.throwFlash` needs it
+directly — flash has no `SightBlocker`-shaped class of its own to hide it behind) now
+holds the flight-speed placeholder and the flight-ticks calculation `SmokeCloud.thrownAt`
+used inline before. Both grenade types share one placeholder flight speed instead of
+each inventing its own unsourced number for what is physically the same kind of throw.
+This was a mechanical refactor of already-tested H1 code (`SmokeCloud`'s existing test
+suite was the safety net, rerun green immediately after) — chosen over duplicating the
+calculation, and over the alternative of leaving a deprecated constant on `SmokeCloud`
+for compatibility, which this codebase avoids for in-progress, unreleased code.
+
+## 2026-09-15 — H2's round-log visibility: `PlayerBlinded`, not a reuse of `UtilityActive`
+
+**Decision:** A new `PlayerBlinded(tickIndex, thrower, victim, fullBlindTicks,
+fadeTicks)` event, emitted from `detonateFlash` once per victim actually affected
+(skipping a zero-exposure "eligible but negligible" case), gives flash the same
+round-log visibility H1 gave smoke.
+
+**Why not `UtilityActive`:** that event models a spatial zone becoming active (a
+smoke bloom, later a molotov ignition) — it carries a `zone`, not a victim. Flash has
+no standing zone of its own; its effect is instantaneous and per-player. Forcing it
+through `UtilityActive` would mean inventing a zone for something that isn't
+zone-shaped. A dedicated per-victim event is the honest fit, mirroring how `Damage`
+is per-victim rather than reusing a zone-shaped event for gunfire.
+
+**Blast radius:** adding this one `permits` entry to `Event` required the same five
+exhaustive-switch consumers H1's retrofit already touched to add one more case each —
+`RoundLogFormatter` gets real text, `Statistics`/`EventExport`/`ArenaDemo` get
+`ignored -> {}`, same precedent.
+
+## 2026-09-15 — H3: fire as a `PathHazard`, not a `SightBlocker`; damage bypasses `engine.combat` entirely
+
+**Decision:** `engine.utility.MolotovFire` mirrors `SmokeCloud`'s lifecycle exactly
+(flying → igniting → active → extinguished, `advanceOneTick()`/internal-counter split,
+`justActivated()`) but implements a new `engine.map.PathHazard` interface instead of
+`SightBlocker`. Damage is applied via `RoundState.applyDamage` — the same path gunfire
+uses — with no `engine.combat`/`Combatant`/`DuelModel` involvement at all.
+
+**Rationale for `PathHazard` living in `engine.map`, not `engine.utility`:**
+`Pathfinder.findPath` needed a new overload consulting hazard costs. The naive design
+— `Pathfinder` importing `engine.utility.MolotovFire` directly — would have created a
+genuinely new `map ↔ utility` cycle: `engine.utility` already imports `engine.map`
+(`GridPosition`, `SightBlocker`) for every existing grenade type, and `engine.core`
+(which imports `engine.utility`) would need `Pathfinder` to accept `MolotovFire`
+instances, pulling `map` into depending on `utility` for the first time — unlike H2's
+`Mover → Engine` case, there was no pre-existing reverse reference to point to here.
+`PathHazard` (a `@FunctionalInterface` with one method, `extraCost(GridPosition)`)
+lives in `engine.map` instead, and `MolotovFire implements PathHazard` — exactly
+mirroring `SightBlocker`'s existing shape and direction (interface in `map`,
+implementation in `utility`, dependency runs one way).
+
+**Fire isn't a `SightBlocker`:** real molotov fire doesn't meaningfully occlude sight
+at this simulation's 2D, no-height-data fidelity, so that isn't modeled — a deliberate
+scope decision, not an oversight, kept out of this class entirely rather than added as
+an always-false stub.
+
+**Damage bypasses `engine.combat` entirely, not routed through `Combatant`:** unlike
+H2's flash (which had to touch `combat.DuelModel.tReact` because reaction time is
+fundamentally a duel-model concept), fire damage in real CS is a flat environmental
+tick unrelated to aim/reaction/expectation — there is no "duel" to model. Routing it
+through `Combatant`/`DuelModel` would have meant inventing meaningless values for
+fields like `movementState`/`expectation` that don't apply to standing in a fire.
+`RoundState.applyDamage(playerId, amount)` already existed as a generic health-application
+path (its own Javadoc even says "e.g. the result of a resolved `DuelModel` fight" —
+"e.g.", not "only") and needed no changes to accept fire damage too. This kept H3 from
+needing any `engine.combat` go-ahead at all.
+
+**Exposure state lives on `Player`, ramp math lives on `MolotovFire` — split the same
+way H2 split flash state (`Player`) from flash exposure math (`FlashBang`):**
+`fireExposureTicks` is a plain incrementing/resetting counter on `Player`
+(`updateFireExposure(boolean)`), mirroring `health`/`alive`/flash's pattern exactly. The
+ramp formula itself (`damagePerTick(consecutiveTicks)`, linear from
+`MIN_DAMAGE_PER_TICK` to `MAX_DAMAGE_PER_TICK` over `DAMAGE_RAMP_TICKS`, then plateau)
+is a static function on `MolotovFire`, kept there rather than on `Player` so `Player`
+stays a dumb state holder and the unsourced placeholder curve lives next to
+`MolotovFire`'s other unsourced constants, all in one place. Explicitly follows
+`data/weapon-sources.md`'s own instruction not to invent a flat DPS.
+
+**`MolotovFire` doesn't know who threw it — `RoundSimulator` pairs it with a `PlayerId`
+externally (`ActiveFire`), for the same reason `SmokeCloud` doesn't know about
+`engine.core.Engine`:** `MolotovFire` living in `engine.utility` and depending on
+`engine.core.PlayerId` (needed for `FireDamage`/`FireKill` event attribution) would be
+a new `utility → core` dependency, on top of the existing `core → utility` one
+(`RoundSimulator` already depends on `MolotovFire` to tick/query it) — a real new
+cycle, not a pre-existing one being pointed to. `RoundSimulator` already legitimately
+knows about `PlayerId`, so a small private `ActiveFire(MolotovFire, PlayerId)` pairing,
+mirroring the existing private `FireState`/`PendingFlash` pattern, keeps the
+attribution where it belongs without widening `MolotovFire`'s dependencies at all.
+
+**Radius, ignition delay, the damage ramp's min/max/window and the path-cost penalty
+are all unsourced placeholders** (only `ACTIVE_TICKS`, ~7s, traces to
+`data/weapon-sources.md`, which also flags Incendiary's figure specifically as needing
+separate verification from Molotov's) — same "flagged, pending calibration" treatment
+every other Block H placeholder gets.
+
+**AI-driven throwing and actually consulting the hazard-aware pathfinding overload are
+both still H4, not this item:** `throwMolotov` exists as a direct API the same way
+`throwSmoke`/`throwFlash` do; nothing in `engine.ai` calls the new `Pathfinder`
+overload yet, and `TacticalAi`'s three existing call sites are untouched, still using
+the plain 3-arg overload. H3 makes the capability real and tested end-to-end (see the
+`PathfinderTest` case using an actual `MolotovFire`, not a lambda test double) without
+deciding when an AI should reach for it.

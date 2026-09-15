@@ -38,6 +38,13 @@ class DuelModelTest {
         return new Combatant(attributes, weapon, distance, movementState, expectation, armored);
     }
 
+    private static Combatant flashedCombatant(
+            Attributes attributes, WeaponDefinition weapon, double distance, MovementState movementState,
+            double expectation, boolean armored, double flashPenalty) {
+        return new Combatant(attributes, weapon, distance, movementState, expectation, armored,
+                Combatant.FULL_HEALTH, flashPenalty);
+    }
+
     // --- effectiveAim: the aim/rifling/awping split ---------------------------------
 
     @Test
@@ -116,6 +123,33 @@ class DuelModelTest {
 
         assertEquals(20.0, DuelModel.tReact(expected), DELTA); // 50 * (1 - 0.6)
         assertEquals(200.0, DuelModel.tReact(surprised), DELTA); // 500 * (1 - 0.6)
+    }
+
+    @Test
+    void tReactAtZeroFlashPenaltyMatchesTheUnflashedBaseline() {
+        Combatant c = flashedCombatant(
+                new Attributes(0, 0, 0, 0, 0, 0, 50), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                0, MovementState.STANDING, 1.0, false, 0.0);
+
+        assertEquals(50.0, DuelModel.tReact(c), DELTA);
+    }
+
+    @Test
+    void tReactAtMaxFlashPenaltyDoublesReactionTime() {
+        Combatant c = flashedCombatant(
+                new Attributes(0, 0, 0, 0, 0, 0, 50), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                0, MovementState.STANDING, 1.0, false, 1.0);
+
+        assertEquals(100.0, DuelModel.tReact(c), DELTA); // 50 * (1 + 1.0)
+    }
+
+    @Test
+    void tReactScalesLinearlyWithPartialFlashPenalty() {
+        Combatant c = flashedCombatant(
+                new Attributes(0, 0, 0, 0, 0, 0, 50), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                0, MovementState.STANDING, 1.0, false, 0.5);
+
+        assertEquals(75.0, DuelModel.tReact(c), DELTA); // 50 * (1 + 0.5)
     }
 
     // --- tAim -----------------------------------------------------------------------

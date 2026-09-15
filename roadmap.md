@@ -1600,6 +1600,7 @@ Das ist die eigentliche Spielentwicklung. Alles davor war Infrastruktur.
 | # | Aufgabe | Wer |
 |---|---|---|
 | H1 | Smoke als dynamischer Occluder im LOS-System | S+D |
+| H1b | `Trade`-`expectation` durch Smoke abschwächen (aus C4/H1 zurückgestellt) | S+D |
 | H2 | Flash: Zustand am Spieler, wirkt auf `t_react` und Sicht | S+D |
 | H3 | Molotov: temporäre Kostenzone im Pathfinding + Schaden | D |
 | H4 | Utility-Nutzung in die Utility AI integrieren (Wann werfe ich was wohin?) | **S** |
@@ -1612,13 +1613,74 @@ H3 prüft getrennte Feuerdauer, Ausbreitung und Schadensrampe für T/CT. Vor HE/
 in H4 müssen Blast-Falloff/Armor bzw. Sound/Expiry spezifiziert werden. Keine
 Wirkungskurve aus einem einzelnen Maximalwert erfinden. J1 prüft die Kauf-/Carry-Regeln.
 
-**Offen aus C4:** `engine.combat.Trade` gibt einem Trader pauschal `expectation = 1.0`
-("perfekte Information" — die Death-Notification zeigt genau, wo der Killer steht).
-Das ist nur korrekt, solange der Killer für den Trader tatsächlich sichtbar/bekannt
-ist. Sobald H1 Smokes als dynamische Occluder einführt, muss dieser Bonus entfallen
-oder abgeschwächt werden, wenn Smoke zwischen Trader und der zuletzt bekannten
-Killer-Position liegt — sonst "weiß" ein Trader durch Smoke hindurch, wo der Killer
-steht, was nicht realistisch ist. Volle Begründung: `DECISIONS.md`.
+**H1 implementiert (2026-09-15):** `engine.utility.SmokeCloud` implementiert
+`SightBlocker` (roadmap 1.5/B5) — Flug (reine Zeitverzögerung, keine Flugbahn, kein
+Miss-Chance) → Bloom → aktives Blocken → dauerhaftes Verschwinden, ohne dass je etwas
+aus der Blocker-Liste entfernt wird. `RoundSimulator.throwSmoke(thrower, target)`
+hängt eine Wolke an; `advanceOneTick()` tickt sie vor `advanceCombat()`, sodass
+bestehender LOS-Verlust-Code (Sichtverlust bricht Kontakt ab) unverändert auch für
+Smoke greift — keine Sonderbehandlung nötig, genau wie in `SightBlocker`s Javadoc
+angelegt. Dauer (18s/180 Ticks) ist die einzige mit einer Quelle (`weapon-sources.md`,
+weiterhin unverifiziert); Radius (4,5 Zellen), Fluggeschwindigkeit (2,0 Zellen/Tick)
+und Bloom-Zeit (15 Ticks) haben **keine** Quelle und sind Platzhalter wie `DuelModel`s
+Kurvenkonstanten — liegen als Konstanten auf `SmokeCloud`, nicht in `weapons.json`
+(dort existiert noch kein Granaten-Datenmodell, das ist J1). Bullet/HE-Öffnungen sind
+nicht modelliert. AI-gesteuertes Werfen (wann/wohin) bleibt explizit H4; H1 liefert eine
+direkte Engine-API (`throwSmoke`). Wurf und Bloom-Abschluss sind im Round-Log sichtbar:
+`UtilityThrown` feuert sofort beim Werfen, `UtilityActive` genau einmal, wenn die Wolke
+fertig geblüht ist (`SmokeCloud.justActivated()` erkennt den Übergang, ohne dass die
+Klasse selbst etwas von Events wissen muss) — kein Tick-für-Tick-Spam über die ganzen
+180 aktiven Ticks.
+
+**Offen aus C4, jetzt H1b:** `engine.combat.Trade` gibt einem Trader pauschal
+`expectation = 1.0` ("perfekte Information" — die Death-Notification zeigt genau, wo
+der Killer steht). Das ist nur korrekt, solange der Killer für den Trader tatsächlich
+sichtbar/bekannt ist. Jetzt, wo H1 Smokes als dynamische Occluder eingeführt hat, muss
+dieser Bonus entfallen oder abgeschwächt werden, wenn Smoke zwischen Trader und der
+zuletzt bekannten Killer-Position liegt — sonst "weiß" ein Trader durch Smoke hindurch,
+wo der Killer steht, was nicht realistisch ist. Bewusst nicht in H1 mit erledigt (User-
+Entscheidung 2026-09-15), damit H1s Diff auf den Occluder-Mechanismus beschränkt
+bleibt — siehe H1b oben. Volle Begründung: `DECISIONS.md`.
+
+**H2 implementiert (2026-09-15):** Zwei Phasen als Zustand direkt auf `Player`
+(`applyFlash`/`isFullyBlind`/`flashPenalty`) — Vollblindheit blockiert `sees()`
+komplett (bestehende Sichtverlust-Logik greift automatisch, keine Sonderbehandlung),
+danach eine Fade-Phase mit klarer Sicht aber weiterhin erhöhtem `t_react`. Dafür genau
+eine `engine.combat`-Änderung, mit explizitem User-Go-ahead (2026-09-15): ein neues
+`flashPenalty`-Feld auf `Combatant` plus ein multiplikativer Term in `DuelModel.tReact`
+— sonst nichts in `combat/` angefasst. `engine.utility.FlashBang` leitet beide
+Fensterlängen aus einer einzigen distanzbasierten Intensität ab (1,0 auf Punktleere,
+0,0 ab einer Platzhalter-Maximalreichweite) statt zwei unabhängig erfundenen Kurven.
+Ziel-Ermittlung nutzt dieselbe `SightCone`+Blocker-Kombination wie `sees()` (FOV+LOS
+zur Detonation) — eine Smoke zwischen Opfer und Flash schützt bereits automatisch.
+`RoundSimulator.throwFlash(thrower, target)` spiegelt `throwSmoke`s Form (inklusive
+`UtilityThrown`); Detonation ist ein Einmal-Ereignis über einen `PendingFlash`-Countdown
+in `advanceUtility`, keine dauerhafte Occluder-Fläche, und emittiert `PlayerBlinded`
+für jedes tatsächlich betroffene Opfer, sodass Blenden im Round-Log sichtbar ist. Kein
+Team-/Werfer-Ausschluss. Blickwinkel-Gradient innerhalb des Sichtkegels und
+Expositionsdauer bleiben bewusst offen (User-Entscheidung), genauso wie
+Bullet/HE-Öffnungen bei H1. Vollblind-Maximaldauer (~5s) ist die einzige Zahl mit
+Quelle; Fade-Dauer und effektive Reichweite sind Platzhalter auf `FlashBang`, gleiche
+Behandlung wie `SmokeCloud`s und `DuelModel`s Konstanten.
+
+**H3 implementiert (2026-09-15):** `engine.utility.MolotovFire` spiegelt `SmokeCloud`s
+Lebenszyklus (Flug → Entzünden → aktiv → erloschen), implementiert aber ein neues
+`engine.map.PathHazard` statt `SightBlocker` — Feuer blockiert bei dieser Genauigkeit
+keine Sicht, kostet aber extra im Pathfinding und brennt. `Pathfinder.findPath` bekommt
+einen neuen Overload mit `List<PathHazard>`; der bisherige 3-Parameter-Overload
+delegiert mit leerer Liste, sodass `engine.ai.TacticalAi` unverändert bleibt und gleich
+weiterläuft. Schaden rampt ausdrücklich statt flacher DPS (`data/weapon-sources.md`s
+eigene Anweisung): ein `fireExposureTicks`-Zähler auf `Player` (setzt sich zurück,
+sobald verlassen) treibt `MolotovFire.damagePerTick`, das linear von einem
+Platzhalter-Minimum zu einem Platzhalter-Maximum über ein Platzhalter-Rampfenster
+steigt, dann plateaut. Schaden läuft über denselben generischen
+`RoundState.applyDamage`-Pfad wie Waffenschaden — kein `engine.combat`-Kontakt für
+Feuer. Nur Aktivdauer (~7s) hat eine Quelle; Radius, Zünddelay, Rampfenster/-werte und
+Pathfinding-Mehrkosten sind Platzhalter. AI-gesteuertes Werfen und tatsächliches
+Konsultieren des kostenbewussten Pathfindings bleiben H4 — H3 macht beides nur verfügbar
+und getestet. Kein Team-/Werfer-Ausschluss. Emittiert `UtilityThrown` beim Werfen und
+`UtilityActive` beim Entzünden sowie `FireDamage`/`FireKill` pro betroffenem Spieler,
+sodass Molotovs im Round-Log genauso sichtbar sind wie Smoke und Flash.
 
 **DoD:** Ein CT-Anchor smoket sich raus, wenn er allein gegen drei steht. Ein T-Team wirft Utility vor einem Execute. Beides ohne dass du es explizit skriptest.
 

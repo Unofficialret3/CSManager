@@ -73,6 +73,12 @@ final class ArenaDemo {
                 }
                 case RoundEnded ignored -> {
                 }
+                // Utility (Block H) isn't rendered in this demo yet.
+                case UtilityThrown ignored -> { }
+                case UtilityActive ignored -> { }
+                case PlayerBlinded ignored -> { }
+                case FireDamage ignored -> { }
+                case FireKill ignored -> { }
             }
         }
     }

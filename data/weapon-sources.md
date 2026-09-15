@@ -69,13 +69,72 @@ are per type, not the total inventory cap. No inventory rule is inferred here.
 
 Follow-up work belongs with its mechanism:
 
-- **H1:** confirm smoke lifetime and geometry, then decide whether/how to model
-  bullet/HE openings as temporary dynamic-occluder changes.
-- **H2:** define and measure blindness versus distance, view angle and obstruction;
-  B7 supplies facing but does not supply a flash-duration function. Exposure-time
-  dependence is a proposed modeling input, not an established formula here.
-- **H3:** verify separate Molotov/incendiary lifetimes, spread, and damage ramp;
-  choose measured damage ticks and path-cost semantics. Do not invent a flat DPS.
+- **H1 implemented (2026-09-15):** `engine.utility.SmokeCloud` is a dynamic
+  `SightBlocker` (roadmap 1.5/B5), wired into `RoundSimulator` via a new
+  `throwSmoke(thrower, target)`. Duration is this table's ~18s figure (180 ticks) —
+  still unverified, as noted above. Radius (4.5 cells, ≈144 units — real CS's
+  reported smoke radius), flight speed (2.0 cells/tick, ≈640 units/s straight-line)
+  and bloom time (15 ticks, ≈1.5s) have **no source at all**, unlike duration; they
+  are placeholders in the same spirit as `DuelModel`'s curve constants, pending a
+  later calibration pass (G3-style), and live as constants on `SmokeCloud` itself,
+  not in `weapons.json` (no grenade data model exists there yet — that's J1).
+  Flight is a pure time delay, not a simulated trajectory: no arc, no collision, no
+  miss chance; a thrown smoke always lands exactly on its target cell. Bullet/HE
+  openings are not modeled — deliberately deferred, see the still-open item below.
+- **Open, deferred out of H1:** `engine.combat.Trade` gives a trader
+  `expectation = 1.0` ("perfect info" via the death notification) with no reduction
+  when a smoke sits between the trader and the killer's last known position — the
+  gap `DECISIONS.md` flagged back in C4/C5 for "once smokes land as dynamic
+  occluders." H1 intentionally did not fix this (user call, 2026-09-15) so its diff
+  stays scoped to the occluder mechanism; tracked as the next H-item in
+  `roadmap.md`.
+- **H2 implemented (2026-09-15):** flash blindness is state on `engine.core.Player`
+  (`applyFlash`/`isFullyBlind`/`flashPenalty`), two phases — full blindness (gates
+  `RoundSimulator.sees()`, so a fully-blind player perceives nobody, mirroring how
+  smoke's LOS-block already cancels an in-progress contact automatically) then a
+  fading window where sight is back but `engine.combat.DuelModel.tReact` reads a
+  continuous `flashPenalty` via a new field on `Combatant` (the one `engine.combat`
+  change made, with explicit user go-ahead: one field + one multiplicative term in
+  `tReact`, nothing else in that package touched). `engine.utility.FlashBang`
+  computes both window lengths from one distance-driven intensity (1.0 at
+  point-blank, 0.0 at/beyond a placeholder max range) — a barely-caught victim gets a
+  short version of both phases, not a hard cutoff. Targeting reuses the exact
+  `SightCone`+blocker combination `sees()` already uses (FOV + LOS to the detonation
+  point), so a smoke sitting between a victim and the flash already protects them,
+  no special-casing. `RoundSimulator.throwFlash(thrower, target)` mirrors
+  `throwSmoke`'s shape; detonation is a one-shot event via a `PendingFlash` countdown
+  ticked in `advanceUtility`, not a persistent occluder. No side/team exemption —
+  including the thrower. View-angle-within-cone falloff and exposure-time tracking
+  are explicitly deferred (user decision), same as bullet/HE-opens-smoke was for H1.
+  Full-blind max duration (~5s) is the one sourced figure below; fade duration and
+  effective range have no source and are placeholders on `FlashBang`, same treatment
+  as `SmokeCloud`'s and `DuelModel`'s constants. Detonation additionally emits
+  `PlayerBlinded` for every victim actually affected (skips a zero-exposure "eligible
+  but negligible" case), so blinding is visible in the round log.
+- **H3 implemented (2026-09-15):** `engine.utility.MolotovFire` mirrors `SmokeCloud`'s
+  lifecycle (flying → igniting → active → extinguished) but implements a new
+  `engine.map.PathHazard` instead of `SightBlocker` - fire doesn't occlude sight at
+  this fidelity, it costs extra to path through and burns. `Pathfinder.findPath` gained
+  a new overload taking `List<PathHazard>` (the plain 3-arg overload delegates to it
+  with an empty list, so existing callers - including `engine.ai.TacticalAi`, which is
+  otherwise untouched - keep compiling and behaving identically). Damage explicitly
+  ramps rather than being flat DPS, per this file's own instruction above: a
+  `fireExposureTicks` counter on `engine.core.Player` tracks continuous standing-in-fire
+  time (reset the instant a player leaves), and `MolotovFire.damagePerTick` scales
+  linearly from a placeholder minimum to a placeholder maximum over a placeholder ramp
+  window, then plateaus. Damage is applied via the same generic `RoundState.applyDamage`
+  path gunfire uses - fire isn't run through `engine.combat`'s probabilistic duel model
+  at all. Only `ACTIVE_TICKS` (~7s, shared by Molotov/Incendiary per the table above,
+  though Incendiary's figure is explicitly flagged there as needing separate
+  verification) traces to a source; radius, ignition delay, the damage ramp's min/max/
+  window, and the path-cost penalty have no source at all and are placeholders on
+  `MolotovFire`, same treatment as `SmokeCloud`'s and `FlashBang`'s. AI-driven throwing
+  and actually consulting the cost-aware path overload are both still H4 - H3 only
+  makes both capabilities available and tested, exactly like H1/H2 left AI usage to H4.
+  No side/team exemption, including the thrower. Emits `UtilityThrown` at throw and
+  `UtilityActive` once ignited (`MolotovFire.justActivated()`), and `FireDamage`/
+  `FireKill` per victim while it burns, so molotov is visible in the round log the
+  same way smoke and flash are.
 - **H4:** before adding HE or decoy behavior, specify and validate HE blast falloff,
   armor handling, and occlusion; decoy sound/expiry needs the E sound channel.
 - **J1:** validate prices, side restrictions, total grenade cap and per-type caps

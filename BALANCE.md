@@ -336,3 +336,28 @@ fixtures, not required Mirage distribution fits.
 The [full report](data/calibration/2026-09-15-encounters/REPORT.md) contains contact
 stages, Trade-action context, seed traces, hashes, before/after runtimes and exact
 reproduction commands. G1/G2/G4 remain completed; F7/G3 acceptance stays open.
+
+## Procedural geometry facing — 2026-09-15
+
+Facing now selects procedurally derived visible/hidden boundaries and broad approach
+sectors, weighted by decayed beliefs, tactical zone intent, actual recent attention and
+soft teammate coverage. No map-authored angles, RNG, combat coefficients or turn-rate
+changes were introduced. Scenario fingerprint: `F7-v4-geometry-facing`.
+
+Fresh matched Map1 seeds 700042–700241, all attributes 80, A=T, AK-47:
+
+| Measurement | Retained pre-facing runtime | Geometry facing |
+|---|---:|---:|
+| Team A wins | 184 / 200 | 156 / 200 |
+| Team A opening wins | 95.0% | 26.0% |
+| CT wins | 16 / 200 | 44 / 200 |
+| Mean round duration | 61.8 s | 60.3 s |
+| Opening victim sees attacker | 20.0% | 46.0% |
+| Mean first kill | 17.243 s | 17.308 s |
+| Traded within 2 seconds | 15.57% | 19.16% |
+| Traded within 5 seconds | 18.17% | 21.11% |
+
+The first-kill clock is stable while visual preparedness changes materially, matching
+the intended mechanism. This does not close F7/G3: CT outcomes shift substantially,
+Map1 remains a custom geometry, and H5 will require recalibration after utility.
+Design, limitations and future H/I seams are in [FACING-prework.md](FACING-prework.md).

@@ -2,9 +2,7 @@ package io.github.unofficialret3.cssim.engine.core;
 
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.Position;
-import io.github.unofficialret3.cssim.engine.perception.BeliefState;
-import io.github.unofficialret3.cssim.engine.perception.EnemyBelief;
-
+import io.github.unofficialret3.cssim.engine.map.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,9 +11,9 @@ import java.util.Optional;
 
 /**
  * A {@link RoundDriver} decorator (roadmap F1, staged) that replaces a wrapped driver's
- * movement-direction-only facing with a turn-rate-limited, knowledge-based one: look at
- * an active combat target, else look toward the most recent worthwhile belief about an
- * enemy, else fall back to the wrapped driver's own facing. This is what makes a player
+ * movement-direction-only facing with a turn-rate-limited, knowledge-based one: track
+ * a still-visible combat target, otherwise rank approaches derived from map geometry,
+ * beliefs, tactical intent and prior teammate coverage. This is what makes a player
  * turn around when shot at from outside their cone, and what makes a stationary
  * {@code HOLD} player's gaze track a threat instead of staying frozen forever (the gap
  * {@code CombatLab}'s own Javadoc calls out deliberately).
@@ -39,9 +37,9 @@ public final class KnowledgeBasedFacing implements RoundDriver {
     static final double TURN_DEGREES_PER_SECOND = 360.0;
 
     private final RoundDriver wrapped;
-    private final GridMap map;
     private final List<Player> players;
     private final Map<PlayerId, Double> facing = new LinkedHashMap<>();
+    private final GeometryFacingPlanner planner;
     private RoundSimulator simulator;
 
     /**
@@ -55,8 +53,8 @@ public final class KnowledgeBasedFacing implements RoundDriver {
      */
     public KnowledgeBasedFacing(RoundDriver wrapped, GridMap map, List<Player> players) {
         this.wrapped = wrapped;
-        this.map = map;
         this.players = players;
+        planner = new GeometryFacingPlanner(map, players);
         for (Player player : players) {
             facing.put(player.id(), 0.0);
         }
@@ -87,6 +85,12 @@ public final class KnowledgeBasedFacing implements RoundDriver {
         return facing.get(playerId);
     }
 
+    /** Delegates coarse tactical intent without turning it into an authored angle. */
+    @Override
+    public Optional<ZoneId> attentionZone(PlayerId playerId) {
+        return wrapped.attentionZone(playerId);
+    }
+
     /**
      * Advances movement through the wrapped driver, then updates every living player's
      * facing one turn-rate-limited step toward its current desired direction (active
@@ -97,53 +101,33 @@ public final class KnowledgeBasedFacing implements RoundDriver {
     @Override
     public void advanceOneTick(RoundState round) {
         wrapped.advanceOneTick(round);
+        Map<PlayerId, Double> snapshot = new LinkedHashMap<>(facing);
+        Map<PlayerId, Double> desired = new LinkedHashMap<>();
         for (Player player : players) {
             if (!player.alive()) {
                 continue;
             }
-            double desired = desiredFacing(player);
+            desired.put(player.id(), desiredFacing(player, snapshot));
+        }
+        for (Player player : players) {
+            if (!player.alive()) continue;
             double maxStep = TURN_DEGREES_PER_SECOND * Engine.TICK_MS / 1000.0;
-            facing.put(player.id(), turnToward(facing.get(player.id()), desired, maxStep));
+            facing.put(player.id(), turnToward(snapshot.get(player.id()), desired.get(player.id()), maxStep));
         }
     }
 
-    private double desiredFacing(Player player) {
+    private double desiredFacing(Player player, Map<PlayerId, Double> snapshot) {
         if (simulator == null) {
             return wrapped.facingDegrees(player.id());
         }
         CombatStatus status = simulator.combatStatusOf(player.id());
-        if (status.target() != null) {
+        if (status.target() != null && simulator.canSee(player.id(), status.target())) {
             Player target = playerById(status.target());
             return bearing(player.mover().position(), target.mover().position());
         }
-        Optional<EnemyBelief> recent = mostRecentWorthwhileBelief(player);
-        if (recent.isPresent()) {
-            Position zoneCenter = map.zoneCenter(recent.get().lastKnownZone());
-            return bearing(player.mover().position(), zoneCenter);
-        }
-        return wrapped.facingDegrees(player.id());
-    }
-
-    private Optional<EnemyBelief> mostRecentWorthwhileBelief(Player player) {
-        BeliefState beliefs = simulator.beliefStateOf(player.id());
-        int now = simulator.currentTick();
-        EnemyBelief best = null;
-        for (Player candidate : players) {
-            if (candidate.side() == player.side()) {
-                continue;
-            }
-            EnemyBelief belief = beliefs.beliefAbout(candidate.id()).orElse(null);
-            if (belief == null) {
-                continue;
-            }
-            if (now - belief.lastUpdatedTick() > BeliefState.MIN_HALF_LIFE_TICKS) {
-                continue;
-            }
-            if (best == null || belief.lastUpdatedTick() > best.lastUpdatedTick()) {
-                best = belief;
-            }
-        }
-        return Optional.ofNullable(best);
+        return planner.desiredFacing(player, players, simulator.beliefStateOf(player.id()),
+                wrapped.attentionZone(player.id()), snapshot, simulator.currentTick(),
+                wrapped.facingDegrees(player.id()));
     }
 
     private Player playerById(PlayerId id) {

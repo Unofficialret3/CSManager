@@ -818,6 +818,18 @@ Umdrehen aus dem toten Winkel allein durch Schussgeräusch, Rückfall auf die
 Bewegungsrichtung ohne Ziel/Beleif, einmaliger Rückzug in die Vorzone samt Reroute-
 Immunität danach, und Untätigkeit ohne Zonenhistorie.
 
+**Geometrisches Blickverhalten (2026-09-15, Nutzerauftrag):** Der letzte Bewegungsvektor
+ist nur noch letzter Fallback. Ohne handgeschriebene Watch-Areas erzeugt die Engine aus
+statischem Grid/LOS sichtbare-zu-verdeckte Grenzbereiche und breite begehbare Sektoren.
+Beliefs werden mit E4s bestehendem, GameSense-abhängigem Zerfall über statische
+Wegdistanzen auf diese Kandidaten projiziert; Rollen-/Aktionsziele sind nur grobe
+Zonen-Priorität. Mindesthaltezeit, Wechselmarge, tatsächlich gesehene Bereiche und eine
+weiche Teammate-Coverage-Präferenz verhindern nervöses Umschauen. Alle Spieler wählen
+aus demselben Pre-Turn-Snapshot; kein neuer RNG. Ein aktives Ziel wird nur exakt verfolgt,
+solange es mit altem Blickkegel und aktuellen Blockern sichtbar bleibt — keine versteckte
+Positionsverfolgung hinter Wänden. Details und H/I-Erweiterungsgrenzen:
+`FACING-prework.md`; Entscheidung: `DECISIONS.md`.
+
 **Grenzen:** Reaktionsverzögerung vor dem Drehen wird bewusst nicht separat modelliert —
 die Turn-Rate-Begrenzung allein verhindert Sofort-Umdrehen, das reicht für diese Stufe.
 Die Batch-Sanity-Prüfung (200 Runden, Seed 42) zeigt eine drastische Verschiebung

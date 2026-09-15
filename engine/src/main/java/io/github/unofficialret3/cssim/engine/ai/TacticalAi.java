@@ -914,4 +914,17 @@ public final class TacticalAi implements RoundDriver {
         Execution exec = executions.get(id);
         return exec == null ? null : exec.action;
     }
+
+    /**
+     * Exposes only the committed action's coarse zone so facing can rank procedural
+     * approaches without receiving an authored angle or hidden enemy position.
+     * @param id player identity
+     * @return current zone intent, if the action names one
+     */
+    @Override
+    public Optional<ZoneId> attentionZone(PlayerId id) {
+        TacticalAction action = currentActionFor(id);
+        return action instanceof ZoneObjective objective ? Optional.of(objective.zone())
+                : action instanceof Peek peek ? Optional.of(peek.intoZone()) : Optional.empty();
+    }
 }

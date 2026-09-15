@@ -70,6 +70,28 @@ class KnowledgeBasedFacingTest {
                 + "\"cells\":" + toJsonArray(cells) + ",\"zoneLegend\":{\"Z\":\"ZONE\"},\"zones\":" + toJsonArray(zones) + "}");
     }
 
+    /** Open geometry with distinct west/east zones gives sound a coarse but useful route. */
+    private static GridMap splitRoom() {
+        return GridMapLoader.load("""
+                {"mapId":"split","cellSize":32,"width":12,"height":5,
+                "legend":{".":{"walkable":true,"blocksSight":false}},
+                "cells":["............","............","............","............","............"],
+                "zoneLegend":{"L":"LEFT","R":"RIGHT"},
+                "zones":["LLLLLLRRRRRR","LLLLLLRRRRRR","LLLLLLRRRRRR","LLLLLLRRRRRR","LLLLLLRRRRRR"]}
+                """);
+    }
+
+    /** One corridor turns south at its east end; the bend is derived rather than annotated. */
+    private static GridMap cornerMap() {
+        return GridMapLoader.load("""
+                {"mapId":"corner","cellSize":32,"width":8,"height":5,
+                "legend":{".":{"walkable":true,"blocksSight":false},"#":{"walkable":false,"blocksSight":true}},
+                "cells":["########","#......#","######.#","#......#","########"],
+                "zoneLegend":{"Z":"ZONE",".":null},
+                "zones":["........",".ZZZZZZ.","......Z.",".ZZZZZZ.","........"]}
+                """);
+    }
+
     private static String toJsonArray(List<String> rows) {
         StringBuilder json = new StringBuilder("[");
         for (int i = 0; i < rows.size(); i++) { if (i > 0) json.append(','); json.append('"').append(rows.get(i)).append('"'); }
@@ -86,17 +108,15 @@ class KnowledgeBasedFacingTest {
         double bearing = Math.toDegrees(Math.atan2(4, 5));
 
         f.ticks(1);
-        assertEquals(0.0, f.facing(a), 1e-9, "acquisition happens after this tick's facing was already computed");
-        f.ticks(1);
-        assertTrue(f.facing(a) > 0.0 && f.facing(a) < bearing - 1.0, "partway through the turn, not yet aimed");
-        f.ticks(1);
+        assertTrue(Math.abs(f.facing(a)) <= 36.0 + 1e-9, "procedural attention still obeys the turn-rate cap");
+        f.ticks(2);
         assertEquals(bearing, f.facing(a), 0.5, "converges onto the target's exact bearing");
     }
 
     @Test void aPlayerShotFromOutsideItsConeEventuallyTurnsToReturnFire() {
         // a sees b immediately (dead ahead) and starts shooting; b starts facing away from
         // a and can only hear the gunfire - it should gradually turn in and shoot back.
-        var map = openRoom(12, 5);
+        var map = splitRoom();
         var f = new Fixture(map);
         var a = f.add(1, Side.T, 3, 2);
         var b = f.add(2, Side.CT, 8, 2);
@@ -111,7 +131,7 @@ class KnowledgeBasedFacingTest {
         assertTrue(b.alive() && a.alive(), "damage is low enough that neither side dies before this resolves");
     }
 
-    @Test void fallsBackToTheWrappedDriverWithNoTargetOrRecentBelief() {
+    @Test void stationaryPlayerUsesGeometryBeforeMovementFallback() {
         // Two fully separate rooms - a and b can never see or hear each other, so a's
         // facing has nothing to react to and must track its wrapped driver's own facing.
         var map = GridMapLoader.load("""
@@ -126,9 +146,49 @@ class KnowledgeBasedFacingTest {
         f.start(5, 42);
         f.movement.fallback.put(a.id(), 90.0);
 
-        f.ticks(1);
-        assertEquals(36.0, f.facing(a), 1e-9, "turning toward the fallback facing, one turn-rate step at a time");
-        f.ticks(2);
-        assertEquals(90.0, f.facing(a), 1e-9, "fully converged onto the wrapped driver's own facing");
+        f.ticks(3);
+        assertNotEquals(90.0, f.facing(a), 1e-9,
+                "a procedurally selected visible approach must replace the stale southward movement direction");
+    }
+
+    @Test void proceduralCandidatesIncludeTheVisibleSideOfACorner() {
+        GridMap map = cornerMap();
+        var player = new Player(new PlayerId(1), Side.T,
+                new Mover(map, map.cellCenter(new GridPosition(1, 1)), 0), STEADY);
+        var planner = new GeometryFacingPlanner(map, List.of(player));
+
+        var candidates = planner.candidatesFrom(new GridPosition(1, 1));
+
+        assertTrue(candidates.stream().anyMatch(GeometryFacingPlanner.Candidate::visibilityBoundary));
+        assertSame(candidates, planner.candidatesFrom(new GridPosition(1, 1)),
+                "warm and cold geometry paths must expose the identical immutable candidate list");
+        assertTrue(candidates.stream().allMatch(candidate -> LineOfSight.isVisible(
+                new GridPosition(1, 1), candidate.target(), List.of(new StaticSightBlocker(map)))));
+    }
+
+    @Test void hiddenEnemyPositionCannotAffectGeometryAndBeliefChoice() {
+        GridMap map = splitRoom();
+        var observerA = new Player(new PlayerId(1), Side.T,
+                new Mover(map, map.cellCenter(new GridPosition(4, 2)), 0), STEADY);
+        var hiddenA = new Player(new PlayerId(2), Side.CT,
+                new Mover(map, map.cellCenter(new GridPosition(8, 0)), 0), STEADY);
+        var observerB = new Player(new PlayerId(1), Side.T,
+                new Mover(map, map.cellCenter(new GridPosition(4, 2)), 0), STEADY);
+        var hiddenB = new Player(new PlayerId(2), Side.CT,
+                new Mover(map, map.cellCenter(new GridPosition(11, 4)), 0), STEADY);
+        var beliefA = new io.github.unofficialret3.cssim.engine.perception.BeliefState();
+        var beliefB = new io.github.unofficialret3.cssim.engine.perception.BeliefState();
+        var reported = new io.github.unofficialret3.cssim.engine.perception.EnemyBelief(
+                hiddenA.id(), new ZoneId("RIGHT"), 0, 0.8,
+                io.github.unofficialret3.cssim.engine.perception.InfoSource.COMM);
+        beliefA.update(reported); beliefB.update(reported);
+        var facings = Map.of(observerA.id(), 0.0, hiddenA.id(), 180.0);
+
+        double first = new GeometryFacingPlanner(map, List.of(observerA, hiddenA)).desiredFacing(
+                observerA, List.of(observerA, hiddenA), beliefA, java.util.Optional.empty(), facings, 0, 90);
+        double second = new GeometryFacingPlanner(map, List.of(observerB, hiddenB)).desiredFacing(
+                observerB, List.of(observerB, hiddenB), beliefB, java.util.Optional.empty(), facings, 0, 90);
+
+        assertEquals(first, second, 1e-9);
     }
 }

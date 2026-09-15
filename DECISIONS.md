@@ -3211,3 +3211,47 @@ Regression tests cover immediate final-kill invalidation, blocked delayed report
 source precedence, fresh-round reset and zero expectation/inference for confirmed deaths.
 The batch policy fingerprint advances to F7-v3-confirmed-deaths; historical calibration
 artifacts remain unchanged and describe their original code.
+
+## 2026-09-15 — Derive facing targets from geometry, never authored watch areas
+
+The user rejected map-authored watch areas and requested the geometry-based option as a
+future-proof implementation. `KnowledgeBasedFacing` now delegates idle attention to a
+round-owned `GeometryFacingPlanner`. For an observer cell it finds walkable static-LOS
+samples, prioritizes visible cells bordering hidden traversable space, and retains broad
+angular sectors where no corner exists. It aims at one real visible sample rather than
+averaging separate openings into a wall. Zone labels do not define entrances.
+
+Candidates are ranked by bounded geometry value, E4-decayed belief support, the wrapped
+driver's coarse tactical zone intent, actual recent cone coverage, angular switching
+cost and soft teammate coverage. Teammate coverage reads one pre-turn facing snapshot,
+so player iteration cannot create same-tick coordination. Selection has minimum dwell
+and a switch margin; strong fresh evidence may interrupt it. The existing 360-degree/s
+turn cap remains unchanged. TacticalAi exposes only `attentionZone`; it supplies no
+look-at point. No map schema, authored angle, hidden enemy position, RNG draw or combat
+coefficient was added.
+
+Beliefs and intent are projected with deterministic reverse distance fields from every
+cell to a target zone. Fields are built lazily in stable order per round and replace an
+initial A*-per-query implementation that was too expensive. Candidate discovery uses
+static geometry only. Actual detection and retained-target tracking still use the live
+RoundSimulator blockers. An acquired target's exact current coordinate is read only if
+it remains visible through the player's pre-turn cone; otherwise facing falls back to
+permitted beliefs and geometry, preventing tracking behind a corner.
+
+Attention memory is bounded to the round. A candidate counts as observed only while its
+sample is actually inside the current 90-degree cone with static LOS, not merely because
+it was selected. Cached geometry is non-semantic: warm/cold cache state returns the same
+stable angular order. Future smoke-aware attention must depend on observed smoke state;
+an unseen dynamic blocker cannot become information. IGL calls may later supply intent,
+never coordinates. Full design and extension plan: [FACING-prework.md](FACING-prework.md).
+
+Fresh 200-round Map1 seeds (700042–700241, all skills 80, A=T, AK-47) shift A wins
+184→156, opening wins 95.0%→26.0%, and mean duration 61.8→60.3s versus the retained
+pre-change runtime. The matching read-only encounter audit reports opening victims seeing the attacker
+20.0%→46.0%, mean first kill 17.243s→17.308s, two-second trades 15.57%→19.16%, and
+five-second trades 18.17%→21.11%. The first-contact clock barely moves while visual
+preparedness changes, which is the intended mechanism rather than a reaction-delay fit.
+These are guardrail observations, not calibration acceptance. The policy fingerprint
+advances to `F7-v4-geometry-facing`; historical reports remain tied
+to their original fingerprints. Small maps remain regression fixtures, not realism
+targets. F7/G3 and H5 remain the owners of later balance calibration.

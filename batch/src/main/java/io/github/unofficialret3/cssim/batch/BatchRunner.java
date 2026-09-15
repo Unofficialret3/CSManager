@@ -210,6 +210,7 @@ public final class BatchRunner {
                 trace.sample(engine.state().tickIndex(), state, tactical, look);
             }
             @Override public double facingDegrees(PlayerId id) { return look.facingDegrees(id); }
+            @Override public java.util.Optional<ZoneId> attentionZone(PlayerId id) { return look.attentionZone(id); }
         };
         var simulator = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), scenario.weapons().require(scenario.weaponId()), driver);
         if (trace != null) trace.attach(simulator);

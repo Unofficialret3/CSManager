@@ -830,6 +830,11 @@ solange es mit altem Blickkegel und aktuellen Blockern sichtbar bleibt — keine
 Positionsverfolgung hinter Wänden. Details und H/I-Erweiterungsgrenzen:
 `FACING-prework.md`; Entscheidung: `DECISIONS.md`.
 
+**Weiterarbeit an Blick-/Attention-Logik:** Vor Änderungen an
+`KnowledgeBasedFacing` oder `GeometryFacingPlanner` zuerst `FACING-prework.md` lesen.
+Das Dokument hält die offenen H-/I-Anbindungen, Informationsgrenzen, Prüfkriterien und
+Performance-Risiken fest; diese Roadmap bleibt für Umfang und Reihenfolge maßgeblich.
+
 **Grenzen:** Reaktionsverzögerung vor dem Drehen wird bewusst nicht separat modelliert —
 die Turn-Rate-Begrenzung allein verhindert Sofort-Umdrehen, das reicht für diese Stufe.
 Die Batch-Sanity-Prüfung (200 Runden, Seed 42) zeigt eine drastische Verschiebung

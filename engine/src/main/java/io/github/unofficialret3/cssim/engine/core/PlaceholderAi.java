@@ -61,7 +61,7 @@ public final class PlaceholderAi implements RoundDriver {
      * facing, and attempts a plant/defuse if they're eligible right now. Re-issuing the
      * path whenever {@link io.github.unofficialret3.cssim.engine.map.Mover#isMoving()}
      * is {@code false} — rather than only once at round start — is what lets an external
-     * reroute of the player's {@code Mover} (roadmap F1's {@link DisengageAi}, a
+     * reroute of the player's {@code Mover} (roadmap F1's {@code DisengageAi}, a
      * temporary local reflex) resolve into resumed progress toward the site, instead of
      * silently stranding the player wherever that reroute left them forever.
      *

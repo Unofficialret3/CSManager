@@ -10,7 +10,8 @@ public enum Skill {
     /** Reaction speed. */ REACTION,
     /** Contact expectation quality, confidence-decay speed, and inference strength. */ GAME_SENSE,
     /** Stability of performance. */ CONSISTENCY,
-    /** Comms-channel reliability: drop probability and confidence discount on relayed beliefs. */ COMMUNICATION;
+    /** Comms-channel reliability: drop probability and confidence discount on relayed beliefs. */ COMMUNICATION,
+    /** Adherence to assigned role rules. */ DISCIPLINE;
 
     /**
      * Replaces exactly one skill while preserving every other input.
@@ -24,6 +25,7 @@ public enum Skill {
         return new Attributes(this == AIM ? value : original.aim(), this == RIFLING ? value : original.rifling(),
                 this == AWPING ? value : original.awping(), this == REACTION ? value : original.reaction(),
                 this == GAME_SENSE ? value : original.gameSense(), this == CONSISTENCY ? value : original.consistency(),
-                this == COMMUNICATION ? value : original.communication());
+                this == COMMUNICATION ? value : original.communication(),
+                this == DISCIPLINE ? value : original.discipline());
     }
 }

@@ -5,6 +5,7 @@ import io.github.unofficialret3.cssim.engine.ai.AiWeightsLoader;
 import io.github.unofficialret3.cssim.engine.combat.WeaponCatalog;
 import io.github.unofficialret3.cssim.engine.combat.WeaponCatalogLoader;
 import io.github.unofficialret3.cssim.engine.core.Attributes;
+import io.github.unofficialret3.cssim.engine.core.Disposition;
 import io.github.unofficialret3.cssim.engine.data.JsonParser;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.GridMapLoader;
@@ -19,6 +20,11 @@ import java.util.Map;
 
 /** Explicit file inputs with bundled defaults for installed CLI and desktop distributions. */
 public final class Inputs {
+    /** Immutable bundled role content is shared across rounds and included in setup hashes. */
+    private static final String ROLE_SOURCE = resource("/roles.json").replace("\r\n", "\n").replace('\r', '\n');
+    /** Parsing immutable role rules once avoids re-reading the catalog for every sample. */
+    private static final io.github.unofficialret3.cssim.engine.ai.RoleCatalog ROLES =
+            io.github.unofficialret3.cssim.engine.ai.RoleCatalogLoader.load(ROLE_SOURCE);
     private Inputs() { }
 
     /**
@@ -46,11 +52,13 @@ public final class Inputs {
         if (!(root.get("players") instanceof List<?> rows)) throw new IllegalArgumentException("players must be an array");
         List<Roster.Member> players = new ArrayList<>();
         for (Object row : rows) {
-            Map<?, ?> member = object(row, List.of("name", "attributes"));
-            Map<?, ?> skills = object(member.get("attributes"), List.of("aim", "rifling", "awping", "reaction", "gameSense", "consistency", "communication"));
+            Map<?, ?> member = object(row, List.of("name", "attributes"), List.of("disposition", "role", "zone"));
+            Map<?, ?> skills = object(member.get("attributes"), List.of("aim", "rifling", "awping", "reaction", "gameSense", "consistency", "communication"), List.of("discipline"));
             players.add(new Roster.Member(string(member, "name"), new Attributes(number(skills, "aim"), number(skills, "rifling"),
                     number(skills, "awping"), number(skills, "reaction"), number(skills, "gameSense"), number(skills, "consistency"),
-                    number(skills, "communication"))));
+                    number(skills, "communication"), skills.containsKey("discipline") ? number(skills, "discipline") : 50),
+                    disposition(member), member.containsKey("role") ? string(member, "role") : "",
+                    member.containsKey("zone") ? string(member, "zone") : ""));
         }
         return new Roster(string(root, "name"), players);
     }
@@ -88,6 +96,19 @@ public final class Inputs {
         return AiWeightsLoader.load(path.isBlank() ? resource("/ai_weights.json") : read(path));
     }
 
+    /** Bundled role source retains rule content with OS-independent line endings for fingerprints. */
+    static String roleSource() { return ROLE_SOURCE; }
+
+    /** Package-local catalog serves validation and fresh per-round assignments. */
+    static io.github.unofficialret3.cssim.engine.ai.RoleCatalog roles() { return ROLES; }
+
+    /** Optional disposition preserves legacy roster defaults. */
+    private static Disposition disposition(Map<?, ?> member) {
+        if (!member.containsKey("disposition")) return Disposition.NEUTRAL;
+        var value = object(member.get("disposition"), List.of("aggression", "independence", "utilityFocus"));
+        return new Disposition(number(value,"aggression"), number(value,"independence"), number(value,"utilityFocus"));
+    }
+
     private static String read(String path) {
         try { return Files.readString(Path.of(path)); }
         catch (IOException error) { throw new UncheckedIOException("Cannot read " + path, error); }
@@ -101,8 +122,13 @@ public final class Inputs {
     }
 
     private static Map<?, ?> object(Object value, List<String> fields) {
+        return object(value, fields, List.of());
+    }
+
+    /** Strict optional fields allow older rosters without accepting misspellings. */
+    private static Map<?, ?> object(Object value, List<String> fields, List<String> optional) {
         if (!(value instanceof Map<?, ?> map)) throw new IllegalArgumentException("Expected object with fields " + fields);
-        for (Object key : map.keySet()) if (!fields.contains(key)) throw new IllegalArgumentException("Unknown field: " + key);
+        for (Object key : map.keySet()) if (!fields.contains(key) && !optional.contains(key)) throw new IllegalArgumentException("Unknown field: " + key);
         for (String field : fields) if (!map.containsKey(field)) throw new IllegalArgumentException("Missing field: " + field);
         return map;
     }

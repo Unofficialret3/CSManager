@@ -153,3 +153,186 @@ Regulation: 259 rounds, CT 147 / T 112 (56.76% CT); mean live duration 88.85 s.
 Overtime: 28 rounds, CT 16 / T 12; mean 98.27 s. The 4,886 conditional head-hit
 observations remain descriptive and gated, with no coefficient changes. This larger
 cohort improves coverage but does not resolve full-buy filters or clustered uncertainty.
+
+## F7 / G calibration audit (2026-09-15)
+
+**Outcome:** G1, G2 and G4 have measured results. F7's tuning experiment was completed,
+but no candidate qualified for adoption; F7/G3's full calibration acceptance remains
+open. No AI weights, combat coefficients, role rules, attribute anchors or map geometry
+were changed. The full [report](data/calibration/2026-09-15/REPORT.md) contains every
+nine-point curve, confidence interval, candidate, reference comparison and verdict.
+
+### Inputs and reference
+
+`generated/d6-review/events/source.json` identifies **20 simulated rounds**, not demos.
+The professional inputs are the already-extracted
+`generated/reference/cologne-mirage-v2/` neutral events and
+`generated/reference/telemetry-v1/` archives, joined through the existing v2 manifest.
+No demos were downloaded or reparsed. V1 is contained in v2 and was not added again.
+
+The 287-round/12-match/15-file Mirage cohort passes the existing score, multipart,
+round-number and player-identity audit. The new filter accepts **96 rounds across all
+12 match maps**: regulation, excluding rounds 1/13, with all ten starting players
+holding armor and a rifle/sniper at the exact freeze-end tick. This is an explicit
+**loadout proxy**, not an inference about spending intent: saved gear and inexpensive
+rifle/sniper buys can qualify. Unknown states fail closed. Archive player-state hashes
+are checked before reading; the report retains accepted round IDs, exclusions and
+hashes of the neutral inputs.
+
+| Eligible reference metric | Value | Whole-match-map bootstrap 95% interval |
+|---|---:|---:|
+| KAST | 74.38% | 71.58–77.32% |
+| Survival | 33.65% | 30.50–36.78% |
+| Death traded within 5 seconds | 21.82% | 18.40–24.77% |
+| 2+ kills per player-round | 16.15% | 14.62–17.47% |
+| First enemy kill, seconds since freeze end | 40.49 s | 34.71–45.07 s |
+
+Intervals use 2,000 resamples of whole match maps with analysis seed 20260915;
+correlated rounds/players are not treated as independent samples. Twelve clusters
+still limit precision. Trade sensitivity: 13.66% at 2 s, 16.80% at 3 s. Reversing
+cross-table event order within tied ticks changes none of these aggregate measurements
+in this selected sample. This is a sensitivity check, not recovery of network order.
+The gun ADR/duration/plant/side-win observations remain J-gated, and the prior
+head-hit observations remain parked: no Level-A shot-target or confounder gaps are
+silently declared solved.
+
+### G1 and G2: all eight implemented attributes
+
+32 complete curves, **576,000 rounds**: 50→90 in steps of 5, 2,000 common seeds per
+point, both sides on `arena_01` and `control_01`. All five A players vary; B and all
+other attributes remain at 80. The established professional anchor fixes only
+Aim/Rifling/Awping; 80 on the remaining axes is an explicit experimental convention,
+not an inferred professional profile. Awping uses AWP; other curves
+use AK-47. Discipline uses Support assignments with conflicting dispositions on both
+teams; other curves use neutral, unassigned players. Full values and Wilson intervals:
+[curves.csv](data/calibration/2026-09-15/curves.csv).
+
+| Attribute | Arena T: Δ50→90, percentage points | Arena CT | Control T | Control CT |
+|---|---:|---:|---:|---:|
+| Aim | +37.45 | +29.80 | +21.45 | +25.25 |
+| Rifling | +13.65 | +11.45 | +9.45 | +10.85 |
+| Awping | +11.00 | +11.25 | +9.40 | +9.55 |
+| Reaction | +11.90 | +8.20 | +6.25 | +7.85 |
+| GameSense | +26.40 | +24.45 | +17.85 | +22.30 |
+| Consistency | +3.70 | +4.60 | +0.55 | +2.65 |
+| Communication | +4.00 | +6.90 | +0.70 | −0.25 |
+| Discipline (Support) | −0.35 | −0.60 | −3.35 | +0.20 |
+
+The report supplies **seed-paired** 95% intervals for these endpoint differences.
+They are pointwise diagnostics, not simultaneous significance claims over all curves.
+Consistency and Communication have resolved positive effects on the arena; their
+weaker control-map effects are not evidence that their mechanics are absent.
+
+Discipline required a real measurement repair: `Skill` exposed only seven fields;
+changing any other skill silently reset Discipline to 50, roster JSON could not set
+it, and the runner assigned no roles. The runner now accepts all eight skills,
+dispositions and catalog role/zone assignments, preserving them through every sweep.
+The engine already had the mechanic; adding a win bonus or deleting the attribute
+would have diagnosed the measurement fixture incorrectly.
+
+Two additional 5,000-seed/point role curves (90,000 rounds) isolate zone assignments:
+Control CT Anchor Δ = −1.18 pp [−3.01, +0.65]; Control T Entry Δ = **−0.84 pp
+[−1.10, −0.58]**. Entry changes 103/5,000 endpoint event streams; Anchor changes
+4,987/5,000. The negative Entry result is evidence of adherence to a poor fixed call,
+not a hidden aim penalty: all other inputs stay fixed. Mechanistically, at pull 0.8
+and no pressure, the existing disobedience probability falls from 0.460 at Discipline
+50 to 0.188 at 90. Higher Discipline means following the assignment more reliably;
+it cannot guarantee that the assignment is good. Tests additionally prove that it is
+inert without an assigned role and changes live rounds when a role is assigned.
+
+All eight attributes therefore retain distinct, exercised consumers. Composure is
+still deferred to J's pressure model, not added as a ninth inert field. The existing
+weapon-independent head-hit expectation and the fixed aim/miss movement-ladder split
+remain documented model limitations; the gated head-hit sample cannot authorize a
+new weapon term or coefficient fit.
+
+### F7: proposed change rejected after independent confirmation
+
+Eight candidates were declared before training: baseline; Hold belief weight
+0.25/0.5/2.0; Push team-commitment 2.0; Trade distance 2.0; Trade belief 0.5; Fallback
+health-urgency 1.0. Everything else stays at `data/ai_weights.json`'s existing values.
+Training: 500 seeds 42–541 on both small maps. Objective: equal-weight squared errors
+for KAST, survival, traded deaths and multi-kills, scaled by the larger of the
+reference CI half-width and five percentage points. Opening time is excluded because
+initial contact geometry dominates it; J-gated metrics never enter the objective.
+
+`Trade.beliefMatch: 2.5 → 0.5` won training (mean loss 8.0387 → 7.1520) and improved
+both small maps on 500 new seeds 100042–100541. A third confirmation used **2,000 new
+seed pairs per map** (200042–202041), now including the user's `data/maps/Map1.json`.
+The final rule requires an improvement resolved by the paired interval on all three
+geometries. Negative loss differences favor the candidate.
+
+| Confirmation map | Baseline loss | Candidate loss | Difference [paired 95% CI] |
+|---|---:|---:|---:|
+| arena_01 | 13.9437 | 13.6421 | −0.3016 [−1.0972, +0.4940] |
+| control_01 | 2.7670 | 2.4921 | −0.2749 [−0.5272, −0.0226] |
+| Map1 | 0.8193 | 1.0590 | +0.2396 [+0.1771, +0.3021] |
+
+The final interval uses paired per-round influence values (delta method for the
+traded-death ratio), conditional on the fixed reference sample. It does not include
+reference re-estimation or selection uncertainty. The candidate **fails**: no resolved
+arena improvement and a resolved regression on Map1. Existing weights are retained.
+This is why the report includes rejected candidates rather than treating any closer
+training number as a successful calibration.
+
+### G3 acceptance and follow-up
+
+The ungated distributions are now measured and comparable by explicit definitions,
+but several remain OUT. In particular, arena traded-death rates remain around 56%
+against 21.8% in the eligible demos, and its first kill occurs around 0.7 seconds
+against 40.5 seconds. Across trial weights the opening mean is unchanged: changing
+Trade's score cannot undo contact already determined by spawn geometry. Map1 instead
+has a strongly T-favored baseline. No weight setting has been demonstrated to resolve
+these differences across geometries.
+
+**F7/G3 are not marked fully accepted.** Remaining work is concrete: diagnose contact
+selection and spacing with the user-designed maps; revisit role timing when I's calls
+exist; rerun the same comparison after H/J supply utility, equipment/economy and full
+matches; separately resolve Level-A shot-target/confounder extraction before fitting
+combat constants. The roadmap's full professional-distribution DoD is not satisfied
+by having a CSV or by fitting a gated target.
+
+### Reproduction and validation
+
+See [the calibration commands](tools/refstats/README.md#f7--g-calibration-audit).
+The retained primary experiments total **688,000 independent rounds** (576k main
+sweeps + 90k role sweeps + 8k training + 2k validation + 12k confirmation), excluding
+smoke tests and interrupted attempts. Raw results remain in
+`generated/fg-calibration/`; small aggregated evidence is versioned under
+`data/calibration/2026-09-15/`.
+
+Java regression suites and engine/batch/viewer Javadoc builds pass. Javadoc still has
+15 pre-existing engine warnings; the broken link to deleted `DisengageAi` was repaired.
+Python's shared metrics/golden/manifest/archive/calibration tests pass (32 passed;
+one optional CSV-writer integration test is skipped because pandas is unavailable).
+Default 200-round outcomes and event hashes before/after the measurement changes are
+identical. AI-weight keys are now sorted before hashing, fixing JVM-dependent setup
+fingerprints; role content and per-scenario weights are fingerprinted as well. The retained [reproducibility audit](data/calibration/2026-09-15/reproducibility.json)
+also verifies 40,000 event-hash comparisons between the different AK sweeps at their
+identical all-80 point and records the input-only fingerprint-label transition.
+
+## Encounter diagnosis and spacing — 2026-09-15
+
+One spatial correction: deterministic, reachable teammate destination reservations
+with occupied-cell fallback. No weights or combat coefficients changed.
+
+500 matched fresh Map1 seeds, 400042–400541, all attributes 80, AK-47, A=T:
+
+| Measurement | Before | After |
+|---|---:|---:|
+| Victims exactly overlapping a living teammate | 1,274 / 2,971 | 0 / 2,853 |
+| Traded deaths, 2 / 3 / 5 seconds | 25.35 / 26.25 / 26.96% | 15.00 / 16.02 / 16.61% |
+| Mean first kill | 17.476 s | 17.385 s |
+| Opening victim sees attacker | 8.8% | 17.8% |
+| CT wins | 25 / 500 | 30 / 500 |
+| Timeouts | 11 / 500 | 22 / 500 |
+
+Keep the correction for its demonstrated removal of shared-endpoint stacking. This
+is not full calibration: five-second trades undershoot the 21.82% reference, most
+opening victims remain blind, and timeouts increase. The arena fixture's CT wins
+shift from 34 to 61 per 100; control shifts 52 to 48. Small maps are regression
+fixtures, not required Mirage distribution fits.
+
+The [full report](data/calibration/2026-09-15-encounters/REPORT.md) contains contact
+stages, Trade-action context, seed traces, hashes, before/after runtimes and exact
+reproduction commands. G1/G2/G4 remain completed; F7/G3 acceptance stays open.

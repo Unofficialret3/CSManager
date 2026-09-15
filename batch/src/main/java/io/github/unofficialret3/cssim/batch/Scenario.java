@@ -5,6 +5,7 @@ import io.github.unofficialret3.cssim.engine.core.Side;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.GridPosition;
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
+import io.github.unofficialret3.cssim.engine.ai.AiWeights;
 import java.util.List;
 import java.util.Objects;
 
@@ -16,8 +17,24 @@ import java.util.Objects;
  * @param weapons versioned weapon catalog
  * @param weaponId shared C5 weapon for every player
  * @param aSide side held by team A for every sample
+ * @param aiWeights immutable scoring weights for this scenario
  */
-public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, String weaponId, Side aSide) {
+public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, String weaponId, Side aSide, AiWeights aiWeights) {
+    /**
+     * Creates a scenario using bundled weights.
+     * @param a team A
+     * @param b team B
+     * @param map map geometry
+     * @param weapons catalog
+     * @param weaponId shared weapon
+     * @param aSide team A side
+     * @throws IllegalArgumentException if inputs are invalid
+     * @throws NullPointerException if an argument is null
+     */
+    public Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, String weaponId, Side aSide) {
+        this(a, b, map, weapons, weaponId, aSide, Inputs.aiWeights(""));
+    }
+
     /**
      * Validates inputs before workers start.
      * @param a team A
@@ -26,12 +43,21 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
      * @param weapons weapon catalog
      * @param weaponId shared weapon ID
      * @param aSide team A side
+     * @param aiWeights scenario scoring weights
      * @throws NullPointerException if an argument is null
-     * @throws IllegalArgumentException if a weapon or required walkable zone is missing
+     * @throws IllegalArgumentException if a weapon, role or required walkable zone is invalid
      */
     public Scenario {
         Objects.requireNonNull(a); Objects.requireNonNull(b); Objects.requireNonNull(map);
-        Objects.requireNonNull(weapons); Objects.requireNonNull(aSide);
+        Objects.requireNonNull(weapons); Objects.requireNonNull(aSide); Objects.requireNonNull(aiWeights);
+        var catalog = Inputs.roles();
+        for (var roster : List.of(a, b)) for (var member : roster.players()) {
+            if (!member.role().isBlank()) catalog.require(member.role());
+            if (!member.zone().isBlank() && zoneCells(map, member.zone()).isEmpty())
+                throw new IllegalArgumentException("Role zone must contain walkable cells: " + member.zone());
+            if (List.of("Anchor", "Entry", "MapControl").contains(member.role()) && member.zone().isBlank())
+                throw new IllegalArgumentException("Role requires a zone: " + member.role());
+        }
         weapons.require(weaponId);
         if (zoneCells(map, "T_SPAWN").size() < 5 || zoneCells(map, "CT_SPAWN").size() < 5
                 || zoneCells(map, "A_SITE").isEmpty() || zoneCells(map, "B_SITE").isEmpty()) {
@@ -48,8 +74,8 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
      * @throws NullPointerException if skill is null
      */
     public Scenario varying(Skill skill, double value) {
-        var members = a.players().stream().map(member -> new Roster.Member(member.name(), skill.replace(member.attributes(), value))).toList();
-        return new Scenario(new Roster(a.name(), members), b, map, weapons, weaponId, aSide);
+        var members = a.players().stream().map(member -> new Roster.Member(member.name(), skill.replace(member.attributes(), value), member.disposition(), member.role(), member.zone())).toList();
+        return new Scenario(new Roster(a.name(), members), b, map, weapons, weaponId, aSide, aiWeights);
     }
 
     /**
@@ -58,8 +84,13 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
      * @return SHA-256 of roster, geometry, weapon and scenario-policy inputs
      */
     public String fingerprint() {
-        StringBuilder text = new StringBuilder("F6-v1-skeleton;commands=T-first-CT-second;speed=200;combat=ongoing;target=retain-nearest-visible;fire-order=time-player-id;expectation=belief;movement=actual;facing=knowledge-based;decision=scored-considerations-with-noise-hysteresis-disposition-and-roles;commit=30-ticks;armor=false;spawn=spread-row-major;rules=1150,32,100,400\n");
-        text.append(Inputs.aiWeights("")).append('\n');
+        StringBuilder text = new StringBuilder("F7-v2-team-destinations;commands=T-first-CT-second;speed=200;combat=ongoing;target=retain-nearest-visible;fire-order=time-player-id;expectation=belief;movement=actual;facing=knowledge-based;decision=scored-considerations-with-noise-hysteresis-disposition-and-roles;commit=30-ticks;armor=false;spawn=spread-row-major;rules=1150,32,100,400\n");
+        text.append(aiWeights.revision()).append('\n');
+        // Map.copyOf iteration is randomized between JVMs; hash keys in sorted order.
+        new java.util.TreeMap<>(aiWeights.weightsByAction()).forEach((action, weights) -> {
+            text.append(action).append(':').append(new java.util.TreeMap<>(weights)).append('\n');
+        });
+        text.append(Inputs.roleSource()).append('\n');
         text.append(a).append('\n').append(b).append('\n').append(aSide).append('\n');
         text.append(weapons.revision()).append('\n').append(weapons.require(weaponId)).append('\n');
         text.append(map.mapId()).append(':').append(map.cellSize()).append(':').append(map.width()).append(':').append(map.height()).append('\n');

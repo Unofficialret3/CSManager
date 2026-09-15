@@ -1,0 +1,474 @@
+{
+  "schemaVersion": 1,
+  "source": "professional-demo-archives",
+  "manifest": "data/reference/cologne-mirage-v2/manifest.json",
+  "manifestSha256": "eeb8e17726b180f045f886cfb2f07cb4e10f00eca74df699a54063599a6ca880",
+  "map": "de_mirage",
+  "gameBuild": "14165",
+  "filter": "Regulation excluding rounds 1/13; all ten at freeze end have armor > 0 and rifle/sniper inventory; exact states only",
+  "filterLimit": "Loadout-based full-buy proxy includes saved equipment and light sniper/rifle buys; no spending-intent label is inferred.",
+  "rounds": 96,
+  "clusters": 12,
+  "cohortRounds": 287,
+  "metrics": {
+    "kast": 0.74375,
+    "survival": 0.33645833333333336,
+    "traded_death_rate": 0.21821036106750394,
+    "multikill_player_round_rate": 0.16145833333333334,
+    "opening_mean_seconds": 40.485026041666664,
+    "adr_gun": 67.74375,
+    "duration_mean_seconds": 94.51106770833333,
+    "plant_rate": 0.4583333333333333,
+    "ct_win_rate": 0.5729166666666666
+  },
+  "ci95": {
+    "kast": [
+      0.7158415841584158,
+      0.7731958762886598
+    ],
+    "survival": [
+      0.30495049504950494,
+      0.36777777777777776
+    ],
+    "traded_death_rate": [
+      0.18396226415094338,
+      0.24766355140186916
+    ],
+    "multikill_player_round_rate": [
+      0.14615384615384616,
+      0.17474747474747473
+    ],
+    "opening_mean_seconds": [
+      34.705872252747255,
+      45.06577380952381
+    ],
+    "adr_gun": [
+      65.06588235294117,
+      70.696875
+    ],
+    "duration_mean_seconds": [
+      89.821875,
+      98.73860677083333
+    ],
+    "plant_rate": [
+      0.3563218390804598,
+      0.5604395604395604
+    ],
+    "ct_win_rate": [
+      0.48,
+      0.6597938144329897
+    ]
+  },
+  "uncertainty": "2000 whole-match-map bootstrap resamples, seed 20260915; round-weighted ratios; small cluster count limits precision",
+  "tradeSensitivity": {
+    "2": 0.13657770800627944,
+    "3": 0.16797488226059654
+  },
+  "sameTickReverse": {
+    "kast": 0.74375,
+    "survival": 0.33645833333333336,
+    "traded_death_rate": 0.21821036106750394,
+    "multikill_player_round_rate": 0.16145833333333334,
+    "opening_mean_seconds": 40.485026041666664,
+    "adr_gun": 67.74375,
+    "duration_mean_seconds": 94.51106770833333,
+    "plant_rate": 0.4583333333333333,
+    "ct_win_rate": 0.5729166666666666
+  },
+  "inputIntegrity": [
+    {
+      "demoSha256": "cccda9fe46163e46c87f2c7e1dcae36672a73ef15a6bdb96201cae8d01ede571",
+      "archivePlayerTicksSha256": "4abc73a96d16b9a5a293737b9f6fa6c5fdd1c035c5dfac971ebafe2f210ad42e",
+      "neutralHashes": {
+        "rounds": "8a1e594da006fafd8d5008e924cababf03fbcae8308bede680e818efd864df40",
+        "players": "8d43db89a89ba820a0b7eda8e453f683997e7b9dbbd473a9f3aca81b03be1b07",
+        "kills": "29774544cf465769aa7125a6a05a9fedbb3cfdd79c6293cdcc4a2fbeddff02f9",
+        "damages": "052aade0fc94979337f828a6dc4572d2e01c38a40a622a8aec6d97df10be4992",
+        "shots": "e040a581835a7d6c8a5663ef6c3cff0ec9e4e0d237647fd1ed9d48f7ce72f006"
+      }
+    },
+    {
+      "demoSha256": "9ee341c25eb2e94186e927f0254c63998234f24bf2d1800b1c1315f121541adf",
+      "archivePlayerTicksSha256": "3a5314bf155135e01b39e88dea0fc601811baddcdefc5f4c22be998f0ef589ed",
+      "neutralHashes": {
+        "rounds": "7d607fbc368243b9e1e3fdb615271f59ace5a36378a4793f7564ae54d0206f09",
+        "players": "0ab294056110afb1b5dfb3d0939e042d30345719db04bee136f062b8638ea862",
+        "kills": "ae4f82fce849548a9ec0056de733c53a3f866ef78269ad2da289355b8e04e9b6",
+        "damages": "21fe2cdfc490a0a177e7e5162fd95e5da6b4316c75c50b2a954d189ef956354b",
+        "shots": "cba270bdf3a2d5bae05bcaa548cc7264d9e34219e3e474984354a7f4393910d8"
+      }
+    },
+    {
+      "demoSha256": "f8aa64ac8ce329374808355ed653162929f103d51ee65e03f710976a168d91e0",
+      "archivePlayerTicksSha256": "bc80b1fa2e572d7fffaa354038bbe648be27c044001998896d30ed00f72b629c",
+      "neutralHashes": {
+        "rounds": "8daea6d4ff65a0f6aef97bcbd0c92d060403de2b79362c8cf3790d51448c8ffc",
+        "players": "283f390f59e3a5a545f8804621b20a9f1850a9478b0a12bf42eddccfa561027c",
+        "kills": "67a87141c41dfb6fbb536b7849bdbb8f90618dedf9b09217f59e52501620321b",
+        "damages": "f22f14998914b65d697a4419257e1182398c58dc9be42e3cd1278a83b0294a8d",
+        "shots": "ea8442707bcf5018515b6946bff9b0e0a5dfed6bb619d6eafd06cc570055df38"
+      }
+    },
+    {
+      "demoSha256": "bae10bd341debfa0eb6788e7d996f981299399b9e4df5cefb0a2bea116f94e8b",
+      "archivePlayerTicksSha256": "2a584ac743cac8fd988e1a5aef85c6bffc7bc56931d6e4e332393d0bdfde1c08",
+      "neutralHashes": {
+        "rounds": "95068e11b5146558a2e84e7135f597da869c280e573ceece61be7fe8e8f55763",
+        "players": "a32af1c032d35c101e13dd7b82c2f0165cf5585fd8aaea911e0d943867817e39",
+        "kills": "8acb0f9861cb20ba90a173d284e44de04378c40baf2807d77590d45351c0fb8b",
+        "damages": "e3036d7df6458616e65f19b8df383804ae4a30a4cd5344088bbe1ebe7d12ad05",
+        "shots": "76cbe89052cdb7204abd6480a28d0ac237c79a40cdb8c9f874ae3b668da65df3"
+      }
+    },
+    {
+      "demoSha256": "04f26f0f092f24fd13e7939dc56e72a3783a61872500b97b09810ed5a2363697",
+      "archivePlayerTicksSha256": "4e2a3d503a49888bb326f511cbfcd22e5d3939eacb8d6f1931ca4993ef7da23d",
+      "neutralHashes": {
+        "rounds": "5d8035081666378db228642b5bd1c8898dd1d9a109ebc1a07ad6a41f63530c2c",
+        "players": "e803bd4ae7526e1bb1d4b8ac9b6e5e1fef1a9d39c5dc62b57e542b2ca80fc228",
+        "kills": "375874f2b0dbc930eb97ce1f3b1e2eb0e5888a8c8215eb3d28c9c9b50db8d03f",
+        "damages": "871722fca7b0209c9caef4e31a871c825d9c5a00bceb27c87bbbd31cfa2f1f62",
+        "shots": "54a0b74ce032b967701e7b8e9044fa2a53d6fa334fde40e62bae5cd1b2e0a484"
+      }
+    },
+    {
+      "demoSha256": "63b64ac04c411dcb549fc129e0bdca1dc9b4693e526cfd7b6bfdb650bce9cdca",
+      "archivePlayerTicksSha256": "4c40e75bd01761f23189e45c5b4bb4e2b7591dca381e59d95aca72976104dca5",
+      "neutralHashes": {
+        "rounds": "8008725ba9e69230a6c3ceb911b26984bc32ce2c910f6e675337979d514f89fd",
+        "players": "7f87678e806d81205b130e33ef2597897cbf93adfbfb478a9f106a73c943e33d",
+        "kills": "d34e45536cf3295a46d2a8451f5bc231827f0167dea52b6b7ac62270328e889f",
+        "damages": "4854a030667e2439a9bdf109c568d1708a6fc6d19e176587bd437164c9b789d2",
+        "shots": "bf4bbb375fa3ed0795f8e4fe1a64ec089f76b9134a0cfc5c1809e537c7d1df0f"
+      }
+    },
+    {
+      "demoSha256": "841939b0473c0baef62c56aa54017465add2e3aecc2de8a9b17fc51943ccaa46",
+      "archivePlayerTicksSha256": "3fc354b6324d630cfc53abae2ae4381c071fff1b21251bd07853703fce854f28",
+      "neutralHashes": {
+        "rounds": "37b5bf42edf3f926f19ed405f7fb74c41ea104b8cefc62dd73d0c76ce43a4226",
+        "players": "3bf6fdbec46bddc1f668cd31351b6c83d121366dae65eefd9c0895312d833dcc",
+        "kills": "66ad82a9fb2df8fc8b154ea0276daaab4546d490ba4869baf69ff4cc94afa4ce",
+        "damages": "23faa4766c4758d93388f2a7a6ec91cffe2d1a72d45b21d9d1b7046575c1f59c",
+        "shots": "dcaf6e39a1df601c8ba60e02a19ab0839f16ebcb415ce9bdc67fe76a6d59edc2"
+      }
+    },
+    {
+      "demoSha256": "a3380b5cfc7419f18ff7a47b7a77aee05fd9b3ae91e1b3522969a47d08f36848",
+      "archivePlayerTicksSha256": "3c17ef477e0364b8964fa75fc49c76e863a3aa3474c6c8181b5598283d4dcac8",
+      "neutralHashes": {
+        "rounds": "994084891966cd290377aed4d73a17c5d631f6bc92f7a4f9e4314f81aa294863",
+        "players": "5ea203f4a44655ffeb417a3cdb0c333476fe1882864d10e32db9c00801a32daf",
+        "kills": "7304de3f0caed9ab621f6a4d029186ed6af1f47cf076dec91c11fde6e1beaa76",
+        "damages": "2ad3f29a2c4c2d08b549fa91c0d42e56a74bf380082406f201680922d19a2f5a",
+        "shots": "34a5d7222144747c5051adacf8e035f2556efd32579f97385a1774b0a644992c"
+      }
+    },
+    {
+      "demoSha256": "585dc788768f6100b762e4560a88ee517ded5f0939945b549934f1dfd16aa732",
+      "archivePlayerTicksSha256": "62e2e0e537275bfe2dd807f75978efddfe78d8e0e1488ebb55a99402738de8e3",
+      "neutralHashes": {
+        "rounds": "fa36f0ead05d0736f96fdd3427644d126b966ef698e225f0f61d362483cf8500",
+        "players": "bf7d751fbf612305f2f429b45f198f40160ed09fd357a4321a1c07da0d48f8a3",
+        "kills": "594499fc0c9a5438b5a15d5963979787a8cdea50c48a519386050ce353aaacb1",
+        "damages": "20b1f888589c9bf9755f20a71dbe89d21b287d3c05855a4809e905327e7357b1",
+        "shots": "246b39680339530d4757b28b8752c656d7535a159dc95feb41928d75ec7fe7d1"
+      }
+    },
+    {
+      "demoSha256": "8a5dbe37d2424ea60b834c56ac67e8366247c71965cc06f770ca43306ac6c63e",
+      "archivePlayerTicksSha256": "a35d215eca5575c36a648afcc19a8fe9a8140e9de6e084df516a692aea65e33c",
+      "neutralHashes": {
+        "rounds": "40c9f5b8e65da7c4c51655a84939333c7427f829540cc84554941d41c137177d",
+        "players": "94aa7de4ae1e86b1641bf941b39998b39972dce525a599d3ae66653a87f47826",
+        "kills": "6cba4a66d4c394bca4ed6d005a2e47619331bbf79b4f7cb8387d7bf9d2f0e502",
+        "damages": "58d281a44131c6103af291c939401303caf5b1b0cd9b7d8cc866699d08139cb2",
+        "shots": "429dc956d83445410c43fa8ed7d03d913bdabb7c02fdd4a771831e98aee2a1cb"
+      }
+    },
+    {
+      "demoSha256": "5cc5334b1d255c8661e44a6bba059ad9f87df5585f1aedb5a3b70f634f4e309f",
+      "archivePlayerTicksSha256": "4158d2e539348f35a4ae7db2b8970f7073e180bf7a9ffe3c6e044b26cff25803",
+      "neutralHashes": {
+        "rounds": "421b791b5ec4d2966eb7b88b52beebebe8747b540e6b350aec546bc3c337d7c0",
+        "players": "e1bd3ba4c0d07f5b48c0f8d5bc83a94de9d185abd8631ea76ea5d7a0d0e99006",
+        "kills": "82b091d169a766acd56b531a6284201f5fbcaebe9aaae6edcfe1ef35416e786c",
+        "damages": "a0b1de5a172e892782aeebacc6c7d67f7607dc9041d044b975991a247ded5b9f",
+        "shots": "760ff1d8f23727570df6c5f47d5253ac136428aedabeeb1b99c413377d6e689b"
+      }
+    },
+    {
+      "demoSha256": "5d30f5c0e9f01373a85417a4cb69c0ba47256167c61cbec683d1da4de47979c4",
+      "archivePlayerTicksSha256": "932a0659aef4ff2da06b8a87de8d99a2f2dd821a67219d45a50f6d7bf0b48aef",
+      "neutralHashes": {
+        "rounds": "02f3e73812109781f1819ca0bf4da1cb1ce47c983a5b897b6b8bc15c42ad3d3f",
+        "players": "1ac5b1a440a756f6dca3f9a8113886f06f98d57e0cebf470cee2d0e09a567bf0",
+        "kills": "9483089f0aab36485b9bd9040cd00b6b3d107950f55e47796d2ea5dbaa62a130",
+        "damages": "0283640f425746874016fcc2dd83813a0b4d40e234083a271d70e8d376da4963",
+        "shots": "b8796f36a2dfc3bce0c4a7857904ba7f69b12f590db9762597961a23e4c1ec54"
+      }
+    },
+    {
+      "demoSha256": "416e409951c458dd86e88c5fe522cbd5d6548be6ac8756382aa8d9be420cba7e",
+      "archivePlayerTicksSha256": "bfa3a85feb7b66e60c88cca2054a33acfcb195839fb658580a614ba754342f58",
+      "neutralHashes": {
+        "rounds": "8c2dd28ad5bf6a522f0cc38299561b23257813ec47d69d9a83c4522f4ea9c239",
+        "players": "c0c922642790675ad117499df60a86a1612643061cde5e594ad800d2aaa35c08",
+        "kills": "05ee0b2024f4b54bbd2b19de0eab4a7b677b38d684dac30e9f36b30e2ab4ba8e",
+        "damages": "a3778facd2687f3deca54c71d8044bb475e5419173f144e0c1ef4c1c2b7a9df5",
+        "shots": "aa9a16c1e8030c62ce67686057c2c36f9905f35e9ff98f4efc2817c26cc0be44"
+      }
+    },
+    {
+      "demoSha256": "016036e5b8c3b9229d9e09adfeeef958fd911d6e1bad54c006fa757beeda023a",
+      "archivePlayerTicksSha256": "8f75ff4bf2f176f02be40a362df533aacb135123a0f35153958b52fd1a62dad8",
+      "neutralHashes": {
+        "rounds": "778136af8be740ad0b46267d88d80d9499a17884d5ae99b439f7c9cf8bf3ba6b",
+        "players": "e3d821cd518af2346c8d3474573646652103f8681074c9f6c5b6a026e76e6a15",
+        "kills": "9c1e9caa59b27a52d9dde3cfc123bf6d7fdd36031ea417756c16309eb3ee5ff9",
+        "damages": "11bcbbd7b016e3d6b4fd97bd210460e16df6d428f4e7b7c763b6710a254275b3",
+        "shots": "c26df6e4022ba13c1769eb86c1de8576b45da60b3d682b70800818ebbb20d174"
+      }
+    },
+    {
+      "demoSha256": "b125077bb02e251fcc31a8fefa459bdbf4c5a674ef560fac6e9ea4df4be3e1f4",
+      "archivePlayerTicksSha256": "1b31ffff8a9774b72f45eee6f945c6b547d14a6322d57e3b0e2cbc8c0a01db56",
+      "neutralHashes": {
+        "rounds": "29d8ccf7f71affcbcb8248a336c99b3bcac6923f36f2d2e842641496d8892512",
+        "players": "71775bbcc408d0a7a86c7cc30899226e4b2d249dc9913d3b93f6d9f8f0d287bf",
+        "kills": "44ab703201c634a926a21bc19188bef1b4bb4436f9a54008103a2544e9335d01",
+        "damages": "ff1c1d6edd6aa5270854597057ddb3f63c6b87a90f4f4a34e933af28cc3c7499",
+        "shots": "4d51a80f5385076572dd7a4a337219b18278d04ac734be768f7aed8beab860a5"
+      }
+    }
+  ],
+  "matches": [
+    {
+      "matchId": "2394997",
+      "eligible": 7,
+      "excluded": {
+        "pistol_or_overtime": 2,
+        "not_all_ten_armor_and_primary": 13
+      },
+      "rounds": [
+        "cccda9fe46163e46:26415",
+        "cccda9fe46163e46:41553",
+        "9ee341c25eb2e941:4374",
+        "9ee341c25eb2e941:98378",
+        "9ee341c25eb2e941:115736",
+        "9ee341c25eb2e941:121889",
+        "9ee341c25eb2e941:138753"
+      ]
+    },
+    {
+      "matchId": "2394994",
+      "eligible": 8,
+      "excluded": {
+        "pistol_or_overtime": 2,
+        "not_all_ten_armor_and_primary": 10
+      },
+      "rounds": [
+        "f8aa64ac8ce32937:32161",
+        "f8aa64ac8ce32937:45027",
+        "f8aa64ac8ce32937:64147",
+        "f8aa64ac8ce32937:67900",
+        "f8aa64ac8ce32937:104928",
+        "f8aa64ac8ce32937:117697",
+        "f8aa64ac8ce32937:135484",
+        "f8aa64ac8ce32937:147281"
+      ]
+    },
+    {
+      "matchId": "2394982",
+      "eligible": 9,
+      "excluded": {
+        "pistol_or_overtime": 2,
+        "not_all_ten_armor_and_primary": 12
+      },
+      "rounds": [
+        "bae10bd341debfa0:36883",
+        "bae10bd341debfa0:48201",
+        "bae10bd341debfa0:57949",
+        "bae10bd341debfa0:67097",
+        "bae10bd341debfa0:74800",
+        "bae10bd341debfa0:153322",
+        "bae10bd341debfa0:160950",
+        "bae10bd341debfa0:173528",
+        "bae10bd341debfa0:190910"
+      ]
+    },
+    {
+      "matchId": "2395002",
+      "eligible": 9,
+      "excluded": {
+        "pistol_or_overtime": 2,
+        "not_all_ten_armor_and_primary": 10
+      },
+      "rounds": [
+        "04f26f0f092f24fd:11061",
+        "04f26f0f092f24fd:24537",
+        "04f26f0f092f24fd:42291",
+        "04f26f0f092f24fd:52677",
+        "04f26f0f092f24fd:66288",
+        "04f26f0f092f24fd:73419",
+        "04f26f0f092f24fd:145859",
+        "04f26f0f092f24fd:149379",
+        "04f26f0f092f24fd:164990"
+      ]
+    },
+    {
+      "matchId": "2394998",
+      "eligible": 6,
+      "excluded": {
+        "pistol_or_overtime": 25,
+        "not_all_ten_armor_and_primary": 16
+      },
+      "rounds": [
+        "63b64ac04c411dcb:23489",
+        "63b64ac04c411dcb:75866",
+        "841939b0473c0bae:39023",
+        "841939b0473c0bae:48172",
+        "841939b0473c0bae:57132",
+        "841939b0473c0bae:96460"
+      ]
+    },
+    {
+      "matchId": "2394987",
+      "eligible": 8,
+      "excluded": {
+        "pistol_or_overtime": 2,
+        "not_all_ten_armor_and_primary": 10
+      },
+      "rounds": [
+        "a3380b5cfc7419f1:28429",
+        "a3380b5cfc7419f1:47564",
+        "a3380b5cfc7419f1:57334",
+        "a3380b5cfc7419f1:73089",
+        "a3380b5cfc7419f1:83220",
+        "a3380b5cfc7419f1:131344",
+        "a3380b5cfc7419f1:137314",
+        "a3380b5cfc7419f1:158940"
+      ]
+    },
+    {
+      "matchId": "2394991",
+      "eligible": 9,
+      "excluded": {
+        "pistol_or_overtime": 2,
+        "not_all_ten_armor_and_primary": 9
+      },
+      "rounds": [
+        "585dc788768f6100:22429",
+        "585dc788768f6100:27838",
+        "585dc788768f6100:39028",
+        "585dc788768f6100:47337",
+        "585dc788768f6100:73958",
+        "585dc788768f6100:83444",
+        "585dc788768f6100:92377",
+        "585dc788768f6100:149053",
+        "585dc788768f6100:163169"
+      ]
+    },
+    {
+      "matchId": "2394995",
+      "eligible": 9,
+      "excluded": {
+        "pistol_or_overtime": 2,
+        "not_all_ten_armor_and_primary": 12
+      },
+      "rounds": [
+        "8a5dbe37d2424ea6:48248",
+        "8a5dbe37d2424ea6:66766",
+        "8a5dbe37d2424ea6:71161",
+        "8a5dbe37d2424ea6:83448",
+        "8a5dbe37d2424ea6:91513",
+        "8a5dbe37d2424ea6:147597",
+        "8a5dbe37d2424ea6:171097",
+        "8a5dbe37d2424ea6:180201",
+        "8a5dbe37d2424ea6:188299"
+      ]
+    },
+    {
+      "matchId": "2394979",
+      "eligible": 5,
+      "excluded": {
+        "pistol_or_overtime": 2,
+        "not_all_ten_armor_and_primary": 12
+      },
+      "rounds": [
+        "5d30f5c0e9f01373:21429",
+        "5d30f5c0e9f01373:32127",
+        "5d30f5c0e9f01373:74875",
+        "5d30f5c0e9f01373:140039",
+        "5d30f5c0e9f01373:150966"
+      ]
+    },
+    {
+      "matchId": "2394986",
+      "eligible": 11,
+      "excluded": {
+        "pistol_or_overtime": 7,
+        "not_all_ten_armor_and_primary": 11
+      },
+      "rounds": [
+        "416e409951c458dd:31496",
+        "416e409951c458dd:46301",
+        "416e409951c458dd:63266",
+        "416e409951c458dd:70369",
+        "416e409951c458dd:80551",
+        "416e409951c458dd:126120",
+        "416e409951c458dd:140377",
+        "416e409951c458dd:148649",
+        "416e409951c458dd:157430",
+        "416e409951c458dd:167384",
+        "416e409951c458dd:178788"
+      ]
+    },
+    {
+      "matchId": "2395001",
+      "eligible": 7,
+      "excluded": {
+        "pistol_or_overtime": 2,
+        "not_all_ten_armor_and_primary": 12
+      },
+      "rounds": [
+        "016036e5b8c3b922:12097",
+        "016036e5b8c3b922:36094",
+        "016036e5b8c3b922:44463",
+        "016036e5b8c3b922:66074",
+        "016036e5b8c3b922:85528",
+        "016036e5b8c3b922:159361",
+        "016036e5b8c3b922:170530"
+      ]
+    },
+    {
+      "matchId": "2394983",
+      "eligible": 8,
+      "excluded": {
+        "pistol_or_overtime": 2,
+        "not_all_ten_armor_and_primary": 12
+      },
+      "rounds": [
+        "b125077bb02e251f:21098",
+        "b125077bb02e251f:48905",
+        "b125077bb02e251f:64818",
+        "b125077bb02e251f:75050",
+        "b125077bb02e251f:81168",
+        "b125077bb02e251f:87960",
+        "b125077bb02e251f:133290",
+        "b125077bb02e251f:149377"
+      ]
+    }
+  ],
+  "gates": {
+    "T1": "E/F implemented; eligible for provisional AI comparisons, geometry/loadout confounders remain",
+    "T3": "N/A (gated): H/J utility, armor/economy and full matches absent",
+    "T0": "N/A (gated): no validated missed-shot target assignment or controlled damage/head-hit fit"
+  },
+  "denominators": {
+    "rounds": 96,
+    "playerRounds": 960,
+    "deaths": 637,
+    "openingRounds": 96
+  }
+}

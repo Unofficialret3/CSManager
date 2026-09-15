@@ -769,6 +769,22 @@ Kette wird im Live-/Batch-Rundenpfad ersetzt; isolierte C3/C4-Benchmarks bleiben
 | F6 | **Rollen-Zuweisung** pro Runde/Seite als Regelwerk (`RoleRule`, nicht Gewichts-Target), Reibung mit Disposition über `Discipline` (siehe F-B, F-E) | **S** |
 | F7 | Gewichte tunen gegen die Metriken aus Block D | **S** |
 
+**F7-Messpass (2026-09-15, expliziter Nutzerauftrag):** Acht Gewichtskandidaten gegen
+96 aus bestehenden D6-Archiven gefilterte Profi-Runden ausgewertet, mit getrennten
+Trainings-/Validierungs-/Bestätigungs-Seeds. Der beste Kandidat (`Trade.beliefMatch`
+2,5 → 0,5) wurde nach 2.000 Seed-Paaren pro Map abgelehnt: kein aufgelöster Vorteil
+auf `arena_01`, Verschlechterung auf der Nutzer-Map `Map1`. Gewichte unverändert;
+**F7-Abnahme bleibt offen**, statt einen nicht übertragbaren Fit als Erfolg zu zählen.
+Vollständige Zahlen und Reproduktion: `BALANCE.md`, `data/calibration/2026-09-15/REPORT.md`.
+
+**Encounter-Folgepass (2026-09-15):** Read-only Geometrie-/Blick-/Kontakt-/Trade-Audit
+auf Map1; 500 neue gepaarte Seeds bestätigen deterministische Team-Zielreservierungen:
+exakt überlappende Opfer 1.274 → 0, 2-s-Trades 25,35 % → 15,00 %.
+5-s-Trades fallen unter die Referenz; Erstkontakt/Blickdeckung bleibt offen.
+Kleine Maps sind Regressionsfixtures, keine Mirage-Fit-Gates. F7/G3 bleiben offen.
+Details einschließlich Nebenwirkungen: `data/calibration/2026-09-15-encounters/REPORT.md`.
+
+
 **DoD:** Der Sweep aus D4 zeigt: `GameSense` 50 vs. 90 ergibt einen messbaren, sinnvoll gerichteten Winrate-Unterschied. Und die Round-Logs lesen sich plausibel, wenn du 20 zufällige Runden durchliest. Zwei Spieler mit identischen Attributen, aber unterschiedlicher Disposition, verhalten sich sichtbar verschieden.
 
 **Praktische Falle, die Anfänger immer treffen:** Ohne F4 flippen deine Spieler jeden Tick zwischen Rotate und Hold hin und her und laufen sinnlos auf der Stelle. Bau das Commitment gleich mit ein, nicht als Bugfix hinterher.
@@ -1523,6 +1539,32 @@ kann der Rollenkatalog wachsen, ohne dass jede neue Rolle eine neue Java-Klasse 
 | G2 | Attribute ohne messbaren Effekt: entweder streichen oder die fehlende Mechanik bauen | **S** |
 | G3 | Gegen die Referenzverteilungen aus D6 kalibrieren | **S** |
 | G4 | `BALANCE.md`: Log jeder Änderung mit Vorher/Nachher-Zahlen | S |
+
+**G-Messpass (2026-09-15, expliziter Nutzerauftrag):**
+
+- **G1 erledigt:** Alle acht implementierten Attribute, 50–90 in 5er-Schritten,
+  2.000 identische Seeds pro Punkt, beide Seiten auf `arena_01`/`control_01`:
+  32 vollständige Kurven, 576.000 Runden. Awping mit AWP; Discipline mit echten
+  Rollen/Dispositionen. Zwei zusätzliche rollenbezogene Kurven mit 5.000 Seeds/Punkt.
+- **G2 erledigt:** Alle acht Mechaniken haben messbare Effekte. Batch konnte
+  Discipline bisher weder laden noch sweepen, setzte sie bei anderen Sweeps auf 50
+  zurück und wies keine Rollen zu — Messlücke repariert, keine neue Engine-Mechanik
+  erfunden. Discipline kann bei einer schlechten festen Zuweisung die Winrate senken;
+  das ist Adhärenz, kein universeller Gewinnbonus. Composure bleibt bis J zurückgestellt.
+- **G3 untersucht, Abnahme offen:** 96 Loadout-gefilterte Runden aus 12 geprüften
+  Mirage-Matches, Match-Cluster-Konfidenzintervalle, gemeinsame Demo-/Sim-Metriken
+  und konkrete MATCH/OUT/N/A-Vergleiche vorhanden. T1-Restabweichungen insbesondere
+  bei Trades/Erstkontakt bleiben; alle getesteten Gewichtsanpassungen verfehlen die
+  Bestätigungsregel. J-gated Aggregate und geparkte Ebene-A-Werte rechtfertigen keine
+  Koeffizientenänderung. Vollständige Profi-Verteilungs-DoD daher nicht abgehakt.
+- **G4 erledigt:** Baseline, alle Kandidaten, Vorher/Nachher, abgelehnte Anpassung,
+  Konfidenzintervalle und Befehle stehen in `BALANCE.md` und im versionierten Bericht.
+
+Artefakte: `data/calibration/2026-09-15/`; Rohdaten bleiben unter
+`generated/fg-calibration/`. `generated/d6-review` ist selbst ein Sim-Export;
+verwendet wurden die bereits vorhandenen Profi-Extrakte/Archive unter
+`generated/reference/`, ohne erneutes Demo-Parsen. Keine Kampfkonstanten verändert.
+
 
 **DoD:** Jedes Attribut hat eine dokumentierte Winrate-Kurve. Deine Stat-Verteilungen liegen in derselben Größenordnung wie echte Profi-Daten.
 

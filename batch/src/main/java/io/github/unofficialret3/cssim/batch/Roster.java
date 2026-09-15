@@ -2,6 +2,7 @@ package io.github.unofficialret3.cssim.batch;
 
 import io.github.unofficialret3.cssim.engine.core.Attributes;
 import java.util.List;
+import io.github.unofficialret3.cssim.engine.core.Disposition;
 import java.util.Objects;
 
 /**
@@ -31,19 +32,38 @@ public record Roster(String name, List<Member> players) {
     /**
      * One roster slot; equipment remains C5's shared weapon until economy exists.
      * @param name nonblank player name
-     * @param attributes the six currently implemented skills
+     * @param attributes the eight implemented skills
+     * @param disposition personal tactical preferences
+     * @param role catalog name, or blank for no assignment
+     * @param zone assigned zone, or blank for an unpinned role
      */
-    public record Member(String name, Attributes attributes) {
+    public record Member(String name, Attributes attributes, Disposition disposition, String role, String zone) {
+        /**
+         * Creates a neutral, unassigned member for existing callers.
+         * @param name player name
+         * @param attributes skill values
+         * @throws NullPointerException if an argument is null
+         * @throws IllegalArgumentException if the name is blank
+         */
+        public Member(String name, Attributes attributes) {
+            this(name, attributes, Disposition.NEUTRAL, "", "");
+        }
+
         /**
          * Validates a roster member.
          * @param name player name
          * @param attributes skill values
-         * @throws NullPointerException if either argument is null
-         * @throws IllegalArgumentException if the name is blank
+         * @param disposition personal preferences
+         * @param role catalog name or blank
+         * @param zone assigned zone or blank
+         * @throws NullPointerException if any argument is null
+         * @throws IllegalArgumentException if the name is blank or a zone has no role
          */
         public Member {
             Objects.requireNonNull(name, "name");
             Objects.requireNonNull(attributes, "attributes");
+            Objects.requireNonNull(disposition); Objects.requireNonNull(role); Objects.requireNonNull(zone);
+            if (role.isBlank() && !zone.isBlank()) throw new IllegalArgumentException("Zone requires a role");
             if (name.isBlank()) throw new IllegalArgumentException("Player name must not be blank");
         }
     }

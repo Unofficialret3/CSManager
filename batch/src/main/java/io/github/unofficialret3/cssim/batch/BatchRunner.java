@@ -17,10 +17,6 @@ import java.util.stream.IntStream;
 public final class BatchRunner {
     /** User-adjustable batch ceiling; interactive default is ten, not this maximum. */
     public static final int MAX_ROUNDS = 100_000;
-    /** Roadmap F2's Consideration weights, loaded once and shared by every round - not
-     *  per-scenario input yet (unlike the roster/weapon catalog), since nothing varies
-     *  it per run today; D6/G3 calibration is the first thing expected to need that. */
-    private static final AiWeights AI_WEIGHTS = Inputs.aiWeights("");
     private BatchRunner() { }
 
     /**
@@ -169,6 +165,11 @@ public final class BatchRunner {
     }
 
     private static io.github.unofficialret3.cssim.engine.core.EventStream play(Scenario scenario, long seed) {
+        return play(scenario, seed, null);
+    }
+
+    /** Optional package-local observer reuses exactly the production setup and simulation path. */
+    static EventStream play(Scenario scenario, long seed, EncounterTrace trace) {
         GridMap map = scenario.map();
         List<Player> players = new ArrayList<>();
         for (int team = 0; team < 2; team++) {
@@ -177,7 +178,7 @@ public final class BatchRunner {
             Roster roster = team == 0 ? scenario.a() : scenario.b();
             for (int slot = 0; slot < 5; slot++) {
                 GridPosition position = cells.get(slot*(cells.size()-1)/4);
-                players.add(new Player(new PlayerId(team*5+slot+1), side, new Mover(map, map.cellCenter(position), 200), roster.players().get(slot).attributes()));
+                players.add(new Player(new PlayerId(team*5+slot+1), side, new Mover(map, map.cellCenter(position), 200), roster.players().get(slot).attributes(), roster.players().get(slot).disposition()));
             }
         }
         var engine = new Engine(new MatchSetup(map.mapId()), seed);
@@ -189,9 +190,29 @@ public final class BatchRunner {
         // Side-first command assignment preserves tactics when A/B labels are swapped.
         var aiPlayers = java.util.stream.Stream.concat(players.stream().filter(p -> p.side() == Side.T),
                 players.stream().filter(p -> p.side() == Side.CT)).toList();
-        var tactical = new TacticalAi(map, aiPlayers, new ZoneId("A_SITE"), new ZoneId("B_SITE"), AI_WEIGHTS, engine.state().rng());
+        var assignments = new java.util.LinkedHashMap<PlayerId, io.github.unofficialret3.cssim.engine.ai.RoleAssignment>();
+        var catalog = Inputs.roles();
+        for (int team = 0; team < 2; team++) {
+            var members = (team == 0 ? scenario.a() : scenario.b()).players();
+            for (int slot = 0; slot < 5; slot++) {
+                var member = members.get(slot);
+                if (!member.role().isBlank()) assignments.put(new PlayerId(team*5+slot+1),
+                        new io.github.unofficialret3.cssim.engine.ai.RoleAssignment(catalog.require(member.role()),
+                                member.zone().isBlank() ? java.util.Optional.empty() : java.util.Optional.of(new ZoneId(member.zone()))));
+            }
+        }
+        var tactical = new TacticalAi(map, aiPlayers, new ZoneId("A_SITE"), new ZoneId("B_SITE"), scenario.aiWeights(), engine.state().rng(), assignments);
         var look = new KnowledgeBasedFacing(tactical, map, aiPlayers);
-        var simulator = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), scenario.weapons().require(scenario.weaponId()), look);
+        RoundDriver driver = look;
+        if (trace != null) driver = new RoundDriver() {
+            @Override public void advanceOneTick(RoundState state) {
+                look.advanceOneTick(state);
+                trace.sample(engine.state().tickIndex(), state, tactical, look);
+            }
+            @Override public double facingDegrees(PlayerId id) { return look.facingDegrees(id); }
+        };
+        var simulator = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), scenario.weapons().require(scenario.weaponId()), driver);
+        if (trace != null) trace.attach(simulator);
         look.attachSimulator(simulator);
         tactical.attachSimulator(simulator);
         simulator.runToCompletion();

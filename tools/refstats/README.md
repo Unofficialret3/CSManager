@@ -155,3 +155,82 @@ with `--out generated/reference/mirage-summary.json`. Outputs must be new. Unkno
 round counters, gaps, overlaps, excluded rounds, roster changes and score mismatches
 prevent snapshot creation. `p2` can resume regulation, and OT can occur in one file.
 See `data/reference/cologne-mirage-v2/REPORT.md` for the audited splits and limitations.
+
+## F7 / G calibration audit
+
+The 2026-09-15 audit uses **existing extracted CSVs**, not a new download or demo parse.
+`generated/d6-review` is a simulation fixture; professional inputs are the verified
+Mirage-v2 neutral cohort and the corresponding broad archives. The output is an
+explicitly filtered observation/comparison report, **not** a replacement for the
+strict `targets.v*.json` contract or an ungating of existing Q/J rows.
+
+Build once, then run from the repository root (all analysis scripts use only Python's
+standard library). Output directories must be new. Calibration scripts copy the installed
+runtime under their generated output so subsequent builds cannot replace in-use JARs.
+
+```sh
+./gradlew :batch:installDist
+python3 -m tools.refstats.calibration_reference --out generated/fg-run/reference.json
+python3 -m tools.refstats.calibration_sweeps --out generated/fg-run/sweeps --n 2000
+python3 -m tools.refstats.calibration_sweeps --out generated/fg-run/roles --role-probes --n 5000
+python3 -m tools.refstats.calibration_weights --out generated/fg-run/weights --reference generated/fg-run/reference.json --rosters generated/fg-run/sweeps --n 500
+python3 -m tools.refstats.calibration_weights --out generated/fg-run/confirmation --reference generated/fg-run/reference.json --rosters generated/fg-run/sweeps --n 2000 --candidate trade-belief-low --maps arena_01 control_01 data/maps/Map1.json
+python3 -m tools.refstats.calibration_confirmation --confirmation generated/fg-run/confirmation --reference generated/fg-run/reference.json
+```
+
+`calibration_sweeps` supports `--maps`, `--sides`, `--seed` and `--ai-weights`; its default
+is 32 nine-point curves, 576,000 independent rounds. Both rosters use 80 on every
+implemented skill as a **controlled experimental baseline**, not an inferred set of
+professional player attributes. The prior professional anchor formally fixes only
+Aim/Rifling/Awping; 80 on the other axes is this experiment's stated convention.
+AWPING uses AWP. DISCIPLINE uses Support assignments and fixed conflicting dispositions;
+all other sweeps use neutral, unassigned players. Reports retain actual seed-paired
+endpoint differences, event-stream changes and pointwise Wilson intervals.
+
+The reference filter requires all ten exact freeze-end snapshots to show armor and a
+rifle/sniper; it excludes pistol and overtime rounds. It is a loadout proxy (saved and
+inexpensive gear can qualify), not inferred spending intent. Missing snapshots do not
+qualify. The existing cohort audit verifies scores, parts, identities and provenance;
+archive player-state checksums are verified and the neutral table hashes recorded.
+Uncertainty resamples whole match maps; trade-window and same-tick ordering sensitivity
+are retained. This produces 96 accepted rounds across 12 matches from the 287-round cohort.
+
+`calibration_weights` tests eight bounded, predeclared candidates using identical seeds,
+selects by T1 loss only, and validates direction on disjoint seeds. Its
+`passedDirectionalValidation` is **not approval to change production weights**:
+`calibration_confirmation` additionally measures seed-paired loss uncertainty on a
+larger, new sample and a third geometry. On the recorded data, the candidate fails
+that final rule. Existing weights remain unchanged.
+
+The two additional role curves use 5,000 seeds per point, Control CT Anchor / Control
+T Entry, with A slots alternating A_SITE/B_SITE, disposition (0.8, 0.4, 0.3), all
+non-swept attributes 80, and neutral unassigned B. Their input JSONs are
+included in the versioned calibration evidence under `role-inputs/`. Run them with ordinary `batch --a ...
+--b ... --map control_01 --a-side CT|T --sweep DISCIPLINE --n 5000 --seed 42 --out ...`.
+
+`calibration_report` aggregates the completed outputs into a **new** report directory:
+
+```sh
+python3 -m tools.refstats.calibration_report --sweeps generated/fg-calibration/sweeps generated/fg-calibration/sweeps-control-ct --reference generated/fg-calibration/reference-audited.json --weights generated/fg-calibration/weights --confirmation generated/fg-calibration/confirmation-v2 --roles generated/fg-calibration/roles --out generated/fg-report-copy
+```
+
+The two sweep directories in that historical command cover the same 32 experiments
+as one uninterrupted default run. Retained evidence:
+[data/calibration/2026-09-15](../../data/calibration/2026-09-15/REPORT.md).
+`BALANCE.md` records why G1/G2/G4 are complete while F7/G3's full calibration acceptance
+remains open. No coefficient is fitted from J-gated aggregates, unknown missed-shot
+targets, or parked head-hit observations.
+
+## Encounter diagnostics
+
+`python3 -m tools.refstats.encounter_report --audit AUDIT_DIR [AUDIT_DIR ...] --out NEW_DIR`
+reduces the batch CLI's `--audit-out` CSVs into `summary.json` and `REPORT.md`.
+Use distinct audit directory basenames in a combined report. Outputs distinguish
+geometric LOS, directed visibility, acquisition, firing and exact first kill; trade
+actions, ongoing contacts, teammate spacing and killer exposure remain separate.
+Missing observations retain explicit denominators. Global first stages may involve
+different pairs; post-kill exposure is only measured on subsequent ticks.
+
+See [the Map1 investigation](../../data/calibration/2026-09-15-encounters/REPORT.md)
+for commands and measurement limits. These diagnostics explain simulator behavior;
+they do not infer human intent or reaction times from demos.

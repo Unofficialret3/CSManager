@@ -1,0 +1,960 @@
+{
+  "map1": {
+    "rounds": 500,
+    "deaths": 2971,
+    "ct_wins": 22,
+    "timing": {
+      "first_los_s": {
+        "n": 500,
+        "mean": 16.707600000000056,
+        "p10": 15.2,
+        "p50": 15.8,
+        "p90": 18.4,
+        "min": 15.2,
+        "max": 24.8
+      },
+      "first_directed_s": {
+        "n": 500,
+        "mean": 16.778800000000057,
+        "p10": 15.4,
+        "p50": 15.9,
+        "p90": 18.4,
+        "min": 15.2,
+        "max": 24.8
+      },
+      "first_mutual_s": {
+        "n": 434,
+        "mean": 20.177649769585262,
+        "p10": 15.7,
+        "p50": 18.6,
+        "p90": 23.5,
+        "min": 15.5,
+        "max": 86.5
+      },
+      "first_acquired_s": {
+        "n": 500,
+        "mean": 16.778800000000057,
+        "p10": 15.4,
+        "p50": 15.9,
+        "p90": 18.4,
+        "min": 15.2,
+        "max": 24.8
+      },
+      "first_fired_s": {
+        "n": 500,
+        "mean": 17.28702710634,
+        "p10": 15.87347238,
+        "p50": 16.4425639,
+        "p90": 18.89290015,
+        "min": 15.69752468,
+        "max": 25.28637666
+      },
+      "first_kill_tick_s": {
+        "n": 500,
+        "mean": 17.331199999999917,
+        "p10": 15.9,
+        "p50": 16.5,
+        "p90": 19.0,
+        "min": 15.8,
+        "max": 25.3
+      },
+      "first_kill_exact_s": {
+        "n": 500,
+        "mean": 17.37491697881998,
+        "p10": 15.92273048,
+        "p50": 16.57355534,
+        "p90": 19.01603237,
+        "min": 15.81972219,
+        "max": 25.33115028
+      },
+      "los_to_directed": {
+        "n": 500,
+        "mean": 0.07120000000000061,
+        "p10": 0.0,
+        "p50": 0.0,
+        "p90": 0.20000000000000107,
+        "min": 0.0,
+        "max": 0.20000000000000284
+      },
+      "directed_to_acquired": {
+        "n": 500,
+        "mean": 0.0,
+        "p10": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "acquired_to_first_fire": {
+        "n": 500,
+        "mean": 0.5082271063399998,
+        "p10": 0.4675569500000005,
+        "p50": 0.5132473700000002,
+        "p90": 0.5546448300000009,
+        "min": 0.06993299000000164,
+        "max": 0.6136408400000004
+      },
+      "first_fire_to_first_kill": {
+        "n": 500,
+        "mean": 0.08788987248000012,
+        "p10": 0.01904522000000064,
+        "p50": 0.11420144999999948,
+        "p90": 0.13099143999999896,
+        "min": 0.00016455999999998028,
+        "max": 0.13414996999999929
+      }
+    },
+    "first_observer_side": {
+      "T": 493,
+      "CT": 7
+    },
+    "opening_victim_sees_killer": {
+      "n": 500,
+      "count": 30,
+      "rate": 0.06
+    },
+    "trade_windows": {
+      "2": {
+        "n": 2971,
+        "count": 733,
+        "rate": 0.24671827667452037
+      },
+      "3": {
+        "n": 2971,
+        "count": 762,
+        "rate": 0.2564792998990239
+      },
+      "5": {
+        "n": 2971,
+        "count": 780,
+        "rate": 0.2625378660383709
+      }
+    },
+    "trade_diagnostics": {
+      "trader_already_targeting": {
+        "n": 780,
+        "count": 312,
+        "rate": 0.4
+      },
+      "trader_already_fired": {
+        "n": 780,
+        "count": 34,
+        "rate": 0.04358974358974359
+      },
+      "trader_trade_action_at_death": {
+        "n": 780,
+        "count": 82,
+        "rate": 0.10512820512820513
+      },
+      "trader_trade_action_after_death": {
+        "n": 780,
+        "count": 460,
+        "rate": 0.5897435897435898
+      },
+      "trader_already_sees_killer": {
+        "n": 780,
+        "count": 341,
+        "rate": 0.4371794871794872
+      }
+    },
+    "trade_delay": {
+      "n": 780,
+      "mean": 0.528680803769231,
+      "p10": 0.09687924,
+      "p50": 0.29843907,
+      "p90": 1.084593,
+      "min": 0.00120022,
+      "max": 4.9626907
+    },
+    "trader_distance_to_victim": {
+      "n": 780,
+      "mean": 56.52433036643588,
+      "p10": 0.0,
+      "p50": 0.0,
+      "p90": 220.0,
+      "min": 0.0,
+      "max": 1214.8369252
+    },
+    "killer_exposed_fraction": {
+      "n": 733,
+      "mean": 0.8178755971896318,
+      "p10": 0.38095238,
+      "p50": 1.0,
+      "p90": 1.0,
+      "min": 0.0625,
+      "max": 1.0
+    },
+    "killer_displacement": {
+      "n": 780,
+      "mean": 29.407194089717947,
+      "p10": 0.0,
+      "p50": 0.0,
+      "p90": 95.52900398,
+      "min": 0.0,
+      "max": 751.45279024
+    },
+    "context": {
+      "all_deaths": {
+        "n": 2971,
+        "distance": {
+          "n": 2971,
+          "mean": 153.7484933770848,
+          "p10": 44.78383797,
+          "p50": 113.14851269,
+          "p90": 352.0,
+          "min": 0.0,
+          "max": 848.37946449
+        },
+        "nearest_living_mate": {
+          "n": 2738,
+          "mean": 541.0514021578522,
+          "p10": 0.0,
+          "p50": 32.94199205,
+          "p90": 1952.0,
+          "min": 0.0,
+          "max": 2266.19587162
+        },
+        "same_position_as_living_mate": 1286,
+        "killer_exposed_to_survivors": {
+          "n": 2971,
+          "mean": 0.2271962302255133,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 1.0,
+          "min": 0.0,
+          "max": 4.0
+        },
+        "teammates_already_targeting": {
+          "n": 2971,
+          "mean": 0.17771794008751263,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 1.0,
+          "min": 0.0,
+          "max": 3.0
+        }
+      },
+      "traded_deaths": {
+        "n": 780,
+        "distance": {
+          "n": 780,
+          "mean": 143.93201106294882,
+          "p10": 64.0,
+          "p50": 64.0,
+          "p90": 352.0,
+          "min": 0.0,
+          "max": 823.34271823
+        },
+        "nearest_living_mate": {
+          "n": 780,
+          "mean": 41.240090973294876,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 105.60303026,
+          "min": 0.0,
+          "max": 1214.8369252
+        },
+        "same_position_as_living_mate": 557,
+        "killer_exposed_to_survivors": {
+          "n": 780,
+          "mean": 0.6256410256410256,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 2.0,
+          "min": 0.0,
+          "max": 4.0
+        },
+        "teammates_already_targeting": {
+          "n": 780,
+          "mean": 0.5692307692307692,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 2.0,
+          "min": 0.0,
+          "max": 3.0
+        }
+      }
+    },
+    "trade_by_exposure": [
+      {
+        "exposed_to": "0",
+        "n": 2444,
+        "count": 436,
+        "rate": 0.1783960720130933
+      },
+      {
+        "exposed_to": "1",
+        "n": 392,
+        "count": 213,
+        "rate": 0.5433673469387755
+      },
+      {
+        "exposed_to": "2+",
+        "n": 135,
+        "count": 131,
+        "rate": 0.9703703703703703
+      }
+    ],
+    "action_transitions": {
+      "Plant": 514,
+      "Push": 3232,
+      "Hold": 5870,
+      "Reposition": 2726,
+      "Rotate": 818,
+      "PickupBomb": 15,
+      "Trade": 1892,
+      "Defuse": 403,
+      "Fallback": 76
+    },
+    "input_hashes": {
+      "actions.csv": "f1d8a7a746e5318a28ab0e005d3b7966aba9b9b7b9f1027406af5d1a1da0cbcd",
+      "combat.csv": "ec392edcda044da61f59669c7ac6d2a8d44afd1f1defeebffb501f3f62fe0141",
+      "deaths.csv": "75f424e85eba6189abff11bcc7454a80cf647d29bc0dfbec855ca4e08d2ab8b0",
+      "encounters.csv": "272d5f4fb41a1cfa4a5350ac340d51799224891ff5e8afa2405b4edd7ce0d412"
+    },
+    "representative_seeds": {
+      "200232": "earliest opening",
+      "200109": "latest opening",
+      "200067": "CT win",
+      "200044": "already-engaged trade",
+      "200048": "Trade action after death"
+    }
+  },
+  "control": {
+    "rounds": 100,
+    "deaths": 710,
+    "ct_wins": 42,
+    "timing": {
+      "first_los_s": {
+        "n": 100,
+        "mean": 0.6600000000000017,
+        "p10": 0.6,
+        "p50": 0.6,
+        "p90": 0.7,
+        "min": 0.6,
+        "max": 1.4
+      },
+      "first_directed_s": {
+        "n": 100,
+        "mean": 0.6870000000000016,
+        "p10": 0.6,
+        "p50": 0.6,
+        "p90": 0.7,
+        "min": 0.6,
+        "max": 4.1
+      },
+      "first_mutual_s": {
+        "n": 100,
+        "mean": 0.6960000000000016,
+        "p10": 0.6,
+        "p50": 0.6,
+        "p90": 0.7,
+        "min": 0.6,
+        "max": 5.0
+      },
+      "first_acquired_s": {
+        "n": 100,
+        "mean": 0.6870000000000016,
+        "p10": 0.6,
+        "p50": 0.6,
+        "p90": 0.7,
+        "min": 0.6,
+        "max": 4.1
+      },
+      "first_fired_s": {
+        "n": 100,
+        "mean": 1.4329716995000004,
+        "p10": 0.95684939,
+        "p50": 0.98750476,
+        "p90": 2.50916774,
+        "min": 0.95684939,
+        "max": 4.70890672
+      },
+      "first_kill_tick_s": {
+        "n": 100,
+        "mean": 2.047999999999999,
+        "p10": 1.0,
+        "p50": 2.5,
+        "p90": 2.6,
+        "min": 0.9,
+        "max": 4.8
+      },
+      "first_kill_exact_s": {
+        "n": 100,
+        "mean": 2.1089765501000004,
+        "p10": 1.00573759,
+        "p50": 2.56034238,
+        "p90": 2.62302795,
+        "min": 0.95933585,
+        "max": 4.84851694
+      },
+      "los_to_directed": {
+        "n": 100,
+        "mean": 0.026999999999999996,
+        "p10": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "min": 0.0,
+        "max": 2.6999999999999997
+      },
+      "directed_to_acquired": {
+        "n": 100,
+        "mean": 0.0,
+        "p10": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "acquired_to_first_fire": {
+        "n": 100,
+        "mean": 0.7459716995000002,
+        "p10": 0.2598974700000001,
+        "p50": 0.36381283,
+        "p90": 1.8607941499999998,
+        "min": 0.25684939000000007,
+        "max": 1.91189452
+      },
+      "first_fire_to_first_kill": {
+        "n": 100,
+        "mean": 0.6760048505999998,
+        "p10": 0.027502570000000004,
+        "p50": 0.14357409999999993,
+        "p90": 1.6140334899999997,
+        "min": 0.0015588599999999397,
+        "max": 1.70555829
+      }
+    },
+    "first_observer_side": {
+      "T": 99,
+      "CT": 1
+    },
+    "opening_victim_sees_killer": {
+      "n": 100,
+      "count": 94,
+      "rate": 0.94
+    },
+    "trade_windows": {
+      "2": {
+        "n": 710,
+        "count": 236,
+        "rate": 0.3323943661971831
+      },
+      "3": {
+        "n": 710,
+        "count": 255,
+        "rate": 0.3591549295774648
+      },
+      "5": {
+        "n": 710,
+        "count": 284,
+        "rate": 0.4
+      }
+    },
+    "trade_diagnostics": {
+      "trader_already_targeting": {
+        "n": 284,
+        "count": 138,
+        "rate": 0.4859154929577465
+      },
+      "trader_already_fired": {
+        "n": 284,
+        "count": 18,
+        "rate": 0.06338028169014084
+      },
+      "trader_trade_action_at_death": {
+        "n": 284,
+        "count": 32,
+        "rate": 0.11267605633802817
+      },
+      "trader_trade_action_after_death": {
+        "n": 284,
+        "count": 122,
+        "rate": 0.4295774647887324
+      },
+      "trader_already_sees_killer": {
+        "n": 284,
+        "count": 165,
+        "rate": 0.5809859154929577
+      }
+    },
+    "trade_delay": {
+      "n": 284,
+      "mean": 0.8823655845774646,
+      "p10": 0.037727,
+      "p50": 0.27633618,
+      "p90": 3.10039615,
+      "min": 0.00060553,
+      "max": 4.85734832
+    },
+    "trader_distance_to_victim": {
+      "n": 284,
+      "mean": 130.44946807496476,
+      "p10": 32.0,
+      "p50": 73.54598097,
+      "p90": 308.2653306,
+      "min": 0.0,
+      "max": 774.39245997
+    },
+    "killer_exposed_fraction": {
+      "n": 252,
+      "mean": 0.7596392148015874,
+      "p10": 0.18181818,
+      "p50": 1.0,
+      "p90": 1.0,
+      "min": 0.05263158,
+      "max": 1.0
+    },
+    "killer_displacement": {
+      "n": 284,
+      "mean": 48.51902367598591,
+      "p10": 0.0,
+      "p50": 0.0,
+      "p90": 178.98066402,
+      "min": 0.0,
+      "max": 662.95157209
+    },
+    "context": {
+      "all_deaths": {
+        "n": 710,
+        "distance": {
+          "n": 710,
+          "mean": 217.9743874798311,
+          "p10": 115.37764081,
+          "p50": 164.92422502,
+          "p90": 280.02770496,
+          "min": 0.0,
+          "max": 870.35151391
+        },
+        "nearest_living_mate": {
+          "n": 643,
+          "mean": 235.40050707959566,
+          "p10": 0.0,
+          "p50": 83.71669404,
+          "p90": 682.54970941,
+          "min": 0.0,
+          "max": 823.34415389
+        },
+        "same_position_as_living_mate": 68,
+        "killer_exposed_to_survivors": {
+          "n": 710,
+          "mean": 0.46619718309859154,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 1.0,
+          "min": 0.0,
+          "max": 4.0
+        },
+        "teammates_already_targeting": {
+          "n": 710,
+          "mean": 0.3323943661971831,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 1.0,
+          "min": 0.0,
+          "max": 4.0
+        }
+      },
+      "traded_deaths": {
+        "n": 284,
+        "distance": {
+          "n": 284,
+          "mean": 221.41652072109147,
+          "p10": 115.37764081,
+          "p50": 160.0,
+          "p90": 549.33217793,
+          "min": 28.23549801,
+          "max": 870.35151391
+        },
+        "nearest_living_mate": {
+          "n": 284,
+          "mean": 93.65985780327466,
+          "p10": 0.0,
+          "p50": 34.17601498,
+          "p90": 207.27248728,
+          "min": 0.0,
+          "max": 774.39245997
+        },
+        "same_position_as_living_mate": 50,
+        "killer_exposed_to_survivors": {
+          "n": 284,
+          "mean": 0.9436619718309859,
+          "p10": 0.0,
+          "p50": 1.0,
+          "p90": 2.0,
+          "min": 0.0,
+          "max": 4.0
+        },
+        "teammates_already_targeting": {
+          "n": 284,
+          "mean": 0.704225352112676,
+          "p10": 0.0,
+          "p50": 1.0,
+          "p90": 2.0,
+          "min": 0.0,
+          "max": 4.0
+        }
+      }
+    },
+    "trade_by_exposure": [
+      {
+        "exposed_to": "0",
+        "n": 462,
+        "count": 98,
+        "rate": 0.21212121212121213
+      },
+      {
+        "exposed_to": "1",
+        "n": 178,
+        "count": 117,
+        "rate": 0.6573033707865169
+      },
+      {
+        "exposed_to": "2+",
+        "n": 70,
+        "count": 69,
+        "rate": 0.9857142857142858
+      }
+    ],
+    "action_transitions": {
+      "Plant": 103,
+      "Push": 571,
+      "Hold": 872,
+      "Trade": 403,
+      "Rotate": 149,
+      "Reposition": 254,
+      "Defuse": 34,
+      "Fallback": 170,
+      "PickupBomb": 4
+    },
+    "input_hashes": {
+      "actions.csv": "bbe1042cdd6c7a7219b292009c9a09947c3704fa8dab4c5fed56d553e502961a",
+      "combat.csv": "4179a8bff787ae1c65f8b65bb1d8902d00a2b9301c3dd1dc6572a43c7d7b56d7",
+      "deaths.csv": "5acef724e7b14ad754e04fb296d52be99ba204c0063a8b4bb39f094f1aded765",
+      "encounters.csv": "6890b5f062557364c7983d50f68003a8aabb93a85cb94a21f5e995e9713f73e8"
+    },
+    "representative_seeds": {
+      "200108": "earliest opening",
+      "200109": "latest opening",
+      "200046": "CT win",
+      "200042": "Trade action after death"
+    }
+  },
+  "arena": {
+    "rounds": 100,
+    "deaths": 766,
+    "ct_wins": 31,
+    "timing": {
+      "first_los_s": {
+        "n": 100,
+        "mean": 0.0,
+        "p10": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "first_directed_s": {
+        "n": 100,
+        "mean": 0.0,
+        "p10": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "first_mutual_s": {
+        "n": 100,
+        "mean": 0.648,
+        "p10": 0.5,
+        "p50": 0.6,
+        "p90": 0.8,
+        "min": 0.5,
+        "max": 2.6
+      },
+      "first_acquired_s": {
+        "n": 100,
+        "mean": 0.0,
+        "p10": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "first_fired_s": {
+        "n": 100,
+        "mean": 0.49202867800000005,
+        "p10": 0.35747379,
+        "p50": 0.4215622,
+        "p90": 0.66168044,
+        "min": 0.35747379,
+        "max": 0.75241404
+      },
+      "first_kill_tick_s": {
+        "n": 100,
+        "mean": 0.6789999999999996,
+        "p10": 0.5,
+        "p50": 0.7,
+        "p90": 0.8,
+        "min": 0.5,
+        "max": 2.6
+      },
+      "first_kill_exact_s": {
+        "n": 100,
+        "mean": 0.7163423137999995,
+        "p10": 0.50721225,
+        "p50": 0.71927893,
+        "p90": 0.86641294,
+        "min": 0.50050306,
+        "max": 2.60819803
+      },
+      "los_to_directed": {
+        "n": 100,
+        "mean": 0.0,
+        "p10": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "directed_to_acquired": {
+        "n": 100,
+        "mean": 0.0,
+        "p10": 0.0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "acquired_to_first_fire": {
+        "n": 100,
+        "mean": 0.49202867800000005,
+        "p10": 0.35747379,
+        "p50": 0.4215622,
+        "p90": 0.66168044,
+        "min": 0.35747379,
+        "max": 0.75241404
+      },
+      "first_fire_to_first_kill": {
+        "n": 100,
+        "mean": 0.2243136358,
+        "p10": 0.14079240999999998,
+        "p50": 0.14302927,
+        "p90": 0.36884511,
+        "min": 0.14050248999999992,
+        "max": 2.05739304
+      }
+    },
+    "first_observer_side": {
+      "T": 100
+    },
+    "opening_victim_sees_killer": {
+      "n": 100,
+      "count": 75,
+      "rate": 0.75
+    },
+    "trade_windows": {
+      "2": {
+        "n": 766,
+        "count": 368,
+        "rate": 0.4804177545691906
+      },
+      "3": {
+        "n": 766,
+        "count": 424,
+        "rate": 0.5535248041775457
+      },
+      "5": {
+        "n": 766,
+        "count": 453,
+        "rate": 0.5913838120104439
+      }
+    },
+    "trade_diagnostics": {
+      "trader_already_targeting": {
+        "n": 453,
+        "count": 131,
+        "rate": 0.2891832229580574
+      },
+      "trader_already_fired": {
+        "n": 453,
+        "count": 16,
+        "rate": 0.03532008830022075
+      },
+      "trader_trade_action_at_death": {
+        "n": 453,
+        "count": 53,
+        "rate": 0.11699779249448124
+      },
+      "trader_trade_action_after_death": {
+        "n": 453,
+        "count": 265,
+        "rate": 0.5849889624724062
+      },
+      "trader_already_sees_killer": {
+        "n": 453,
+        "count": 146,
+        "rate": 0.32229580573951433
+      }
+    },
+    "trade_delay": {
+      "n": 453,
+      "mean": 1.1654092421192053,
+      "p10": 0.12673727,
+      "p50": 0.96921675,
+      "p90": 2.68496216,
+      "min": 0.00105051,
+      "max": 4.63054512
+    },
+    "trader_distance_to_victim": {
+      "n": 453,
+      "mean": 192.28720872777052,
+      "p10": 24.0,
+      "p50": 143.10835056,
+      "p90": 402.31331074,
+      "min": 0.0,
+      "max": 638.04702021
+    },
+    "killer_exposed_fraction": {
+      "n": 438,
+      "mean": 0.590985836461187,
+      "p10": 0.18181818,
+      "p50": 0.5,
+      "p90": 1.0,
+      "min": 0.05882353,
+      "max": 1.0
+    },
+    "killer_displacement": {
+      "n": 453,
+      "mean": 135.77069840205297,
+      "p10": 0.0,
+      "p50": 80.0,
+      "p90": 332.0,
+      "min": 0.0,
+      "max": 629.15816771
+    },
+    "context": {
+      "all_deaths": {
+        "n": 766,
+        "distance": {
+          "n": 766,
+          "mean": 382.90457346007844,
+          "p10": 132.0,
+          "p50": 364.0,
+          "p90": 620.96698785,
+          "min": 0.0,
+          "max": 779.71276763
+        },
+        "nearest_living_mate": {
+          "n": 667,
+          "mean": 130.39159226433284,
+          "p10": 20.0,
+          "p50": 130.23056477,
+          "p90": 256.0,
+          "min": 0.0,
+          "max": 638.04702021
+        },
+        "same_position_as_living_mate": 31,
+        "killer_exposed_to_survivors": {
+          "n": 766,
+          "mean": 0.4699738903394256,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 2.0,
+          "min": 0.0,
+          "max": 3.0
+        },
+        "teammates_already_targeting": {
+          "n": 766,
+          "mean": 0.3642297650130548,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 1.0,
+          "min": 0.0,
+          "max": 3.0
+        }
+      },
+      "traded_deaths": {
+        "n": 453,
+        "distance": {
+          "n": 453,
+          "mean": 416.1124226558497,
+          "p10": 152.0,
+          "p50": 399.78982075,
+          "p90": 620.96698785,
+          "min": 0.0,
+          "max": 779.71276763
+        },
+        "nearest_living_mate": {
+          "n": 453,
+          "mean": 125.07072071454749,
+          "p10": 20.0,
+          "p50": 128.99612397,
+          "p90": 256.0,
+          "min": 0.0,
+          "max": 638.04702021
+        },
+        "same_position_as_living_mate": 22,
+        "killer_exposed_to_survivors": {
+          "n": 453,
+          "mean": 0.6512141280353201,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 2.0,
+          "min": 0.0,
+          "max": 3.0
+        },
+        "teammates_already_targeting": {
+          "n": 453,
+          "mean": 0.5474613686534217,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 2.0,
+          "min": 0.0,
+          "max": 3.0
+        }
+      }
+    },
+    "trade_by_exposure": [
+      {
+        "exposed_to": "0",
+        "n": 507,
+        "count": 253,
+        "rate": 0.4990138067061144
+      },
+      {
+        "exposed_to": "1",
+        "n": 181,
+        "count": 128,
+        "rate": 0.7071823204419889
+      },
+      {
+        "exposed_to": "2+",
+        "n": 78,
+        "count": 72,
+        "rate": 0.9230769230769231
+      }
+    ],
+    "action_transitions": {
+      "Plant": 104,
+      "Push": 563,
+      "Hold": 950,
+      "Peek": 301,
+      "Trade": 768,
+      "Fallback": 93,
+      "Rotate": 375,
+      "Reposition": 33
+    },
+    "input_hashes": {
+      "actions.csv": "bb49e6583fceb84e7433fe1442c46151b2b8ce91ad483126315d6e2db8ee438b",
+      "combat.csv": "2dfefb5a82c091c5fd82f753f612cad936902197e9067cc106f1ab77f2a4334a",
+      "deaths.csv": "7f58396e75d007774a95c989710b806bb0010e4aeffef62cae1ed9c94ab99f69",
+      "encounters.csv": "07a159a46afef9e1c899656fc2d789c8bbc2d5b70fd4d78468faaad1caccad8d"
+    },
+    "representative_seeds": {
+      "200044": "earliest opening",
+      "200098": "latest opening",
+      "200042": "Trade action after death"
+    }
+  }
+}

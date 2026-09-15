@@ -445,3 +445,20 @@ only Mirage belongs to this cohort. Coverage is explicitly incomplete; D6 stays 
 and a manifest for all 15 recording parts. Regulation and OT are reported separately;
 part filenames never determine the phase. This includes the v1 final demo once. Use
 v2 as the expanded cohort, not v1 plus v2. Targets remain descriptive, D6 incomplete.
+
+## F7/G filtered archive observations (2026-09-15)
+
+The [F7/G audit](../calibration/2026-09-15/REPORT.md) reuses the existing Mirage-v2
+neutral cohort and broad telemetry archives. It adds exact freeze-end loadout filtering
+(armor plus rifle/sniper for all ten players), yielding 96 regulation rounds from 12
+verified match maps. Match-cluster intervals, accepted round IDs, input hashes,
+trade-window sensitivity and same-tick-order sensitivity are retained. The filter is
+an observed-loadout proxy, not a claim about spending intent.
+
+These are versioned **observations and comparisons**, not a replacement for
+`targets.v*.json` or a declaration that D6's full target set is complete. T1 metrics
+support provisional AI experiments; J-gated aggregates and the earlier parked
+head-hit observations remain unavailable for coefficient fitting. The best tested
+weight candidate failed independent confirmation on the user's Map1 and was rejected.
+The complete eight-attribute curves and remaining F7/G3 acceptance gaps are documented
+in `BALANCE.md`. No demo was downloaded/reparsed and no prior reference snapshot edited.

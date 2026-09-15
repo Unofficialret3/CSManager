@@ -1,0 +1,40 @@
+{
+  "method": "Seed-paired delta-method 95% CI on loss difference, conditional on the fixed reference sample; not a simultaneous interval or a bootstrap of the fitted selection process.",
+  "maps": [
+    {
+      "map": "arena_01",
+      "pairs": 2000,
+      "baselineLoss": 13.943731137962901,
+      "variantLoss": 13.642106986350141,
+      "change": -0.30162415161276,
+      "ci95": [
+        -1.097221070080128,
+        0.4939727668546079
+      ]
+    },
+    {
+      "map": "control_01",
+      "pairs": 2000,
+      "baselineLoss": 2.766955414074631,
+      "variantLoss": 2.492078245468427,
+      "change": -0.2748771686062037,
+      "ci95": [
+        -0.5271797936741632,
+        -0.022574543538244174
+      ]
+    },
+    {
+      "map": "data/maps/Map1.json",
+      "pairs": 2000,
+      "baselineLoss": 0.8193295109107752,
+      "variantLoss": 1.058953742623703,
+      "change": 0.2396242317129278,
+      "ci95": [
+        0.1771406877155755,
+        0.3021077757102801
+      ]
+    }
+  ],
+  "promote": false,
+  "policy": "Require a resolved improvement on all three confirmation geometries; otherwise retain baseline weights."
+}

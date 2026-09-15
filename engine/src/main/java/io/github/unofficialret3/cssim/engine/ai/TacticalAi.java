@@ -262,6 +262,8 @@ public final class TacticalAi implements RoundDriver {
     private final Map<PlayerId, ZoneId> currentZone = new LinkedHashMap<>();
     private final Map<PlayerId, ZoneId> previousZone = new LinkedHashMap<>();
     private final Map<PlayerId, ZoneId> lastSiteChoice = new LinkedHashMap<>();
+    /** Teammate destinations avoid choosing identical stopping cells; no movement collision is implied. */
+    private final Map<PlayerId, GridPosition> destinations = new LinkedHashMap<>();
     private final Map<PlayerId, Double> lastHealth = new LinkedHashMap<>();
     private final Map<PlayerId, Boolean> hadTargetLastTick = new LinkedHashMap<>();
     private final Map<PlayerId, Integer> lastPeekTick = new LinkedHashMap<>();
@@ -374,6 +376,7 @@ public final class TacticalAi implements RoundDriver {
                 continue;
             }
             Execution exec = executions.get(player.id());
+            if (!player.mover().isMoving()) destinations.remove(player.id());
             boolean strongTrigger = detectStrongTrigger(player, bombStateChanged, now);
             boolean dueForReview = exec.action == null || strongTrigger || now - exec.committedAtTick >= COMMIT_TICKS;
             if (dueForReview) {
@@ -756,6 +759,7 @@ public final class TacticalAi implements RoundDriver {
     }
 
     private void pursueDefuse(Player player, RoundState round, boolean force) {
+        destinations.remove(player.id());
         if (round.bomb().state() instanceof Planted planted && (force || !player.mover().isMoving())
                 && !map.gridPositionOf(player.mover().position()).equals(planted.position())) {
             Pathfinder.findPath(map, map.gridPositionOf(player.mover().position()), planted.position())
@@ -769,6 +773,7 @@ public final class TacticalAi implements RoundDriver {
     }
 
     private void pursuePickup(Player player, RoundState round, boolean force) {
+        destinations.remove(player.id());
         if (round.bomb().state() instanceof Dropped dropped && (force || !player.mover().isMoving())) {
             GridPosition bombCell = map.gridPositionOf(dropped.position());
             if (!map.gridPositionOf(player.mover().position()).equals(bombCell)) {
@@ -805,7 +810,10 @@ public final class TacticalAi implements RoundDriver {
 
     private void pathTo(Player player, Optional<GridPosition> target) {
         target.ifPresent(cell -> Pathfinder.findPath(map, map.gridPositionOf(player.mover().position()), cell)
-                .ifPresent(player.mover()::followPath));
+                .ifPresent(path -> {
+                    destinations.put(player.id(), cell);
+                    player.mover().followPath(path);
+                }));
     }
 
     private Optional<GridPosition> nearestCellInZone(Player player, ZoneId zone) {
@@ -814,16 +822,16 @@ public final class TacticalAi implements RoundDriver {
             return Optional.empty();
         }
         GridPosition start = map.gridPositionOf(player.mover().position());
-        GridPosition best = candidates.get(0);
-        double bestDistance = gridDistance(start, best);
-        for (GridPosition candidate : candidates) {
-            double distance = gridDistance(start, candidate);
-            if (distance < bestDistance) {
-                best = candidate;
-                bestDistance = distance;
-            }
-        }
-        return Optional.of(best);
+        var free = candidates.stream().filter(cell -> !takenByTeammate(player, cell)).toList();
+        Optional<GridPosition> available = reachableCellByDistance(start, free, false);
+        // A full zone remains reachable, including when its only free cells are disconnected.
+        return available.isPresent() ? available : reachableCellByDistance(start, candidates, false);
+    }
+
+    /** Walkability alone does not imply connectivity; soft reservations may not make a reachable zone unreachable. */
+    private Optional<GridPosition> reachableCellByDistance(GridPosition start, List<GridPosition> candidates, boolean farthest) {
+        return candidates.stream().sorted(java.util.Comparator.comparingDouble(cell -> (farthest ? -1 : 1) * gridDistance(start, cell)))
+                .filter(cell -> Pathfinder.findPath(map, start, cell).isPresent()).findFirst();
     }
 
     private Optional<GridPosition> pickRepositionCell(Player player) {
@@ -832,19 +840,20 @@ public final class TacticalAi implements RoundDriver {
             return Optional.empty();
         }
         GridPosition current = map.gridPositionOf(player.mover().position());
-        GridPosition farthest = null;
-        double bestDistance = -1;
-        for (GridPosition candidate : map.walkableCellsInZone(zone)) {
-            if (candidate.equals(current)) {
-                continue;
-            }
-            double distance = gridDistance(current, candidate);
-            if (distance > bestDistance) {
-                farthest = candidate;
-                bestDistance = distance;
-            }
+        var candidates = map.walkableCellsInZone(zone).stream().filter(cell -> !cell.equals(current)).toList();
+        var free = candidates.stream().filter(cell -> !takenByTeammate(player, cell)).toList();
+        var available = reachableCellByDistance(current, free, true);
+        return available.isPresent() ? available : reachableCellByDistance(current, candidates, true);
+    }
+
+    /** Only teammate positions and their own intended destinations are known; enemies never reserve cells. */
+    private boolean takenByTeammate(Player player, GridPosition cell) {
+        for (Player teammate : ordered) {
+            if (teammate == player || !teammate.alive() || teammate.side() != player.side()) continue;
+            if (map.gridPositionOf(teammate.mover().position()).equals(cell)
+                    || (teammate.mover().isMoving() && cell.equals(destinations.get(teammate.id())))) return true;
         }
-        return Optional.ofNullable(farthest);
+        return false;
     }
 
     private ZoneId nearestSiteTo(Player player) {
@@ -895,13 +904,13 @@ public final class TacticalAi implements RoundDriver {
         lastPosition.put(player.id(), current);
     }
 
-    // ---- Test-only hooks --------------------------------------------------------------
-    // Package-private: only TacticalAiTest uses this, to observe exactly which action
-    // won scoring (including the Rotate-vs-Push/Hold relabel) without re-deriving it
-    // from position alone — mirrors RoundSimulator's own expectationOfForTest hook.
-
-    /** @return the action currently committed for this player, or {@code null} before their first decision */
-    TacticalAction currentActionFor(PlayerId id) {
+    /**
+     * Observes the immutable committed action, including Rotate relabeling, without scoring again.
+     * Used by encounter diagnostics and the viewer; consumes no RNG and changes no state.
+     * @param id player identity
+     * @return committed action, or null before a decision or for an unknown identity
+     */
+    public TacticalAction currentActionFor(PlayerId id) {
         Execution exec = executions.get(id);
         return exec == null ? null : exec.action;
     }

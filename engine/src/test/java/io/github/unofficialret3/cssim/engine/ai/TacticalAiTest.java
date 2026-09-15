@@ -290,6 +290,56 @@ class TacticalAiTest {
                         + tactical(threatened).currentActionFor(threatenedDefuser.id()));
     }
 
+    /** Teammates approaching a multi-cell site receive different stopping cells in fixed ID order. */
+    @Test void zoneDestinationsSeparateTeammatesWithoutChangingTheirAssignedZone() {
+        var f = new Fixture(corridorMap());
+        f.add(1, Side.T, 13);
+        var a = f.add(2, Side.T, 1);
+        var b = f.add(3, Side.T, 2);
+        f.add(4, Side.CT, 13);
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("Push", "distanceConfidence"));
+        f.ticks(12);
+        assertEquals(A_SITE, zoneOf(f.map,a));
+        assertEquals(A_SITE, zoneOf(f.map,b));
+        assertNotEquals(a.mover().position(),b.mover().position());
+        assertFalse(a.mover().isMoving());
+        assertFalse(b.mover().isMoving());
+    }
+
+    /** If all site cells are occupied, soft destination reservations must not prohibit reaching the site. */
+    @Test void fullyOccupiedZoneStillAllowsAnApproach() {
+        var f = new Fixture(corridorMap());
+        f.add(1, Side.T, 13);
+        var incoming = f.add(2, Side.T, 1);
+        f.add(3, Side.T, 6); f.add(4, Side.T, 7); f.add(5, Side.T, 8);
+        f.add(6, Side.CT, 13);
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("Push", "distanceConfidence"));
+        f.ticks(12);
+        assertEquals(A_SITE,zoneOf(f.map,incoming));
+        assertFalse(incoming.mover().isMoving());
+    }
+
+    /** A disconnected unoccupied island may not steal the destination from a reachable occupied site. */
+    @Test void unreachableFreeZoneCellsDoNotBlockTheOccupiedReachableEntrance() {
+        var map = GridMapLoader.load("""
+                {"mapId":"split_zone","cellSize":32,"width":14,"height":1,
+                "legend":{".":{"walkable":true,"blocksSight":false},"#":{"walkable":false,"blocksSight":true}},
+                "cells":["......#.....#."],
+                "zoneLegend":{"T":"T_SPAWN","M":"MID","A":"A_SITE","B":"B_SITE","#":null,"O":"OFF_MAP"},
+                "zones":["TTTAAA#AMBBB#O"]}
+                """);
+        var f = new Fixture(map);
+        f.add(1, Side.T, 13);
+        var incoming = f.add(2, Side.T, 0);
+        f.add(3, Side.T, 3); f.add(4, Side.T, 4); f.add(5, Side.T, 5);
+        f.add(6, Side.CT, 13);
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("Push", "distanceConfidence"));
+        f.ticks(12);
+        assertEquals(A_SITE,zoneOf(f.map,incoming));
+        assertTrue(incoming.mover().position().x()<6*32);
+        assertFalse(incoming.mover().isMoving());
+    }
+
     @Test
     void fallbackWinsWhenCriticallyHurt() {
         var f = new Fixture(corridorMap());

@@ -1,0 +1,15 @@
+{
+  "selected": "trade-belief-low",
+  "trainingLoss": {
+    "baseline": 8.038730199171797,
+    "hold-belief-low": 7.801164962027586,
+    "hold-belief-medium": 7.535193062757727,
+    "hold-belief-high": 8.046677203600622,
+    "push-grouped": 7.897126193730105,
+    "trade-distance": 7.291836319217047,
+    "trade-belief-low": 7.151969799056953,
+    "fallback-health-low": 8.159620895996419
+  },
+  "policy": "Only T1 loss; no fit to opening time, ADR, side win rate, plants or duration. A candidate must improve held-out loss on both maps to advance to independent confirmation.",
+  "passedDirectionalValidation": true
+}

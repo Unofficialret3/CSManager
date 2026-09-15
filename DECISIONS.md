@@ -3112,3 +3112,79 @@ avoids requiring another demo parse just to recompute the current reference metr
 No engine/F6 code or calibration constants changed. Intent, reaction time, shot targets,
 role compliance and hidden attributes are not inferred from telemetry. See
 `tools/refstats/ARCHIVE.md` for schemas, limitations and the real-demo integration check.
+
+## 2026-09-15 — F7/G: measure role-dependent skills and reject non-generalizing fits
+
+The user explicitly requested F7 and all of G against existing extracted demos,
+authorizing the calibration work despite the roadmap's historical S-only labels.
+The result is a reproducible measurement pass, not a claim that the full realism
+acceptance criteria have been met: [BALANCE.md](BALANCE.md#f7--g-calibration-audit-2026-09-15)
+and [the full evidence](data/calibration/2026-09-15/REPORT.md).
+
+**Measurement inputs belong to Scenario/Roster.** F7 needs alternate weights without
+editing shared resources or restarting with hidden global state. `Scenario` now owns
+immutable `AiWeights`; the six-argument constructor retains bundled defaults. CLI
+`--ai-weights` reaches normal, sweep, paired-comparison and raw-event runs. Roster
+members optionally carry Discipline, Disposition and role/zone names; old JSON remains
+valid with Discipline 50, neutral disposition and no assignment. New values use the
+existing F5/F6 mechanics. Sweeping one attribute preserves every other field. The old
+seven-argument `Attributes` reconstruction in `Skill.replace` silently discarded
+Discipline, which is now fixed. Roles requiring a zone and unknown catalog names/zones
+are rejected before simulation starts. Immutable bundled role rules are parsed once;
+mutable assignments/players/AI/RNG remain fresh per round.
+
+**Fingerprints must be canonical.** `AiWeights` uses immutable maps whose iteration
+order may vary between JVMs. Hashing their `toString()` was therefore unstable even
+when simulation events were identical. The fingerprint now sorts action/consideration
+keys and includes complete bundled role source plus roster assignments/dispositions.
+The policy label becomes F7-v1-inputs. Historical measurement artifacts retain the
+fingerprint version actually used; a format-label change is not an event-stream change.
+Long experiments copy the installed runtime into their own generated output directory
+so a later installDist cannot replace a JAR while they are reading it.
+
+**Do not mistake an unused fixture for an absent attribute mechanic.** Discipline had
+an engine consumer but no batch input/role assignment. Once exposed, it changes live
+role behavior, with positive or negative match consequences depending on the fixed
+assignment. Higher compliance is not universally better judgment. All eight skills
+have complete 50–90 curves; no new skill buff, attribute deletion, Composure field or
+role-rule redesign is justified by the observations.
+
+**Use the extracted cohort, not the similarly named simulation fixture.**
+`generated/d6-review` is a sim export. The audited Mirage-v2 neutral events and broad
+telemetry archives yield 96 qualifying regulation rounds across 12 match maps using
+an explicit freeze-end armor + rifle/sniper loadout filter. Saved/inexpensive buys can
+qualify, so this is documented as a loadout proxy, not inferred buying intent. Whole-map
+bootstrap intervals preserve within-match dependence; trade windows and same-tick
+ordering get sensitivity checks. Accepted rounds and both archive/neutral input hashes
+are recorded. No raw demo/archive data is committed and no old snapshot is overwritten.
+
+**Independent confirmation can veto a promising fit.** Eight bounded F7 weight
+candidates use identical training seeds and a predeclared T1 objective. The winning
+Trade belief weight passes directional validation on two small maps but fails larger
+confirmation: its arena improvement is unresolved and its Map1 regression is resolved.
+It is rejected and the existing weights remain unchanged. J-gated aggregates and
+Q-parked head-hit observations never justify coefficient changes. F7/G3's full
+calibration acceptance stays open; G1/G2/G4's concrete work is recorded as completed.
+
+## 2026-09-15 — Diagnose encounters before further weight tuning
+
+The user approved a Map1 encounter audit followed by one evidence-backed change.
+Read-only post-movement/pre-combat snapshots distinguish geometric LOS, directed
+visibility, acquisition, firing and deaths; current commitments distinguish Trade
+actions from revenge kills. They do not consume RNG or emit engine events. The
+batch observer reuses the production runner, and 700 historical event hashes match.
+
+Independent nearest/farthest destination selection stacked teammates at identical
+zone endpoints. TacticalAi now prefers reachable cells unoccupied and unreserved by
+living teammates, resolving ties in stable player order. Occupied cells remain a
+fallback when free cells are unreachable or absent. Exact pickup/defuse goals remain
+shared. This uses teammate knowledge only and introduces neither collision physics
+nor enemy avoidance. The scenario policy label is F7-v2-team-destinations.
+
+Fresh Map1 seeds remove observed exact overlap and substantially reduce immediate
+revenge. Keep this spatial correction, while recording that five-second trades now
+undershoot the reference, Map1 timeouts increase, and arena side outcomes shift.
+Small maps test functioning movement/objectives/determinism; they do not have to fit
+Mirage statistics. First-contact geometry and blind opening victims remain unresolved;
+no weight, turn-rate or combat-curve adjustment accompanies this change. F7/G3
+acceptance stays open. Evidence: [encounter report](data/calibration/2026-09-15-encounters/REPORT.md).

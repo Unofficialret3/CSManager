@@ -240,6 +240,18 @@ public final class RoundSimulator {
                 .isVisible(map, observer.mover().position(), target.mover().position(), blockers);
     }
 
+    /**
+     * Observes current directed visibility using the same living/cone/blocker checks as combat.
+     * This is geometric visibility, not a belief update or a new detection event.
+     * @param observer observing player
+     * @param target potential enemy
+     * @return whether the observer currently sees the living enemy
+     * @throws IllegalArgumentException if either identity is unknown
+     */
+    public boolean canSee(PlayerId observer, PlayerId target) {
+        return sees(playerById(observer), playerById(target));
+    }
+
     /** Internal scheduler: acquire in ID order, then consume only due fire in time/ID order. */
     private void advanceCombat() {
         double now = engine.state().tickIndex() * (double) Engine.TICK_MS;

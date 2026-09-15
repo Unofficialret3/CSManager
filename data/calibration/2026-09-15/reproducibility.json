@@ -1,0 +1,30 @@
+{
+  "defaultSmokeIdenticalEvents": 200,
+  "anchorPointCrossSkillPairs": 40000,
+  "note": "All six neutral AK skill sweeps coincide at value 80 within each map/side (5 comparisons x 2000 seeds x 4 geometries). Original 24 curves used F6-v1-skeleton fingerprint label; remaining 8 used F7-v1-inputs. Weight ordering/role input coverage were already fixed before all runs; the later policy-label/cache refactor changes hashes, not event streams.",
+  "codeSha256": {
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/BatchReport.java": "3584b06826eea6d06749c427eb88fd98e2ebf338e246b70af2c02492e287cc6e",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/BatchRunner.java": "f036900f6df45fea68f4c5e3021835cb3c7de92439c324ade31e486a95ecae4e",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/ComparisonCsv.java": "62e77100322f624e562277f3af3e23345c3c5793fb35a818670818d5b43f47d2",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/ComparisonReport.java": "a9ff47e0bd772f91853a46416f47a5a32485c4a9e48dec7c1ccfb2d966808d45",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/Csv.java": "869e0691efdb92a09391ab68e0cc9be8d11398334a5cad10fc2bea48879ef806",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/CsvReports.java": "526d3310d3845d373d027eff8ecdc990ba7bce74b97d6353ccb5602783c169fc",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/DurationSummary.java": "71ac1b419311614190e6464bd37e9069c32de7b031c95a54fa34a2b644667661",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/EventExport.java": "887dea49b3fb09fb9c0667e6f4a4f77050b1d39a62904a9fa55ae7bd94c069eb",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/Inputs.java": "e6d5dec93c272c25d6ad816b5a9b98225c04277b7949327c4952fd4c55d7ca40",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/Interval.java": "c5d68a983c1c5003bd95b48d9e5f252ee3cf5e898f115ffc296f90d26359c3b2",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/Main.java": "62278d67cb39aac5127a672d230287711e777685aab0d82ccf28c557609e3387",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/PlayerRound.java": "dfce473fcd824be85b7fe208425fa15a1e970c3c15a98293703978f43719d9e8",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/PlayerSummary.java": "601da4ed3e17296803168697e7fa5e146326f842ba51302b93b97895da9c7d4e",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/Roster.java": "7011c0b8232a7f07f060b14dc885e2b301c272c45819af67756236dfe9b6b74b",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/RoundDemo.java": "5a97b302046374d1feb2a54369e1d807d618c5f01884ed1bd841e3f12bc987a6",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/RoundEventSink.java": "4a5b00480057461743f24e0eb7988c0f9059faaa37e80c5440c7def70b843330",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/RoundLogFormatter.java": "7590bb28afd947fba95e74c6197ab31f06ac8f5bf4ad19f81a490d44ff1d4e1f",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/RoundSample.java": "70fa614dd41ebf73d62227e8b08370d74ed4ad8820d4f1658f99e309bf186768",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/Scenario.java": "cf53d0c26360c368eaf8c99afdccfd84b2d2f47fca12f76ca9b355718605f664",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/Skill.java": "56abdc04b5247d49c378f4a1d64f2bc14bf368ab046717c65b20f3ac8b72f664",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/Statistics.java": "b97881f2a3ab7831db87ae5c39b59b9410acd8ebe97d569886fd77137dfbb53d",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/SweepPoint.java": "3661a2c8a78af56d7ab5ce646fec0185f93d30c1659492fa7dd53969c31ba375",
+    "batch/src/main/java/io/github/unofficialret3/cssim/batch/TeamSummary.java": "9146a39eba9ee76a8fd26515706df62f36fc99348c3aac189748b58248989924"
+  }
+}

@@ -89,9 +89,9 @@ change with the newly emitted Damage/BombPlanted events.
 
 Assist/trade thresholds are explicit project definitions, not asserted HLTV formulas.
 The sweep changes one selected skill for **all five A players**; everything else,
-including B's attributes and the seed list, remains fixed. All seven implemented
-skills are supported (E3 added `Communication`); no Discipline/Composure fields are
-invented.
+including B's attributes and the seed list, remains fixed. All eight implemented
+skills are supported, including `DISCIPLINE`. Composure remains deferred to J.
+Discipline requires assigned roles to have an effect; neutral unassigned fixtures deliberately leave it inert.
 
 ## D6 neutral event export
 
@@ -247,3 +247,53 @@ CI compares every numeric Java report column against reduction of fresh raw expo
 Raw `amount_health` uses round-trip double precision (not eight-decimal rounding),
 preventing changes to the 20-damage assist threshold during export. Full professional
 reference targets and `batch --reference` remain pending; see the pipeline README.
+
+
+## F7/G calibration inputs
+
+`--ai-weights path.json` selects immutable weights for this scenario, including sweeps,
+paired comparisons and raw-event exports. Setup hashes cover sorted weight content,
+roster dispositions/assignments and bundled role rules; they are stable across JVMs.
+
+The version-one roster format additionally accepts optional fields:
+
+- `attributes.discipline`: finite 0–100 value, defaults to 50 for old rosters.
+- Player `disposition`: an object with all three finite −1…1 fields `aggression`,
+  `independence`, `utilityFocus`; defaults to neutral when omitted.
+- Player `role`: a name in bundled `data/roles.json`, or omitted for no assignment.
+- Player `zone`: a walkable map zone. Required for Anchor, Entry and MapControl;
+  optional for other roles. A zone without a role is rejected.
+
+For example, extend one existing player's object with:
+
+```json
+"disposition": {"aggression": 0.8, "independence": 0.4, "utilityFocus": 0.3},
+"role": "Entry",
+"zone": "A_SITE"
+```
+
+These inputs use existing F5/F6 behavior. They do not model IGL calls, utility or
+purchases. A Discipline sweep preserves all other skills and role/disposition inputs;
+a sweep of another skill preserves Discipline. Higher role adherence can hurt when
+the fixed assignment is poor.
+
+The [calibration audit](../data/calibration/2026-09-15/REPORT.md) records all eight
+curves, filtered demo comparisons and the rejected weight candidate. Reproduction
+commands live in [tools/refstats](../tools/refstats/README.md#f7--g-calibration-audit).
+
+## Read-only encounter audit
+
+Add `--audit-out NEW_DIR` to a normal independent-round command. The audit is serial
+and cannot combine with `--parallel`, sweeps, comparisons or `--events-out`. Keep
+`--out` outside the new audit directory. Existing audit directories are refused.
+It writes `encounters.csv` (first geometry/visibility/contact/kill stages),
+`combat.csv` (existing combat events plus geometry), `deaths.csv` (trade windows,
+ongoing contacts, teammate spacing, killer exposure), `actions.csv` (commitment
+changes), and `setup.txt`. Observations do not change event hashes or RNG consumption.
+
+Reduce with `python3 -m tools.refstats.encounter_report --audit NEW_DIR --out NEW_REPORT_DIR`.
+FIRED means expected landed-hit quantum. Trade windows use inclusive tick timing;
+kill sub-tick times are additional diagnostics. Blank measurements mean unobserved,
+not zero. A Trade commitment does not prove intent toward a particular death.
+See [the encounter report](../data/calibration/2026-09-15-encounters/REPORT.md) for
+a complete command, provenance and representative seeds.

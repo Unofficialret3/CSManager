@@ -17,5 +17,6 @@ tasks.processResources {
     from(rootProject.file("data/maps/control_01.json")) { into("maps") }
     from(rootProject.file("data/weapons.json"))
     from(rootProject.file("data/ai_weights.json"))
+    from(rootProject.file("data/roles.json"))
     from(rootProject.file("data/rosters")) { into("rosters") }
 }

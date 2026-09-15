@@ -27,14 +27,14 @@ import io.github.unofficialret3.cssim.engine.core.Disposition;
  * biases {@link Peek}'s {@code informationUrgency} and {@link Reposition}'s
  * {@code boredom} positively (a solo-leaning player acts on its own initiative more
  * readily) and {@link Trade}'s {@code beliefMatch} negatively (less eager to divert for
- * a teammate); {@code utilityFocus} biases {@link PickupBomb}'s {@code teamCommitment}
- * and {@link Defuse}'s {@code teammatesCovering} both toward the team-setup pole (a
+ * a teammate); {@code utilityFocus} biases {@link PickupBomb}'s {@code teamCommitment},
+ * {@link Defuse}'s {@code teammatesCovering}, and — roadmap H4 — {@link ThrowSmoke}'s
+ * and {@link ThrowFlash}'s own {@code teamCommitment} all toward the team-setup pole (a
  * support-leaning player weighs "does this actually serve the team" more heavily before
- * fetching the bomb or committing to a defuse). {@code utilityFocus} only reaches two
- * cells today, deliberately: the current ten-action Action-Set has no explicit
- * "hunt a duel" action for its "eigene Frags" pole to grab onto — Block H's utility
- * (nade) decisions, once H4 lands, are a much more natural, stronger future home for
- * this axis than anything available now.
+ * fetching the bomb, committing to a defuse, or spending one of a round's few throws).
+ * The class doc above once called Block H's utility decisions "a much more natural,
+ * stronger future home for this axis than anything available" before H4 existed — this
+ * is that follow-through, not a new design.
  */
 final class DispositionBias {
 
@@ -82,6 +82,8 @@ final class DispositionBias {
             case "Trade:beliefMatch" -> -d.independence();
             case "PickupBomb:teamCommitment" -> -d.utilityFocus();
             case "Defuse:teammatesCovering" -> -d.utilityFocus();
+            case "ThrowSmoke:teamCommitment" -> -d.utilityFocus();
+            case "ThrowFlash:teamCommitment" -> -d.utilityFocus();
             default -> 0.0;
         };
     }

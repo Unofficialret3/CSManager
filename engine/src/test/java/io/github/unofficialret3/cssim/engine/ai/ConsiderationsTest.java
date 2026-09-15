@@ -230,4 +230,37 @@ class ConsiderationsTest {
 
         assertEquals(0.5, new RepositionBoredomConsideration().score(ctx, new Reposition(new GridPosition(2, 0))), 1e-9);
     }
+
+    @Test
+    void pressureIsZeroAtEvenNumbers() {
+        var map = corridorMap();
+        var lone = player(map, 1, Side.CT, 7);
+        var round = round(map, List.of(lone, player(map, 2, Side.T, 1)));
+
+        assertEquals(0.0, new PressureConsideration().score(new TacticalContext(lone, round, map, null, 0), new ThrowSmoke(A_SITE)));
+    }
+
+    @Test
+    void pressureRisesWhenOutnumbered() {
+        var map = corridorMap();
+        var anchor = player(map, 1, Side.CT, 7);
+        var round = round(map, List.of(anchor,
+                player(map, 2, Side.T, 1), player(map, 3, Side.T, 1), player(map, 4, Side.T, 1)));
+
+        double score = new PressureConsideration().score(new TacticalContext(anchor, round, map, null, 0), new ThrowSmoke(A_SITE));
+
+        assertEquals(2.0 / 3.0, score, 1e-9, "1 CT vs 3 T: (3-1)/3");
+    }
+
+    @Test
+    void pressureIsZeroWithANumericAdvantage() {
+        var map = corridorMap();
+        var advantaged = player(map, 1, Side.CT, 7);
+        var round = round(map, List.of(advantaged,
+                player(map, 2, Side.CT, 7), player(map, 3, Side.CT, 7), player(map, 4, Side.T, 1)));
+
+        double score = new PressureConsideration().score(new TacticalContext(advantaged, round, map, null, 0), new ThrowSmoke(A_SITE));
+
+        assertEquals(0.0, score, "3 CT vs 1 T is an advantage, not pressure - never negative");
+    }
 }

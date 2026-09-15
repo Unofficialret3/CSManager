@@ -135,6 +135,13 @@ Follow-up work belongs with its mechanism:
   `UtilityActive` once ignited (`MolotovFire.justActivated()`), and `FireDamage`/
   `FireKill` per victim while it burns, so molotov is visible in the round log the
   same way smoke and flash are.
+- **H4 implemented (2026-09-16):** this table's smoke (1) and flashbang (2) carry
+  limits are now actually consumed, not just recorded - `engine.ai.TacticalAi` gives
+  every player exactly that many of each per round (`SMOKES_PER_ROUND`/
+  `FLASHES_PER_ROUND`), since Block J's economy doesn't exist yet to make it a real
+  purchase. Molotov/incendiary get no AI-driven throw decision this pass (see
+  roadmap.md/DECISIONS.md, 2026-09-16) - their own carry limits stay recorded-only
+  until a real trigger motivates one.
 - **H4:** before adding HE or decoy behavior, specify and validate HE blast falloff,
   armor handling, and occlusion; decoy sound/expiry needs the E sound channel.
 - **J1:** validate prices, side restrictions, total grenade cap and per-type caps

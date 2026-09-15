@@ -1,23 +1,17 @@
 {
   "schemaVersion": 1,
-  "revision": "f6-catalog-v8",
+  "revision": "h4-utility-v1",
   "metadata": {
     "origin": "Hand-picked starting roles, not derived from any data",
-    "verification": "Unsourced placeholder bonuses/axes/thresholds, pending Block D6/G3 calibration. Anchor/Entry/Lurker/Support/Rotation/MapControl/AWPer cover the catalog now, designed and approved role-by-role with the user; Clear (a CT-side Entry counterpart) was removed by explicit user decision on 2026-09-10, no longer part of the catalog. AWPer's purchase-priority half is deliberately deferred - see DECISIONS.md, 2026-09-09 'F6 skeleton', 2026-09-10 'F6 catalog, first pass', 'F6 catalog, bucket 1/2', 'F6 catalog: Anchor, role-by-role pass 1', 'F6 catalog: Clear removed, Lurker pass 1', 2026-09-15 'F6 catalog: Support pass 1', 'F6 catalog: Rotation and Map Control pass 1', and 'F6 catalog: AWPer pass 1'.",
+    "verification": "Unsourced placeholder bonuses/axes/thresholds, pending Block D6/G3 calibration. Anchor/Entry/Lurker/Support/Rotation/MapControl/AWPer cover the catalog now, designed and approved role-by-role with the user; Clear (a CT-side Entry counterpart) was removed by explicit user decision on 2026-09-10, no longer part of the catalog. AWPer's purchase-priority half is deliberately deferred - see DECISIONS.md, 2026-09-09 'F6 skeleton', 2026-09-10 'F6 catalog, first pass', 'F6 catalog, bucket 1/2', 'F6 catalog: Anchor, role-by-role pass 1', 'F6 catalog: Clear removed, Lurker pass 1', 2026-09-15 'F6 catalog: Support pass 1', 'F6 catalog: Rotation and Map Control pass 1', 'F6 catalog: AWPer pass 1', and 2026-09-16 'H4: utility joins the Action-Set, four roles' reserved utility items filled in'.",
     "reserved": {
       "Anchor": [
-        "'uses utility to buy time when pressured' - needs Block H's utility mechanic (no throwable/usable action exists yet in the Action-Set at all); add as a new RoleRule once H lands, not a retrofit of an existing one.",
         "'rotates when the IGL calls for it', as an alternative trigger alongside bombPlantedElsewhere - needs Block I's call system. Mechanically just an OR of two RoundConditions once both exist; RoundCondition only has negate() today, an or(RoundCondition) combinator is a trivial addition when this is actually needed, not built speculatively."
       ],
       "Entry": [
-        "'uses utility fast for map control, because he's more likely to die' - needs Block H's utility mechanic, same status as Anchor's utility item.",
         "Push timing should follow the team's call ('push A' from the IGL/gameplan), not Entry's own local judgment - today's teammatesNearby(1) condition is a proxy for 'is my team here with me', not the real trigger. It's not Entry's decision when to push at all: when the group goes, Entry goes first. Needs Block I's call system (an IglCalledPush-style RoundCondition); once that exists, it likely REPLACES teammatesNearby(1) rather than supplementing it, since the real trigger is the call, not local proximity."
       ],
-      "Support": [
-        "'offers utility for fights' (smokes/flashes to set up a teammate's duel, not just trading after the fact) - needs Block H's utility mechanic, same status as Anchor's/Entry's utility items. The current preferAction Trade rule only covers the after-the-fact half of Support's job."
-      ],
       "Lurker": [
-        "'don't throw utility when unknown' - needs Block H's utility mechanic, same status as every other role's utility item.",
         "Silent movement / footstep avoidance ('focus on being silent', 'don't step') - confirmed NOT modeled anywhere in the engine today, not just deferred for Lurker specifically: Mover has one fixed speed per player with no stealth/speed choice, and RoundSimulator.detectFootsteps() emits a footstep sound unconditionally on every zone change regardless of how a player got there. Doesn't fit neatly under an existing future Block (not Block H's utility, not Block I's calls) - flagged as its own open capability gap, likely a revisit of E2's sound model, not assigned a Block letter speculatively."
       ],
       "Rotation": [
@@ -37,26 +31,34 @@
         {"type": "forbidElsewhere", "action": "Hold", "axis": "AGGRESSION",
          "if": {"condition": "bombPlantedElsewhere", "negate": true}},
         {"type": "preferZone", "action": "Hold", "bonus": 0.3},
-        {"type": "preferAction", "action": "Peek", "bonus": -0.2}
+        {"type": "preferAction", "action": "Peek", "bonus": -0.2},
+        {"type": "preferAction", "action": "ThrowSmoke", "bonus": 0.3}
       ]
     },
     "Entry": {
       "rules": [
         {"type": "preferZone", "action": "Push", "bonus": 0.3,
-         "if": {"condition": "teammatesNearby", "minCount": 1}}
+         "if": {"condition": "teammatesNearby", "minCount": 1}},
+        {"type": "preferAction", "action": "ThrowFlash", "bonus": 0.3}
       ]
     },
     "Lurker": {
       "rules": [
         {"type": "preferAction", "action": "Peek", "bonus": 0.2},
-        {"type": "preferAction", "action": "Push", "bonus": -0.15}
+        {"type": "preferAction", "action": "Push", "bonus": -0.15},
+        {"type": "forbid", "action": "ThrowSmoke", "axis": "UTILITY_FOCUS", "invert": true,
+         "if": {"condition": "alreadyEngaged", "negate": true}},
+        {"type": "forbid", "action": "ThrowFlash", "axis": "UTILITY_FOCUS", "invert": true,
+         "if": {"condition": "alreadyEngaged", "negate": true}}
       ]
     },
     "Support": {
       "rules": [
         {"type": "preferAction", "action": "Trade", "bonus": 0.3},
         {"type": "preferAction", "action": "PickupBomb", "bonus": 0.2},
-        {"type": "preferAction", "action": "Push", "bonus": -0.15}
+        {"type": "preferAction", "action": "Push", "bonus": -0.15},
+        {"type": "preferAction", "action": "ThrowSmoke", "bonus": 0.2},
+        {"type": "preferAction", "action": "ThrowFlash", "bonus": 0.2}
       ]
     },
     "Rotation": {

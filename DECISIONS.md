@@ -3512,3 +3512,75 @@ overload yet, and `TacticalAi`'s three existing call sites are untouched, still 
 the plain 3-arg overload. H3 makes the capability real and tested end-to-end (see the
 `PathfinderTest` case using an actual `MolotovFire`, not a lambda test double) without
 deciding when an AI should reach for it.
+
+## 2026-09-16 — H4: utility joins the scored candidate pool, not a separate decision layer
+
+**Decision:** `ThrowSmoke(zone)`/`ThrowFlash(zone)` are two new `TacticalAction`s
+competing in exactly the same weighted-geometric-mean candidate pool as `Push`/`Hold`/
+etc. — not a bolted-on second decision system layered on top of positional choice.
+Eligibility (`candidatesFor`) is only "does this player still have one to throw," a
+placeholder per-round inventory (1 smoke, 2 flashes — the carry limits already recorded,
+unverified, in `data/weapon-sources.md`, since Block J's economy doesn't exist yet to
+make it a real purchase decision) that never replenishes mid-round. Whether throwing is
+actually a good idea right now is entirely `Consideration` scoring's job, the same
+"eligibility is a hard gate, priority is a judgment call" boundary every other action in
+this file already follows (see the F2 entry above). Molotov gets no AI trigger in this
+pass — deferred, not silently dropped: neither roadmap DoD example needs it, and
+inventing a use case rather than deriving one from an actual requirement would be
+exactly the kind of unmotivated behavior this project avoids elsewhere.
+
+**Both roadmap DoD examples fall out of two Considerations, not three separate
+mechanisms:** `PressureConsideration` (new, a one-line wrapper around the `pressureOf`
+proxy F3 already built for decision noise) covers "a lone anchor throws smoke when
+badly outnumbered"; the existing `TeamCommitmentConsideration` ("am I backed up right
+now") covers "a squad throws utility before an execute" — reused verbatim, not
+reinvented, since "backed by teammates" is exactly the same signal `Push`/`PickupBomb`
+already read for an unrelated reason. `ThrowSmoke` registers both; `ThrowFlash`
+registers only `teamCommitment` (a retreating, pressured player reaching for a flash
+reads as offensive, not defensive — flash isn't a retreat tool the way smoke is).
+
+**One-shot, not a `Push`/`Hold`-style standing commitment:** `TacticalAi.execute`'s
+`ThrowSmoke`/`ThrowFlash` cases call `RoundSimulator.throwSmoke`/`throwFlash`, decrement
+the per-round counter, and immediately set `exec.action = null` — `advanceOneTick`'s own
+`exec.action == null` check then forces a fresh decision the very next tick, rather than
+holding the (now-consumed, now-ineligible) throw for `COMMIT_TICKS` the way a real
+zone commitment would. Deliberately not a `ZoneObjective`: `isCurrentCommitment` matches
+`ZoneObjective` candidates across types by zone alone (so `Push(A)` and a later
+`Hold(A)` recognize each other as "the same commitment"), and a player already
+committed to `Push(A)` getting F4's sticky-bonus nudge toward `ThrowSmoke(A)` just
+because the zone string matches would be an accidental coupling between two genuinely
+different decisions, not a real hysteresis case.
+
+**The role catalog's own "reserved" notes had already specified this exact shape before
+H4 existed** — `data/roles.json`'s metadata flagged Anchor's "uses utility to buy time
+when pressured," Entry's "uses utility fast," Support's "offers utility for fights,"
+and Lurker's "don't throw utility when unknown" as blocked purely on Block H's mechanic
+not existing yet, each explicitly cross-referenced to the others' identical status. This
+pass fills in exactly those four, as plain `preferAction`/`forbid` rules — no new
+`RoleRule` type needed for Anchor/Entry/Support (`PreferActionRule("ThrowSmoke", 0.3)`
+etc.), matching the project's own stated preference ("a new role is data, a new rule
+type is rare"). Lurker needed one new `RoundCondition`, `AlreadyEngaged` (holds when
+`RoundSimulator.combatStatusOf` reports a live target), wrapped in a `ConditionalRule`
+negated — the forbid only applies while NOT yet engaged, matching "don't throw utility
+when unknown" precisely: once a fight has already revealed the lurker's position,
+staying silent has nothing left to protect.
+
+**`UTILITY_FOCUS`'s own disposition-bias hookup was predicted, not newly designed:**
+`DispositionBias`'s class doc, written back at F5, already named Block H's utility
+decisions as "a much more natural, stronger future home for this axis than anything
+available" before H4 existed. This pass is that follow-through: `ThrowSmoke:
+teamCommitment` and `ThrowFlash:teamCommitment` both bias toward the team-setup pole
+(`-utilityFocus`, same sign convention as the two pre-existing cells,
+`PickupBomb:teamCommitment` and `Defuse:teammatesCovering`) — a team-setup-leaning
+player weighs "does this actually help my team" more heavily before spending one of a
+round's few throws, an own-frags-leaning player less.
+
+**A real test bug surfaced and was fixed during this pass, not a production bug:** an
+early version of the Lurker role-integration test asserted "no `UtilityThrown` event
+anywhere in the stream," which also captured an *unassigned* filler player throwing
+freely under the same favorable test weights (roles only restrain players they're
+actually assigned to — the filler had none). Diagnosed by adding temporary per-tick
+debug output, confirmed the Lurker itself never threw, and narrowed the assertion to
+that player specifically before removing the debug prints. Documented here rather than
+just quietly fixed, per this session's own practice of not hiding a diagnosis that
+briefly looked like a production defect.

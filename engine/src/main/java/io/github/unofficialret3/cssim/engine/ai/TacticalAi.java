@@ -236,6 +236,14 @@ public final class TacticalAi implements RoundDriver {
      *  without erasing that differentiation entirely. Placeholder, pending D6/G3. */
     static final double STICKY_BONUS = 0.15;
 
+    /** Placeholder per-round smoke carry limit (roadmap H4) — matches the carry limit
+     *  already recorded, unverified, in {@code data/weapon-sources.md}; Block J's real
+     *  economy/purchasing doesn't exist yet, so every player simply starts each round
+     *  with this many, no buy decision involved. */
+    static final int SMOKES_PER_ROUND = 1;
+    /** Same placeholder treatment as {@link #SMOKES_PER_ROUND}, for flashbangs. */
+    static final int FLASHES_PER_ROUND = 2;
+
     private enum PeekPhase { GOING_OUT, HOLDING, RETURNING }
 
     /** Mutable per-player runtime state; mirrors {@code RoundSimulator}'s own private
@@ -268,6 +276,12 @@ public final class TacticalAi implements RoundDriver {
     private final Map<PlayerId, Boolean> hadTargetLastTick = new LinkedHashMap<>();
     private final Map<PlayerId, Integer> lastPeekTick = new LinkedHashMap<>();
     private final Map<PlayerId, Integer> lastRepositionTick = new LinkedHashMap<>();
+    /** Roadmap H4: how many smokes/flashes this player has left to throw this round -
+     *  {@link #SMOKES_PER_ROUND}/{@link #FLASHES_PER_ROUND} at construction, decremented
+     *  by {@link #executeThrowSmoke}/{@link #executeThrowFlash}, never replenished
+     *  (no economy exists yet - Block J). */
+    private final Map<PlayerId, Integer> smokesRemaining = new LinkedHashMap<>();
+    private final Map<PlayerId, Integer> flashesRemaining = new LinkedHashMap<>();
     private Class<? extends BombState> lastBombStateClass;
     private RoundSimulator simulator;
 
@@ -324,6 +338,8 @@ public final class TacticalAi implements RoundDriver {
             hadTargetLastTick.put(player.id(), false);
             lastPeekTick.put(player.id(), Integer.MIN_VALUE / 2);
             lastRepositionTick.put(player.id(), Integer.MIN_VALUE / 2);
+            smokesRemaining.put(player.id(), SMOKES_PER_ROUND);
+            flashesRemaining.put(player.id(), FLASHES_PER_ROUND);
         }
     }
 
@@ -513,6 +529,17 @@ public final class TacticalAi implements RoundDriver {
         if (simulator != null) {
             freshDeathInfoZone(player, now).ifPresent(zone -> candidates.add(new Trade(zone)));
         }
+        // Roadmap H4: eligibility is only "do I still have one" - whether it's actually a
+        // good idea right now is entirely PressureConsideration/TeamCommitmentConsideration's
+        // job, same "hard gate vs. scored judgment" split every other action already uses.
+        // No atASite gate: throwing while still approaching (before an execute) is exactly
+        // the roadmap's own DoD example, not something to wait on.
+        if (simulator != null && smokesRemaining.get(player.id()) > 0) {
+            candidates.add(new ThrowSmoke(nearestSiteTo(player)));
+        }
+        if (simulator != null && flashesRemaining.get(player.id()) > 0) {
+            candidates.add(new ThrowFlash(nearestSiteTo(player)));
+        }
         ZoneId myZone = Perception.zoneOf(map, player);
         // Only offer Peek/Reposition once actually on a site - both are things you do
         // from a held position, not detours on the way to one; without this, a player
@@ -620,6 +647,8 @@ public final class TacticalAi implements RoundDriver {
             case Plant ignored -> "Plant";
             case Defuse ignored -> "Defuse";
             case PickupBomb ignored -> "PickupBomb";
+            case ThrowSmoke ignored -> "ThrowSmoke";
+            case ThrowFlash ignored -> "ThrowFlash";
         };
     }
 
@@ -715,7 +744,29 @@ public final class TacticalAi implements RoundDriver {
             case Plant ignored -> pursuePlant(player, round, justCommitted);
             case Defuse ignored -> pursueDefuse(player, round, justCommitted);
             case PickupBomb ignored -> pursuePickup(player, round, justCommitted);
+            case ThrowSmoke throwSmoke -> executeThrowSmoke(player, exec, throwSmoke);
+            case ThrowFlash throwFlash -> executeThrowFlash(player, exec, throwFlash);
         }
+    }
+
+    /**
+     * Throws a smoke at {@code throwSmoke}'s zone center right now (roadmap H4),
+     * decrements this player's remaining count, and immediately clears the commitment
+     * ({@link #ThrowSmoke}/{@link #ThrowFlash} are one-shot, never held for
+     * {@link #COMMIT_TICKS} the way {@link Push}/{@link Hold} are) so the very next
+     * tick re-decides normally.
+     */
+    private void executeThrowSmoke(Player player, Execution exec, ThrowSmoke throwSmoke) {
+        simulator.throwSmoke(player.id(), map.gridPositionOf(map.zoneCenter(throwSmoke.zone())));
+        smokesRemaining.merge(player.id(), -1, Integer::sum);
+        exec.action = null;
+    }
+
+    /** Flash counterpart of {@link #executeThrowSmoke}. */
+    private void executeThrowFlash(Player player, Execution exec, ThrowFlash throwFlash) {
+        simulator.throwFlash(player.id(), map.gridPositionOf(map.zoneCenter(throwFlash.zone())));
+        flashesRemaining.merge(player.id(), -1, Integer::sum);
+        exec.action = null;
     }
 
     private void executePeek(Player player, Execution exec, Peek peek, int now) {

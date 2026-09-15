@@ -1682,6 +1682,40 @@ und getestet. Kein Team-/Werfer-Ausschluss. Emittiert `UtilityThrown` beim Werfe
 `UtilityActive` beim Entzünden sowie `FireDamage`/`FireKill` pro betroffenem Spieler,
 sodass Molotovs im Round-Log genauso sichtbar sind wie Smoke und Flash.
 
+**H4 implementiert (2026-09-16, User-Entscheidung: "you do it please" statt der im
+Roadmap markierten reinen S-Eigenleistung):** `ThrowSmoke(zone)`/`ThrowFlash(zone)` sind
+zwei neue `TacticalAction`s, die in genau demselben gewichteten Kandidatenpool wie
+`Push`/`Hold`/etc. mitbieten — kein separater Entscheidungslayer. Eignung ist nur "hat
+dieser Spieler noch eine übrig" (Platzhalter-Vorrat pro Runde: 1 Smoke, 2 Flash, aus den
+bereits in `weapon-sources.md` notierten Carry-Limits, da Block Js Wirtschaft noch nicht
+existiert); *ob* es gerade sinnvoll ist, entscheidet ausschließlich Scoring, dieselbe
+"Eignung ist hartes Gate, Priorität ist Ermessenssache"-Regel wie bei jeder anderen
+Aktion. Zwei neue Considerations tragen beide Roadmap-DoD-Beispiele mit nur zwei
+Signalen statt drei: `PressureConsideration` (wiederverwendet `TacticalAi.pressureOf`,
+bereits für F3 gebaut) für den einsamen bedrängten Anchor; die bestehende
+`TeamCommitmentConsideration` für den vorbereiteten Executen-Trupp. Wurf-Ausführung
+ruft `RoundSimulator.throwSmoke`/`throwFlash` auf und setzt die Selbstverpflichtung
+sofort auf `null` zurück — ein Einmal-Ereignis, kein `COMMIT_TICKS`-Halten wie bei
+`Push`/`Hold`.
+
+Die Rolle-Ebene (F6) bekam ihre eigenen, bereits im Katalog als "reserved" vermerkten
+Lücken gefüllt: `Anchor` bevorzugt `ThrowSmoke` ("uses utility to buy time when
+pressured"), `Entry` bevorzugt `ThrowFlash` ("uses utility fast"), `Support` bevorzugt
+beide ("offers utility for fights" — die bestehende `Trade`-Regel deckte bisher nur die
+Nachträglich-Hälfte ab), `Lurker` verbietet beide bedingt über eine neue
+`AlreadyEngaged`-`RoundCondition`, negiert ("don't throw utility when unknown" — das
+Verbot gilt nur, solange noch kein Kampfziel erfasst ist). `DispositionBias`s eigener
+Klassenkommentar hatte Block Hs Utility-Entscheidungen bereits vorab als "much more
+natural, stronger future home" für die bislang kaum genutzte `UTILITY_FOCUS`-Achse
+benannt — genau diese Einlösung: `ThrowSmoke`/`ThrowFlash`s `teamCommitment`-Zelle wird
+jetzt von ihr Richtung Team-Setup-Pol verschoben.
+
+Molotov bleibt in H4 bewusst ohne AI-Anbindung: keine der beiden DoD-Zeilen verlangt es,
+und ein Auslöser ohne echten Anlass wäre erfunden, nicht abgeleitet — offen für einen
+späteren, eigens motivierten Nachtrag. Ebenso offen: `Pathfinder`s kostenbewusster
+Overload aus H3 wird von keiner KI konsultiert (kein `engine.ai`-Aufrufer existiert
+dafür); H4 macht nur die Wurf-Entscheidung selbst real.
+
 **DoD:** Ein CT-Anchor smoket sich raus, wenn er allein gegen drei steht. Ein T-Team wirft Utility vor einem Execute. Beides ohne dass du es explizit skriptest.
 
 Ab hier fühlt sich die Sim das erste Mal nach CS an.

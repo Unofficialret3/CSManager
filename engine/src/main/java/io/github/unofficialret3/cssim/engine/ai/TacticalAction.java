@@ -8,5 +8,6 @@ package io.github.unofficialret3.cssim.engine.ai;
  * {@code engine.core.BombState} and its own permitted records already use.
  */
 public sealed interface TacticalAction
-        permits Hold, Push, Rotate, Fallback, Trade, Peek, Reposition, Plant, Defuse, PickupBomb {
+        permits Hold, Push, Rotate, Fallback, Trade, Peek, Reposition, Plant, Defuse, PickupBomb,
+        ThrowSmoke, ThrowFlash {
 }

@@ -54,6 +54,7 @@ public final class ConsiderationRegistry {
         Consideration teammatesCovering = new TeammatesCoveringConsideration();
         Consideration teamCommitment = new TeamCommitmentConsideration();
         Consideration boredom = new RepositionBoredomConsideration();
+        Consideration pressure = new PressureConsideration();
 
         Map<String, List<Consideration>> registry = new LinkedHashMap<>();
         registry.put("Push", List.of(healthConfidence, distanceConfidence, teamBalance, teamCommitment));
@@ -65,6 +66,11 @@ public final class ConsiderationRegistry {
         registry.put("Plant", List.of(threatAbsence, healthConfidence));
         registry.put("Defuse", List.of(fuseUrgency, threatAbsence, teammatesCovering));
         registry.put("PickupBomb", List.of(teamCommitment, distanceConfidence));
+        // Roadmap H4: pressure covers the lone-anchor-buys-time case, teamCommitment
+        // covers the T-throws-before-an-execute case - the same two-Consideration split
+        // handles both roadmap DoD examples without a third, situational-only action.
+        registry.put("ThrowSmoke", List.of(pressure, teamCommitment));
+        registry.put("ThrowFlash", List.of(teamCommitment));
         return Map.copyOf(registry);
     }
 }

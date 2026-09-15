@@ -124,6 +124,7 @@ class TacticalAiTest {
         private TacticalAi tactical;
         private RoundState round;
         private RoundSimulator sim;
+        private Engine engine;
 
         Fixture(GridMap map) {
             this.map = map;
@@ -148,7 +149,7 @@ class TacticalAiTest {
 
         void start(long seed, double damage, ZoneId siteA, ZoneId siteB, int plantTicks, int defuseTicks, AiWeights weights) {
             var weapon = new WeaponDefinition("test", "Test", WeaponCategory.RIFLE, List.of(Side.T, Side.CT), 0, damage, 1, 1, 1, 600);
-            var engine = new Engine(new MatchSetup(map.mapId()), seed);
+            engine = new Engine(new MatchSetup(map.mapId()), seed);
             tactical = new TacticalAi(map, players, siteA, siteB, weights, engine.state().rng());
             round = new RoundState(new RoundRules(1000, plantTicks, defuseTicks, 400, List.of(siteA, siteB)), map, players,
                     players.stream().filter(p -> p.side() == Side.T).findFirst().orElseThrow().id());
@@ -485,5 +486,113 @@ class TacticalAiTest {
 
     private static TacticalAi tactical(Fixture f) {
         return f.tactical;
+    }
+
+    private static List<UtilityThrown> utilityThrownEvents(Fixture f) {
+        return f.engine.state().eventStream().events().stream()
+                .filter(UtilityThrown.class::isInstance).map(UtilityThrown.class::cast).toList();
+    }
+
+    // ---- Roadmap H4: utility joins the scored candidate pool -------------------------
+
+    @Test
+    void aLonelyOutnumberedAnchorThrowsSmokeToBuyTime() {
+        var f = new Fixture(corridorMap());
+        var anchor = f.add(1, Side.CT, 6); // holding A_SITE alone
+        f.add(2, Side.T, 1);
+        f.add(3, Side.T, 1);
+        f.add(4, Side.T, 1);
+        // Near-harmless damage - this test is about the throw decision, not the fight.
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("ThrowSmoke", "pressure"));
+
+        f.ticks(10);
+
+        List<UtilityThrown> thrown = utilityThrownEvents(f);
+        assertEquals(1, thrown.size());
+        assertEquals(anchor.id(), thrown.get(0).thrower());
+        assertEquals(UtilityKind.SMOKE, thrown.get(0).kind());
+    }
+
+    @Test
+    void anEvenMatchupNeverThrowsSmokeJustForPressure() {
+        var f = new Fixture(corridorMap());
+        f.add(1, Side.CT, 6);
+        f.add(2, Side.T, 1);
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("ThrowSmoke", "pressure"));
+
+        f.ticks(10);
+
+        assertTrue(utilityThrownEvents(f).isEmpty(), "1v1 has zero pressure - nothing to buy time against");
+    }
+
+    @Test
+    void aBackedUpSquadThrowsUtilityWhileStillApproachingTheSite() {
+        var f = new Fixture(corridorMap());
+        var lead = f.add(1, Side.T, 1); // T_SPAWN, backed up by two teammates in the same zone
+        f.add(2, Side.T, 1);
+        f.add(3, Side.T, 1);
+        f.add(4, Side.CT, 13); // isolated filler - a round with no living opponent ends instantly
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("ThrowFlash", "teamCommitment"));
+
+        assertEquals(T_SPAWN, zoneOf(f.map, lead), "still approaching, not yet on a site");
+        f.ticks(5);
+
+        List<UtilityThrown> thrown = utilityThrownEvents(f);
+        assertFalse(thrown.isEmpty(), "backed up by two teammates should score teamCommitment highly enough to win");
+        assertEquals(UtilityKind.FLASH, thrown.get(0).kind());
+    }
+
+    @Test
+    void utilityIsNeverThrownTwiceInOneRound() {
+        var f = new Fixture(corridorMap());
+        var anchor = f.add(1, Side.CT, 6);
+        f.add(2, Side.T, 1);
+        f.add(3, Side.T, 1);
+        f.add(4, Side.T, 1);
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("ThrowSmoke", "pressure"));
+
+        f.ticks(200);
+
+        long smokeThrowsByAnchor = utilityThrownEvents(f).stream()
+                .filter(e -> e.thrower().equals(anchor.id()) && e.kind() == UtilityKind.SMOKE).count();
+        assertEquals(1, smokeThrowsByAnchor, "SMOKES_PER_ROUND is 1 - eligibility must never offer a second one");
+    }
+
+    @Test
+    void throwingDoesNotStallTheNextDecisionForThirtyTicks() {
+        var f = new Fixture(corridorMap());
+        var anchor = f.add(1, Side.CT, 6);
+        f.add(2, Side.T, 1);
+        f.add(3, Side.T, 1);
+        f.add(4, Side.T, 1);
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("ThrowSmoke", "pressure"));
+
+        for (int i = 0; i < 100 && utilityThrownEvents(f).isEmpty() && !round(f).isOver(); i++) {
+            f.ticks(1);
+        }
+        assertFalse(utilityThrownEvents(f).isEmpty(), "should have thrown well within a normal decision cycle");
+
+        f.ticks(1);
+        TacticalAction next = tactical(f).currentActionFor(anchor.id());
+        assertNotNull(next, "the tick right after throwing must already show a fresh decision, not a stale null commitment");
+        assertFalse(next instanceof ThrowSmoke, "smokesRemaining is now 0 - it can't still be the consumed throw");
+    }
+
+    @Test
+    void aPlayerWhoDiesWithUnusedUtilityCausesNoCrash() {
+        var f = new Fixture(corridorMap());
+        var anchor = f.add(1, Side.CT, 6); // eligible for ThrowSmoke, never gets to use it
+        f.add(2, Side.T, 1);
+        f.add(3, Side.T, 1);
+        f.add(4, Side.T, 1);
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("ThrowSmoke", "pressure"));
+
+        round(f).applyDamage(anchor.id(), Player.FULL_HEALTH); // dead before any decision cycle runs
+
+        f.ticks(50); // must not throw an exception with a dead, still-"eligible" player in the roster
+
+        assertFalse(anchor.alive());
+        assertTrue(utilityThrownEvents(f).stream().noneMatch(e -> e.thrower().equals(anchor.id())),
+                "a dead player's untouched smokesRemaining must never turn into an actual throw");
     }
 }

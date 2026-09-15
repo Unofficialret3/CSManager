@@ -28,10 +28,11 @@ import java.util.List;
  * @param governedBy  which {@link DispositionAxis} creates the temptation to disobey
  * @param invert      whether the *negative* pole of {@code governedBy} is what creates
  *                    the temptation, not the positive one — e.g. an {@code Anchor}
- *                    forbidding {@code Push} is tempted by positive {@code AGGRESSION}
- *                    ({@code invert = false}), but a {@code Lurker} forbidding
- *                    {@code Trade} is tempted by *negative* {@code INDEPENDENCE} (the
- *                    grouped-leaning pole), so {@code invert = true}
+ *                    forbidding {@code Hold} elsewhere is tempted by positive
+ *                    {@code AGGRESSION} ({@code invert = false}); see {@link ForbidRule}
+ *                    for this rule type's own {@code invert = true} example instead —
+ *                    every {@code data/roles.json} use of *this* type so far leaves
+ *                    {@code invert} at its default
  */
 public record ForbidElsewhereRule(String actionName, DispositionAxis governedBy, boolean invert) implements RoleRule {
 

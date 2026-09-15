@@ -19,9 +19,10 @@ import java.util.Map;
  * new {@code case} here (rare); new <em>roles</em> need only a new JSON entry —
  * roadmap F-E's whole point. Any rule entry may carry an optional {@code "if"} object
  * (roadmap F6 catalog, bucket 2) naming a {@link RoundCondition} — {@code
- * "condition": "bombPlantedElsewhere"} or {@code "teammatesNearby"} (with a
- * {@code minCount}), plus an optional {@code "negate": true} — wrapping the rule in a
- * {@link ConditionalRule} so it only applies while that condition holds.
+ * "condition": "bombPlantedElsewhere"}, {@code "teammatesNearby"} (with a
+ * {@code minCount}), or {@code "alreadyEngaged"} (roadmap H4), plus an optional
+ * {@code "negate": true} — wrapping the rule in a {@link ConditionalRule} so it only
+ * applies while that condition holds.
  */
 public final class RoleCatalogLoader {
     private RoleCatalogLoader() {
@@ -133,6 +134,10 @@ public final class RoleCatalogLoader {
             case "teammatesNearby" -> {
                 fields(ifObject, List.of("condition", "minCount", "negate"));
                 yield new TeammatesNearby(integer(ifObject, "minCount"));
+            }
+            case "alreadyEngaged" -> {
+                fields(ifObject, List.of("condition", "negate"));
+                yield new AlreadyEngaged();
             }
             default -> throw new IllegalArgumentException(context + ": unknown condition " + conditionName);
         };

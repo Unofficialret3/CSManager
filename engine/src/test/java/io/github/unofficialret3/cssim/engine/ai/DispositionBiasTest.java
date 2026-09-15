@@ -21,7 +21,9 @@ class DispositionBiasTest {
             Map.entry("Reposition", Map.of("boredom", 1.0)),
             Map.entry("Trade", Map.of("beliefMatch", 1.0)),
             Map.entry("PickupBomb", Map.of("teamCommitment", 1.0)),
-            Map.entry("Defuse", Map.of("teammatesCovering", 1.0))));
+            Map.entry("Defuse", Map.of("teammatesCovering", 1.0)),
+            Map.entry("ThrowSmoke", Map.of("teamCommitment", 1.0)),
+            Map.entry("ThrowFlash", Map.of("teamCommitment", 1.0))));
 
     private static final AiWeights ZEROED = new AiWeights("test-bias-zero", Map.of());
 
@@ -70,6 +72,21 @@ class DispositionBiasTest {
 
         assertEquals(dampen, DispositionBias.effectiveWeight(BASE, "PickupBomb", "teamCommitment", ownFragsLeaning), 1e-9);
         assertEquals(dampen, DispositionBias.effectiveWeight(BASE, "Defuse", "teammatesCovering", ownFragsLeaning), 1e-9);
+    }
+
+    @Test
+    void utilityFocusBoostsThrowingUtilityTowardTheTeamSetupPole() {
+        // Roadmap H4: the one axis DispositionBias's own class doc predicted would find
+        // its "much more natural, stronger future home" here once utility actions existed.
+        Disposition teamSetupLeaning = new Disposition(0, 0, -1.0);
+        Disposition ownFragsLeaning = new Disposition(0, 0, 1.0);
+        double boost = Math.exp(DispositionBias.STRENGTH);
+        double dampen = Math.exp(-DispositionBias.STRENGTH);
+
+        assertEquals(boost, DispositionBias.effectiveWeight(BASE, "ThrowSmoke", "teamCommitment", teamSetupLeaning), 1e-9);
+        assertEquals(boost, DispositionBias.effectiveWeight(BASE, "ThrowFlash", "teamCommitment", teamSetupLeaning), 1e-9);
+        assertEquals(dampen, DispositionBias.effectiveWeight(BASE, "ThrowSmoke", "teamCommitment", ownFragsLeaning), 1e-9);
+        assertEquals(dampen, DispositionBias.effectiveWeight(BASE, "ThrowFlash", "teamCommitment", ownFragsLeaning), 1e-9);
     }
 
     @Test

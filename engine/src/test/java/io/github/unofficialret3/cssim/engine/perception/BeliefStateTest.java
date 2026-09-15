@@ -18,6 +18,26 @@ class BeliefStateTest {
     private static final ZoneId A_SITE = new ZoneId("A_SITE");
     private static final double AVERAGE_GAME_SENSE = 50;
 
+    /** Public death overrides all sources, including delayed observations with later timestamps. */
+    @Test void confirmedDeathCannotBeResurrectedByAReport() {
+        var state = new BeliefState();
+        state.update(new EnemyBelief(ENEMY, A_SITE, 0, 1, InfoSource.SIGHT));
+        state.update(new EnemyBelief(ENEMY_2, MID, 0, 1, InfoSource.SIGHT));
+        state.recordConfirmedDeath(ENEMY);
+        state.recordConfirmedDeath(ENEMY);
+        for (InfoSource source : InfoSource.values()) {
+            state.update(new EnemyBelief(ENEMY, A_SITE, 100, 1, source));
+            assertTrue(state.beliefAbout(ENEMY).isEmpty());
+        }
+        assertEquals(0, state.expectationOf(ENEMY, A_SITE, 100, 0));
+        assertEquals(0, state.stillUnaccounted(List.of(ENEMY), 100, 0));
+        assertTrue(state.beliefAbout(ENEMY_2).isPresent());
+        var freshRound = new BeliefState();
+        freshRound.update(new EnemyBelief(ENEMY, MID, 0, 1, InfoSource.SIGHT));
+        assertTrue(freshRound.beliefAbout(ENEMY).isPresent());
+        assertThrows(NullPointerException.class, () -> state.recordConfirmedDeath(null));
+    }
+
     @Test
     void hasNoBeliefAboutAnEnemyUntilOneIsRecorded() {
         BeliefState state = new BeliefState();

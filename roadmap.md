@@ -649,6 +649,12 @@ Ohne Block D tunest du die AI blind und merkst drei Monate später, dass deine R
 
 ### Block E — Wissen
 
+**Todeswissen korrigiert (2026-09-15, Nutzerauftrag):** Bestätigte Tode entfernen
+die Positions-Beliefs über den Verstorbenen sofort bei allen Beobachtern. Verspätete
+Sichtmeldungen können sie nicht wiederherstellen; Erwartung und Unaccounted-Inferenz
+schließen bekannte Tote aus. Kein neuer RNG-Verbrauch, keine Änderung an Decay oder
+Communication. Pro Runde wird dieses Todeswissen neu aufgebaut. Details: `DECISIONS.md`.
+
 | # | Aufgabe | Wer |
 |---|---|---|
 | E1 | `BeliefState` pro Spieler nach 1.7 | **S** |

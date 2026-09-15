@@ -129,6 +129,8 @@ public final class RoundSimulator {
      * Emits the final round event exactly once; subsequent calls do nothing.
      */
     public void advanceOneTick() {
+        // Also cover deaths applied externally through RoundState before this step.
+        for (Player player : ordered) if (!player.alive()) forgetDeadPlayer(player.id());
         if (round.isOver()) return;
         deliverPendingComms();
         var positions = ordered.stream().map(p -> p.mover().position()).toList();
@@ -324,6 +326,7 @@ public final class RoundSimulator {
                 Integer previousKill = lastKillTick.get(target.id());
                 boolean trade = previousKill != null && engine.state().tickIndex() - previousKill <= TRADE_WINDOW_TICKS;
                 engine.state().eventStream().add(new Kill(engine.state().tickIndex(), shooter.id(), target.id(), defaultWeapon, trade));
+                forgetDeadPlayer(target.id());
                 lastKillTick.put(shooter.id(), engine.state().tickIndex());
                 Perception.recordDeath(beliefs, shooter, round.livingPlayers(target.side()), map, engine.state().tickIndex());
                 endContact(target, CombatActivity.Kind.DIED, earliest);
@@ -331,6 +334,11 @@ public final class RoundSimulator {
                     endContact(observer, CombatActivity.Kind.TARGET_DOWN, earliest);
             }
         }
+    }
+
+    /** Public death information invalidates positions, including archived dead observers' beliefs. */
+    private void forgetDeadPlayer(PlayerId victim) {
+        for (BeliefState state : beliefs.values()) state.recordConfirmedDeath(victim);
     }
 
     /** Internal cancellation clears the target while preserving the shared weapon cooldown. */

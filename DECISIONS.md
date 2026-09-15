@@ -3188,3 +3188,26 @@ Small maps test functioning movement/objectives/determinism; they do not have to
 Mirage statistics. First-contact geometry and blind opening victims remain unresolved;
 no weight, turn-rate or combat-curve adjustment accompanies this change. F7/G3
 acceptance stays open. Evidence: [encounter report](data/calibration/2026-09-15-encounters/REPORT.md).
+
+## 2026-09-15 — Confirmed deaths override positional beliefs
+
+The user requested that players stop expecting already-dead enemies in other zones.
+RoundSimulator previously retained those beliefs, and delayed sight reports could
+refresh them after their subject died. Confirmed deaths now remove that player's
+positional belief from every observer at the kill, including the last kill of a round.
+BeliefState retains a per-round confirmed-dead set, so later observations cannot restore
+the position. Contact expectation and unaccounted-enemy inference return no possibility
+for a known-dead enemy, even if the caller supplies a stale candidate list.
+
+This is public death information, not knowledge of surviving enemies' hidden positions.
+It consumes no RNG and leaves confidence decay and Communication curves unchanged.
+Queued reports from a dead sender about a living enemy still arrive; reports about
+a dead enemy cannot recreate a belief. Deaths injected through RoundState are reconciled
+before the next simulator step, including a step on an already-finished round. Fresh
+rounds create fresh belief states. Archived dead observers also have obsolete positions
+removed, but receive no new positional observations.
+
+Regression tests cover immediate final-kill invalidation, blocked delayed reports,
+source precedence, fresh-round reset and zero expectation/inference for confirmed deaths.
+The batch policy fingerprint advances to F7-v3-confirmed-deaths; historical calibration
+artifacts remain unchanged and describe their original code.

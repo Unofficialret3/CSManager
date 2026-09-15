@@ -4,6 +4,8 @@ import io.github.unofficialret3.cssim.engine.core.PlayerId;
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
 
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -41,23 +43,37 @@ public final class BeliefState {
      */
     public static final double MAX_HALF_LIFE_TICKS = 200; // 20s at TICK_MS=100, gameSense=0
 
+    /** Confirmed deaths outlive positional reports until this round state is discarded. */
+    private final Set<PlayerId> knownDead = new LinkedHashSet<>();
+
     private final Map<PlayerId, EnemyBelief> beliefs = new LinkedHashMap<>();
 
     /** Creates an empty knowledge store for one player in a fresh round. */
     public BeliefState() { }
 
     /**
-     * Records a new observation, replacing whatever belief this player held about that
-     * enemy before. Every caller in {@code engine.perception} only calls this with a
-     * belief it just directly observed, so a newer call is always at least as current as
-     * whatever it replaces — no precedence rule between sources is needed.
+     * Records a positional observation unless this enemy is confirmed dead. Confirmed
+     * deaths take precedence over every source, including reports arriving after death.
+     * Other observations replace the previous positional belief.
      *
      * @param belief the new belief to record
      * @throws NullPointerException if {@code belief} is null
      */
     public void update(EnemyBelief belief) {
         Objects.requireNonNull(belief, "belief");
-        beliefs.put(belief.enemyId(), belief);
+        if (!knownDead.contains(belief.enemyId())) beliefs.put(belief.enemyId(), belief);
+    }
+
+    /**
+     * Removes an enemy's position and prevents subsequent reports from restoring it.
+     * Repeated notifications are harmless; a fresh round creates a fresh belief state.
+     * @param enemyId player confirmed dead by public death information
+     * @throws NullPointerException if enemyId is null
+     */
+    public void recordConfirmedDeath(PlayerId enemyId) {
+        Objects.requireNonNull(enemyId, "enemyId");
+        knownDead.add(enemyId);
+        beliefs.remove(enemyId);
     }
 
     /**
@@ -66,7 +82,7 @@ public final class BeliefState {
      * {@link #expectationOf} for the decayed reading.
      *
      * @param enemyId the enemy to look up
-     * @return the belief, or empty if none has been recorded yet
+     * @return the belief, or empty if unknown or confirmed dead
      * @throws NullPointerException if {@code enemyId} is null
      */
     public Optional<EnemyBelief> beliefAbout(PlayerId enemyId) {
@@ -92,12 +108,13 @@ public final class BeliefState {
      * @param now         the current tick
      * @param gameSense   the querying player's {@code GameSense}, {@code [0, 100]} —
      *                    see {@link #decayedConfidence}
-     * @return expectation in {@code [NO_INFORMATION_EXPECTATION, 1]}
+     * @return zero for a confirmed death; otherwise expectation in {@code [NO_INFORMATION_EXPECTATION, 1]}
      * @throws NullPointerException if {@code enemyId} or {@code contactZone} is null
      */
     public double expectationOf(PlayerId enemyId, ZoneId contactZone, int now, double gameSense) {
         Objects.requireNonNull(enemyId, "enemyId");
         Objects.requireNonNull(contactZone, "contactZone");
+        if (knownDead.contains(enemyId)) return 0.0;
         EnemyBelief belief = beliefs.get(enemyId);
         if (belief == null || !belief.lastKnownZone().equals(contactZone)) {
             return NO_INFORMATION_EXPECTATION;
@@ -152,7 +169,7 @@ public final class BeliefState {
      * scoping exists to avoid. F1/F-block should call this directly once it has a
      * decision to feed it into.
      *
-     * @param aliveEnemies every currently-alive opposing player
+     * @param aliveEnemies candidate living enemies; confirmed deaths are excluded even from stale lists
      * @param now          the current tick
      * @param gameSense    the querying player's {@code GameSense}, {@code [0, 100]} —
      *                      gates decay the same way {@link #expectationOf} uses it, so a
@@ -165,12 +182,15 @@ public final class BeliefState {
     public double stillUnaccounted(List<PlayerId> aliveEnemies, int now, double gameSense) {
         Objects.requireNonNull(aliveEnemies, "aliveEnemies");
         double accounted = 0;
+        int possible = 0;
         for (PlayerId enemy : aliveEnemies) {
+            if (knownDead.contains(enemy)) continue;
+            possible++;
             EnemyBelief belief = beliefs.get(enemy);
             if (belief != null) {
                 accounted += decayedConfidence(belief, now, gameSense);
             }
         }
-        return Math.max(0, aliveEnemies.size() - accounted);
+        return Math.max(0, possible - accounted);
     }
 }

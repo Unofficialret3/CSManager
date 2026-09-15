@@ -204,13 +204,53 @@ class RoundSimulatorTest {
         Engine engine = new Engine(new MatchSetup(map.mapId()), 7L);
         RoundSimulator simulator = new RoundSimulator(engine, round, map, blockers, weapon(), ai);
 
-        simulator.runToCompletion();
+        simulator.advanceOneTick();
 
-        // Adjacent from tick zero, so their very first contact resolves into a duel -
-        // recordSight must have run for both sides regardless of who won.
+        // Observe mutual sight before the later death invalidates the loser's position.
         boolean tKnowsCt = simulator.beliefStateOf(t.id()).beliefAbout(ct.id()).isPresent();
         boolean ctKnowsT = simulator.beliefStateOf(ct.id()).beliefAbout(t.id()).isPresent();
         assertTrue(tKnowsCt && ctKnowsT, "a resolved contact must record a mutual sight belief for both sides");
+    }
+
+    /** Final kills clear stale positions immediately, even when there will be no next tick. */
+    @Test void eliminationClearsDeadEnemyBeliefsForEveryObserver() {
+        GridMap map = singleZoneMap(10);
+        Player t = player(map, 1, Side.T, new GridPosition(4, 0), Attributes.AVERAGE);
+        Player ct = player(map, 2, Side.CT, new GridPosition(5, 0), Attributes.AVERAGE);
+        var players = List.of(t, ct);
+        var round = new RoundState(new RoundRules(300, 32, 100, 400, List.of()), map, players, t.id());
+        var engine = new Engine(new MatchSetup(map.mapId()), 7);
+        var simulator = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), weapon(), stationary(players));
+        for (Player observer : players) for (Player enemy : players)
+            simulator.beliefStateOf(observer.id()).update(new EnemyBelief(enemy.id(), new ZoneId("Z"), 0, 1, InfoSource.SIGHT));
+        simulator.runToCompletion();
+        assertEquals(RoundEndReason.ELIMINATION, round.outcome().reason());
+        Player victim = t.alive() ? ct : t;
+        for (Player observer : players) {
+            var beliefs = simulator.beliefStateOf(observer.id());
+            assertTrue(beliefs.beliefAbout(victim.id()).isEmpty());
+            assertEquals(0, beliefs.expectationOf(victim.id(), new ZoneId("Z"), 100, 50));
+        }
+    }
+
+    /** A report queued before death must not restore its dead subject behind a wall. */
+    @Test void queuedSightingCannotRestoreAConfirmedDeadEnemy() {
+        GridMap map = wallSeparatedSingleZoneMap();
+        var skills = new Attributes(50, 50, 50, 50, 50, 100, 100);
+        Player t = player(map, 1, Side.T, new GridPosition(1, 0), skills);
+        Player ct = player(map, 2, Side.CT, new GridPosition(2, 0), skills);
+        Player recipient = player(map, 3, Side.CT, new GridPosition(5, 0), skills);
+        Player survivor = player(map, 4, Side.T, new GridPosition(6, 0), skills);
+        var players = List.of(t, ct, recipient, survivor);
+        var round = new RoundState(new RoundRules(300, 32, 100, 400, List.of()), map, players, t.id());
+        var engine = new Engine(new MatchSetup(map.mapId()), 7);
+        var simulator = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), weapon(), stationary(players));
+        simulator.advanceOneTick(); // Guaranteed sight report: Communication = 100 on both ends.
+        assertTrue(simulator.beliefStateOf(ct.id()).beliefAbout(t.id()).isPresent());
+        round.reportDeath(t.id());
+        for (int i = 0; i < 5; i++) simulator.advanceOneTick();
+        assertTrue(simulator.beliefStateOf(recipient.id()).beliefAbout(t.id()).isEmpty());
+        assertTrue(simulator.beliefStateOf(ct.id()).beliefAbout(t.id()).isEmpty());
     }
 
     /** Two open pockets (cells 0-2 and 4-6) separated by one wall cell (3), sharing one zone. */
@@ -277,11 +317,12 @@ class RoundSimulatorTest {
         var simulator = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), weapon(), ai);
         simulator.advanceOneTick();
         assertTrue(ct.alive(), "contact is not an instant kill");
+        assertEquals(InfoSource.SIGHT, simulator.beliefStateOf(t.id()).beliefAbout(ct.id()).orElseThrow().source());
         simulator.runToCompletion();
         assertTrue(t.alive());
         assertTrue(!ct.alive());
         assertEquals(100, t.health());
-        assertEquals(InfoSource.SIGHT, simulator.beliefStateOf(t.id()).beliefAbout(ct.id()).orElseThrow().source());
+        assertTrue(simulator.beliefStateOf(t.id()).beliefAbout(ct.id()).isEmpty());
         assertEquals(InfoSource.SOUND, simulator.beliefStateOf(ct.id()).beliefAbout(t.id()).orElseThrow().source());
         assertTrue(engine.state().eventStream().events().stream().filter(Damage.class::isInstance)
                 .map(Damage.class::cast).allMatch(d -> d.attacker().equals(t.id())));

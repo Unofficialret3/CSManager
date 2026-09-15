@@ -12,8 +12,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Statistical tests for {@link ForbidRule} - the unconditional (not zone-relative)
  *  sibling of {@link ForbidElsewhereRuleTest}'s subject, and the {@code invert} flag
- *  that motivated it (a {@code Lurker}'s "don't trade" is tempted by *low*, not high,
- *  independence). */
+ *  it was originally built for: a hypothetical "don't trade, tempted by *low* rather
+ *  than high independence" rule (the motivating case when {@code invert} was added -
+ *  see {@code DECISIONS.md}, 2026-09-10, "F6 catalog, first pass"). The real
+ *  {@code Lurker} role no longer uses this rule at all (removed per user correction,
+ *  "F6 catalog: Clear removed, Lurker pass 1" - trading is fine when he happens to have
+ *  a teammate, his rarity of trading should fall out of usually being alone, not a
+ *  forbid rule) - this test still exercises {@code ForbidRule}/{@code invert} directly,
+ *  since both remain real, general-purpose capabilities other roles may use later. */
 class ForbidRuleTest {
     private static final ZoneId ZONE_A = new ZoneId("A_SITE");
     private static final ZoneId ZONE_B = new ZoneId("B_SITE");

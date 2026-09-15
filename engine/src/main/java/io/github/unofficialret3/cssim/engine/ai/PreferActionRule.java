@@ -9,9 +9,18 @@ package io.github.unofficialret3.cssim.engine.ai;
  * zone-pinned {@link PreferZoneRule}: its target zone is only known once a teammate
  * actually dies, never at assignment time.
  *
- * @param actionName the {@code TacticalAi}-internal name of the preferred action type
- * @param maxBonus   the bonus at {@code effectiveDiscipline = 100}; scales down linearly
- *                   toward {@code 0} as effective Discipline falls
+ * <p>{@code maxBonus} may be negative — a <em>discouragement</em>, not just a
+ * preference: {@code Anchor}'s {@code preferAction Peek -0.2} (roadmap F6 catalog,
+ * "Anchor, role-by-role pass 1") reads as "a disciplined Anchor barely peeks at all,"
+ * scaling toward {@code 0} (no discouragement, normal scoring) exactly the same way a
+ * positive bonus scales toward {@code 0} for an undisciplined player — same field,
+ * same formula, opposite sign is all "prefer" vs. "discourage" costs.
+ *
+ * @param actionName the {@code TacticalAi}-internal name of the preferred (or
+ *                   discouraged, if negative) action type
+ * @param maxBonus   the bonus (or, if negative, penalty) at
+ *                   {@code effectiveDiscipline = 100}; scales toward {@code 0} as
+ *                   effective Discipline falls, regardless of sign
  */
 public record PreferActionRule(String actionName, double maxBonus) implements RoleRule {
 

@@ -14,8 +14,14 @@ import java.util.Optional;
  * confident is the death-info belief this candidate's zone came from) and by
  * {@link Peek} (which of several neighboring zones actually has a lead worth checking —
  * this is what lets {@code TacticalAi} pick among multiple {@link Peek} candidates
- * instead of always taking the first neighbor). Only meaningful for {@link Trade} and
- * {@link Peek}; returns {@code 0} for anything else.
+ * instead of always taking the first neighbor). Generalized to any {@link
+ * ZoneObjective} (roadmap F6 catalog, "Rotation" pass 1) so it also reads for
+ * {@link Push}/{@link Hold}/{@link Rotate}/{@link Fallback} — "where do I expect the
+ * enemy to be" is exactly the site-choice signal a CT's `Hold` decision needs, not just
+ * {@link Trade}/{@link Peek}'s narrower cases; {@link Peek} keeps its own special case
+ * ({@link Peek#intoZone()}, not a single {@code zone()}) since it isn't a
+ * {@code ZoneObjective}. Returns {@code 0} for anything with no zone to read at all
+ * ({@link Plant}, {@link Defuse}, {@link PickupBomb}, {@link Reposition}).
  */
 public final class BeliefMatchConsideration implements Consideration {
 
@@ -30,8 +36,8 @@ public final class BeliefMatchConsideration implements Consideration {
             return 0.0;
         }
         ZoneId targetZone = switch (candidate) {
-            case Trade trade -> trade.zone();
             case Peek peek -> peek.intoZone();
+            case ZoneObjective objective -> objective.zone();
             default -> null;
         };
         if (targetZone == null) {

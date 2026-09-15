@@ -139,6 +139,11 @@ class ConsiderationsTest {
         sim.beliefStateOf(t.id()).update(new EnemyBelief(enemy.id(), B_SITE, sim.currentTick(), 1.0, InfoSource.DEATH_INFO));
         assertEquals(1.0, consideration.score(ctx, new Trade(B_SITE)), 1e-9);
         assertEquals(0.0, consideration.score(ctx, new Trade(A_SITE)), 1e-9, "belief points at B, not A");
+
+        // Roadmap F6 catalog "Rotation" pass 1: generalized beyond Trade/Peek to any
+        // ZoneObjective, so the same belief also drives a Hold candidate's score.
+        assertEquals(1.0, consideration.score(ctx, new Hold(B_SITE)), 1e-9);
+        assertEquals(0.0, consideration.score(ctx, new Hold(A_SITE)), 1e-9);
     }
 
     @Test

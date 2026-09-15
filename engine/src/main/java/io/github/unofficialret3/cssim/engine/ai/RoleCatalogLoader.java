@@ -107,6 +107,14 @@ public final class RoleCatalogLoader {
                 fields(ruleObject, List.of("type", "action", "bonus", "if"));
                 yield new PreferActionRule(actionName(ruleObject, context), number(ruleObject, "bonus"));
             }
+            case "preferBelievedEnemyZone" -> {
+                fields(ruleObject, List.of("type", "action", "bonus", "if"));
+                yield new PreferBelievedEnemyZoneRule(actionName(ruleObject, context), number(ruleObject, "bonus"));
+            }
+            case "injectZoneCandidate" -> {
+                fields(ruleObject, List.of("type", "action", "if"));
+                yield new InjectZoneCandidateRule(actionName(ruleObject, context));
+            }
             default -> throw new IllegalArgumentException(context + ": unknown rule type " + type);
         };
         if (!ruleObject.containsKey("if")) {

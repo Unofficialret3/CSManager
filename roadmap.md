@@ -1219,6 +1219,148 @@ Rundendauer 19,7 s im Schnitt) — vollständig auf Eimer 1s neues, global wirks
 `Push:teamCommitment`-Gewicht zurückzuführen, nicht auf Eimer 2. Als Datenpunkt
 dokumentiert, nicht kalibriert. 295 Tests insgesamt im Engine-Modul.
 
+**F6-Katalog, Arbeitsweise ab jetzt (2026-09-10):** Rollen entstehen ab hier im
+Vorschlag-Reaktion-Umsetzung-Zyklus pro Rolle, nicht mehr in Sitzungs-Batches: erst der
+konkrete Regelvorschlag mit Begründung, dann Nutzer-Korrektur, wiederholen bis
+freigegeben, erst dann Code. **Anchor** war die erste Rolle in diesem Zyklus: eine neue
+Regel, `preferAction Peek -0,2` — die erste absichtliche Nutzung eines *negativen*
+`maxBonus` (`PreferActionRule` unterstützte das schon rein rechnerisch, war aber nie als
+Absicht dokumentiert oder getestet) — Anchor soll keine Angles für Picks abklappern,
+das widerspricht „sein Leben wertschätzen". Bewusst schmal: `Fallback`/`Defuse` bleiben
+unangetastet, da echte Gefahrenerkennung für einen Anchor nicht schlechter sein soll
+als für jeden anderen Spieler — nur optionale Risiken (Peeken) werden gedämpft.
+
+Zwei Punkte aus der ursprünglichen Anchor-Beschreibung wurden **nicht** gebaut und
+stattdessen in `data/roles.json`s neuem `metadata.reserved` festgehalten, nicht
+stillschweigend fallengelassen: „nutzt Utility, um Zeit zu erkaufen" (Block H, es gibt
+noch keine Utility-Aktion überhaupt) und „...oder wenn der IGL die Rotation ruft" als
+Alternative zu `bombPlantedElsewhere` (Block I; mechanisch nur ein künftiges
+`RoundCondition.or(...)`, `negate()`s Geschwister, bewusst nicht vorab gebaut, da es
+noch nichts zum Verknüpfen gibt). Für rollenlose Runden als unwirksam verifiziert
+(Batch-Sanity-Check identisch zum vorherigen Durchgang). 296 Tests insgesamt.
+
+**Entry, dieselbe Runde — eine Korrektur am Modell, kein Code.** Nutzer-Einwand, bevor
+`teammatesNearby(1)` als fertige Antwort missverstanden werden konnte: Push-Timing soll
+gar nicht Entrys eigene lokale Entscheidung sein — es soll dem Team-Call folgen
+(„Push A" vom IGL/Gameplan), Entry geht zuerst, *wenn die Gruppe geht*, nicht wann immer
+zufällig ein Teamkollege in der Nähe steht. In `data/roles.json`s `metadata.reserved.Entry`
+festgehalten, reine Dokumentation, keine Regeländerung: sobald Block Is Call-System
+existiert, ersetzt eine `IglCalledPush`-artige `RoundCondition` vermutlich
+`teammatesNearby(1)`, statt sie nur zu ergänzen — der echte Auslöser ist der Call, nicht
+lokale Nähe; die heutige Bedingung ist ein ehrlich benannter Platzhalter dafür, kein
+endgültiges Design. Ebenfalls festgehalten: Entrys eigenes Utility-Item („nutzt Utility
+schnell für Map Control, weil er eher stirbt"), gleicher Block-H-Status wie bei Anchor.
+
+**Supports eigenes Utility-Item wurde im vorherigen Durchgang übersehen, hier
+nachgetragen:** „bietet Utility für Fights" (einen Teamkollegen *vor* dem Duell
+vorbereiten, nicht nur danach traden) — die bestehende `preferAction Trade`-Regel deckt
+nur die Nachher-Hälfte von Supports Aufgabe ab. Gleicher Block-H-Status wie die anderen
+beiden.
+
+**F6-Katalog: Clear entfernt, Lurker erster Durchgang (2026-09-10):** `Clear`
+(CT-Gegenstück zu `Entry`) auf expliziten Nutzerwunsch entfernt, kein Ersatz. `Lurker`
+durchlief zwei Korrekturrunden im Vorschlag-Reaktion-Zyklus, beide dokumentiert, nicht
+nur das Endergebnis: (1) die ursprüngliche `forbid Trade`-Regel war falsch der Art
+nach, nicht nur in den Parametern — ein Lurker soll ganz normal traden, wenn er zufällig
+einen Teamkollegen hat, seine Trade-Seltenheit soll sich daraus ergeben, dass er meist
+allein steht, nicht aus einer unterdrückenden Regel. Komplett entfernt, nicht angepasst.
+(2) Der eigene erste Lösungsvorschlag für „sein Leben festhalten, wenn entdeckt" leckte
+Information, die der Spieler nicht haben dürfte — eine `Spotted`-Bedingung, die den
+eigenen `CombatStatus`-Zieleintrag eines Gegners liest, ist Allwissenheit, genau das,
+wovor die Belief/Perception-Architektur (Block E) schützen soll; dieselbe Disziplin gilt
+jetzt auch für `RoleRule`-Bedingungen, nicht nur für `Consideration`s. Ersetzt durch eine
+strukturell andere, unbedingte, Discipline-skalierte Abschreckung auf `Push`
+(`preferAction Push -0,15`) — `Peek` bleibt das Informations-Werkzeug (kurz, geringes
+Commitment von Natur aus), „weniger kampfbereit" bildet sich auf *Commitment* ab, das
+`Push` repräsentiert und `Peek` strukturell nicht.
+
+„Wartet auf Information, bevor er spät einsteigt" bekam bewusst **keine** neue Regel —
+`InformationUrgency`/`BeliefMatch` und F5s `independence`-Bias liefern das schon,
+eine Lurker-eigene Mechanik obendrauf würde dasselbe Signal doppelt zählen.
+
+Zwei Punkte als offen festgehalten: „wirft keine Utility, wenn unbekannt" (Block H) und
+— beim Nachschauen bestätigt: **lautloses Bewegen/Schritte vermeiden existiert
+nirgends im Engine**, nicht nur für Lurker aufgeschoben — `Mover` hat eine feste
+Geschwindigkeit pro Spieler ohne Stealth-Wahl, `RoundSimulator.detectFootsteps()` löst
+bei jedem Zonenwechsel unbedingt ein Schrittgeräusch aus. Passt zu keinem bestehenden
+künftigen Block sauber, als eigene offene Lücke markiert, kein Block-Buchstabe geraten.
+
+Für rollenlose Runden als unwirksam verifiziert (Batch-Sanity-Check identisch zum
+vorherigen Durchgang). 297 Tests insgesamt.
+
+**F6-Katalog: Support, erster Durchgang (2026-09-15):** Zwei neue Regeln, beide
+`preferAction`, keine neuen Regeltypen nötig. `PickupBomb +0,2` — ein Support ist
+derjenige, der die fallengelassene Bombe zuverlässig fürs Team aufhebt, verstärkt
+`TeamCommitmentConsideration`s bestehendes generisches Signal statt es zu ersetzen,
+dieselbe Schichtung wie bei Entrys Push-Präferenz auf `Push` (Eimer 1). `Push -0,15` —
+ein Support folgt dem Entry, statt selbst zu führen; genau wie bei Lurkers
+Push-Abschreckung als offene Frage vorgeschlagen, nicht behauptet, und vom Nutzer direkt
+bestätigt: „ein echter Support folgt, ist aber nicht wirklich bequem damit, zuerst zu
+gehen." Dieselbe Zahl wie bei Lurker, aber bewusst unterschiedlich begründet — Lurker
+vermeidet unnötige Fights, Support ist einfach nicht der, der den Kontakt eröffnet;
+zwei verschiedene Rollen kommen zufällig auf dieselbe Zahl, nicht eine Regel mit zwei
+Bedeutungen. Supports Utility-Item war schon aus dem vorherigen Durchgang reserviert.
+
+Für rollenlose Runden als unwirksam verifiziert (Batch-Sanity-Check identisch zum
+vorherigen Durchgang). 297 Tests insgesamt.
+
+**F6-Katalog: Rotation und Map Control, erster Durchgang (2026-09-15):** Beide Rollen
+durchliefen eine echte Korrektur vor der Umsetzung, dieselbe Disziplin wie bei Lurkers
+zwei Runden. **Rotation** (CT-only): erster Vorschlag verstärkte `TeamBalanceConsideration`
+(weniger Verteidiger = mehr Zug) — vom Nutzer direkt korrigiert: es geht nicht um
+Verteidiger-Anzahl, sondern darum, wohin er (oder künftig der IGL) den Gegner erwartet
+— eine Glaubens-, keine Kopfzahl-Frage. `BeliefMatchConsideration` berechnet genau das
+schon, aber nur für `Trade`/`Peek` — **verallgemeinert** auf jedes `ZoneObjective`
+(`Peek` behält sein eigenes `intoZone()`), in `Hold`s Registry + `ai_weights.json`
+verdrahtet (`beliefMatch: 1.0`) als echte, generelle Verbesserung für jeden CT-Spieler,
+nicht nur für Rotation. Neue `PreferBelievedEnemyZoneRule` nutzt dieselbe Consideration
+direkt wieder (keine doppelte Logik) als Rotations eigene Verstärkung, skaliert sowohl
+mit Discipline als auch mit Glaubensstärke. Reserviert: „oder der IGL erwartet [den
+Gegner dort]" — braucht Block I.
+
+**MapControl** (T-seitig, Gegenstück zu Anchor): erster Vorschlag nahm an, es sei
+mechanisch identisch zu Anchor mit anderer Zone — vom Nutzer korrigiert: Anchor ist
+CT-only, MapControl ist die T-seitige Entsprechung, hält einen Teil der Karte, gibt
+diesen Raum aber bereitwillig auf, wenn er den Fight nicht gewinnen erwartet (z. B.
+„erwartet viele CTs pushen") — das Gegenteil von Anchors passivem Halten. Beim
+Nachprüfen gegen `TacticalAi.candidatesFor` eine echte architektonische Lücke gefunden:
+`Push`/`Hold`-Kandidaten entstehen ausschließlich für die zwei konfigurierten Bombensites
+— eine auf `MID` zugewiesene Rolle hätte nichts Legitimes zum Halten gehabt.
+Behoben mit neuer `InjectZoneCandidateRule` — fügt einen `Push`/`Hold`-Kandidaten für die
+zugewiesene Zone hinzu, falls noch keiner existiert (mit Duplikat-Prüfung, sonst zwei
+unabhängige F3-Rauschwürfe für dieselbe Zone). Genau das macht „hält einen Teil der
+Karte" ehrlich, nicht nur Anchor umbenannt. MapControls „gibt Raum auf, wenn unter
+Druck" wurde bewusst als einfache Version gebaut (`preferAction Fallback +0,3`, unbedingt)
+statt der volleren, glaubensbasierten Variante (eine neue Consideration, die zählt, wie
+viele *verschiedene* Gegner er gerade glaubt in der Nähe zu haben) — auf Nutzerwunsch
+für diesen Durchgang, reserviert statt verworfen.
+
+Nebenbei behoben: ein fehlerhaftes Zeichen (`]1` statt `]`) war in `data/roles.json` auf
+der Platte aufgetaucht — ungültiges JSON, gemeldet statt still gepatcht, aber im
+selben Edit behoben, da es jede weitere Änderung sowieso blockiert hätte.
+
+Für rollenlose Runden als unwirksam verifiziert — keine Batch/Viewer-Rolle trägt
+Rotation/MapControl. Der Batch-Sanity-Check verschiebt sich trotzdem deutlich, von
+A 28,0 % / B 72,0 % auf A 51,0 % / B 49,0 % (Plant 4,5 %/0 %, Rundendauer 13,4 s im
+Schnitt) — vollständig auf `Hold.beliefMatch`s neues, generelles Gewicht zurückzuführen,
+nicht auf eine der beiden neuen Rollen. Als Datenpunkt dokumentiert, nicht kalibriert.
+308 Tests insgesamt.
+
+**F6-Katalog: AWPer, erster Durchgang (2026-09-15):** Nur die Verhaltenshälfte, bewusst
+klein gehalten, keine neuen Regeltypen. `preferAction Reposition -0,2` (geduldig, hält
+den Angle statt zu fummeln) und `preferAction Push -0,15` (führt den Push nicht an —
+sein Wert ist die lange Sichtlinie, nicht die Tür zuerst). Kaufpriorität bleibt für
+Block J reserviert, wie von Anfang an angemerkt. Für rollenlose Runden als unwirksam
+verifiziert (Batch-Sanity-Check identisch). 309 Tests insgesamt.
+
+**Damit deckt der Katalog jede Rolle aus der ursprünglichen Nutzerliste ab**: Anchor,
+Entry, Lurker, Support, Rotation, MapControl, AWPer — Clear entfernt, IGL bewusst
+außerhalb dieses Systems (Block Is eigenes Konzept). Vier wiederverwendbare Regeltypen,
+eine Kandidaten-Injektionsregel, eine glaubensverstärkende Regel und ein
+Bedingungs-Decorator mit zwei `RoundCondition`s — der gesamte Katalog ohne einen
+einzigen Regeltyp mehr als tatsächlich gebraucht, `data/roles.json` erledigt den Rest
+als reine Daten.
+
 ---
 
 #### F-A: Rollen sind weder Stats noch Tags — sondern eine dritte Ebene

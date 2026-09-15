@@ -57,7 +57,7 @@ public final class ConsiderationRegistry {
 
         Map<String, List<Consideration>> registry = new LinkedHashMap<>();
         registry.put("Push", List.of(healthConfidence, distanceConfidence, teamBalance, teamCommitment));
-        registry.put("Hold", List.of(healthConfidence, distanceConfidence, teamBalance));
+        registry.put("Hold", List.of(healthConfidence, distanceConfidence, teamBalance, beliefMatch));
         registry.put("Fallback", List.of(healthUrgency, distanceConfidence));
         registry.put("Trade", List.of(beliefMatch, distanceConfidence, healthConfidence));
         registry.put("Peek", List.of(informationUrgency, beliefMatch));

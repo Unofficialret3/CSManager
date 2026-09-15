@@ -2841,6 +2841,258 @@ condition directly. `RoleCatalogLoaderTest` gained coverage for `"if"` parsing
 (present/absent, unknown condition, unknown field, non-boolean `negate`). 295 tests
 total in the engine module, all passing.
 
+---
+
+## 2026-09-10 — F6 catalog: Anchor, role-by-role pass 1 (workflow change)
+
+**Decision:** Starting now, new/changed roles go through a propose-react-implement loop
+per role, not batches designed in one sitting: the assistant proposes one role's
+concrete rule list with reasoning, the user says what to change, repeat until approved,
+only then implement. This entry is the first role to go through it.
+
+**Anchor gained one rule**: `preferAction Peek -0.2` — a *discouragement*, the first
+real use of `PreferActionRule`'s `maxBonus` going negative. Answers the user's "values
+his life" example directly: an Anchor shouldn't be poking angles hunting for picks,
+that's the opposite of what the role is for. Deliberately narrow — `Fallback` and
+`Defuse` were considered and left untouched, since "values his life" reads as "doesn't
+take *optional* risks," not "is worse at recognizing real danger": `HealthUrgency`
+already drives retreat and `ThreatAbsence`/`FuseUrgency` already drive defuse timing for
+every player, an Anchor shouldn't be tuned to react *worse* to an actual threat than
+anyone else.
+
+**`PreferActionRule`'s negative-bonus capability was already there mathematically**
+(`maxBonus * effectiveDiscipline/100` has no sign restriction) but never exercised or
+documented as intentional until now — its doc and a new test
+(`negativeBonusDiscouragesAndStillScalesTowardZeroAtLowDiscipline`) make the "prefer vs.
+discourage is just the sign of the same field" contract explicit rather than an
+accident a future reader would have to reverse-engineer.
+
+**Two items from the user's original Anchor description were *not* built, and are now
+recorded as reserved, not silently dropped** — `data/roles.json`'s `metadata.reserved`
+gained a per-role list for exactly this:
+- "uses utility to buy time when pressured" — no utility/throwable mechanic exists in
+  the Action-Set at all yet (Block H). Reserved as a new `RoleRule` once H lands, not a
+  retrofit of an existing rule.
+- "...or the IGL calls for his rotation," as an alternative to `bombPlantedElsewhere` —
+  needs Block I's call system. Mechanically just `RoundCondition.negate()`'s sibling,
+  an `or(RoundCondition)` combinator, composed with a future `IglCalledRotation`
+  condition — noted as trivial to add *when* Block I exists, deliberately not built
+  speculatively ahead of it (nothing to compose it with yet).
+
+**Verified inert**, same check as every prior catalog change: batch sanity
+(`--n 200 --seed 42`) identical to the previous pass's numbers — no batch/viewer player
+carries an `Anchor` assignment, so nothing to affect. 296 tests total in the engine
+module.
+
+**Entry, same pass — a correction to the mental model, not code.** The user pushed
+back on `teammatesNearby(1)` before it could be mistaken for the finished answer: push
+timing shouldn't be Entry's own local judgment call at all — it should follow the
+team's call ("push A" from the IGL/gameplan), and Entry goes first *when the group
+goes*, not whenever a teammate happens to be standing nearby. Recorded in
+`data/roles.json`'s `metadata.reserved.Entry`, documentation only, no rule change:
+once Block I's call system exists, an `IglCalledPush`-style `RoundCondition` likely
+*replaces* `teammatesNearby(1)` rather than supplementing it, since the real trigger is
+the call, not local proximity — today's condition is an honest, acknowledged proxy for
+that, not a permanent design. Also recorded: `Entry`'s own utility item ("use util fast
+for map control, because he's more likely to die"), same Block H status as `Anchor`'s.
+
+**Support's own utility item was missed in the earlier catalog pass and is fixed here**:
+"offers utility for fights" (setting a teammate up *before* a duel, not just trading
+after one) — the existing `preferAction Trade` rule only covers the after-the-fact
+half of Support's job. Same Block H status as the other two.
+
+---
+
+## 2026-09-10 — F6 catalog: Clear removed, Lurker pass 1
+
+**`Clear`** (the CT-side counterpart to `Entry` from the first catalog pass) was
+removed by explicit user decision — no longer part of the catalog. Removal only,
+no replacement proposed in its place.
+
+**`Lurker` went through two rounds of the propose-react loop, and the assistant got
+something wrong both times before landing on the right mechanism — both corrections
+are worth keeping on record, not just the final result:**
+
+1. **First correction: the original `forbid Trade` rule was wrong in kind, not just in
+   parameters.** `Lurker`'s first pass (the earlier catalog-first-pass entry) forbade
+   `Trade` outright (inverted on `INDEPENDENCE`, so a grouped-leaning Lurker could still
+   override it). The user corrected this directly: a Lurker should trade completely
+   normally *whenever he happens to have a teammate* — his rarity of trading should
+   fall out of usually being positioned alone, not from a rule suppressing the action
+   when the opportunity genuinely arises. **Removed entirely**, not adjusted — this
+   wasn't a tuning problem, the rule shouldn't have existed. `independence`'s own F5
+   disposition bias, plus simply being alone most of the time, already produces the
+   intended behavior without it.
+
+2. **Second correction: the assistant's own proposed fix for "hang onto his life when
+   discovered" leaked information the player shouldn't have.** The first proposal was a
+   new `Spotted` `RoundCondition` — true while a living enemy's own `CombatStatus`
+   currently targets this player — gating extra caution once "discovered." The user
+   caught this immediately: reading an *enemy's own private targeting state* is
+   omniscience a real player doesn't have access to, exactly the kind of ground-truth
+   leak the engine's whole belief/perception architecture (Block E) exists to prevent
+   — this project's core "same seed, same result, but only through what a player could
+   actually know" discipline applies to `RoleRule` conditions too, not just
+   `Consideration`s. Replaced with something structurally different, not a patched
+   version of the same idea: an **unconditional**, Discipline-scaled discouragement on
+   `Push` (`preferAction Push -0.15`) — `Peek` (already encouraged, `+0.2`) stays the
+   information-gathering tool, brief and low-commitment by its own construction (out,
+   hold, return); "less eager to fight/expose himself" maps onto *committing* to a
+   fight, which `Push` represents and `Peek` structurally doesn't. This also
+   reinforces "doesn't group up" a second way: not just rarely trading (because rarely
+   with the team), but also rarely initiating a push alongside them.
+
+`Lurker`'s "joins late, waiting for an advantage from information" was deliberately
+**not** given a new rule — `InformationUrgency`/`BeliefMatch` already drive `Peek`
+toward acting on a real read over a guess, and `independence`'s F5 bias already pulls a
+genuine Lurker the same direction; adding a `Lurker`-specific mechanism on top would
+double-count a signal that already exists generically.
+
+**Two items recorded as reserved, not built:**
+- "don't throw utility when unknown" — Block H, same status as every other role's
+  utility item.
+- **Silent movement / footstep avoidance, confirmed absent from the engine entirely**
+  while checking this, not just deferred for `Lurker` specifically: `Mover` has one
+  fixed speed per player with no stealth/speed choice at all, and
+  `RoundSimulator.detectFootsteps()` emits a footstep sound unconditionally on every
+  zone change regardless of how a player got there. Doesn't fit cleanly under an
+  existing future Block (not H's utility, not I's calls) — flagged as its own open
+  capability gap, most likely a revisit of E2's sound model whenever it's prioritized,
+  not assigned a Block letter speculatively.
+
+**Verified inert**, same check as every prior catalog change: batch sanity
+(`--n 200 --seed 42`) identical to the previous pass's numbers. 297 tests total in the
+engine module (`ForbidRuleTest` kept — `ForbidRule`/`invert` remain real, general-
+purpose capabilities other roles may use later, even though the real `Lurker` no
+longer exercises them; its doc comment updated to say so explicitly rather than imply
+current `Lurker` behavior).
+
+---
+
+## 2026-09-15 — F6 catalog: Support pass 1
+
+**`Support` gained two rules, both `preferAction`, no new rule types needed:**
+
+- **`PickupBomb +0.2`** — a Support is the reliable one who grabs a dropped bomb for
+  the team if the carrier dies. Reinforces `TeamCommitmentConsideration`'s existing
+  generic "am I backed up" read on `PickupBomb` rather than replacing it — same
+  layering relationship as `Entry`'s push preference stacking on top of the same
+  Consideration's `Push` wiring (bucket 1, 2026-09-10).
+- **`Push -0.15`** — a Support follows the entry rather than leading; found the same
+  way `Lurker`'s `Push` discouragement was found (proposed as an open question, not
+  asserted), and confirmed directly by the user: "a true support does follow but isn't
+  really comfortable going first." Same magnitude as `Lurker`'s discouragement, but
+  worth keeping distinct in reasoning, not just copy-pasted: `Lurker`'s is about
+  avoiding fights he doesn't need, `Support`'s is about not being the one who initiates
+  contact — two different roles arriving at the same number by coincidence, not because
+  one rule secretly serves two purposes.
+
+`Support`'s utility item ("offers utility for fights") was already reserved in the
+prior pass; nothing new to add there.
+
+**Verified inert**, same check as every prior catalog change: batch sanity
+(`--n 200 --seed 42`) identical to the previous pass's numbers. 297 tests total in the
+engine module (extended existing assertions, no new test methods needed).
+
+---
+
+## 2026-09-15 — F6 catalog: Rotation and Map Control pass 1
+
+**`Rotation` (CT-only) and `MapControl` (T-only, the counterpart to `Anchor`) both went
+through a real correction before landing, same discipline as `Lurker`'s two-round
+pass — proposed, found a problem, fixed the actual mechanism, not just tuned it.**
+
+**`Rotation`:** first proposal reinforced `TeamBalanceConsideration` (fewer defenders =
+more pull) — the user corrected this directly: Rotation isn't about counting
+defenders, it's about going where he (or eventually the IGL) *expects* the enemy to be,
+a belief question, not a headcount one. `BeliefMatchConsideration` already computes
+exactly that reading ("the strongest belief I hold about any enemy being in
+`candidate`'s target zone") but only for `Trade`/`Peek` — **generalized** to any
+`ZoneObjective` (`Peek` keeps its own `intoZone()` special case, since it isn't one)
+rather than left `Hold`-specific, and wired into `Hold`'s registry + `ai_weights.json`
+(`beliefMatch: 1.0`) as a real, general improvement — every CT's site choice is now
+belief-aware, not just `Rotation`'s. New `PreferBelievedEnemyZoneRule(actionName,
+maxBonus)` reuses that same Consideration directly (zero duplicated belief-reading
+logic) as `Rotation`'s own reinforcement, scaled by *both* Discipline and belief
+strength — a weak or absent belief produces a small or zero bonus regardless of
+Discipline, matching "he needs an actual read, not just permission to act on one."
+Reserved: "or the IGL expects" — needs Block I, same status as `Entry`'s call-timing
+item; likely an additional term once `IglProfile`/calls exist, not a replacement for
+the player's own belief.
+
+**`MapControl`:** first proposal assumed it was mechanically identical to `Anchor` with
+a different assigned zone (`MID` instead of a site) — the user corrected the premise
+entirely: it's `Anchor`'s **T-side** counterpart (`Anchor` is CT-only), holding down
+part of the map and *giving that space up readily* when he expects to lose the fight
+(e.g. "expects a lot of CTs pushing"), the opposite exposure profile from `Anchor`'s
+passive hold. Checking this against `TacticalAi.candidatesFor` surfaced a real
+architectural gap, not just a design question: `Push`/`Hold` candidates are *only ever*
+generated for the match's two configured bomb sites — a role assigned to `MID` would
+have had nothing legitimate to hold at all (`ForbidElsewhere` would still correctly
+suppress both site-pushes as "elsewhere," but `PreferZone` would have nothing to
+reward, since the assigned zone was never offered as a candidate in the first place).
+
+Fixed with a new `InjectZoneCandidateRule(actionName)` — adds a `Push`/`Hold` candidate
+for the assigned zone if one isn't already offered, checked against duplicates first
+(two identical candidates would each draw independent F3 noise, silently giving that
+zone two chances to win the argmax instead of one). This is the piece that actually
+makes "hold down a part of the map" honest, not just `Anchor` renamed. `MapControl`'s
+full rule list: `injectZoneCandidate Push`, then the same `forbidElsewhere`/
+`preferZone` shape `Anchor` uses (`Push` instead of `Hold`), `preferAction Peek +0.2`
+(opposite of `Anchor`'s `-0.2` — contesting map info is his job, not passive holding),
+and `preferAction Fallback +0.3` for "gives up space when pressured." That last one was
+offered as a deliberate simplification: the fuller version needs a new Consideration
+counting *distinct* enemies this player currently has a fresh, confident belief about
+being nearby (not `BeliefMatchConsideration`'s single-strongest-belief, which serves a
+different question) — the user chose the simpler flat version for this pass; the
+belief-based one is reserved, not abandoned.
+
+**Fingerprint-adjacent:** `ai_weights.json` bumped to `f6-catalog-v3`
+(`Hold.beliefMatch` added); `data/roles.json` bumped to `f6-catalog-v7`. Also fixed in
+passing: a stray syntax error (`]1` instead of `]`) had appeared in `data/roles.json`
+on disk before this pass — invalid JSON, flagged rather than silently patched, fixed as
+part of this edit since it was blocking any further changes to the file regardless.
+
+**Verified inert for role-less rounds** — no batch/viewer player carries a `Rotation`/
+`MapControl` assignment, so neither role itself changes anything for them. The batch
+sanity check (`--n 200 --seed 42`) *does* shift substantially, from the previous pass's
+A 28.0%/B 72.0% to A 51.0%/B 49.0% (plant 4.5%/0%, duration mean 13.4s) — entirely
+attributable to `Hold.beliefMatch`'s new bucket-1 weight (a real, global scoring change
+affecting every CT player), not to either new role. Reported as a data point, not
+tuned toward, same standing practice as every prior general-Consideration change
+(`Push.teamCommitment`'s own batch shift, 2026-09-10, was the same shape). 308 tests
+total in the engine module.
+
+---
+
+## 2026-09-15 — F6 catalog: AWPer pass 1
+
+**`AWPer`, behavioral half only — no new rule types, deliberately kept small.** Two
+`preferAction` discouragements, both reusing existing capability: `Reposition -0.2`
+(patient, holds an angle rather than fidgeting — the opposite lean from what
+`RepositionBoredomConsideration` alone would otherwise nudge a typical player toward)
+and `Push -0.15` (doesn't lead the push; his value is the long sightline, not being
+first through a doorway — same shape as `Lurker`/`Support`'s own `Push` discouragement,
+coincidentally the same number again, for a third distinct reason). Purchase priority
+("who gets to buy it") stays reserved for Block J's economy, as flagged from the very
+first conversation about this role — nothing new to add there, no purchase decision
+exists anywhere in the engine to hook a rule into yet.
+
+**Verified inert**, same check as every prior catalog change: batch sanity
+(`--n 200 --seed 42`) identical to the previous pass's numbers — pure role-data
+addition, no Consideration/registry/weight changes this time. 309 tests total in the
+engine module.
+
+**The catalog now covers every role from the user's original list**: `Anchor`,
+`Entry`, `Lurker`, `Support`, `Rotation`, `MapControl`, `AWPer` — `Clear` removed,
+IGL deliberately out of this system entirely (Block I's own concept). Four reusable
+rule types (`ForbidElsewhereRule`, `ForbidRule`, `PreferZoneRule`, `PreferActionRule`),
+one candidate-injection rule (`InjectZoneCandidateRule`), one belief-reinforcing rule
+(`PreferBelievedEnemyZoneRule`), one conditional-gate decorator (`ConditionalRule`) that
+composes with all of them, and two `RoundCondition`s (`BombPlantedElsewhere`,
+`TeammatesNearby`) — the whole catalog built without a single new rule *type* beyond
+what these seven roles actually needed, `data/roles.json` doing the rest as pure data.
+
 ## 2026-09-10 — D6 broad telemetry archive alongside the comparability adapter
 
 The user requested extraction for current and future calibration work while F6 is

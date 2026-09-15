@@ -4,6 +4,7 @@ import io.github.unofficialret3.cssim.engine.core.Disposition.DispositionAxis;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -18,7 +19,7 @@ class RoleCatalogLoaderTest {
     void loadsTheRealCatalogsAnchorRoleWithItsForbidRuleConditionallyGated() {
         RoleCatalog catalog = loadRealCatalog();
         Role anchor = catalog.require("Anchor");
-        assertEquals(2, anchor.rules().size());
+        assertEquals(3, anchor.rules().size());
         assertInstanceOf(ConditionalRule.class, anchor.rules().get(0));
         ConditionalRule gated = (ConditionalRule) anchor.rules().get(0);
         assertInstanceOf(ForbidElsewhereRule.class, gated.rule());
@@ -34,37 +35,98 @@ class RoleCatalogLoaderTest {
         PreferZoneRule prefer = (PreferZoneRule) anchor.rules().get(1);
         assertEquals("Hold", prefer.actionName());
         assertEquals(0.3, prefer.maxBonus());
+        assertInstanceOf(PreferActionRule.class, anchor.rules().get(2));
+        PreferActionRule discouragePeek = (PreferActionRule) anchor.rules().get(2);
+        assertEquals("Peek", discouragePeek.actionName());
+        assertEquals(-0.2, discouragePeek.maxBonus());
     }
 
     @Test
-    void loadsTheRealCatalogsEntryAndClearRoles() {
+    void loadsTheRealCatalogsEntryRole() {
         RoleCatalog catalog = loadRealCatalog();
         ConditionalRule entryGated = (ConditionalRule) catalog.require("Entry").rules().get(0);
         PreferZoneRule entry = (PreferZoneRule) entryGated.rule();
         assertEquals("Push", entry.actionName());
         assertEquals(new TeammatesNearby(1), entryGated.condition());
-        PreferZoneRule clear = (PreferZoneRule) catalog.require("Clear").rules().get(0);
-        assertEquals("Hold", clear.actionName());
     }
 
     @Test
-    void loadsTheRealCatalogsLurkerRoleWithInvertTrue() {
+    void clearWasRemovedAndIsNoLongerInTheCatalog() {
+        RoleCatalog catalog = loadRealCatalog();
+        assertThrows(IllegalArgumentException.class, () -> catalog.require("Clear"),
+                "removed by user decision (2026-09-10) - see DECISIONS.md 'F6 catalog: Clear removed, Lurker pass 1'");
+    }
+
+    @Test
+    void loadsTheRealCatalogsLurkerRole() {
         RoleCatalog catalog = loadRealCatalog();
         Role lurker = catalog.require("Lurker");
         assertEquals(2, lurker.rules().size());
-        ForbidRule forbid = (ForbidRule) lurker.rules().get(0);
-        assertEquals("Trade", forbid.actionName());
-        assertEquals(DispositionAxis.INDEPENDENCE, forbid.governedBy());
-        assertTrue(forbid.invert(), "Lurker's no-trade rule is tempted by low, not high, independence");
-        PreferActionRule preferPeek = (PreferActionRule) lurker.rules().get(1);
+        PreferActionRule preferPeek = (PreferActionRule) lurker.rules().get(0);
         assertEquals("Peek", preferPeek.actionName());
+        assertEquals(0.2, preferPeek.maxBonus());
+        PreferActionRule discouragePush = (PreferActionRule) lurker.rules().get(1);
+        assertEquals("Push", discouragePush.actionName());
+        assertEquals(-0.15, discouragePush.maxBonus());
     }
 
     @Test
     void loadsTheRealCatalogsSupportRole() {
         RoleCatalog catalog = loadRealCatalog();
-        PreferActionRule support = (PreferActionRule) catalog.require("Support").rules().get(0);
-        assertEquals("Trade", support.actionName());
+        List<RoleRule> rules = catalog.require("Support").rules();
+        assertEquals(3, rules.size());
+        PreferActionRule trade = (PreferActionRule) rules.get(0);
+        assertEquals("Trade", trade.actionName());
+        assertEquals(0.3, trade.maxBonus());
+        PreferActionRule pickupBomb = (PreferActionRule) rules.get(1);
+        assertEquals("PickupBomb", pickupBomb.actionName());
+        assertEquals(0.2, pickupBomb.maxBonus());
+        PreferActionRule discouragePush = (PreferActionRule) rules.get(2);
+        assertEquals("Push", discouragePush.actionName());
+        assertEquals(-0.15, discouragePush.maxBonus());
+    }
+
+    @Test
+    void loadsTheRealCatalogsRotationRole() {
+        RoleCatalog catalog = loadRealCatalog();
+        List<RoleRule> rules = catalog.require("Rotation").rules();
+        assertEquals(1, rules.size());
+        PreferBelievedEnemyZoneRule rule = (PreferBelievedEnemyZoneRule) rules.get(0);
+        assertEquals("Hold", rule.actionName());
+        assertEquals(0.4, rule.maxBonus());
+    }
+
+    @Test
+    void loadsTheRealCatalogsMapControlRoleWithInjection() {
+        RoleCatalog catalog = loadRealCatalog();
+        List<RoleRule> rules = catalog.require("MapControl").rules();
+        assertEquals(5, rules.size());
+        InjectZoneCandidateRule inject = (InjectZoneCandidateRule) rules.get(0);
+        assertEquals("Push", inject.actionName());
+        ConditionalRule gated = (ConditionalRule) rules.get(1);
+        assertInstanceOf(ForbidElsewhereRule.class, gated.rule());
+        assertEquals("Push", ((ForbidElsewhereRule) gated.rule()).actionName());
+        PreferZoneRule preferZone = (PreferZoneRule) rules.get(2);
+        assertEquals("Push", preferZone.actionName());
+        PreferActionRule preferPeek = (PreferActionRule) rules.get(3);
+        assertEquals("Peek", preferPeek.actionName());
+        assertEquals(0.2, preferPeek.maxBonus(), "opposite of Anchor's Peek discouragement");
+        PreferActionRule preferFallback = (PreferActionRule) rules.get(4);
+        assertEquals("Fallback", preferFallback.actionName());
+        assertEquals(0.3, preferFallback.maxBonus());
+    }
+
+    @Test
+    void loadsTheRealCatalogsAWPerRole() {
+        RoleCatalog catalog = loadRealCatalog();
+        List<RoleRule> rules = catalog.require("AWPer").rules();
+        assertEquals(2, rules.size());
+        PreferActionRule discourageReposition = (PreferActionRule) rules.get(0);
+        assertEquals("Reposition", discourageReposition.actionName());
+        assertEquals(-0.2, discourageReposition.maxBonus());
+        PreferActionRule discouragePush = (PreferActionRule) rules.get(1);
+        assertEquals("Push", discouragePush.actionName());
+        assertEquals(-0.15, discouragePush.maxBonus());
     }
 
     @Test
@@ -221,5 +283,41 @@ class RoleCatalogLoaderTest {
         Role simple = catalog.require("Simple");
         assertEquals(1, simple.rules().size());
         assertInstanceOf(PreferZoneRule.class, simple.rules().get(0));
+    }
+
+    @Test
+    void loadsAnInjectZoneCandidateOnlyRoleWithoutError() {
+        String json = """
+                {"schemaVersion":1,"revision":"x","roles":{"Simple":{"rules":[
+                    {"type":"injectZoneCandidate","action":"Hold"}
+                ]}}}
+                """;
+        RoleCatalog catalog = RoleCatalogLoader.load(json);
+        InjectZoneCandidateRule rule = (InjectZoneCandidateRule) catalog.require("Simple").rules().get(0);
+        assertEquals("Hold", rule.actionName());
+    }
+
+    @Test
+    void rejectsUnknownFieldInsideAnInjectZoneCandidateRule() {
+        String json = """
+                {"schemaVersion":1,"revision":"x","roles":{"Bad":{"rules":[
+                    {"type":"injectZoneCandidate","action":"Hold","typo":1}
+                ]}}}
+                """;
+        assertThrows(IllegalArgumentException.class, () -> RoleCatalogLoader.load(json));
+    }
+
+    @Test
+    void loadsAConditionallyGatedPreferBelievedEnemyZoneRule() {
+        String json = """
+                {"schemaVersion":1,"revision":"x","roles":{"Gated":{"rules":[
+                    {"type":"preferBelievedEnemyZone","action":"Hold","bonus":0.3,
+                     "if":{"condition":"teammatesNearby","minCount":1}}
+                ]}}}
+                """;
+        RoleCatalog catalog = RoleCatalogLoader.load(json);
+        ConditionalRule gated = (ConditionalRule) catalog.require("Gated").rules().get(0);
+        assertInstanceOf(PreferBelievedEnemyZoneRule.class, gated.rule());
+        assertEquals(new TeammatesNearby(1), gated.condition());
     }
 }

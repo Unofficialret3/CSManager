@@ -54,4 +54,19 @@ class PreferActionRuleTest {
         PreferActionRule rule = new PreferActionRule("Trade", 0.4);
         assertEquals(0.0, rule.preferenceBonus(new Push(ZONE_A), noZone, ctxWithDiscipline(map, 100)), 1e-9);
     }
+
+    /** {@code Anchor}'s {@code preferAction Peek -0.2} (roadmap F6 catalog, "Anchor,
+     *  role-by-role pass 1") - a negative maxBonus discourages instead of prefers,
+     *  scaling toward 0 exactly the same way a positive one does. */
+    @Test
+    void negativeBonusDiscouragesAndStillScalesTowardZeroAtLowDiscipline() {
+        GridMap map = twoZoneMap();
+        RoleAssignment noZone = new RoleAssignment(new Role("Anchor", List.of()), java.util.Optional.empty());
+        PreferActionRule discourage = new PreferActionRule("Peek", -0.2);
+
+        assertEquals(-0.2, discourage.preferenceBonus(new Peek(ZONE_A, ZONE_B), noZone, ctxWithDiscipline(map, 100)), 1e-9);
+        assertEquals(-0.1, discourage.preferenceBonus(new Peek(ZONE_A, ZONE_B), noZone, ctxWithDiscipline(map, 50)), 1e-9);
+        assertEquals(0.0, discourage.preferenceBonus(new Peek(ZONE_A, ZONE_B), noZone, ctxWithDiscipline(map, 0)), 1e-9,
+                "an undisciplined Anchor peeks about as freely as they normally would");
+    }
 }

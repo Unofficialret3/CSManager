@@ -3112,3 +3112,90 @@ avoids requiring another demo parse just to recompute the current reference metr
 No engine/F6 code or calibration constants changed. Intent, reaction time, shot targets,
 role compliance and hidden attributes are not inferred from telemetry. See
 `tools/refstats/ARCHIVE.md` for schemas, limitations and the real-demo integration check.
+
+## 2026-09-15 — H1: smoke as a stateful dynamic occluder, not a record; flight modeled as pure delay
+
+**Decision:** `engine.utility.SmokeCloud` implements `SightBlocker` as a small mutable
+class with an `advanceOneTick()` bump plus an internal elapsed-tick counter — not an
+immutable `record`, and not a class that reaches into `engine.core.Engine`/`MatchState`
+to ask "what tick is it." `RoundSimulator` ticks every `SmokeCloud` currently in its
+(now-mutable) `blockers` list once per `advanceOneTick()`, right before `advanceCombat()`.
+
+**Rationale:** `SightBlocker.isBlocked(GridPosition)` takes no tick parameter by design
+(its own Javadoc: adding smokes later shouldn't require changing the interface or the
+raycast). A stateful cloud that owns only elapsed time, updated externally, mirrors
+`Mover`'s existing "caller advances, object answers queries against its own state"
+split — and avoids adding a *second* cross-reference between `core` and `map`/`utility`
+on top of the one that already exists: `engine.map.Mover` already imports
+`engine.core.Engine` for `TICK_MS`, and `engine.core.RoundSimulator` needs to depend on
+`SmokeCloud` to call its own `throwSmoke`. If `SmokeCloud` also depended on
+`engine.core.Engine` for "now," that would be a second, unrelated `core ↔ utility`
+reference alongside the existing `core ↔ map` one — not something worth introducing
+just to avoid a per-tick counter bump.
+
+**New package:** `engine.utility`, not `engine.map` or `engine.combat`. Smoke only needs
+`map` (it's a pure LOS concept), but flash (H2, player state), Molotov (H3, pathfinding
+cost + damage) and HE/decoy (H4) are all cross-cutting in ways neither `map` nor
+`combat` alone fits — `utility` is deliberately the future home for all of Block H's
+grenade types, not smoke-specific.
+
+**Flight is a time delay, not a trajectory:** no arc, no collision, no miss chance — a
+thrown smoke always lands exactly on its target cell after
+`distance / FLIGHT_SPEED_CELLS_PER_TICK` ticks (rounded up, minimum one). Modeling an
+actual lob arc was considered and rejected for H1: nothing sources a real CS throw
+velocity, and simulating a trajectory just to occlude a landing point buys no behavior
+the roadmap's H1 DoD asks for. Bloom (a further fixed delay after landing before the
+cloud blocks anything) was kept as a separate phase rather than folded into "flight"
+because it's conceptually a different real-world delay (canister opening vs. arriving)
+and the user specifically asked for both to be modeled.
+
+**Placeholder constants, explicitly not sourced:** `RADIUS_CELLS` (4.5, ≈144 units),
+`FLIGHT_SPEED_CELLS_PER_TICK` (2.0, ≈640 units/s) and `BLOOM_TICKS` (15, ≈1.5s) have no
+citation anywhere — unlike `ACTIVE_TICKS` (180, ≈18s), which traces to the user-supplied
+estimate already in `data/weapon-sources.md`. All four get the same treatment
+`DuelModel`'s curve constants get: documented as placeholders on the class itself,
+expected to move under a later calibration pass, never presented as measured.
+
+**Deferred, not fixed here:** `Trade.resolveChain`'s trader `expectation = 1.0` ("perfect
+info" via the death notification) still ignores smoke entirely, even though a smoke now
+existing between the trader and the killer's last known position is exactly the
+situation flagged for Block H back when `Trade` was built (see the 2026-09-07 entry
+above). The user explicitly chose to keep H1's diff scoped to the occluder mechanism and
+track the `Trade` fix as its own follow-up (H1b in `roadmap.md`) rather than bundle it in.
+
+**Events, but no AI wiring:** `throwSmoke` emits `UtilityThrown`/`UtilityActive` (see the
+entry below) so the round log shows what happened, but no AI decides when/where to call
+it — that's explicitly out of scope, deferred to H4. The user asked for the entry point
+to be "future-proof" for that hookup; `throwSmoke(PlayerId thrower, GridPosition target)`
+takes exactly the two pieces of information an eventual AI decision already has to
+produce, so H4 should be able to call it directly without reshaping the method.
+
+## 2026-09-15 — H1's round-log visibility: new generic `UtilityThrown`/`UtilityActive` events, not a reuse of `Damage`/`Kill`
+
+**Decision:** Two new `Event` types, `UtilityThrown(tickIndex, thrower, kind, target)`
+and `UtilityActive(tickIndex, kind, zone, ticksLeft)` (`kind` a new `UtilityKind` enum),
+restore the event sketch roadmap 1.2 originally proposed and never built. `throwSmoke`
+emits `UtilityThrown` immediately; `SmokeCloud` gained a one-line `justActivated()`
+query (`elapsedTicks == flightTicks + bloomTicks`) so `RoundSimulator.advanceUtility`
+can emit `UtilityActive` exactly once, at the tick a cloud finishes blooming, without
+`SmokeCloud` itself needing to know events exist.
+
+**Why not reuse `Damage`/`Kill`:** neither fits a grenade throw at all — there's no
+damage, no victim, no `WeaponDefinition` to attribute a throw to. A generic pair of
+"thrown"/"became active" events, parameterized by `UtilityKind`, is the right shape for
+something that isn't combat.
+
+**Why exactly once, not a per-tick broadcast:** a `UtilityActive` emitted every tick a
+cloud stays active (up to 180 ticks) would flood the round log the same way raw `Tick`
+events already do — why those are filtered out of `batch:run`'s own report (see the C5
+note above). One discrete "just happened" event per transition matches every other
+event in the stream (`Kill`, `BombPlanted`, etc.).
+
+**Blast radius from `Event` being sealed:** adding these two `permits` entries broke
+compilation at every place outside `engine` that switches over `Event` exhaustively —
+`batch`'s `RoundLogFormatter`, `Statistics`, `EventExport`, and `viewer`'s `ArenaDemo`
+(`ViewerApp`'s own switch has a `default` case and needed no change). `RoundLogFormatter`
+got real text for both, since round-log visibility was the actual point.
+`Statistics`/`EventExport`/`ArenaDemo` got `ignored -> {}`, matching the existing
+precedent for `Tick`/`CombatActivity` there — utility stats/CSV/viewer rendering is
+real scope, just not this item's.

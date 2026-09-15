@@ -5,6 +5,7 @@ import io.github.unofficialret3.cssim.engine.combat.CombatTiming;
 import io.github.unofficialret3.cssim.engine.combat.MovementState;
 import io.github.unofficialret3.cssim.engine.combat.WeaponDefinition;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
+import io.github.unofficialret3.cssim.engine.map.GridPosition;
 import io.github.unofficialret3.cssim.engine.map.Position;
 import io.github.unofficialret3.cssim.engine.map.SightBlocker;
 import io.github.unofficialret3.cssim.engine.map.SightCone;
@@ -15,6 +16,7 @@ import io.github.unofficialret3.cssim.engine.perception.EnemyBelief;
 import io.github.unofficialret3.cssim.engine.perception.InfoSource;
 import io.github.unofficialret3.cssim.engine.perception.PendingComm;
 import io.github.unofficialret3.cssim.engine.perception.Perception;
+import io.github.unofficialret3.cssim.engine.utility.SmokeCloud;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -41,6 +43,9 @@ public final class RoundSimulator {
     private final Engine engine;
     private final RoundState round;
     private final GridMap map;
+    /** Grows over the round as {@link #throwSmoke} adds dynamic occluders (roadmap H1);
+     * never shrinks - an expired {@link SmokeCloud} just starts answering false, same
+     * as {@link SightBlocker}'s own Javadoc describes. */
     private final List<SightBlocker> blockers;
     private final WeaponDefinition defaultWeapon;
     private final RoundDriver ai;
@@ -87,7 +92,9 @@ public final class RoundSimulator {
      *                      and contact checks operate on
      * @param map           the map being played
      * @param blockers      sight blockers for LOS checks (roadmap B5) — typically a
-     *                      {@code StaticSightBlocker} for the map
+     *                      {@code StaticSightBlocker} for the map; copied into a
+     *                      mutable list internally so {@link #throwSmoke} can append
+     *                      to it (roadmap H1)
      * @param defaultWeapon the weapon every player is treated as carrying (no economy
      *                      yet — that's Block J)
      * @param ai            deterministic movement/facing policy for this round's players
@@ -102,7 +109,7 @@ public final class RoundSimulator {
         this.engine = engine;
         this.round = round;
         this.map = map;
-        this.blockers = blockers;
+        this.blockers = new ArrayList<>(blockers);
         this.defaultWeapon = defaultWeapon;
         this.ai = ai;
         ordered = round.players().stream().sorted(Comparator.comparingInt(p -> p.id().value())).toList();
@@ -123,8 +130,9 @@ public final class RoundSimulator {
 
     /**
      * Advances one complete simulation tick in the same order as batch execution.
-     * Delivers pending comms, advances movement, samples geometry/perception, resolves
-     * due fire chronologically, then advances round timers and the engine clock.
+     * Delivers pending comms, advances movement, samples geometry/perception, ticks
+     * dynamic sight occluders (roadmap H1), resolves due fire chronologically, then
+     * advances round timers and the engine clock.
      * Fire at the interval's exclusive upper boundary belongs to the following tick.
      * Emits the final round event exactly once; subsequent calls do nothing.
      */
@@ -141,6 +149,7 @@ public final class RoundSimulator {
                     : previous == MovementState.RUNNING ? MovementState.JUST_STOPPED : MovementState.STANDING);
         }
         detectFootsteps();
+        advanceUtility();
         advanceCombat();
         BombState beforeBombTick = round.bomb().state();
         round.advanceOneTick();
@@ -221,6 +230,43 @@ public final class RoundSimulator {
         int tick = engine.state().tickIndex();
         Perception.recordSound(beliefs, planter, round.livingPlayers(opposingSide), map,
                 Perception.PLANT_RADIUS_CELLS, Perception.PLANT_CONFIDENCE, tick);
+    }
+
+    /**
+     * Throws a smoke grenade from {@code thrower}'s current position toward {@code
+     * target} (roadmap H1). Places a {@link SmokeCloud} into the blocker list
+     * immediately; it blocks nothing until its own flight/bloom time has elapsed. Emits
+     * {@link UtilityThrown} now and {@link UtilityActive} once it blooms; no AI decides
+     * to call this yet (roadmap H4) - a test or a future controller calls it directly.
+     *
+     * @param thrower the throwing player's id, used only for their current position
+     * @param target  the cell the smoke lands on
+     */
+    public void throwSmoke(PlayerId thrower, GridPosition target) {
+        GridPosition origin = map.gridPositionOf(playerById(thrower).mover().position());
+        blockers.add(SmokeCloud.thrownAt(origin, target));
+        engine.state().eventStream().add(new UtilityThrown(engine.state().tickIndex(), thrower, UtilityKind.SMOKE, target));
+    }
+
+    /** Ticks every dynamic occluder currently in {@link #blockers} (roadmap H1) - today
+     * only {@link SmokeCloud}, same "advance, then query" division as {@code Mover},
+     * emitting {@link UtilityActive} the tick a cloud blooms. */
+    private void advanceUtility() {
+        for (SightBlocker blocker : blockers) {
+            if (blocker instanceof SmokeCloud smoke) {
+                smoke.advanceOneTick();
+                if (smoke.justActivated()) {
+                    ZoneId zone = map.cellAt(smoke.center().x(), smoke.center().y()).zoneId();
+                    engine.state().eventStream().add(new UtilityActive(
+                            engine.state().tickIndex(), UtilityKind.SMOKE, zone, smoke.activeTicksRemaining()));
+                }
+            }
+        }
+    }
+
+    /** @return whether {@code observer} currently has direct sight of {@code target}, for tests only */
+    boolean seesForTest(Player observer, Player target) {
+        return sees(observer, target);
     }
 
     /** Internal identity lookup keeps mutable players inside the round scheduler. */

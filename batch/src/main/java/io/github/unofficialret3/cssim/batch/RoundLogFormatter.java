@@ -7,6 +7,8 @@ import io.github.unofficialret3.cssim.engine.core.Event;
 import io.github.unofficialret3.cssim.engine.core.Kill;
 import io.github.unofficialret3.cssim.engine.core.RoundEnded;
 import io.github.unofficialret3.cssim.engine.core.Tick;
+import io.github.unofficialret3.cssim.engine.core.UtilityActive;
+import io.github.unofficialret3.cssim.engine.core.UtilityThrown;
 
 import java.util.Locale;
 
@@ -61,6 +63,13 @@ public final class RoundLogFormatter {
                     seconds(roundEnded.tickIndex()),
                     roundEnded.outcome().winner(),
                     roundEnded.outcome().reason());
+            case UtilityThrown thrown -> String.format(Locale.ROOT, "%.1fs: p%d throws %s at (%d,%d)",
+                    seconds(thrown.tickIndex()), thrown.thrower().value(),
+                    thrown.kind().toString().toLowerCase(Locale.ROOT), thrown.target().x(), thrown.target().y());
+            case UtilityActive active -> String.format(Locale.ROOT, "%.1fs: %s active in %s (%.1fs)",
+                    seconds(active.tickIndex()), active.kind().toString().toLowerCase(Locale.ROOT),
+                    active.zone() == null ? "an unzoned area" : active.zone().value(),
+                    active.ticksLeft() * Engine.TICK_MS / 1000.0);
         };
     }
 

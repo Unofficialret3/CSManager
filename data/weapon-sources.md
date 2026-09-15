@@ -69,8 +69,25 @@ are per type, not the total inventory cap. No inventory rule is inferred here.
 
 Follow-up work belongs with its mechanism:
 
-- **H1:** confirm smoke lifetime and geometry, then decide whether/how to model
-  bullet/HE openings as temporary dynamic-occluder changes.
+- **H1 implemented (2026-09-15):** `engine.utility.SmokeCloud` is a dynamic
+  `SightBlocker` (roadmap 1.5/B5), wired into `RoundSimulator` via a new
+  `throwSmoke(thrower, target)`. Duration is this table's ~18s figure (180 ticks) —
+  still unverified, as noted above. Radius (4.5 cells, ≈144 units — real CS's
+  reported smoke radius), flight speed (2.0 cells/tick, ≈640 units/s straight-line)
+  and bloom time (15 ticks, ≈1.5s) have **no source at all**, unlike duration; they
+  are placeholders in the same spirit as `DuelModel`'s curve constants, pending a
+  later calibration pass (G3-style), and live as constants on `SmokeCloud` itself,
+  not in `weapons.json` (no grenade data model exists there yet — that's J1).
+  Flight is a pure time delay, not a simulated trajectory: no arc, no collision, no
+  miss chance; a thrown smoke always lands exactly on its target cell. Bullet/HE
+  openings are not modeled — deliberately deferred, see the still-open item below.
+- **Open, deferred out of H1:** `engine.combat.Trade` gives a trader
+  `expectation = 1.0` ("perfect info" via the death notification) with no reduction
+  when a smoke sits between the trader and the killer's last known position — the
+  gap `DECISIONS.md` flagged back in C4/C5 for "once smokes land as dynamic
+  occluders." H1 intentionally did not fix this (user call, 2026-09-15) so its diff
+  stays scoped to the occluder mechanism; tracked as the next H-item in
+  `roadmap.md`.
 - **H2:** define and measure blindness versus distance, view angle and obstruction;
   B7 supplies facing but does not supply a flash-duration function. Exposure-time
   dependence is a proposed modeling input, not an established formula here.

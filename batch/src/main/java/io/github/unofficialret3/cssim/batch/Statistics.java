@@ -52,6 +52,9 @@ public final class Statistics {
                 case RoundEnded ended -> end = ended;
                 case io.github.unofficialret3.cssim.engine.core.CombatActivity ignored -> { }
                 case Tick ignored -> { }
+                // Utility (Block H) isn't reflected in stats yet - a scoped follow-up, not this item's job.
+                case UtilityThrown ignored -> { }
+                case UtilityActive ignored -> { }
             }
         }
         if (end == null) throw new IllegalArgumentException("Cannot analyze an unfinished round");

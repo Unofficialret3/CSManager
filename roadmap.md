@@ -1535,6 +1535,7 @@ Das ist die eigentliche Spielentwicklung. Alles davor war Infrastruktur.
 | # | Aufgabe | Wer |
 |---|---|---|
 | H1 | Smoke als dynamischer Occluder im LOS-System | S+D |
+| H1b | `Trade`-`expectation` durch Smoke abschwächen (aus C4/H1 zurückgestellt) | S+D |
 | H2 | Flash: Zustand am Spieler, wirkt auf `t_react` und Sicht | S+D |
 | H3 | Molotov: temporäre Kostenzone im Pathfinding + Schaden | D |
 | H4 | Utility-Nutzung in die Utility AI integrieren (Wann werfe ich was wohin?) | **S** |
@@ -1547,13 +1548,34 @@ H3 prüft getrennte Feuerdauer, Ausbreitung und Schadensrampe für T/CT. Vor HE/
 in H4 müssen Blast-Falloff/Armor bzw. Sound/Expiry spezifiziert werden. Keine
 Wirkungskurve aus einem einzelnen Maximalwert erfinden. J1 prüft die Kauf-/Carry-Regeln.
 
-**Offen aus C4:** `engine.combat.Trade` gibt einem Trader pauschal `expectation = 1.0`
-("perfekte Information" — die Death-Notification zeigt genau, wo der Killer steht).
-Das ist nur korrekt, solange der Killer für den Trader tatsächlich sichtbar/bekannt
-ist. Sobald H1 Smokes als dynamische Occluder einführt, muss dieser Bonus entfallen
-oder abgeschwächt werden, wenn Smoke zwischen Trader und der zuletzt bekannten
-Killer-Position liegt — sonst "weiß" ein Trader durch Smoke hindurch, wo der Killer
-steht, was nicht realistisch ist. Volle Begründung: `DECISIONS.md`.
+**H1 implementiert (2026-09-15):** `engine.utility.SmokeCloud` implementiert
+`SightBlocker` (roadmap 1.5/B5) — Flug (reine Zeitverzögerung, keine Flugbahn, kein
+Miss-Chance) → Bloom → aktives Blocken → dauerhaftes Verschwinden, ohne dass je etwas
+aus der Blocker-Liste entfernt wird. `RoundSimulator.throwSmoke(thrower, target)`
+hängt eine Wolke an; `advanceOneTick()` tickt sie vor `advanceCombat()`, sodass
+bestehender LOS-Verlust-Code (Sichtverlust bricht Kontakt ab) unverändert auch für
+Smoke greift — keine Sonderbehandlung nötig, genau wie in `SightBlocker`s Javadoc
+angelegt. Dauer (18s/180 Ticks) ist die einzige mit einer Quelle (`weapon-sources.md`,
+weiterhin unverifiziert); Radius (4,5 Zellen), Fluggeschwindigkeit (2,0 Zellen/Tick)
+und Bloom-Zeit (15 Ticks) haben **keine** Quelle und sind Platzhalter wie `DuelModel`s
+Kurvenkonstanten — liegen als Konstanten auf `SmokeCloud`, nicht in `weapons.json`
+(dort existiert noch kein Granaten-Datenmodell, das ist J1). Bullet/HE-Öffnungen sind
+nicht modelliert. AI-gesteuertes Werfen (wann/wohin) bleibt explizit H4; H1 liefert eine
+direkte Engine-API (`throwSmoke`). Wurf und Bloom-Abschluss sind im Round-Log sichtbar:
+`UtilityThrown` feuert sofort beim Werfen, `UtilityActive` genau einmal, wenn die Wolke
+fertig geblüht ist (`SmokeCloud.justActivated()` erkennt den Übergang, ohne dass die
+Klasse selbst etwas von Events wissen muss) — kein Tick-für-Tick-Spam über die ganzen
+180 aktiven Ticks.
+
+**Offen aus C4, jetzt H1b:** `engine.combat.Trade` gibt einem Trader pauschal
+`expectation = 1.0` ("perfekte Information" — die Death-Notification zeigt genau, wo
+der Killer steht). Das ist nur korrekt, solange der Killer für den Trader tatsächlich
+sichtbar/bekannt ist. Jetzt, wo H1 Smokes als dynamische Occluder eingeführt hat, muss
+dieser Bonus entfallen oder abgeschwächt werden, wenn Smoke zwischen Trader und der
+zuletzt bekannten Killer-Position liegt — sonst "weiß" ein Trader durch Smoke hindurch,
+wo der Killer steht, was nicht realistisch ist. Bewusst nicht in H1 mit erledigt (User-
+Entscheidung 2026-09-15), damit H1s Diff auf den Occluder-Mechanismus beschränkt
+bleibt — siehe H1b oben. Volle Begründung: `DECISIONS.md`.
 
 **DoD:** Ein CT-Anchor smoket sich raus, wenn er allein gegen drei steht. Ein T-Team wirft Utility vor einem Execute. Beides ohne dass du es explizit skriptest.
 

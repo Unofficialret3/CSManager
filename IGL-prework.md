@@ -1,6 +1,6 @@
 # Block I — IGL implementation prework
 
-Status: proposed implementation plan, reviewed against the repository on 2026-09-15.
+Status: proposed implementation plan, critically reviewed and revised against the repository on 2026-09-15.
 Temporary working document; no application implementation accompanies it.
 The initial placeholder was committed as `17da1bd` before the review.
 
@@ -10,29 +10,45 @@ move its rationale to `DECISIONS.md`, its results to `BALANCE.md`, and update ro
 acceptance explicitly. Names below describe responsibilities; they are not a demand
 for one Java class per name.
 
-## 1. Executive recommendation
+## 1. Recommended implementation order — start here
 
-Build a small, deterministic team-planning layer above the existing player AI:
+**First task: P0/P1, shared round construction and configured batch/viewer parity.**
+Keep this a refactor with an explicit correction for the viewer's missing configuration.
+Do not add tactics, Leadership or combat costs in the same patch.
 
-1. Unify round construction and make round-start decisions a real lifecycle boundary.
-2. Represent tactics as typed goals and a small graph of phases, with archetype tags.
-3. Run one manually selected tactic end to end before introducing automatic selection.
-4. Feed role assignments and received calls into the existing tactical candidate/scoring
-   pipeline. Preserve local combat, movement, perception, and emergency reactions.
-5. Add exactly one designated IGL per team, a profile on every player, Leadership,
-   a transparent recommendation model, and an explicit personal calling cost.
-6. Add conditional calls from information the IGL actually possesses.
-7. Add the viewer override through the same submission and replay path.
-8. Add persistent opponent tendencies using a controlled sequence of rounds, then
-   integrate the lifecycle with full matches in J.
+| Order | Deliverable | Why this comes next |
+|---|---|---|
+| 1 — P0/P1 | Shared standard-round setup, ownership contract and parity fixtures | Batch and viewer must execute the same inputs before their results can validate tactics. |
+| 2 — P2 | Single-round decision barrier, typed inputs, replay journal and restricted decision-view contract | Establish deterministic selection and information boundaries before behavior changes. Full multi-round orchestration waits for P9. |
+| 3 — P3 | Two manually selected, single-phase plans with fixed player bindings | Prove objectives change real actions and movement before building a phase graph or selector. |
+| 4 — P4 | Received intent integrated with existing role rules and Discipline | Calls must be executable and their conflicts understood before a selector can be judged. Preserve F6's per-rule disobedience. |
+| 5 — P5 | IGL designation, profiles, transparent cached selection and Leadership | Different plans already have measured consequences; now evaluate who chooses them and why. |
+| 6 — P6 | Bounded phase graph, conditional calls and recipient-specific delivery | Extend the proven goal executor with knowledge-based transitions and synchronization. |
+| 7 — P7 | Explicit personal calling cost | Isolate its effect with fixed plans before combining it with automated selection in acceptance experiments. |
+| 8 — P8 | Viewer tactic choice, suggestion selected by default, shared replay path | The human interface uses the already-tested protocol. It may begin after P5; final checks include P6/P7. |
+| 9 — P9 | Fixed-loadout round sequences and opponent memory | Test cross-round learning without pretending to implement J's full match rules. |
+| 10 — P10 | Held-out behavioral evaluation, log review and documented acceptance | Complete I only when execution, style, quality, cost and learning claims have evidence. |
 
-Do not implement I1–I9 as nine isolated features. Their contracts overlap: a selector
-cannot be validated before tactics do something; Discipline cannot be correct before
-we define a call; I9 cannot work if memory resets after every independent round.
+The core design is a **small typed gameplan above the existing player AI**. Begin with
+one phase, then grow into a bounded phase graph. Goals express what to accomplish;
+local AI still chooses legal movement and combat behavior. Weight presets alone cannot
+express coordination; scripted walking paths are brittle when contact or deaths occur.
 
-**First useful milestone:** choose an A-oriented or B-oriented plan at round start,
-watch the same plan execute in batch and viewer, and replay it from recorded input.
-This should work with a fixed controller before any sophisticated IGL intelligence.
+**First useful milestone:** fixed controllers select one of two contrasting plans;
+batch and a programmatically configured live session execute identical recorded inputs.
+Interactive tactic cards come later in P8. This avoids making the first milestone depend
+on a viewer interface that has not yet been built.
+
+**Scope gate:** this is planning ahead, not authorization to skip the ordered backlog.
+H and its H5 recalibration precede full I acceptance in the roadmap. If implementation
+is explicitly brought forward, label it a limited no-utility subset; do not claim that
+utility-heavy Executes or the complete Block I are finished. Recheck the code inventory
+before implementation because intervening H work may change these seams.
+
+The detailed stages are in section 12; alternatives and unresolved product choices are
+in sections 4–11 and 15. Do not build nine disconnected I-features: selection depends
+on executable plans, adherence depends on defined intent, and learning depends on
+persistent session state.
 
 ## 2. What the repository actually provides
 
@@ -115,14 +131,35 @@ If a human overrides, the already-consumed recommendation draws are retained. A 
 version mismatch fails clearly; it must not silently produce a different match.
 
 At round start, both teams receive views from the same pre-submission state. Resolve
-both recommendations before applying either choice. The second team must not inspect
-the first team's selected plan. Lock the round until both valid decisions arrive.
+both recommendations before applying either choice. Buffer valid responses, then
+commit both selections and their canonical input/event records in stable team order
+once the barrier is complete. UI arrival order must not affect hashes. A buffered
+response cannot be replaced without an explicit protocol extension; duplicate or stale
+responses are rejected. Partial choices may be saved in a separate resumable checkpoint,
+but are not yet a committed round-input batch. The second team must not inspect the
+first team's selected plan. Lock the round until both valid decisions arrive.
+
+Keep AI/human origin and wall-clock arrival metadata outside canonical simulation events.
+Full replay/debug logs may contain both teams' plans, but the playable view only receives
+its own team's private decisions. Merely hiding a card while exposing the full event
+stream to the player-facing presenter is not an information boundary.
+
+Hashes identify content; they do not preserve it. A portable replay must embed immutable
+setup/content snapshots or bundle the exact hash-addressed files. Record a compatible
+engine/rules version and reject unavailable or mismatched content. Historical runtime
+support is a separate commitment; do not promise arbitrary cross-version replay.
 
 Invalid/duplicate/stale input must not consume RNG, append accepted input, or mutate
 plans. Include decision-point ID, round identity, team identity and tactic revision in
 the response contract. Repeated reads of pending state are pure.
 
 ### 3.3 Time and state ownership
+
+Stage the lifecycle work: P2 handles one real round and its two-team input barrier.
+P9 adds repeated rounds and retained memory. Agree on clock/round identifiers in P2,
+but do not build regulation scheduling, economy or a general session framework early.
+Keep the legacy tick-only API through a clearly delimited compatibility path while
+migrating its callers; do not silently redefine `isFinished()` for existing tests.
 
 Use an explicit lifecycle such as `CREATED → AWAITING_ROUND_DECISIONS → RUNNING →
 ROUND_ENDED → AWAITING_ROUND_DECISIONS / FINISHED`. Match completion is distinct from
@@ -168,15 +205,21 @@ A `GameplanDefinition` needs:
 - explicit transitions and a safe fallback.
 
 An active `GameplanState` owns current phase, phase-start tick, participant assignment,
-last issued call revision and transition history. Do not put these into the immutable
-JSON definition or reuse mutable plan state across samples.
+last issued call revision and bounded transition bookkeeping. Historical traces belong
+in the output, not an ever-growing list consulted by the decision algorithm. Do not put
+this runtime state into the immutable JSON definition or reuse mutable plan state across samples.
 
 A goal might be “contest MID”, “hold A”, “stage outside A until released”, or “attack B”.
 It does not specify exact walking cells. Pathfinding and destination reservations
 continue choosing physical routes/stopping cells. Add a goal only with a concrete
 candidate/execution consumer; unsupported goals cannot silently become Hold.
 
-Example, expressed as semantics rather than a prematurely fixed JSON schema:
+P3 implements only single-phase goals with fixed assignments. Multi-phase readiness,
+branching and evidence predicates are P6 work. Define two concrete contrasting fixtures
+first, then finalize the phase schema against those examples; avoid building a general
+graph framework before a goal can move a player.
+
+Example for P6, expressed as semantics rather than a prematurely fixed JSON schema:
 
 1. **Spread:** two members cover approach zones, two gain mid information, bomb carrier
    stages safely. Each slot has a zone objective and a priority.
@@ -194,8 +237,10 @@ if a required capability is gone, transition to a documented degraded fallback.
 ### 4.3 Tags, tempo and structure must have consumers
 
 Tags describe actual plan behavior and feed profile matching. They are not performance
-multipliers. Normalize tag affinity so adding more tags cannot automatically improve
-selection. Reject contradictory tempo tags. Cross-check author-supplied tags against
+multipliers. Use a documented mean of unique tag affinities for v1, not an unnormalized sum:
+duplicating a tag must never boost selection. Adding a genuinely different tag may
+change affinity, so normalization alone cannot prevent dishonest labeling. Reject
+contradictory tempo tags. Cross-check author-supplied tags against
 plan features where possible; an `EXECUTE` label cannot substitute for an executable
 commit phase.
 
@@ -212,8 +257,11 @@ split/control on T; balanced defense, committed coverage and retake-oriented def
 on CT where mechanics support them. Grow toward five useful selectable plans rather
 than padding the pool with five labels. A map-specific library is expected.
 
-Validate missing zones, unreachable assigned objectives, duplicate slots/IDs, wrong
-side, unbounded graphs, missing fallbacks and unavailable features before play. A
+Validate missing zones, duplicate slots/IDs, wrong side, unbounded graphs, missing
+fallbacks and unavailable features before play. Reachability validation uses static
+connectivity from assigned spawns and between required goal regions; it must allow
+multiple reachable cells within a zone. Runtime obstruction from H still needs bounded
+retry/fallback. Static validation cannot guarantee a route will remain traversable. A
 content file requiring utility should be rejected as unavailable until H supplies the
 mechanic. An unimplemented economy predicate must not be treated as false.
 
@@ -259,16 +307,22 @@ style preference; their ability to choose an appropriate instance differs.
 
 For each compatible plan, compute and log separate components:
 
-`score = styleAffinity + estimatedSituationFit + feasibleRosterFit + adaptiveRead
-         - estimatedRiskMismatch + boundedDecisionError`
+```text
+score = styleAffinity + estimatedTacticalValue - estimatedRiskMismatch
+estimatedTacticalValue uses current evidence, feasible assignment and opponent memory
+Leadership-dependent error applies to that value estimate, not to tag preferences
+```
 
-This is a proposed decomposition, not calibrated coefficients. Normalize components,
+This is a proposed decomposition, not calibrated coefficients. Memory contributes to
+the situation estimate once; do not count it again as an additive adaptive bonus.
+Separate safety/compatibility gates from preference scores. Normalize components,
 list their input evidence, and tune only after fixed-plan experiments demonstrate
 that the underlying alternatives have real consequences.
 
 A plan's tactical advantage must come from execution. Roster-fit scoring may predict
 whether someone is suitable for a slot, but it never adds a combat “chemistry bonus”.
-Early assignment should use authored slots plus explicit player bindings. Next, for
+Early assignment should use authored slots plus explicit player bindings. Only after a
+fixed-assignment baseline exists, consider a separate improvement: for
 five players, exhaustive enumeration of 5! = 120 assignments is small and transparent:
 score feasible mappings with deterministic tie-breaking and honor pinned assignments.
 Compare this with a greedy assignment baseline. Do not start with a general optimizer.
@@ -283,7 +337,10 @@ Compare this with a greedy assignment baseline. Do not start with a general opti
 | Online search / simulated rollouts | Could evaluate consequences | Expensive, difficult information boundary, extra RNG/rollout semantics; unnecessary initially |
 
 Recommended sequence: deterministic argmax for plumbing and evaluator tests; then
-bounded score error scaled by Leadership. Fixed candidate ordering and documented draws
+bounded error in estimated tactical value scaled by Leadership, keeping profile
+preferences unchanged. Noise on the entire score could make a weak IGL ignore their
+style and could accidentally rescue a poor evaluator; reduced noise alone is no proof
+of better leadership. Fixed candidate ordering and documented draws
 make choices reproducible. Do not copy F3's Gaussian noise merely for consistency:
 team decisions happen at a different rate and need their own justified error model.
 
@@ -295,7 +352,12 @@ knowledge it did not have.
 
 Both human acceptance and AI acceptance submit the same typed selection. A human
 choosing a different plan triggers that plan's deterministic assignment process; it
-does not reuse the recommended plan's incompatible slot mapping.
+does not reuse the recommended plan's incompatible slot mapping. Assignment evaluation
+is pure, uses own-roster information, and consumes no RNG on UI selection or submit.
+
+Before I9, round-start evaluation has no current-round enemy sightings. It may use
+known map/side, own roster, fixed loadout and explicit priors. Do not fabricate “current
+resistance” to make the first-round selector appear situationally intelligent.
 
 ## 7. I2 — Conditional calls and knowledge
 
@@ -315,6 +377,10 @@ Evaluate once per simulation tick at a fixed point after pending incoming inform
 is delivered and before local action decisions. Current movement/perception later in
 that tick becomes eligible on the next tick. This avoids iteration-order advantages.
 Choose at most one transition per team/tick, using explicit priority then stable ID.
+Keep a proposed next phase separate from each recipient's effective intent: issue a
+revisioned call, but change that recipient's role/goal constraints only on delivery.
+Otherwise a global phase read bypasses the delay. Evaluate synchronized follow-up
+conditions against recipient-effective readiness, not the issue timestamp.
 Use minimum phase duration, evidence persistence and terminal fallback to prevent
 oscillation. Event-triggered optimization can come later, after semantics are tested.
 
@@ -328,6 +394,10 @@ An immutable snapshot should make forbidden reads impossible through its API.
 Own-team locations/readiness need an explicit rule: propose coarse team status known
 to the caller, with a timestamp, separately from enemy reports. This is a modeling
 choice, not an accidental consequence of having all Player objects in memory.
+Recommended v1 own-team status is a coarse zone/readiness snapshot at the beginning
+of the tick, excluding actions/movement later in that tick. This is an explicit perfect
+own-team coordination approximation; do not claim that existing Communication models
+readiness reports. A delayed readiness channel can be a later measured extension.
 The viewer's playable selection panel uses this same information. Keep the existing
 omniscient debug renderer visibly separate from the restricted play perspective.
 
@@ -338,28 +408,47 @@ a typed call payload with team, issuer, revision, recipients, issue/delivery tic
 expiry. Reuse delivery principles and shared timing policy where appropriate.
 
 Round-start plans are agreed before the clock starts. Dynamic mid-round calls require
-delivery. Prefer ordered, delayed delivery with superseded revisions discarded; decide
-separately whether calls may be dropped. Starting with the existing sight drop curve
-without validating team calls could make plans fail for an unrelated reason.
+delivery. Recommended first delivery model: fixed positive tick delay, no drops, and
+explicit revision/expiry rules. This isolates instruction delivery from perception
+noise; Communication still affects the reports reaching the IGL. Do not claim that it
+already affects outbound orders. Communication-dependent delay/drop is a separate
+experiment if needed. Do not import the sight drop curve without testing team calls.
+
+An older call is superseded only when the recipient receives a newer revision, not
+when an unseen newer call is issued globally. When multiple deliveries are due, process
+stable team/recipient/revision order; apply only the highest due valid revision.
+Expiry and impossible goals invoke a defined local fallback. Issue/delivery events
+must expose which revision actually controlled the player at the next review.
 
 Recommended initial death behavior: the selected plan and already issued calls persist;
-new live conditional decisions stop when the designated IGL dies. Automatic objective
-fallbacks still operate. No mid-round redesignation in v1; next round the designated
-player returns. An alternative is dead-IGL calling from limited team reports, but that
+new live evidence-based choices stop when the designated IGL dies. Already agreed
+timed/objective transitions continue when a recipient can evaluate their prerequisites;
+a transition requiring a fresh team decision does not. Automatic objective fallbacks
+still operate. Classify transitions as pre-agreed or caller-issued in the schema so
+“plan persists” cannot accidentally mean either permanent staging or ghost calls.
+No mid-round redesignation in v1; next round the designated player returns. An alternative is dead-IGL calling from limited team reports, but that
 needs an explicit spectator/communication contract. Record this as a product decision
 before implementing it; do not accidentally create an omniscient dead commander.
 
 ## 8. I7 — Discipline and local autonomy
 
 A received call contributes goals/constraints to the same local decision process that
-already consumes RoleRules. Avoid two independent “obey role?” and “obey call?” rolls
-whose combined probability is opaque.
+already consumes RoleRules. **Preserve F6's per-rule, disposition-specific disobedience
+semantics.** The earlier recommendation for one combined obedience roll would replace
+an explicitly chosen design and is withdrawn.
 
-Recommended approach: distinguish hard physical legality from soft tactical adherence.
-At each due local review, evaluate a single, documented adherence decision for the
-combined role/call intent, then score eligible alternatives using existing personality
-and commitment machinery. This requires reviewing F6 rule-by-rule RNG consumption;
-it is not safe to insert an extra filter and assume behavior is unchanged.
+Recommended integration: translate the latest received intent into an effective role
+binding and a small set of call-aware rule inputs. Resolve contradictions before
+filtering. Rebind an Anchor's permitted zone on a delivered rotation rather than add a
+second opposing zone restriction. Deduplicate equivalent restrictions by semantic key
+and retain stable rule order. New restrictions use the established RoleRule mechanism;
+there is no additional blanket “obey the IGL?” roll. Multiple genuinely different rules
+may still have their existing distinct rolls; trace which applies.
+
+A future shared adherence roll is an optional F6 redesign requiring its own rationale,
+regression evidence and explicit decision—not a prerequisite for I. Keep no-plan
+behavior and draw order unchanged. Separate tactical restrictions from physical legality
+and preserve the existing nonzero disposition-driven chance of disobedience.
 
 Write a conflict table before coding:
 
@@ -368,7 +457,7 @@ Write a conflict table before coding:
 | Dead/immobilized player receives call | Store/expire according to delivery rules; never break engine action locks |
 | Mandatory bomb survival task vs stale staging call | Emergency objective fallback wins; log why |
 | Anchor hold vs valid delivered rotation call | Call explicitly releases/rebinds the role's zone; do not leave mutually exclusive rules |
-| Entry before release | Stage/cover; release makes entry candidates eligible |
+| Entry before release | Stage/cover preference and role restriction with existing disobedience chance; release lifts the tactical restriction. It is not a physical hard gate. |
 | Low Discipline | Can select legal local alternatives; cannot teleport, ignore a defuse lock or see hidden enemies |
 | Disconnected destination / dead required participant | Degraded plan fallback; no infinite wait |
 
@@ -397,6 +486,10 @@ represented in combat context and applied once to reaction acquisition. A candid
 implementation reduces only the GameSense contribution inside `tReact`; Reaction and
 the player's stored attributes remain unchanged. Reuse the same formula path in
 ongoing combat and isolated combat tests. A zero-cost context reproduces old behavior.
+A GameSense-only reduction vanishes at GameSense 0; test that boundary explicitly.
+If the product requirement is a nonzero cost for every possible IGL, compare an additive
+bounded attention delay instead. Choose one mechanism after this boundary test, rather
+than layering both penalties to force an aggregate result.
 
 Do not interpret the roadmap's illustrative “15% performance” as a target coefficient.
 Measure timing changes and personal combat outcomes with fixed calls first, then test
@@ -418,8 +511,10 @@ Simulation time does not advance while the user thinks. Speed controls only affe
 how a running session is drained. Avoid a synchronous blocking dialog inside engine;
 `Controller.decide` can remain convenient for batch while the viewer submits later.
 
-Record accepted choices, including default acceptance, in input order. Save the journal
-incrementally after acceptance; invalid clicks do not become replay entries. Inputs
+Record both accepted choices, including default acceptance, as a canonical team-ordered
+round batch once the barrier resolves (section 3.2). Persist each completed batch;
+invalid clicks do not become replay entries. Partial submission recovery, if offered,
+uses a separate checkpoint and preserves the same eventual canonical order. Inputs
 need enough identity to reject stale UI callbacks after restart. Do not save frames as
 the authoritative replay.
 
@@ -437,7 +532,8 @@ Reuse E's ideas—confidence, source, timestamps, uncertainty—not its exact re
 are aggregate beliefs across opportunities: early mid aggression, observed site
 commitment, rotation response. They need denominators, context and round identity.
 
-Start with a small, explainable weighted-count model with explicit priors and decay.
+Start with a small, explainable weighted-count model with explicit priors and a bounded
+evidence window. Defer an independently tunable decay curve.
 A tendency stores observed opportunities, positive observations, confidence/support,
 side/map context and last update. Avoid a black-box classifier until there is enough
 labeled evidence to justify it.
@@ -455,15 +551,28 @@ memory. Adaptability controls response speed, while quality determines how well 
 observations are interpreted and used. Avoid applying adaptability both to memory decay
 and score mixing without specifying the combined effect.
 
-A simple first policy is stable raw evidence accumulation plus an adaptability-controlled
-blend of its estimated tactical implications. Test stationary opponents and opponents
-that change behavior mid-sequence. High adaptability should recover faster after a real
+A simple first policy is a fixed-size recent-round evidence window plus an
+adaptability-controlled update toward its estimated tactical implications. The window
+bounds memory and prevents old rounds from permanently dominating a changed opponent.
+Use one documented update coefficient driven by adaptability; keep window size fixed
+across profile comparisons. In a no-opportunity round, add no negative evidence.
+At minimum adaptability the tactical read stays fixed; at maximum it follows the latest
+supported estimate. Test those endpoints and sparse observations explicitly, including
+stationary opponents and opponents that change behavior mid-sequence. High adaptability should recover faster after a real
 change, but may overreact more to noise; it need not dominate on every seed.
 
 Separate memories by opponent identity, map and opponent side. Reset positional beliefs
 at every round; reset tendency memory for a new opponent/session. Side switches change
 which memory is relevant. Persistence across matches belongs to a later scouting design,
 not an implicit static cache.
+
+V1's round-end summary contains only information that reached the IGL while alive,
+plus public facts; discard pending round-local reports at reset. Instant post-round
+union of every teammate's unreached sightings would add a new debrief mechanic.
+If that is desired later, define it explicitly. Changing the designated IGL between
+rounds reinterprets the same permitted raw team history under the new profile/quality;
+it must not retroactively create observations or inherit the former caller's biased
+score as ground truth.
 
 ### 11.3 Resolve the I-before-J dependency explicitly
 
@@ -484,13 +593,13 @@ behavior changes so an event-hash difference has a plausible explanation.
 
 | Slice | Work and likely touchpoints | Exit criterion |
 |---|---|---|
-| P0: contracts | Resolve decisions in section 15; capture default and configured batch/live cases; inventory time assumptions and exhaustive event consumers | Agreed ownership, knowledge, death, adherence and replay rules |
+| P0: contracts | Agree on ownership, canonical input order and knowledge boundary; record later product decisions with defaults; capture parity fixtures | P1/P2 prerequisites agreed; later choices do not block the refactor |
 | P1: shared round construction | Engine-owned immutable setup/runtime factory; adapt Scenario and standard LiveRound; preserve CombatLab | Same default events; configured live and batch now agree on weights/dispositions/roles; engine has no project dependency |
-| P2: lifecycle + input journal | Extend Engine/DecisionPoint/Decision/Controller; validate two-team round-start barrier; separate internal clock stepping; versioned input serialization | No ticks while pending; invalid inputs are atomic; fixed-controller replay matches |
-| P3: I1 vertical slice | Typed plan/loader/validation, active phase state, assignments, non-site objectives where needed; two contrasting manually selected plans | Plan visibly changes goals and movement; no path scripting; fallbacks terminate waits |
-| P4: I7 integration | Role/call conflict semantics, combined adherence, revision-triggered review, structured deviation traces | Discipline changes compliance; bad calls can still hurt; emergency and lock tests pass |
-| P5: I3/I5/I6 | Designation, profiles, Leadership consumer, cached evaluator, stable slot assignment, recommendations/reasons | Same-style quality and different-style comparisons are measurable; recommendation reads are pure |
-| P6: I2 | Restricted knowledge snapshot, typed predicates, deterministic phase transitions, typed call delivery | Hidden-state mutation cannot change a call; stale/unknown reports and dead participants handled |
+| P2: lifecycle + input journal | Extend Engine/DecisionPoint/Decision/Controller; validate single-round two-team barrier and restricted view contract; separate internal clock stepping; canonical input serialization | No ticks while pending; invalid inputs are atomic; fixed-controller replay matches |
+| P3: I1 vertical slice | Typed single-phase plan/loader/validation, fixed assignments, non-site objectives where needed; two contrasting manually selected plans | Plan visibly changes goals and movement; no path scripting; fallbacks terminate waits |
+| P4: I7 integration | Role/call conflict semantics, existing per-rule adherence, revision-triggered review, structured deviation traces | Discipline changes compliance; bad calls can still hurt; emergency and lock tests pass |
+| P5: I3/I5/I6 | Designation, profiles, Leadership consumer, cached evaluator using restricted view, fixed bindings, recommendations/reasons; optional assignment optimization separately | Same-style quality and different-style comparisons are measurable; recommendation reads are pure |
+| P6: I2 | Live restricted snapshot, bounded phase graph, typed predicates, recipient-effective transitions, typed call delivery | Hidden-state mutation cannot change a call; stale/unknown reports and dead participants handled |
 | P7: I4 | Explicit calling load through Combatant/timing path; compatibility defaults | Isolated personal cost measured with fixed plans; no change to stored skills or non-IGL context |
 | P8: I8 | Viewer selection/pause/auto-accept and replay loader using shared session | Live/instant/replay hashes agree for identical accepted inputs |
 | P9: I9 | Sequence harness, observation summaries, tendency memory, adaptive scoring | Learns observable patterns, recovers from changes, retains no cross-session state |
@@ -535,14 +644,19 @@ commitment under uncertainty and distributions of round consequences.
    compatible pools, invalid designation, unreachable zones, no-op defaults, deep
    immutability, side/map filtering.
 2. **Lifecycle:** two-team barrier, stale/duplicate inputs, no RNG on rejection, no
-   double ticking, round-relative deadlines, one RNG across a sequence.
+   double ticking, round-relative deadlines, one RNG across a sequence. Submit team A
+   then B and B then A: canonical inputs/events must match. A one-team checkpoint
+   must not start the round or reveal that plan to the other team.
 3. **Execution:** death during staging, lost bomb carrier, objective lock, anchor release,
-   call supersession, full/disconnected zones, fallback without a viable branch.
+   call supersession, full/disconnected zones, fallback without a viable branch. A call
+   issued but not delivered must not change recipient goals; IGL death must not halt
+   pre-agreed timeout fallbacks or enable new evidence-based calls.
 4. **Information:** two worlds with identical permitted observations but different hidden
    enemies yield identical recommendations/transitions given identical RNG state.
    Repeated relays do not inflate evidence; unknown is not weak/empty.
 5. **Behavior:** fixed plans first; then profile, Leadership, Discipline and adaptability
-   one factor at a time. Add IGL-cost tests before enabling automatic plan changes.
+   one factor at a time. Test IGL cost under a fixed controller before measuring combined
+   selector/cost effects, including GameSense 0 and a zero-cost context.
 6. **Integration:** byte-identical live/batch/replay across Windows/macOS CI; serial versus
    parallel independent sessions; changes in diagnostics/UI cadence do not affect play.
 
@@ -585,7 +699,7 @@ acceptance remains open until its own evidence supports closure.
 | Plan selection works but actions remain A/B-only | Trace plan objective → candidates → chosen action → physical movement |
 | Omniscient team planner bypasses E | Restricted immutable views plus hidden-state invariance tests |
 | Human override changes RNG consumption | Generate/cache both recommendations once; replay follows same path |
-| Two obedience mechanisms fight each other | Specify combined role/call adherence and emergency precedence before implementation |
+| Two obedience mechanisms fight each other | Rebind/deduplicate intent through existing per-rule adherence; specify emergency precedence |
 | Staging deadlocks | Bounded waits, survivor-aware readiness and validated fallbacks |
 | A “strong” IGL just chooses one overpowered tactic | Multiple counter-scenarios, held-out opponents, fixed-profile comparisons |
 | Tactical changes hide geometry/facing defects | Keep encounter audit and report those outcomes separately |
@@ -604,14 +718,34 @@ future implementation can start from concrete choices rather than repeat the rev
 | Plan representation | Small typed, initially forward-only phase graph | Weight presets are cheaper but cannot express I2/coordination |
 | Player information | Same restricted team view as IGL; debug omniscience stays separate | Omniscient play is possible, but is a deliberate balance asymmetry |
 | Dead IGL | Plan persists; no new live conditional calls; objective fallbacks remain | Dead calling needs a defined information/communication contract |
-| Dynamic call delivery | Revisioned delayed calls; decide drop semantics with dedicated tests | Instant global state is simpler but bypasses communication |
-| Leadership effect | Bounded decision error after a transparent evaluator | Broad tactical/combat boosts are harder to identify and tune |
+| Dynamic call delivery | Fixed positive delay, reliable delivery, recipient-effective revision | Drops/Communication-dependent delay may add realism but require separate calibration |
+| Leadership effect | Bounded error in estimated tactical value; profile parameters stay fixed | Broad tactical/combat boosts are harder to identify and tune |
 | Calling cost | One explicit personal reaction-context effect | Dynamic workload is richer but much more complex |
-| Assignment | Authored slots/pins first, then deterministic 120-mapping evaluation | Greedy is simpler but can miss a clearly better joint assignment |
+| Assignment | Authored slots/pins first; deterministic 120-mapping evaluation is a separate improvement | Greedy is simpler but can miss a clearly better joint assignment |
 | I9 before J | Fixed-loadout sequence harness using the same lifecycle | Defer I9 and explicitly leave that part of I open |
 | Mid-round human input | Out of v1 scope; conditional AI calls only | Human mid-round pauses require a separate game-design decision |
 
-## 16. Suggested first implementation session
+## 16. Critical review findings and changes
+
+| Finding in the first draft | Correction in this revision |
+|---|---|
+| Single adherence roll contradicted the established F6 decision | Preserve per-rule disobedience; rebind and deduplicate intent instead |
+| Restricted knowledge view appeared after the selector | Define its contract in P2 and consume it in P5; add live evidence in P6 |
+| Input arrival order could leak UI timing into events/replay | Buffer both responses and commit in canonical team order |
+| Global phase changes could bypass call delivery | Separate issued intent from recipient-effective goals and revisions |
+| “Plan persists after IGL death” was underspecified | Distinguish pre-agreed transitions from fresh evidence-based calls |
+| First slice required phase graphs and implied an early interactive UI | Prove fixed-bound single-phase plans first; tactic cards remain P8 |
+| Leadership noise could erase style or merely reward a flawed evaluator | Apply error to tactical estimates, preserve preferences, require outcome validation |
+| Unbounded history could defeat adaptation | Fixed evidence window, one adaptation rate and explicit missing-observation handling |
+| Replay hashes did not ensure replay content remained available | Require bundled snapshots/content plus version compatibility |
+| Planning ahead could be mistaken for permission to skip H | State the roadmap/H5 acceptance gate and label any advanced subset |
+
+Remaining uncertain choices—especially dead-IGL calling, cost at GameSense 0, and
+whether outbound orders should depend on Communication—are explicit alternatives,
+not claims resolved by this review. Measure them when their implementation slice is
+reached. Only P1/P2 contract decisions need settling before the first refactor.
+
+## 17. Suggested first implementation session
 
 Start with **P0/P1 only**: write the setup ownership contract, add a configured
 batch/live equivalence fixture, and extract shared standard-round construction.

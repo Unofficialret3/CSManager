@@ -5,6 +5,7 @@ import io.github.unofficialret3.cssim.engine.core.Damage;
 import io.github.unofficialret3.cssim.engine.core.BombPlanted;
 import io.github.unofficialret3.cssim.engine.core.Event;
 import io.github.unofficialret3.cssim.engine.core.Kill;
+import io.github.unofficialret3.cssim.engine.core.PlayerBlinded;
 import io.github.unofficialret3.cssim.engine.core.RoundEnded;
 import io.github.unofficialret3.cssim.engine.core.Tick;
 import io.github.unofficialret3.cssim.engine.core.UtilityActive;
@@ -70,6 +71,9 @@ public final class RoundLogFormatter {
                     seconds(active.tickIndex()), active.kind().toString().toLowerCase(Locale.ROOT),
                     active.zone() == null ? "an unzoned area" : active.zone().value(),
                     active.ticksLeft() * Engine.TICK_MS / 1000.0);
+            case PlayerBlinded blinded -> String.format(Locale.ROOT, "%.1fs: p%d blinds p%d (%.1fs full, %.1fs fading)",
+                    seconds(blinded.tickIndex()), blinded.thrower().value(), blinded.victim().value(),
+                    blinded.fullBlindTicks() * Engine.TICK_MS / 1000.0, blinded.fadeTicks() * Engine.TICK_MS / 1000.0);
         };
     }
 

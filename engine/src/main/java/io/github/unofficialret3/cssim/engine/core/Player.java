@@ -19,6 +19,10 @@ public final class Player {
     private final Disposition disposition;
     private boolean alive = true;
     private double health = FULL_HEALTH;
+    /** Tick this player stops being fully blind (roadmap H2); {@code 0} means "never flashed". */
+    private int flashFullBlindUntilTick = 0;
+    /** Tick this player's reaction penalty reaches zero; always {@code >= flashFullBlindUntilTick}. */
+    private int flashFadeUntilTick = 0;
 
     /**
      * Creates a player, alive, at whatever position its {@link Mover} starts at, with a
@@ -154,5 +158,60 @@ public final class Player {
             alive = false;
         }
         return !alive;
+    }
+
+    /**
+     * Applies a flashbang exposure starting at {@code currentTick} (roadmap H2):
+     * {@link #isFullyBlind} for {@code fullBlindTicks}, then {@link #flashPenalty}
+     * decaying linearly to zero over the following {@code fadeTicks}. A second flash
+     * only ever extends the effect — each end tick is taken as the max of its current
+     * value and this call's candidate, never shortened by a weaker or already-expiring
+     * flash. (Overlapping flashes of very different strength can blend into an odd
+     * combined window rather than a realistic composite; an accepted simplification,
+     * not a bug — see DECISIONS.md.) Package-private: only {@link RoundSimulator} calls
+     * this, so it stays the single place flash exposure gets decided.
+     *
+     * @param currentTick   the tick this exposure happens at
+     * @param fullBlindTicks how many ticks of full blindness this exposure causes
+     * @param fadeTicks      how many ticks of fading reaction penalty follow
+     * @throws IllegalArgumentException if any argument is negative
+     */
+    void applyFlash(int currentTick, int fullBlindTicks, int fadeTicks) {
+        if (currentTick < 0 || fullBlindTicks < 0 || fadeTicks < 0) {
+            throw new IllegalArgumentException("currentTick, fullBlindTicks and fadeTicks must be nonnegative");
+        }
+        int candidateFullBlindUntil = currentTick + fullBlindTicks;
+        int candidateFadeUntil = candidateFullBlindUntil + fadeTicks;
+        flashFullBlindUntilTick = Math.max(flashFullBlindUntilTick, candidateFullBlindUntil);
+        flashFadeUntilTick = Math.max(flashFadeUntilTick, candidateFadeUntil);
+    }
+
+    /**
+     * Returns whether this player is fully blind (can perceive nothing) at {@code tick}.
+     *
+     * @param tick the tick to check
+     * @return {@code true} if {@code tick} falls within an active full-blind window
+     */
+    public boolean isFullyBlind(int tick) {
+        return tick < flashFullBlindUntilTick;
+    }
+
+    /**
+     * Returns this player's flash-induced reaction-time penalty at {@code tick} (roadmap
+     * H2, read by {@code DuelModel.tReact}): {@code 1.0} throughout the full-blind
+     * window, decaying linearly to {@code 0.0} across the fade window that follows, and
+     * {@code 0.0} outside both.
+     *
+     * @param tick the tick to check
+     * @return the penalty, in {@code [0, 1]}
+     */
+    public double flashPenalty(int tick) {
+        if (isFullyBlind(tick)) {
+            return 1.0;
+        }
+        if (tick >= flashFadeUntilTick || flashFadeUntilTick <= flashFullBlindUntilTick) {
+            return 0.0;
+        }
+        return (double) (flashFadeUntilTick - tick) / (flashFadeUntilTick - flashFullBlindUntilTick);
     }
 }

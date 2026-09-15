@@ -6,6 +6,7 @@ import io.github.unofficialret3.cssim.engine.core.Engine;
 import io.github.unofficialret3.cssim.engine.core.Event;
 import io.github.unofficialret3.cssim.engine.core.EventStream;
 import io.github.unofficialret3.cssim.engine.core.Kill;
+import io.github.unofficialret3.cssim.engine.core.PlayerBlinded;
 import io.github.unofficialret3.cssim.engine.core.RoundEnded;
 import io.github.unofficialret3.cssim.engine.core.Side;
 import io.github.unofficialret3.cssim.engine.core.Tick;
@@ -163,6 +164,7 @@ public final class EventExport implements RoundEventSink, AutoCloseable {
                 // Utility (Block H) isn't exported yet - a scoped follow-up, not this item's job.
                 case UtilityThrown ignored -> { }
                 case UtilityActive ignored -> { }
+                case PlayerBlinded ignored -> { }
             }
             eventIndex++;
         }

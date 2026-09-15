@@ -3199,3 +3199,100 @@ got real text for both, since round-log visibility was the actual point.
 `Statistics`/`EventExport`/`ArenaDemo` got `ignored -> {}`, matching the existing
 precedent for `Tick`/`CombatActivity` there — utility stats/CSV/viewer rendering is
 real scope, just not this item's.
+
+## 2026-09-15 — H2: flash as two-phase player state, one deliberately narrow `engine.combat` change
+
+**Decision:** Flash blindness lives directly on `engine.core.Player` (`applyFlash`,
+`isFullyBlind`, `flashPenalty`) as two absolute end-ticks, `flashFullBlindUntilTick`
+and `flashFadeUntilTick`, the same "mutable state + package-private mutator" pattern
+`health`/`alive`/`takeDamage` already use. It is two phases, not one continuous value:
+full blindness (`sees()` returns `false` outright for that player as observer) then a
+separate fading window (sight is back, but `Combatant.flashPenalty` — a new field,
+externally supplied exactly like `expectation` — scales `DuelModel.tReact`).
+
+**Rationale:** A single blindness value that fully blocks sight until it hits zero
+would make the "affects t_react" half of roadmap H2's own requirement ("Flash: Zustand
+am Spieler, wirkt auf `t_react` *und* Sicht") permanently unobservable — by the time
+sight is back, the value would already be zero, so the reaction penalty could never
+show up in a measurable way. Two independent phases make both effects real and
+separately testable, which matches this project's own G-block rule that a mechanism
+without a measurable effect shouldn't exist. Confirmed with the user before
+implementing (2026-09-15) rather than assumed.
+
+**The only `engine.combat` change, made with explicit user go-ahead (2026-09-15):**
+`Combatant` gains one field, `flashPenalty` (`[0, 1]`, validated the same way
+`expectation`/`health` already are), and `DuelModel.tReact` gains one multiplicative
+term, `(1 + FLASH_REACT_PENALTY_MAX * self.flashPenalty())`, applied alongside the
+existing skill-reduction term rather than restructuring the function.
+`FLASH_REACT_PENALTY_MAX = 1.0` (doubles reaction time at max penalty) is an unsourced
+placeholder, same treatment as everything else here. `CombatTiming` needed no change —
+`acquire()` already just forwards to `DuelModel.tReact(combatant)`. Two pre-existing
+`Trade` helpers (`withExpectation`, `withHealth`) rebuild a `Combatant` with one field
+changed; both were silently dropping whatever `flashPenalty` the original carried
+before this change (an oversight predating H2, invisible until this field existed) —
+fixed to preserve it, and both changed from `private` to package-private so a test can
+verify that directly, the same reason `DuelModel.tReact` itself is package-private.
+
+**Targeting reuses `sees()`'s own machinery, not a new geometry system:** a flashbang
+detonation checks every living player's FOV + LOS to the detonation point with the
+exact same `SightCone`+`blockers` combination `sees()` already assembles. This is why
+a smoke sitting between a victim and a flash already protects them without any
+special-casing — `blockers` is shared state, not flash-specific logic.
+
+**One shared intensity, not two invented curves:** `engine.utility.FlashBang.exposureAt`
+scales both `fullBlindTicks` and `fadeTicks` off one distance-driven `k ∈ [0, 1]`
+(1.0 at point-blank, 0.0 at/beyond `MAX_EFFECTIVE_RANGE_UNITS`), rather than inventing
+an independent falloff curve for each phase. A barely-caught victim at the edge of
+range gets a short version of both phases, decaying to no effect at all, rather than a
+hard binary cutoff. View-angle-within-cone falloff (center-of-view vs. edge-of-view)
+and exposure-time tracking (how long they'd been looking before it popped) are both
+explicitly deferred — user decision, 2026-09-15, same treatment as H1's bullet/HE-opens-
+smoke deferral. Only `MAX_FULL_BLIND_TICKS` (~5s) traces to a sourced estimate
+(`data/weapon-sources.md`); `MAX_FADE_TICKS` and `MAX_EFFECTIVE_RANGE_UNITS` have no
+source at all.
+
+**Detonation is a one-shot event, not a persistent occluder:** unlike `SmokeCloud`,
+which stays in the blocker list forever and self-reports `false` once expired, a
+flashbang detonates once. `RoundSimulator` holds a private `PendingFlash` (mirroring
+the existing private `FireState` pattern) with a `ticksRemaining` countdown, decremented
+once per `advanceUtility()` call — deliberately a relative countdown, not a comparison
+against an absolute `engine.state().tickIndex()` value, to keep its timing semantics
+identical to `SmokeCloud`'s own "one call = one tick of progress" model rather than
+depending on exactly when within a tick `tickIndex()` is read. Consumed entries are
+removed from `pendingFlashes` once detonated; unlike `blockers`, there is no
+"answers false forever" requirement here since nothing outside this class ever holds a
+reference to a `PendingFlash`.
+
+**No side/team exemption, including the thrower:** every living player gets checked for
+exposure, matching how other mechanics here don't special-case sides. Real competitive
+CS sometimes limits self-flash duration; not modeled, not asked for.
+
+**New shared helper extracted from H1's `SmokeCloud`:** `engine.utility.GrenadeFlight`
+(package `engine.utility`, `public` because `RoundSimulator.throwFlash` needs it
+directly — flash has no `SightBlocker`-shaped class of its own to hide it behind) now
+holds the flight-speed placeholder and the flight-ticks calculation `SmokeCloud.thrownAt`
+used inline before. Both grenade types share one placeholder flight speed instead of
+each inventing its own unsourced number for what is physically the same kind of throw.
+This was a mechanical refactor of already-tested H1 code (`SmokeCloud`'s existing test
+suite was the safety net, rerun green immediately after) — chosen over duplicating the
+calculation, and over the alternative of leaving a deprecated constant on `SmokeCloud`
+for compatibility, which this codebase avoids for in-progress, unreleased code.
+
+## 2026-09-15 — H2's round-log visibility: `PlayerBlinded`, not a reuse of `UtilityActive`
+
+**Decision:** A new `PlayerBlinded(tickIndex, thrower, victim, fullBlindTicks,
+fadeTicks)` event, emitted from `detonateFlash` once per victim actually affected
+(skipping a zero-exposure "eligible but negligible" case), gives flash the same
+round-log visibility H1 gave smoke.
+
+**Why not `UtilityActive`:** that event models a spatial zone becoming active (a
+smoke bloom, later a molotov ignition) — it carries a `zone`, not a victim. Flash has
+no standing zone of its own; its effect is instantaneous and per-player. Forcing it
+through `UtilityActive` would mean inventing a zone for something that isn't
+zone-shaped. A dedicated per-victim event is the honest fit, mirroring how `Damage`
+is per-victim rather than reusing a zone-shaped event for gunfire.
+
+**Blast radius:** adding this one `permits` entry to `Event` required the same five
+exhaustive-switch consumers H1's retrofit already touched to add one more case each —
+`RoundLogFormatter` gets real text, `Statistics`/`EventExport`/`ArenaDemo` get
+`ignored -> {}`, same precedent.

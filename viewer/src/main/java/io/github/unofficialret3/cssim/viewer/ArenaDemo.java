@@ -76,6 +76,7 @@ final class ArenaDemo {
                 // Utility (Block H) isn't rendered in this demo yet.
                 case UtilityThrown ignored -> { }
                 case UtilityActive ignored -> { }
+                case PlayerBlinded ignored -> { }
             }
         }
     }

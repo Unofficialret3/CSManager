@@ -22,19 +22,17 @@ import io.github.unofficialret3.cssim.engine.map.SightBlocker;
  * Flight is a pure time delay, not a simulated trajectory: no arc, no collision, no
  * miss chance. A thrown smoke always lands exactly on its target cell.
  *
- * All four constants below are undocumented-source placeholders (roadmap-speak:
+ * The constants below are undocumented-source placeholders (roadmap-speak:
  * "unverified"), the same treatment {@code DuelModel}'s curve constants get, and are
  * expected to move under a later calibration pass (see {@code data/weapon-sources.md}
  * and {@code DECISIONS.md}). Only {@link #ACTIVE_TICKS} traces to a sourced estimate
- * (~18s); radius, flight speed and bloom time have no source at all yet.
+ * (~18s); radius, {@link GrenadeFlight#FLIGHT_SPEED_CELLS_PER_TICK flight speed} and
+ * bloom time have no source at all yet.
  */
 public final class SmokeCloud implements SightBlocker {
 
     /** Placeholder blocking radius, in cells — real CS's ~144-unit radius / 32 units per cell. */
     public static final double RADIUS_CELLS = 4.5;
-
-    /** Placeholder straight-line flight speed, in cells per tick (~640 units/s). */
-    public static final double FLIGHT_SPEED_CELLS_PER_TICK = 2.0;
 
     /** Placeholder bloom time after landing, in ticks (~1.5s). */
     public static final int BLOOM_TICKS = 15;
@@ -76,19 +74,15 @@ public final class SmokeCloud implements SightBlocker {
 
     /**
      * Creates a smoke cloud thrown from {@code origin} toward {@code target}, using the
-     * placeholder constants for bloom time, active duration and radius, and a flight
-     * time derived from straight-line distance at {@link #FLIGHT_SPEED_CELLS_PER_TICK}
-     * (rounded up, minimum one tick — even a throw at one's own feet isn't instant).
+     * placeholder constants for bloom time, active duration and radius, and
+     * {@link GrenadeFlight#ticksBetween} for flight time.
      *
      * @param origin the thrower's cell at the moment of the throw
      * @param target the cell the smoke lands on
      * @return a freshly thrown, not-yet-active smoke cloud
      */
     public static SmokeCloud thrownAt(GridPosition origin, GridPosition target) {
-        double dx = target.x() - origin.x();
-        double dy = target.y() - origin.y();
-        double distance = Math.sqrt(dx * dx + dy * dy);
-        int flightTicks = Math.max(1, (int) Math.ceil(distance / FLIGHT_SPEED_CELLS_PER_TICK));
+        int flightTicks = GrenadeFlight.ticksBetween(origin, target);
         return new SmokeCloud(target, flightTicks, BLOOM_TICKS, ACTIVE_TICKS, RADIUS_CELLS);
     }
 

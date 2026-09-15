@@ -76,7 +76,7 @@ class SmokeCloudTest {
         GridPosition origin = new GridPosition(0, 0);
         GridPosition target = new GridPosition(10, 0);
         SmokeCloud smoke = SmokeCloud.thrownAt(origin, target);
-        int flightTicks = (int) Math.ceil(10 / SmokeCloud.FLIGHT_SPEED_CELLS_PER_TICK);
+        int flightTicks = (int) Math.ceil(10 / GrenadeFlight.FLIGHT_SPEED_CELLS_PER_TICK);
         int ticksUntilActive = flightTicks + SmokeCloud.BLOOM_TICKS;
 
         tick(smoke, ticksUntilActive - 1);

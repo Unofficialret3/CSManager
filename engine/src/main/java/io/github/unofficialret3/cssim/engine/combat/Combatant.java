@@ -22,6 +22,11 @@ import java.util.Objects;
  * @param health         this combatant's current health entering this fight, in
  *                       {@code (0, FULL_HEALTH]} — less than full if already wounded
  *                       from an earlier fight in the same life (roadmap C4: trades)
+ * @param flashPenalty   this combatant's current flash-induced reaction penalty,
+ *                       {@code [0, 1]} — {@code 0} unaffected, {@code 1} maximal (just
+ *                       past full blindness). Externally supplied, same as {@code
+ *                       expectation}: {@code engine.core.Player#flashPenalty} is the
+ *                       real source (roadmap H2). Read by {@link DuelModel#tReact}
  */
 public record Combatant(
         Attributes attributes,
@@ -30,7 +35,8 @@ public record Combatant(
         MovementState movementState,
         double expectation,
         boolean armored,
-        double health) {
+        double health,
+        double flashPenalty) {
 
     /** CS's fixed starting health — a game rule, not a skill attribute. */
     public static final double FULL_HEALTH = 100.0;
@@ -41,8 +47,9 @@ public record Combatant(
      * @throws NullPointerException     if {@code attributes}, {@code weapon}, or
      *                                   {@code movementState} is null
      * @throws IllegalArgumentException if {@code distance} is negative or non-finite,
-     *                                   {@code expectation} is outside {@code [0, 1]}, or
-     *                                   {@code health} is outside {@code (0, FULL_HEALTH]}
+     *                                   {@code expectation} is outside {@code [0, 1]},
+     *                                   {@code health} is outside {@code (0, FULL_HEALTH]},
+     *                                   or {@code flashPenalty} is outside {@code [0, 1]}
      */
     public Combatant {
         Objects.requireNonNull(attributes, "attributes");
@@ -57,10 +64,14 @@ public record Combatant(
         if (!Double.isFinite(health) || health <= 0 || health > FULL_HEALTH) {
             throw new IllegalArgumentException("health must be in (0, " + FULL_HEALTH + "], was " + health);
         }
+        if (!Double.isFinite(flashPenalty) || flashPenalty < 0 || flashPenalty > 1) {
+            throw new IllegalArgumentException("flashPenalty must be in [0, 1], was " + flashPenalty);
+        }
     }
 
     /**
-     * Creates a combatant at full health — the common case for a fresh, unwounded fight.
+     * Creates a combatant at full health with no flash penalty — the common case for a
+     * fresh, unwounded, unflashed fight.
      *
      * @param attributes    this combatant's skill attributes
      * @param weapon        this combatant's weapon
@@ -72,6 +83,24 @@ public record Combatant(
     public Combatant(
             Attributes attributes, WeaponDefinition weapon, double distance, MovementState movementState,
             double expectation, boolean armored) {
-        this(attributes, weapon, distance, movementState, expectation, armored, FULL_HEALTH);
+        this(attributes, weapon, distance, movementState, expectation, armored, FULL_HEALTH, 0.0);
+    }
+
+    /**
+     * Creates a combatant with no flash penalty — the common case outside a trade
+     * (roadmap C4), which is the only place a nonzero {@code health} matters today.
+     *
+     * @param attributes    this combatant's skill attributes
+     * @param weapon        this combatant's weapon
+     * @param distance      distance to the opponent, in game units
+     * @param movementState this combatant's own movement state
+     * @param expectation   how much this combatant expects contact right now, {@code [0, 1]}
+     * @param armored       whether this combatant is wearing armor
+     * @param health        this combatant's current health entering this fight
+     */
+    public Combatant(
+            Attributes attributes, WeaponDefinition weapon, double distance, MovementState movementState,
+            double expectation, boolean armored, double health) {
+        this(attributes, weapon, distance, movementState, expectation, armored, health, 0.0);
     }
 }

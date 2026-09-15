@@ -1577,6 +1577,27 @@ wo der Killer steht, was nicht realistisch ist. Bewusst nicht in H1 mit erledigt
 Entscheidung 2026-09-15), damit H1s Diff auf den Occluder-Mechanismus beschränkt
 bleibt — siehe H1b oben. Volle Begründung: `DECISIONS.md`.
 
+**H2 implementiert (2026-09-15):** Zwei Phasen als Zustand direkt auf `Player`
+(`applyFlash`/`isFullyBlind`/`flashPenalty`) — Vollblindheit blockiert `sees()`
+komplett (bestehende Sichtverlust-Logik greift automatisch, keine Sonderbehandlung),
+danach eine Fade-Phase mit klarer Sicht aber weiterhin erhöhtem `t_react`. Dafür genau
+eine `engine.combat`-Änderung, mit explizitem User-Go-ahead (2026-09-15): ein neues
+`flashPenalty`-Feld auf `Combatant` plus ein multiplikativer Term in `DuelModel.tReact`
+— sonst nichts in `combat/` angefasst. `engine.utility.FlashBang` leitet beide
+Fensterlängen aus einer einzigen distanzbasierten Intensität ab (1,0 auf Punktleere,
+0,0 ab einer Platzhalter-Maximalreichweite) statt zwei unabhängig erfundenen Kurven.
+Ziel-Ermittlung nutzt dieselbe `SightCone`+Blocker-Kombination wie `sees()` (FOV+LOS
+zur Detonation) — eine Smoke zwischen Opfer und Flash schützt bereits automatisch.
+`RoundSimulator.throwFlash(thrower, target)` spiegelt `throwSmoke`s Form (inklusive
+`UtilityThrown`); Detonation ist ein Einmal-Ereignis über einen `PendingFlash`-Countdown
+in `advanceUtility`, keine dauerhafte Occluder-Fläche, und emittiert `PlayerBlinded`
+für jedes tatsächlich betroffene Opfer, sodass Blenden im Round-Log sichtbar ist. Kein
+Team-/Werfer-Ausschluss. Blickwinkel-Gradient innerhalb des Sichtkegels und
+Expositionsdauer bleiben bewusst offen (User-Entscheidung), genauso wie
+Bullet/HE-Öffnungen bei H1. Vollblind-Maximaldauer (~5s) ist die einzige Zahl mit
+Quelle; Fade-Dauer und effektive Reichweite sind Platzhalter auf `FlashBang`, gleiche
+Behandlung wie `SmokeCloud`s und `DuelModel`s Konstanten.
+
 **DoD:** Ein CT-Anchor smoket sich raus, wenn er allein gegen drei steht. Ein T-Team wirft Utility vor einem Execute. Beides ohne dass du es explizit skriptest.
 
 Ab hier fühlt sich die Sim das erste Mal nach CS an.

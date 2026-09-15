@@ -16,6 +16,8 @@ import io.github.unofficialret3.cssim.engine.perception.EnemyBelief;
 import io.github.unofficialret3.cssim.engine.perception.InfoSource;
 import io.github.unofficialret3.cssim.engine.perception.PendingComm;
 import io.github.unofficialret3.cssim.engine.perception.Perception;
+import io.github.unofficialret3.cssim.engine.utility.FlashBang;
+import io.github.unofficialret3.cssim.engine.utility.GrenadeFlight;
 import io.github.unofficialret3.cssim.engine.utility.SmokeCloud;
 
 import java.util.ArrayList;
@@ -63,6 +65,8 @@ public final class RoundSimulator {
     private final Map<PlayerId, MovementState> movement = new LinkedHashMap<>();
     /** Last actual kill per player, retained for subsequent trade classification. */
     private final Map<PlayerId, Integer> lastKillTick = new LinkedHashMap<>();
+    /** Flashbangs still in flight, ticked down and detonated by {@link #advanceUtility} (roadmap H2). */
+    private final List<PendingFlash> pendingFlashes = new ArrayList<>();
     /** Inclusive five-second trade window, aligned with batch statistics. */
     private static final int TRADE_WINDOW_TICKS = 50;
 
@@ -82,6 +86,20 @@ public final class RoundSimulator {
         private boolean fired;
     }
 
+    /** A flashbang counting down to detonation (roadmap H2); ticks fall by one per
+     * {@link #advanceUtility} call, same countdown style as {@link SmokeCloud}'s own
+     * elapsed-tick counter, not an absolute engine tick comparison. */
+    private static final class PendingFlash {
+        private final PlayerId thrower;
+        private final GridPosition target;
+        private int ticksRemaining;
+
+        PendingFlash(PlayerId thrower, GridPosition target, int ticksRemaining) {
+            this.thrower = thrower;
+            this.target = target;
+            this.ticksRemaining = ticksRemaining;
+        }
+    }
 
     /**
      * Sets up a round simulation.
@@ -248,9 +266,27 @@ public final class RoundSimulator {
         engine.state().eventStream().add(new UtilityThrown(engine.state().tickIndex(), thrower, UtilityKind.SMOKE, target));
     }
 
+    /**
+     * Throws a flashbang from {@code thrower}'s current position toward {@code target}
+     * (roadmap H2). Queues it as a {@link PendingFlash}; nothing happens until its
+     * flight time elapses, at which point {@link #advanceUtility} detonates it. Emits
+     * {@link UtilityThrown} now; detonation emits {@link PlayerBlinded} per exposed
+     * victim. No AI decides to call this yet (roadmap H4) - same scope boundary as
+     * {@link #throwSmoke}.
+     *
+     * @param thrower the throwing player's id, used only for their current position
+     * @param target  the cell the flashbang detonates on
+     */
+    public void throwFlash(PlayerId thrower, GridPosition target) {
+        GridPosition origin = map.gridPositionOf(playerById(thrower).mover().position());
+        pendingFlashes.add(new PendingFlash(thrower, target, GrenadeFlight.ticksBetween(origin, target)));
+        engine.state().eventStream().add(new UtilityThrown(engine.state().tickIndex(), thrower, UtilityKind.FLASH, target));
+    }
+
     /** Ticks every dynamic occluder currently in {@link #blockers} (roadmap H1) - today
      * only {@link SmokeCloud}, same "advance, then query" division as {@code Mover},
-     * emitting {@link UtilityActive} the tick a cloud blooms. */
+     * emitting {@link UtilityActive} the tick a cloud blooms - then counts down and
+     * detonates any {@link #pendingFlashes} (roadmap H2). */
     private void advanceUtility() {
         for (SightBlocker blocker : blockers) {
             if (blocker instanceof SmokeCloud smoke) {
@@ -259,6 +295,47 @@ public final class RoundSimulator {
                     ZoneId zone = map.cellAt(smoke.center().x(), smoke.center().y()).zoneId();
                     engine.state().eventStream().add(new UtilityActive(
                             engine.state().tickIndex(), UtilityKind.SMOKE, zone, smoke.activeTicksRemaining()));
+                }
+            }
+        }
+        Iterator<PendingFlash> pending = pendingFlashes.iterator();
+        while (pending.hasNext()) {
+            PendingFlash flash = pending.next();
+            flash.ticksRemaining--;
+            if (flash.ticksRemaining <= 0) {
+                detonateFlash(flash.thrower, flash.target);
+                pending.remove();
+            }
+        }
+    }
+
+    /**
+     * Applies a flashbang detonation at {@code point} to every living player who had it
+     * in view (FOV + LOS, the same {@link SightCone}/{@link #blockers} combination
+     * {@link #sees} uses) - reused so a smoke between a player and the detonation point
+     * already protects them, no special-casing needed. Distance-scaled exposure via
+     * {@link FlashBang#exposureAt}; no side/team exemption, including the thrower
+     * themself (roadmap H2). Emits {@link PlayerBlinded} for every victim actually
+     * affected (skips a zero-exposure "eligible but negligible" case).
+     *
+     * @param thrower the player who threw this flash, for event attribution
+     * @param point   the cell the flashbang detonated on
+     */
+    private void detonateFlash(PlayerId thrower, GridPosition point) {
+        Position detonation = map.cellCenter(point);
+        int tick = engine.state().tickIndex();
+        for (Player victim : ordered) {
+            if (!victim.alive()) {
+                continue;
+            }
+            boolean exposed = new SightCone(ai.facingDegrees(victim.id()), SIGHT_FIELD_OF_VIEW_DEGREES)
+                    .isVisible(map, victim.mover().position(), detonation, blockers);
+            if (exposed) {
+                FlashBang.Exposure exposure = FlashBang.exposureAt(distanceBetween(victim.mover().position(), detonation));
+                victim.applyFlash(tick, exposure.fullBlindTicks(), exposure.fadeTicks());
+                if (exposure.fullBlindTicks() > 0 || exposure.fadeTicks() > 0) {
+                    engine.state().eventStream().add(new PlayerBlinded(
+                            tick, thrower, victim.id(), exposure.fullBlindTicks(), exposure.fadeTicks()));
                 }
             }
         }
@@ -279,9 +356,11 @@ public final class RoundSimulator {
         throw new IllegalArgumentException("unknown player " + id);
     }
 
-    /** Internal direct-fire eligibility combines living state, enemy side, cone and blockers. */
+    /** Internal direct-fire eligibility combines living state, enemy side, flash blindness
+     * (roadmap H2), cone and blockers. */
     private boolean sees(Player observer, Player target) {
         return observer.alive() && target.alive() && observer.side() != target.side()
+                && !observer.isFullyBlind(engine.state().tickIndex())
                 && new SightCone(ai.facingDegrees(observer.id()), SIGHT_FIELD_OF_VIEW_DEGREES)
                 .isVisible(map, observer.mover().position(), target.mover().position(), blockers);
     }
@@ -399,13 +478,14 @@ public final class RoundSimulator {
         return new CombatStatus(id, state.target, CombatStatus.Phase.FIRING, Math.max(0, state.due - now));
     }
 
-    /** Internal projection uses current movement, health, distance and belief-based expectation. */
+    /** Internal projection uses current movement, health, distance, flash penalty
+     * (roadmap H2) and belief-based expectation. */
     private Combatant toCombatant(Player self, Player opponent) {
         double distance = distanceBetween(self, opponent);
         double expectation = expectationOf(self, opponent);
         return new Combatant(
                 self.attributes(), defaultWeapon, distance, movement.get(self.id()), expectation, false,
-                self.health());
+                self.health(), self.flashPenalty(engine.state().tickIndex()));
     }
 
     /**
@@ -423,9 +503,13 @@ public final class RoundSimulator {
 
     /** Internal continuous-position distance shared by selection and current hit calculations. */
     private static double distanceBetween(Player a, Player b) {
-        Position pa = a.mover().position();
-        Position pb = b.mover().position();
-        return Math.hypot(pa.x() - pb.x(), pa.y() - pb.y());
+        return distanceBetween(a.mover().position(), b.mover().position());
+    }
+
+    /** Internal continuous-position distance between two arbitrary points - also used by
+     * {@link #detonateFlash} for a point (the detonation) that isn't a player. */
+    private static double distanceBetween(Position a, Position b) {
+        return Math.hypot(a.x() - b.x(), a.y() - b.y());
     }
 
     /**

@@ -208,4 +208,30 @@ class TradeTest {
         return new Combatant(
                 attributes, weapon(30, 600), 300, MovementState.STANDING, 0.5, false, health);
     }
+
+    // --- flashPenalty survives Trade's internal rebuilds -----------------------------
+
+    @Test
+    void withExpectationPreservesFlashPenalty() {
+        Combatant flashed = new Combatant(
+                Attributes.AVERAGE, weapon(30, 600), 300, MovementState.STANDING, 0.5, false,
+                Combatant.FULL_HEALTH, 0.6);
+
+        Combatant rebuilt = Trade.withExpectation(flashed, 0.9);
+
+        assertEquals(0.6, rebuilt.flashPenalty(), DELTA);
+        assertEquals(0.9, rebuilt.expectation(), DELTA);
+    }
+
+    @Test
+    void withHealthPreservesFlashPenalty() {
+        Combatant flashed = new Combatant(
+                Attributes.AVERAGE, weapon(30, 600), 300, MovementState.STANDING, 0.5, false,
+                Combatant.FULL_HEALTH, 0.6);
+
+        Combatant rebuilt = Trade.withHealth(flashed, 40.0);
+
+        assertEquals(0.6, rebuilt.flashPenalty(), DELTA);
+        assertEquals(40.0, rebuilt.health(), DELTA);
+    }
 }

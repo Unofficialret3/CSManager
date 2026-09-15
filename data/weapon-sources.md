@@ -88,9 +88,29 @@ Follow-up work belongs with its mechanism:
   occluders." H1 intentionally did not fix this (user call, 2026-09-15) so its diff
   stays scoped to the occluder mechanism; tracked as the next H-item in
   `roadmap.md`.
-- **H2:** define and measure blindness versus distance, view angle and obstruction;
-  B7 supplies facing but does not supply a flash-duration function. Exposure-time
-  dependence is a proposed modeling input, not an established formula here.
+- **H2 implemented (2026-09-15):** flash blindness is state on `engine.core.Player`
+  (`applyFlash`/`isFullyBlind`/`flashPenalty`), two phases — full blindness (gates
+  `RoundSimulator.sees()`, so a fully-blind player perceives nobody, mirroring how
+  smoke's LOS-block already cancels an in-progress contact automatically) then a
+  fading window where sight is back but `engine.combat.DuelModel.tReact` reads a
+  continuous `flashPenalty` via a new field on `Combatant` (the one `engine.combat`
+  change made, with explicit user go-ahead: one field + one multiplicative term in
+  `tReact`, nothing else in that package touched). `engine.utility.FlashBang`
+  computes both window lengths from one distance-driven intensity (1.0 at
+  point-blank, 0.0 at/beyond a placeholder max range) — a barely-caught victim gets a
+  short version of both phases, not a hard cutoff. Targeting reuses the exact
+  `SightCone`+blocker combination `sees()` already uses (FOV + LOS to the detonation
+  point), so a smoke sitting between a victim and the flash already protects them,
+  no special-casing. `RoundSimulator.throwFlash(thrower, target)` mirrors
+  `throwSmoke`'s shape; detonation is a one-shot event via a `PendingFlash` countdown
+  ticked in `advanceUtility`, not a persistent occluder. No side/team exemption —
+  including the thrower. View-angle-within-cone falloff and exposure-time tracking
+  are explicitly deferred (user decision), same as bullet/HE-opens-smoke was for H1.
+  Full-blind max duration (~5s) is the one sourced figure below; fade duration and
+  effective range have no source and are placeholders on `FlashBang`, same treatment
+  as `SmokeCloud`'s and `DuelModel`'s constants. Detonation additionally emits
+  `PlayerBlinded` for every victim actually affected (skips a zero-exposure "eligible
+  but negligible" case), so blinding is visible in the round log.
 - **H3:** verify separate Molotov/incendiary lifetimes, spread, and damage ramp;
   choose measured damage ticks and path-cost semantics. Do not invent a flat DPS.
 - **H4:** before adding HE or decoy behavior, specify and validate HE blast falloff,

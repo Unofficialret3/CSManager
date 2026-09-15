@@ -55,6 +55,7 @@ public final class Statistics {
                 // Utility (Block H) isn't reflected in stats yet - a scoped follow-up, not this item's job.
                 case UtilityThrown ignored -> { }
                 case UtilityActive ignored -> { }
+                case PlayerBlinded ignored -> { }
             }
         }
         if (end == null) throw new IllegalArgumentException("Cannot analyze an unfinished round");

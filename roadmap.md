@@ -1598,6 +1598,25 @@ Bullet/HE-Öffnungen bei H1. Vollblind-Maximaldauer (~5s) ist die einzige Zahl m
 Quelle; Fade-Dauer und effektive Reichweite sind Platzhalter auf `FlashBang`, gleiche
 Behandlung wie `SmokeCloud`s und `DuelModel`s Konstanten.
 
+**H3 implementiert (2026-09-15):** `engine.utility.MolotovFire` spiegelt `SmokeCloud`s
+Lebenszyklus (Flug → Entzünden → aktiv → erloschen), implementiert aber ein neues
+`engine.map.PathHazard` statt `SightBlocker` — Feuer blockiert bei dieser Genauigkeit
+keine Sicht, kostet aber extra im Pathfinding und brennt. `Pathfinder.findPath` bekommt
+einen neuen Overload mit `List<PathHazard>`; der bisherige 3-Parameter-Overload
+delegiert mit leerer Liste, sodass `engine.ai.TacticalAi` unverändert bleibt und gleich
+weiterläuft. Schaden rampt ausdrücklich statt flacher DPS (`data/weapon-sources.md`s
+eigene Anweisung): ein `fireExposureTicks`-Zähler auf `Player` (setzt sich zurück,
+sobald verlassen) treibt `MolotovFire.damagePerTick`, das linear von einem
+Platzhalter-Minimum zu einem Platzhalter-Maximum über ein Platzhalter-Rampfenster
+steigt, dann plateaut. Schaden läuft über denselben generischen
+`RoundState.applyDamage`-Pfad wie Waffenschaden — kein `engine.combat`-Kontakt für
+Feuer. Nur Aktivdauer (~7s) hat eine Quelle; Radius, Zünddelay, Rampfenster/-werte und
+Pathfinding-Mehrkosten sind Platzhalter. AI-gesteuertes Werfen und tatsächliches
+Konsultieren des kostenbewussten Pathfindings bleiben H4 — H3 macht beides nur verfügbar
+und getestet. Kein Team-/Werfer-Ausschluss. Emittiert `UtilityThrown` beim Werfen und
+`UtilityActive` beim Entzünden sowie `FireDamage`/`FireKill` pro betroffenem Spieler,
+sodass Molotovs im Round-Log genauso sichtbar sind wie Smoke und Flash.
+
 **DoD:** Ein CT-Anchor smoket sich raus, wenn er allein gegen drei steht. Ein T-Team wirft Utility vor einem Execute. Beides ohne dass du es explizit skriptest.
 
 Ab hier fühlt sich die Sim das erste Mal nach CS an.

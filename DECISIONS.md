@@ -3296,3 +3296,76 @@ is per-victim rather than reusing a zone-shaped event for gunfire.
 exhaustive-switch consumers H1's retrofit already touched to add one more case each —
 `RoundLogFormatter` gets real text, `Statistics`/`EventExport`/`ArenaDemo` get
 `ignored -> {}`, same precedent.
+
+## 2026-09-15 — H3: fire as a `PathHazard`, not a `SightBlocker`; damage bypasses `engine.combat` entirely
+
+**Decision:** `engine.utility.MolotovFire` mirrors `SmokeCloud`'s lifecycle exactly
+(flying → igniting → active → extinguished, `advanceOneTick()`/internal-counter split,
+`justActivated()`) but implements a new `engine.map.PathHazard` interface instead of
+`SightBlocker`. Damage is applied via `RoundState.applyDamage` — the same path gunfire
+uses — with no `engine.combat`/`Combatant`/`DuelModel` involvement at all.
+
+**Rationale for `PathHazard` living in `engine.map`, not `engine.utility`:**
+`Pathfinder.findPath` needed a new overload consulting hazard costs. The naive design
+— `Pathfinder` importing `engine.utility.MolotovFire` directly — would have created a
+genuinely new `map ↔ utility` cycle: `engine.utility` already imports `engine.map`
+(`GridPosition`, `SightBlocker`) for every existing grenade type, and `engine.core`
+(which imports `engine.utility`) would need `Pathfinder` to accept `MolotovFire`
+instances, pulling `map` into depending on `utility` for the first time — unlike H2's
+`Mover → Engine` case, there was no pre-existing reverse reference to point to here.
+`PathHazard` (a `@FunctionalInterface` with one method, `extraCost(GridPosition)`)
+lives in `engine.map` instead, and `MolotovFire implements PathHazard` — exactly
+mirroring `SightBlocker`'s existing shape and direction (interface in `map`,
+implementation in `utility`, dependency runs one way).
+
+**Fire isn't a `SightBlocker`:** real molotov fire doesn't meaningfully occlude sight
+at this simulation's 2D, no-height-data fidelity, so that isn't modeled — a deliberate
+scope decision, not an oversight, kept out of this class entirely rather than added as
+an always-false stub.
+
+**Damage bypasses `engine.combat` entirely, not routed through `Combatant`:** unlike
+H2's flash (which had to touch `combat.DuelModel.tReact` because reaction time is
+fundamentally a duel-model concept), fire damage in real CS is a flat environmental
+tick unrelated to aim/reaction/expectation — there is no "duel" to model. Routing it
+through `Combatant`/`DuelModel` would have meant inventing meaningless values for
+fields like `movementState`/`expectation` that don't apply to standing in a fire.
+`RoundState.applyDamage(playerId, amount)` already existed as a generic health-application
+path (its own Javadoc even says "e.g. the result of a resolved `DuelModel` fight" —
+"e.g.", not "only") and needed no changes to accept fire damage too. This kept H3 from
+needing any `engine.combat` go-ahead at all.
+
+**Exposure state lives on `Player`, ramp math lives on `MolotovFire` — split the same
+way H2 split flash state (`Player`) from flash exposure math (`FlashBang`):**
+`fireExposureTicks` is a plain incrementing/resetting counter on `Player`
+(`updateFireExposure(boolean)`), mirroring `health`/`alive`/flash's pattern exactly. The
+ramp formula itself (`damagePerTick(consecutiveTicks)`, linear from
+`MIN_DAMAGE_PER_TICK` to `MAX_DAMAGE_PER_TICK` over `DAMAGE_RAMP_TICKS`, then plateau)
+is a static function on `MolotovFire`, kept there rather than on `Player` so `Player`
+stays a dumb state holder and the unsourced placeholder curve lives next to
+`MolotovFire`'s other unsourced constants, all in one place. Explicitly follows
+`data/weapon-sources.md`'s own instruction not to invent a flat DPS.
+
+**`MolotovFire` doesn't know who threw it — `RoundSimulator` pairs it with a `PlayerId`
+externally (`ActiveFire`), for the same reason `SmokeCloud` doesn't know about
+`engine.core.Engine`:** `MolotovFire` living in `engine.utility` and depending on
+`engine.core.PlayerId` (needed for `FireDamage`/`FireKill` event attribution) would be
+a new `utility → core` dependency, on top of the existing `core → utility` one
+(`RoundSimulator` already depends on `MolotovFire` to tick/query it) — a real new
+cycle, not a pre-existing one being pointed to. `RoundSimulator` already legitimately
+knows about `PlayerId`, so a small private `ActiveFire(MolotovFire, PlayerId)` pairing,
+mirroring the existing private `FireState`/`PendingFlash` pattern, keeps the
+attribution where it belongs without widening `MolotovFire`'s dependencies at all.
+
+**Radius, ignition delay, the damage ramp's min/max/window and the path-cost penalty
+are all unsourced placeholders** (only `ACTIVE_TICKS`, ~7s, traces to
+`data/weapon-sources.md`, which also flags Incendiary's figure specifically as needing
+separate verification from Molotov's) — same "flagged, pending calibration" treatment
+every other Block H placeholder gets.
+
+**AI-driven throwing and actually consulting the hazard-aware pathfinding overload are
+both still H4, not this item:** `throwMolotov` exists as a direct API the same way
+`throwSmoke`/`throwFlash` do; nothing in `engine.ai` calls the new `Pathfinder`
+overload yet, and `TacticalAi`'s three existing call sites are untouched, still using
+the plain 3-arg overload. H3 makes the capability real and tested end-to-end (see the
+`PathfinderTest` case using an actual `MolotovFire`, not a lambda test double) without
+deciding when an AI should reach for it.

@@ -56,6 +56,8 @@ public final class Statistics {
                 case UtilityThrown ignored -> { }
                 case UtilityActive ignored -> { }
                 case PlayerBlinded ignored -> { }
+                case FireDamage ignored -> { }
+                case FireKill ignored -> { }
             }
         }
         if (end == null) throw new IllegalArgumentException("Cannot analyze an unfinished round");

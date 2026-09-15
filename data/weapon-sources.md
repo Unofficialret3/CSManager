@@ -111,8 +111,30 @@ Follow-up work belongs with its mechanism:
   as `SmokeCloud`'s and `DuelModel`'s constants. Detonation additionally emits
   `PlayerBlinded` for every victim actually affected (skips a zero-exposure "eligible
   but negligible" case), so blinding is visible in the round log.
-- **H3:** verify separate Molotov/incendiary lifetimes, spread, and damage ramp;
-  choose measured damage ticks and path-cost semantics. Do not invent a flat DPS.
+- **H3 implemented (2026-09-15):** `engine.utility.MolotovFire` mirrors `SmokeCloud`'s
+  lifecycle (flying → igniting → active → extinguished) but implements a new
+  `engine.map.PathHazard` instead of `SightBlocker` - fire doesn't occlude sight at
+  this fidelity, it costs extra to path through and burns. `Pathfinder.findPath` gained
+  a new overload taking `List<PathHazard>` (the plain 3-arg overload delegates to it
+  with an empty list, so existing callers - including `engine.ai.TacticalAi`, which is
+  otherwise untouched - keep compiling and behaving identically). Damage explicitly
+  ramps rather than being flat DPS, per this file's own instruction above: a
+  `fireExposureTicks` counter on `engine.core.Player` tracks continuous standing-in-fire
+  time (reset the instant a player leaves), and `MolotovFire.damagePerTick` scales
+  linearly from a placeholder minimum to a placeholder maximum over a placeholder ramp
+  window, then plateaus. Damage is applied via the same generic `RoundState.applyDamage`
+  path gunfire uses - fire isn't run through `engine.combat`'s probabilistic duel model
+  at all. Only `ACTIVE_TICKS` (~7s, shared by Molotov/Incendiary per the table above,
+  though Incendiary's figure is explicitly flagged there as needing separate
+  verification) traces to a source; radius, ignition delay, the damage ramp's min/max/
+  window, and the path-cost penalty have no source at all and are placeholders on
+  `MolotovFire`, same treatment as `SmokeCloud`'s and `FlashBang`'s. AI-driven throwing
+  and actually consulting the cost-aware path overload are both still H4 - H3 only
+  makes both capabilities available and tested, exactly like H1/H2 left AI usage to H4.
+  No side/team exemption, including the thrower. Emits `UtilityThrown` at throw and
+  `UtilityActive` once ignited (`MolotovFire.justActivated()`), and `FireDamage`/
+  `FireKill` per victim while it burns, so molotov is visible in the round log the
+  same way smoke and flash are.
 - **H4:** before adding HE or decoy behavior, specify and validate HE blast falloff,
   armor handling, and occlusion; decoy sound/expiry needs the E sound channel.
 - **J1:** validate prices, side restrictions, total grenade cap and per-type caps

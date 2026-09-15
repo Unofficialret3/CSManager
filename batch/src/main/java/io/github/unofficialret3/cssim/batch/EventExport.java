@@ -5,6 +5,8 @@ import io.github.unofficialret3.cssim.engine.core.Damage;
 import io.github.unofficialret3.cssim.engine.core.Engine;
 import io.github.unofficialret3.cssim.engine.core.Event;
 import io.github.unofficialret3.cssim.engine.core.EventStream;
+import io.github.unofficialret3.cssim.engine.core.FireDamage;
+import io.github.unofficialret3.cssim.engine.core.FireKill;
 import io.github.unofficialret3.cssim.engine.core.Kill;
 import io.github.unofficialret3.cssim.engine.core.PlayerBlinded;
 import io.github.unofficialret3.cssim.engine.core.RoundEnded;
@@ -165,6 +167,8 @@ public final class EventExport implements RoundEventSink, AutoCloseable {
                 case UtilityThrown ignored -> { }
                 case UtilityActive ignored -> { }
                 case PlayerBlinded ignored -> { }
+                case FireDamage ignored -> { }
+                case FireKill ignored -> { }
             }
             eventIndex++;
         }

@@ -1,5 +1,6 @@
 package io.github.unofficialret3.cssim.engine.map;
 
+import io.github.unofficialret3.cssim.engine.utility.MolotovFire;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -34,6 +35,52 @@ class PathfinderTest {
                 assertTrue(horizontalOpen && verticalOpen,
                         "diagonal step " + from + " -> " + to + " cuts through a wall corner");
             }
+        }
+    }
+
+    @Test
+    void withNoHazardsMatchesThePlainOverload() {
+        GridMap map = TestMaps.openMap("...", "...", "...");
+
+        Optional<List<GridPosition>> plain = Pathfinder.findPath(map, new GridPosition(0, 0), new GridPosition(2, 2));
+        Optional<List<GridPosition>> withEmptyHazards =
+                Pathfinder.findPath(map, new GridPosition(0, 0), new GridPosition(2, 2), List.of());
+
+        assertEquals(plain, withEmptyHazards);
+    }
+
+    @Test
+    void detoursAroundAHighCostHazardCell() {
+        GridMap map = TestMaps.openMap("...", "...", "...");
+        GridPosition hazardCell = new GridPosition(1, 1);
+        PathHazard hazard = cell -> cell.equals(hazardCell) ? 20.0 : 0.0;
+
+        Optional<List<GridPosition>> path =
+                Pathfinder.findPath(map, new GridPosition(0, 0), new GridPosition(2, 2), List.of(hazard));
+
+        assertTrue(path.isPresent());
+        assertValidPath(map, new GridPosition(0, 0), new GridPosition(2, 2), path.get());
+        assertFalse(path.get().contains(hazardCell), "should detour around the high-cost cell instead of paying for it");
+    }
+
+    /** Roadmap H3's own DoD proof: a real, active {@link MolotovFire} - not a test
+     * double - actually changes pathfinding's chosen route, end to end. A large enough
+     * grid that a genuine hazard-free detour exists and costs less than paying the
+     * hazard (unlike a tight 3x3 grid, where every corner-to-corner route is forced
+     * through at least one hazardous cell and the "detour" would cost more, not less). */
+    @Test
+    void anActiveMolotovFireIsARealPathHazard() {
+        GridMap map = TestMaps.openMap(".....", ".....", ".....", ".....", ".....");
+        GridPosition center = new GridPosition(2, 2);
+        MolotovFire fire = new MolotovFire(center, 0, 0, 10, 1.0); // active immediately
+
+        Optional<List<GridPosition>> path =
+                Pathfinder.findPath(map, new GridPosition(0, 2), new GridPosition(4, 2), List.of(fire));
+
+        assertTrue(path.isPresent());
+        assertValidPath(map, new GridPosition(0, 2), new GridPosition(4, 2), path.get());
+        for (GridPosition step : path.get()) {
+            assertFalse(fire.isBurning(step), "should detour around every burning cell, found " + step + " in the path");
         }
     }
 

@@ -18,6 +18,7 @@ import io.github.unofficialret3.cssim.engine.perception.PendingComm;
 import io.github.unofficialret3.cssim.engine.perception.Perception;
 import io.github.unofficialret3.cssim.engine.utility.FlashBang;
 import io.github.unofficialret3.cssim.engine.utility.GrenadeFlight;
+import io.github.unofficialret3.cssim.engine.utility.MolotovFire;
 import io.github.unofficialret3.cssim.engine.utility.SmokeCloud;
 
 import java.util.ArrayList;
@@ -67,6 +68,10 @@ public final class RoundSimulator {
     private final Map<PlayerId, Integer> lastKillTick = new LinkedHashMap<>();
     /** Flashbangs still in flight, ticked down and detonated by {@link #advanceUtility} (roadmap H2). */
     private final List<PendingFlash> pendingFlashes = new ArrayList<>();
+    /** Molotovs thrown this round, paired with their thrower for damage attribution
+     * (roadmap H3); grows, never shrinks, same "never removed" treatment as {@link
+     * #blockers} - {@link MolotovFire} itself always knows when it's extinguished. */
+    private final List<ActiveFire> activeFires = new ArrayList<>();
     /** Inclusive five-second trade window, aligned with batch statistics. */
     private static final int TRADE_WINDOW_TICKS = 50;
 
@@ -98,6 +103,20 @@ public final class RoundSimulator {
             this.thrower = thrower;
             this.target = target;
             this.ticksRemaining = ticksRemaining;
+        }
+    }
+
+    /** Pairs a {@link MolotovFire} with its thrower (roadmap H3) - {@code MolotovFire}
+     * itself stays decoupled from {@code engine.core.PlayerId}, same reason it stays
+     * decoupled from the match clock; only the scheduler needs the pairing, for event
+     * attribution. */
+    private static final class ActiveFire {
+        private final MolotovFire fire;
+        private final PlayerId thrower;
+
+        ActiveFire(MolotovFire fire, PlayerId thrower) {
+            this.fire = fire;
+            this.thrower = thrower;
         }
     }
 
@@ -283,10 +302,29 @@ public final class RoundSimulator {
         engine.state().eventStream().add(new UtilityThrown(engine.state().tickIndex(), thrower, UtilityKind.FLASH, target));
     }
 
+    /**
+     * Throws a molotov from {@code thrower}'s current position toward {@code target}
+     * (roadmap H3). Places a {@link MolotovFire} into {@link #activeFires} immediately;
+     * it burns/costs extra to path through nothing until its own flight/ignite time has
+     * elapsed. Emits {@link UtilityThrown} now and {@link UtilityActive} once ignited;
+     * {@link #applyFireDamage} emits {@link FireDamage}/{@link FireKill} per tick per
+     * victim while it burns. No AI decides to call this yet (roadmap H4) - same scope
+     * boundary as {@link #throwSmoke}/{@link #throwFlash}.
+     *
+     * @param thrower the throwing player's id, used only for their current position
+     * @param target  the cell the molotov lands on
+     */
+    public void throwMolotov(PlayerId thrower, GridPosition target) {
+        GridPosition origin = map.gridPositionOf(playerById(thrower).mover().position());
+        activeFires.add(new ActiveFire(MolotovFire.thrownAt(origin, target), thrower));
+        engine.state().eventStream().add(new UtilityThrown(engine.state().tickIndex(), thrower, UtilityKind.MOLOTOV, target));
+    }
+
     /** Ticks every dynamic occluder currently in {@link #blockers} (roadmap H1) - today
      * only {@link SmokeCloud}, same "advance, then query" division as {@code Mover},
      * emitting {@link UtilityActive} the tick a cloud blooms - then counts down and
-     * detonates any {@link #pendingFlashes} (roadmap H2). */
+     * detonates any {@link #pendingFlashes} (roadmap H2), then ticks {@link
+     * #activeFires} the same way smoke ticks (roadmap H3) and applies their damage. */
     private void advanceUtility() {
         for (SightBlocker blocker : blockers) {
             if (blocker instanceof SmokeCloud smoke) {
@@ -305,6 +343,52 @@ public final class RoundSimulator {
             if (flash.ticksRemaining <= 0) {
                 detonateFlash(flash.thrower, flash.target);
                 pending.remove();
+            }
+        }
+        for (ActiveFire active : activeFires) {
+            active.fire.advanceOneTick();
+            if (active.fire.justActivated()) {
+                GridPosition center = active.fire.center();
+                ZoneId zone = map.cellAt(center.x(), center.y()).zoneId();
+                engine.state().eventStream().add(new UtilityActive(
+                        engine.state().tickIndex(), UtilityKind.MOLOTOV, zone, active.fire.activeTicksRemaining()));
+            }
+        }
+        applyFireDamage();
+    }
+
+    /**
+     * Applies ramped molotov damage (roadmap H3) to every living player currently
+     * standing in an active {@link MolotovFire}: updates their continuous-exposure
+     * counter, computes {@link MolotovFire#damagePerTick}, and applies it via {@link
+     * RoundState#applyDamage} - the same generic health path gunfire uses, since fire
+     * isn't the probabilistic duel model. No side/team exemption, including the
+     * thrower (roadmap H2/H3's shared "no special-casing" rule). If two fires overlap a
+     * cell, the first one in throw order is attributed for that tick.
+     */
+    private void applyFireDamage() {
+        int tick = engine.state().tickIndex();
+        for (Player player : ordered) {
+            if (!player.alive()) {
+                continue;
+            }
+            GridPosition cell = map.gridPositionOf(player.mover().position());
+            ActiveFire burning = null;
+            for (ActiveFire active : activeFires) {
+                if (active.fire.isBurning(cell)) {
+                    burning = active;
+                    break;
+                }
+            }
+            player.updateFireExposure(burning != null);
+            if (burning == null) {
+                continue;
+            }
+            double amount = Math.min(player.health(), MolotovFire.damagePerTick(player.fireExposureTicks()));
+            round.applyDamage(player.id(), amount);
+            engine.state().eventStream().add(new FireDamage(tick, burning.thrower, player.id(), amount));
+            if (!player.alive()) {
+                engine.state().eventStream().add(new FireKill(tick, burning.thrower, player.id()));
             }
         }
     }

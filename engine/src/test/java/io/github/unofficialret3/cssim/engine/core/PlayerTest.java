@@ -173,4 +173,33 @@ class PlayerTest {
         assertThrows(IllegalArgumentException.class, () -> player.applyFlash(0, -1, 1));
         assertThrows(IllegalArgumentException.class, () -> player.applyFlash(0, 1, -1));
     }
+
+    @Test
+    void fireExposureStartsAtZero() {
+        Player player = player();
+
+        assertEquals(0, player.fireExposureTicks());
+    }
+
+    @Test
+    void updateFireExposureIncrementsWhileInFire() {
+        Player player = player();
+
+        player.updateFireExposure(true);
+        player.updateFireExposure(true);
+        player.updateFireExposure(true);
+
+        assertEquals(3, player.fireExposureTicks());
+    }
+
+    @Test
+    void updateFireExposureResetsAsSoonAsTheyLeaveFire() {
+        Player player = player();
+        player.updateFireExposure(true);
+        player.updateFireExposure(true);
+
+        player.updateFireExposure(false);
+
+        assertEquals(0, player.fireExposureTicks());
+    }
 }

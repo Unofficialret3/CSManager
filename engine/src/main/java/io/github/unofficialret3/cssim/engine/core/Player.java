@@ -23,6 +23,9 @@ public final class Player {
     private int flashFullBlindUntilTick = 0;
     /** Tick this player's reaction penalty reaches zero; always {@code >= flashFullBlindUntilTick}. */
     private int flashFadeUntilTick = 0;
+    /** Consecutive ticks this player has stood in molotov fire (roadmap H3); resets to
+     * zero the instant they leave, read by {@code MolotovFire.damagePerTick}. */
+    private int fireExposureTicks = 0;
 
     /**
      * Creates a player, alive, at whatever position its {@link Mover} starts at, with a
@@ -213,5 +216,26 @@ public final class Player {
             return 0.0;
         }
         return (double) (flashFadeUntilTick - tick) / (flashFadeUntilTick - flashFullBlindUntilTick);
+    }
+
+    /**
+     * Updates this player's continuous fire-exposure counter (roadmap H3): increments
+     * if {@code inFire}, otherwise resets to zero. Package-private: only {@link
+     * RoundSimulator} calls this, once per tick per player, so it stays the single
+     * place fire exposure gets decided.
+     *
+     * @param inFire whether this player is standing in active molotov fire right now
+     */
+    void updateFireExposure(boolean inFire) {
+        fireExposureTicks = inFire ? fireExposureTicks + 1 : 0;
+    }
+
+    /**
+     * Returns how many consecutive ticks this player has been standing in molotov fire.
+     *
+     * @return the consecutive-exposure tick count, {@code 0} if not currently in fire
+     */
+    public int fireExposureTicks() {
+        return fireExposureTicks;
     }
 }

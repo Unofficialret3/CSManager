@@ -77,6 +77,8 @@ final class ArenaDemo {
                 case UtilityThrown ignored -> { }
                 case UtilityActive ignored -> { }
                 case PlayerBlinded ignored -> { }
+                case FireDamage ignored -> { }
+                case FireKill ignored -> { }
             }
         }
     }

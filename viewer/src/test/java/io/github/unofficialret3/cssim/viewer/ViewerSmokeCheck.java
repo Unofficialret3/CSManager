@@ -15,7 +15,8 @@ public final class ViewerSmokeCheck {
 
     /**
      * Opens the real viewer and exercises its playback controls.
-     * @param args optional output PNG path for the support-swing view
+     * @param args optional output PNG path for the support-swing view, and an optional
+     *             second output PNG path for the nade-visuals check (seed 374)
      */
     public static void main(String[] args) {
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
@@ -47,6 +48,30 @@ public final class ViewerSmokeCheck {
                 button(stage, "Load round").fire();
                 button(stage, "Step").fire();
                 check(tick(stage) == 1, "single step");
+
+                // Nade visuals (roadmap Block H follow-up): seed 374 on arena_01/ak_47
+                // is a known, reproducible timeline - two flashes land at tick ~2, a
+                // smoke is thrown at tick 18 and blooms around tick 39-41 - exercising
+                // the traveling/landed/active render states and the log text for
+                // UtilityThrown/UtilityActive/PlayerBlinded without scripting a fixture.
+                ((javafx.scene.control.TextField) stage.getScene().lookup("#seed-input")).setText("374");
+                button(stage, "Load round").fire();
+                for (int i = 0; i < 5; i++) button(stage, "Step").fire();
+                String nadeLog = ((javafx.scene.control.TextArea) stage.getScene().lookup("#round-log")).getText();
+                check(nadeLog.contains("throws FLASH"), "flash throw reaches the log");
+                check(nadeLog.contains("blinds"), "flash exposure reaches the log");
+                for (int i = 0; i < 40; i++) button(stage, "Step").fire();
+                nadeLog = ((javafx.scene.control.TextArea) stage.getScene().lookup("#round-log")).getText();
+                check(nadeLog.contains("throws SMOKE"), "smoke throw reaches the log");
+                check(nadeLog.contains("SMOKE active"), "smoke bloom reaches the log");
+                if (args.length > 1) {
+                    ((Slider) stage.getScene().lookup("#zoom-slider")).setValue(10);
+                    snapshot(stage, args[1]);
+                    ((Slider) stage.getScene().lookup("#zoom-slider")).setValue(28);
+                }
+                ((javafx.scene.control.TextField) stage.getScene().lookup("#seed-input")).setText("42");
+                button(stage, "Load round").fire();
+                check(tick(stage) == 0, "restored default seed after nade check");
 
                 // Roadmap E5: select an observer, switch to belief perspective, and
                 // confirm the inspector actually renders belief text (not the

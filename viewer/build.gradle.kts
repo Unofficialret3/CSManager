@@ -14,6 +14,7 @@ tasks.register<JavaExec>("desktopSmokeCheck") {
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass.set("io.github.unofficialret3.cssim.viewer.ViewerSmokeCheck")
     if (project.hasProperty("viewerSnapshot")) args(project.property("viewerSnapshot").toString())
+    if (project.hasProperty("viewerSnapshot2")) args(project.property("viewerSnapshot2").toString())
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 

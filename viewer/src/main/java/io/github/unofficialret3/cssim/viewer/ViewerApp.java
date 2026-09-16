@@ -1,6 +1,10 @@
 package io.github.unofficialret3.cssim.viewer;
 
 import io.github.unofficialret3.cssim.engine.core.*;
+import io.github.unofficialret3.cssim.engine.map.GridPosition;
+import io.github.unofficialret3.cssim.engine.utility.GrenadeFlight;
+import io.github.unofficialret3.cssim.engine.utility.MolotovFire;
+import io.github.unofficialret3.cssim.engine.utility.SmokeCloud;
 import io.github.unofficialret3.cssim.batch.Inputs;
 import io.github.unofficialret3.cssim.batch.Scenario;
 import javafx.animation.KeyFrame;
@@ -47,6 +51,37 @@ public final class ViewerApp extends Application {
      */
     private record ShotTrace(int tick, int actor, double x1, double y1, double x2, double y2) { }
 
+    /**
+     * One thrown grenade's render lifecycle (roadmap Block H). Purely a viewer concern,
+     * not decision logic: derived from already-emitted {@link UtilityThrown}/{@link
+     * UtilityActive} events plus each grenade type's own public timing/radius constants.
+     * {@code activeUntilTick} starts unresolved ({@code -1}) and is filled in once the
+     * matching {@link UtilityActive} arrives (never used for {@link UtilityKind#FLASH},
+     * which has no standing area and pops once at {@code landTick} instead).
+     */
+    private static final class NadeVisual {
+        private final UtilityKind kind;
+        private final double originX, originY;
+        private final GridPosition target;
+        private final int thrownTick;
+        private final int landTick;
+        private int activeUntilTick = -1;
+
+        NadeVisual(UtilityKind kind, double originX, double originY, GridPosition target, int thrownTick, int landTick) {
+            this.kind = kind;
+            this.originX = originX;
+            this.originY = originY;
+            this.target = target;
+            this.thrownTick = thrownTick;
+            this.landTick = landTick;
+        }
+    }
+
+    /** Placeholder visual-only duration for a flash's detonation flare, in ticks - the
+     * engine has no notion of a "pop animation," this is purely cosmetic. */
+    private static final int FLASH_POP_TICKS = 5;
+    private final java.util.List<NadeVisual> nades = new java.util.ArrayList<>();
+
     private final TextArea log = new TextArea();
     private final VBox ctRows = new VBox(8);
     private final VBox tRows = new VBox(8);
@@ -62,6 +97,7 @@ public final class ViewerApp extends Application {
     private final Label beliefNote = new Label();
     private final CheckBox showLos = new CheckBox("Visible targets");
     private final CheckBox showCones = new CheckBox("Sight cones");
+    private final CheckBox showUtility = new CheckBox("Utility (nades)");
     private final Map<String, Color> zoneColors = new LinkedHashMap<>();
     private Timeline playback;
 
@@ -122,6 +158,7 @@ public final class ViewerApp extends Application {
             demo = new LiveRound(scenario, seed, activeMode);
             eventCursor = 0;
             shots.clear();
+            nades.clear();
             log.clear();
             render();
         });
@@ -134,7 +171,10 @@ public final class ViewerApp extends Application {
         showLos.setOnAction(event -> render());
         showCones.setSelected(true);
         showCones.setOnAction(event -> render());
+        showUtility.setSelected(true);
+        showUtility.setOnAction(event -> render());
         var seedInput = new TextField(Long.toString(seed));
+        seedInput.setId("seed-input");
         seedInput.setPrefWidth(100);
         var mapInput = new ComboBox<ViewerInputs.MapChoice>();
         mapInput.setId("map-selection");
@@ -194,6 +234,7 @@ public final class ViewerApp extends Application {
                 demo = session;
                 eventCursor = 0;
                 shots.clear();
+                nades.clear();
                 log.clear();
                 configureMap();
                 render();
@@ -207,7 +248,7 @@ public final class ViewerApp extends Application {
         showCombat.setOnAction(event -> render());
         showLos.setSelected(false);
         showCones.setSelected(false);
-        var visibility = new FlowPane(12, 8, showCombat, showLos, showCones, observer, sight);
+        var visibility = new FlowPane(12, 8, showCombat, showLos, showCones, showUtility, observer, sight);
         perspective.setId("perspective-combo");
         perspective.getItems().addAll("Ground Truth", "Belief");
         perspective.getSelectionModel().selectFirst();
@@ -223,6 +264,7 @@ public final class ViewerApp extends Application {
         var mapScroll = new ScrollPane(canvas);
         mapScroll.setPannable(true);
         var zoom = new Slider(4, 40, CELL);
+        zoom.setId("zoom-slider");
         zoom.setPrefWidth(130);
         zoom.valueProperty().addListener((obs, old, value) -> {
             cellSize = value.doubleValue();
@@ -349,6 +391,7 @@ public final class ViewerApp extends Application {
                 }
             }
         }
+        if (showUtility.isSelected()) renderNades(g);
         if (showCombat.isSelected()) renderCombat(g, selected);
         g.setFont(Font.font(12));
         boolean beliefMode = selected >= 0 && "Belief".equals(perspective.getValue());
@@ -392,6 +435,17 @@ public final class ViewerApp extends Application {
             }
             g.setFill(Color.WHITE);
             g.fillText("p" + demo.player(id).id().value(), x + 9, y - 8);
+            if (demo.player(id).isFullyBlind(demo.tick())) {
+                g.setStroke(Color.WHITE);
+                g.setLineWidth(2);
+                g.strokeOval(x - 13, y - 13, 26, 26);
+                g.setFill(Color.WHITE);
+                g.fillText("BLIND", x + 9, y + 16);
+            } else if (demo.player(id).flashPenalty(demo.tick()) > 0) {
+                g.setStroke(Color.web("#ffffff", .5));
+                g.setLineWidth(1.5);
+                g.strokeOval(x - 13, y - 13, 26, 26);
+            }
         }
         if (beliefMode) renderBeliefs(g, selected);
         tick.setText(String.format(Locale.ROOT, "Tick %d · %.1f s", demo.tick(), demo.tick() * Engine.TICK_MS / 1000.0));
@@ -455,9 +509,26 @@ public final class ViewerApp extends Application {
                 var to = demo.position(a.target().value() - 1);
                 shots.add(new ShotTrace(a.tickIndex(), actor, from.x(), from.y(), to.x(), to.y()));
             }
+            if (event instanceof UtilityThrown u) {
+                var origin = demo.position(u.thrower().value() - 1);
+                var originCell = demo.map().gridPositionOf(origin);
+                int landTick = u.tickIndex() + GrenadeFlight.ticksBetween(originCell, u.target());
+                nades.add(new NadeVisual(u.kind(), origin.x(), origin.y(), u.target(), u.tickIndex(), landTick));
+            }
+            if (event instanceof UtilityActive u) {
+                // FIFO by kind: RoundSimulator ticks blockers/fires in throw order, so
+                // its UtilityActive events arrive in the same order their UtilityThrown
+                // did - the oldest still-unresolved entry of this kind is always the one.
+                nades.stream().filter(n -> n.kind == u.kind() && n.activeUntilTick < 0).findFirst()
+                        .ifPresent(n -> n.activeUntilTick = u.tickIndex() + u.ticksLeft());
+            }
             if (!(event instanceof Tick)) newEvents.append(describe(event)).append('\n');
         }
         shots.removeIf(shot -> demo.tick() - shot.tick() > 2);
+        nades.removeIf(n -> switch (n.kind) {
+            case FLASH -> demo.tick() >= n.landTick + FLASH_POP_TICKS;
+            case SMOKE, MOLOTOV -> n.activeUntilTick >= 0 && demo.tick() >= n.activeUntilTick;
+        });
         if (!newEvents.isEmpty()) log.appendText(newEvents.toString());
     }
 
@@ -493,6 +564,59 @@ public final class ViewerApp extends Application {
             g.strokeLine(shot.x1() * scale, shot.y1() * scale, shot.x2() * scale, shot.y2() * scale);
         }
         g.setLineWidth(1);
+    }
+
+    /**
+     * Draws every tracked grenade (roadmap Block H) in its current lifecycle stage: a
+     * small traveling dot while in flight, a faint marker once landed but not yet
+     * bloomed/ignited, a translucent countdown circle while active (smoke/molotov), or
+     * a brief white flare at detonation (flash) — see {@link NadeVisual}.
+     */
+    private void renderNades(GraphicsContext g) {
+        double scale = cellSize / demo.map().cellSize();
+        g.setFont(Font.font(11));
+        for (NadeVisual n : nades) {
+            Color color = switch (n.kind) {
+                case SMOKE -> Color.web("#c9d3dc");
+                case FLASH -> Color.web("#fff6c8");
+                case MOLOTOV -> Color.web("#ff7a3d");
+            };
+            if (demo.tick() < n.landTick) {
+                double progress = n.landTick == n.thrownTick ? 1.0
+                        : (double) (demo.tick() - n.thrownTick) / (n.landTick - n.thrownTick);
+                var landing = demo.map().cellCenter(n.target);
+                double x = (n.originX + (landing.x() - n.originX) * progress) * scale;
+                double y = (n.originY + (landing.y() - n.originY) * progress) * scale;
+                g.setFill(color);
+                g.fillOval(x - 3, y - 3, 6, 6);
+                continue;
+            }
+            var center = demo.map().cellCenter(n.target);
+            double x = center.x() * scale, y = center.y() * scale;
+            if (n.kind == UtilityKind.FLASH) {
+                double fade = Math.max(0, 1.0 - (double) (demo.tick() - n.landTick) / FLASH_POP_TICKS);
+                g.setGlobalAlpha(fade);
+                g.setFill(Color.WHITE);
+                g.fillOval(x - 20, y - 20, 40, 40);
+                g.setGlobalAlpha(1);
+                continue;
+            }
+            if (n.activeUntilTick < 0) {
+                g.setFill(Color.web(n.kind == UtilityKind.SMOKE ? "#c9d3dc" : "#ff7a3d", .35));
+                g.fillOval(x - 4, y - 4, 8, 8);
+                continue;
+            }
+            double radiusCells = n.kind == UtilityKind.SMOKE ? SmokeCloud.RADIUS_CELLS : MolotovFire.RADIUS_CELLS;
+            double radius = radiusCells * cellSize;
+            g.setFill(Color.web(n.kind == UtilityKind.SMOKE ? "#c9d3dc" : "#ff7a3d", n.kind == UtilityKind.SMOKE ? .55 : .4));
+            g.fillOval(x - radius, y - radius, radius * 2, radius * 2);
+            g.setStroke(color);
+            g.setLineWidth(1.5);
+            g.strokeOval(x - radius, y - radius, radius * 2, radius * 2);
+            g.setFill(Color.web("#0d131a"));
+            double secondsLeft = (n.activeUntilTick - demo.tick()) * Engine.TICK_MS / 1000.0;
+            g.fillText(String.format(Locale.ROOT, "%.1fs", secondsLeft), x - 12, y + 4);
+        }
     }
 
     /**
@@ -588,6 +712,11 @@ public final class ViewerApp extends Application {
             case Damage d -> d.tickIndex();
             case BombPlanted b -> b.tickIndex();
             case RoundEnded r -> r.tickIndex();
+            case UtilityThrown u -> u.tickIndex();
+            case UtilityActive u -> u.tickIndex();
+            case PlayerBlinded p -> p.tickIndex();
+            case FireDamage f -> f.tickIndex();
+            case FireKill f -> f.tickIndex();
             default -> demo.tick();
         }) * .1);
         // Damage/Kill immediately follow their firing activity in the ordered stream.
@@ -601,6 +730,18 @@ public final class ViewerApp extends Application {
                 + String.format(Locale.ROOT, " · %.1f damage · %s", d.amount(), d.weapon().name());
         if (event instanceof BombPlanted b) return prefix + identity(b.player()) + " planted at " + b.site().value();
         if (event instanceof RoundEnded r) return prefix + r.outcome().winner() + " win · " + r.outcome().reason();
+        if (event instanceof UtilityThrown u) return prefix + identity(u.thrower()) + " throws " + u.kind()
+                + " at " + u.target();
+        if (event instanceof UtilityActive u) return prefix + u.kind() + " active"
+                + (u.zone() == null ? "" : " in " + u.zone().value())
+                + String.format(Locale.ROOT, " · %.1fs left", u.ticksLeft() * Engine.TICK_MS / 1000.0);
+        if (event instanceof PlayerBlinded p) return prefix + identity(p.thrower()) + " blinds " + identity(p.victim())
+                + String.format(Locale.ROOT, " · %.1fs blind / %.1fs fade",
+                        p.fullBlindTicks() * Engine.TICK_MS / 1000.0, p.fadeTicks() * Engine.TICK_MS / 1000.0);
+        if (event instanceof FireDamage f) return prefix + "fire (" + identity(f.thrower()) + ") → "
+                + identity(f.victim()) + String.format(Locale.ROOT, " · %.1f damage", f.amount());
+        if (event instanceof FireKill f) return prefix + "fire (" + identity(f.thrower()) + ") killed "
+                + identity(f.victim());
         return prefix + event;
     }
 

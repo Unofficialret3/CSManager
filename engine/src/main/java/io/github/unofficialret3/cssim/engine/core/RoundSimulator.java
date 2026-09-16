@@ -6,6 +6,7 @@ import io.github.unofficialret3.cssim.engine.combat.MovementState;
 import io.github.unofficialret3.cssim.engine.combat.WeaponDefinition;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.GridPosition;
+import io.github.unofficialret3.cssim.engine.map.PathHazard;
 import io.github.unofficialret3.cssim.engine.map.Position;
 import io.github.unofficialret3.cssim.engine.map.SightBlocker;
 import io.github.unofficialret3.cssim.engine.map.SightCone;
@@ -22,6 +23,7 @@ import io.github.unofficialret3.cssim.engine.utility.MolotovFire;
 import io.github.unofficialret3.cssim.engine.utility.SmokeCloud;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -642,6 +644,31 @@ public final class RoundSimulator {
      */
     public int currentTick() {
         return engine.state().tickIndex();
+    }
+
+    /**
+     * Returns the round's live sight blockers — the map's static geometry plus every
+     * {@link SmokeCloud} thrown so far (roadmap H1) — for a driver like
+     * {@link KnowledgeBasedFacing} that needs to judge actual current visibility rather
+     * than static-only geometry (roadmap FACING-prework.md §8). Backed by the same list
+     * {@link #canSee} itself queries; a caller must not mutate it.
+     *
+     * @return this round's live sight blockers, growing as smoke is thrown
+     */
+    List<SightBlocker> liveBlockers() {
+        return Collections.unmodifiableList(blockers);
+    }
+
+    /**
+     * Returns every currently active molotov fire (roadmap H3) as a bare
+     * {@link PathHazard}, for a driver like {@link KnowledgeBasedFacing} that needs to
+     * judge whether a candidate approach currently burns (roadmap FACING-prework.md §8)
+     * without depending on this class's internal thrower pairing.
+     *
+     * @return this round's active fires, in the order they were thrown
+     */
+    List<PathHazard> activeHazards() {
+        return activeFires.stream().map(active -> (PathHazard) active.fire).toList();
     }
 
     // ---- Test-only hooks --------------------------------------------------------------

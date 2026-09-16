@@ -3,6 +3,8 @@ package io.github.unofficialret3.cssim.engine.core;
 import io.github.unofficialret3.cssim.engine.combat.WeaponCategory;
 import io.github.unofficialret3.cssim.engine.combat.WeaponDefinition;
 import io.github.unofficialret3.cssim.engine.map.*;
+import io.github.unofficialret3.cssim.engine.utility.MolotovFire;
+import io.github.unofficialret3.cssim.engine.utility.SmokeCloud;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -184,11 +186,81 @@ class KnowledgeBasedFacingTest {
         beliefA.update(reported); beliefB.update(reported);
         var facings = Map.of(observerA.id(), 0.0, hiddenA.id(), 180.0);
 
+        List<SightBlocker> staticOnly = List.of(new StaticSightBlocker(map));
         double first = new GeometryFacingPlanner(map, List.of(observerA, hiddenA)).desiredFacing(
-                observerA, List.of(observerA, hiddenA), beliefA, java.util.Optional.empty(), facings, 0, 90);
+                observerA, List.of(observerA, hiddenA), beliefA, java.util.Optional.empty(), facings, 0, 90,
+                staticOnly, List.of());
         double second = new GeometryFacingPlanner(map, List.of(observerB, hiddenB)).desiredFacing(
-                observerB, List.of(observerB, hiddenB), beliefB, java.util.Optional.empty(), facings, 0, 90);
+                observerB, List.of(observerB, hiddenB), beliefB, java.util.Optional.empty(), facings, 0, 90,
+                staticOnly, List.of());
 
         assertEquals(first, second, 1e-9);
+    }
+
+    @Test void fullyBlindPlayerEarnsNoObservationCredit() {
+        // Roadmap FACING-prework.md §8: a full-blind window (roadmap H2) must suppress
+        // observation credit, not just leave desired-bearing selection unchanged.
+        GridMap map = openRoom(8, 8);
+        var beliefs = new io.github.unofficialret3.cssim.engine.perception.BeliefState();
+        var player = new Player(new PlayerId(1), Side.T, new Mover(map, map.cellCenter(new GridPosition(0, 0)), 0), STEADY);
+        var planner = new GeometryFacingPlanner(map, List.of(player));
+        var facings = Map.of(player.id(), 0.0);
+        List<SightBlocker> staticOnly = List.of(new StaticSightBlocker(map));
+        GridPosition observer = new GridPosition(0, 0);
+
+        player.applyFlash(0, 50, 0);
+        planner.desiredFacing(player, List.of(player), beliefs, java.util.Optional.empty(), facings, 0, 0,
+                staticOnly, List.of());
+        assertTrue(planner.candidatesFrom(observer).stream()
+                        .allMatch(c -> planner.lastObservedForTest(player.id(), c.target()) == null),
+                "fully blind at tick 0: nothing in view should earn observation credit");
+
+        planner.desiredFacing(player, List.of(player), beliefs, java.util.Optional.empty(), facings, 60, 0,
+                staticOnly, List.of());
+        assertTrue(planner.candidatesFrom(observer).stream()
+                        .anyMatch(c -> planner.lastObservedForTest(player.id(), c.target()) != null),
+                "blindness has faded by tick 60: candidates back in view should earn observation credit again");
+    }
+
+    @Test void smokedCandidateBlockedByLiveButNotStaticGeometry() {
+        // Roadmap FACING-prework.md §8: molotov must never touch this, only live smoke.
+        GridMap map = openRoom(10, 10);
+        var player = new Player(new PlayerId(1), Side.T, new Mover(map, map.cellCenter(new GridPosition(0, 0)), 0), STEADY);
+        var planner = new GeometryFacingPlanner(map, List.of(player));
+        GridPosition observer = new GridPosition(0, 0);
+        GridPosition farCell = new GridPosition(6, 0);
+        List<SightBlocker> staticOnly = List.of(new StaticSightBlocker(map));
+        assertFalse(planner.smokedForTest(observer, farCell, staticOnly),
+                "no live hazard yet: static-only geometry already sees this cell");
+
+        SmokeCloud smoke = new SmokeCloud(new GridPosition(3, 0), 0, 0, 100, 2.0);
+        List<SightBlocker> withSmoke = List.of(new StaticSightBlocker(map), smoke);
+        assertTrue(planner.smokedForTest(observer, farCell, withSmoke),
+                "visible under static geometry alone, but a live smoke cloud now sits between observer and target");
+    }
+
+    @Test void burningCandidateDetectedViaActiveHazardNotStaticGeometry() {
+        // Roadmap FACING-prework.md §8: molotov affects relevance/scoring only - it must
+        // never be consulted for visibility (MolotovFire isn't a SightBlocker at all).
+        GridPosition cell = new GridPosition(4, 4);
+        assertFalse(GeometryFacingPlanner.burningForTest(cell, List.of()), "no active hazard: not burning");
+
+        MolotovFire fire = new MolotovFire(cell, 0, 0, 50, 2.0);
+        assertTrue(GeometryFacingPlanner.burningForTest(cell, List.of(fire)));
+    }
+
+    @Test void facingKeepsWorkingWithLiveSmokeAndMolotovPresent() {
+        // Integration check: the full KnowledgeBasedFacing -> RoundSimulator wiring for
+        // live blockers/hazards (roadmap FACING-prework.md §8) doesn't break a live round.
+        var f = new Fixture(openRoom(12, 12));
+        var a = f.add(1, Side.T, 0, 0);
+        f.add(2, Side.CT, 8, 8);
+        f.start(5, 42);
+        f.sim.throwSmoke(a.id(), new GridPosition(4, 4));
+        f.sim.throwMolotov(a.id(), new GridPosition(2, 2));
+
+        f.ticks(20);
+
+        assertTrue(Double.isFinite(f.facing(a)), "facing stays well-defined with live hazards present");
     }
 }

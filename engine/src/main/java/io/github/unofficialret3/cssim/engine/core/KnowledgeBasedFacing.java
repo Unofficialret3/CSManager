@@ -1,7 +1,9 @@
 package io.github.unofficialret3.cssim.engine.core;
 
 import io.github.unofficialret3.cssim.engine.map.GridMap;
+import io.github.unofficialret3.cssim.engine.map.PathHazard;
 import io.github.unofficialret3.cssim.engine.map.Position;
+import io.github.unofficialret3.cssim.engine.map.SightBlocker;
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -103,11 +105,13 @@ public final class KnowledgeBasedFacing implements RoundDriver {
         wrapped.advanceOneTick(round);
         Map<PlayerId, Double> snapshot = new LinkedHashMap<>(facing);
         Map<PlayerId, Double> desired = new LinkedHashMap<>();
+        List<SightBlocker> liveBlockers = simulator == null ? List.of() : simulator.liveBlockers();
+        List<PathHazard> activeHazards = simulator == null ? List.of() : simulator.activeHazards();
         for (Player player : players) {
             if (!player.alive()) {
                 continue;
             }
-            desired.put(player.id(), desiredFacing(player, snapshot));
+            desired.put(player.id(), desiredFacing(player, snapshot, liveBlockers, activeHazards));
         }
         for (Player player : players) {
             if (!player.alive()) continue;
@@ -116,7 +120,8 @@ public final class KnowledgeBasedFacing implements RoundDriver {
         }
     }
 
-    private double desiredFacing(Player player, Map<PlayerId, Double> snapshot) {
+    private double desiredFacing(Player player, Map<PlayerId, Double> snapshot,
+            List<SightBlocker> liveBlockers, List<PathHazard> activeHazards) {
         if (simulator == null) {
             return wrapped.facingDegrees(player.id());
         }
@@ -127,7 +132,7 @@ public final class KnowledgeBasedFacing implements RoundDriver {
         }
         return planner.desiredFacing(player, players, simulator.beliefStateOf(player.id()),
                 wrapped.attentionZone(player.id()), snapshot, simulator.currentTick(),
-                wrapped.facingDegrees(player.id()));
+                wrapped.facingDegrees(player.id()), liveBlockers, activeHazards);
     }
 
     private Player playerById(PlayerId id) {

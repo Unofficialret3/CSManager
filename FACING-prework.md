@@ -244,6 +244,49 @@ This is not a map-specific angle assignment; validate label/ID bias statisticall
 | Map familiarity | Modify learned route/threat priors through the roadmap's player/map knowledge seam | No aim buff and no need to hide the base grid topology initially |
 | New/editable maps | Derive geometry from immutable map content | No watch-area authoring or special cases for A/B/MID labels |
 
+**Smoke/Flash/Molotov implemented (2026-09-16):** Block H's contracts now exist
+(`RoundSimulator.blockers`, `Player.isFullyBlind`/`flashPenalty`, `MolotovFire`
+implementing `PathHazard`), so these three extension points are wired into
+`GeometryFacingPlanner`. `KnowledgeBasedFacing` threads two new per-tick snapshot
+parameters down from `RoundSimulator` (`liveBlockers()`, `activeHazards()`, both new
+package-private accessors) alongside the existing facings/beliefs/intent snapshot,
+keeping roadmap §6's "compute all facing choices from the same snapshot" rule. Candidate
+*generation* (`candidatesFrom`, cached per observer cell) stays static-only and
+untouched, per §9's caching guidance — only the live per-tick queries changed:
+
+- **Flash:** the observation-credit loop and `teammateCovers` now skip a fully blind
+  player/teammate (`Player.isFullyBlind`) entirely — a blinded player still turns toward
+  its best candidate, it just stops banking false "I actually saw this" credit while
+  blind. No new penalty anywhere; `DuelModel`'s own reaction-time penalty (H2) is
+  untouched, matching the "no second penalty" limit.
+- **Smoke:** the observation-credit and `teammateCovers` checks now use the round's real
+  live blocker list (static geometry plus every live `SmokeCloud`) instead of a
+  static-only one. User-decided scope: score-only reweighting, not candidate
+  regeneration — `score()` detects a candidate visible under static geometry but blocked
+  live (`smoked`), suppresses its staleness ("not checked recently") bonus to zero, and
+  applies a new placeholder `SMOKE_DISCOUNT` (0.35) so an un-smoked candidate wins
+  instead. Documented limit: if no un-smoked alternative exists nearby, the AI still aims
+  at *some* discounted, smoked candidate — candidate-position regeneration near live
+  smoke is deferred as a follow-up, not built speculatively.
+- **Molotov:** unchanged as a non-`SightBlocker` (no LOS/candidate-generation effect at
+  all — the "don't equate non-traversability with blocked sight" limit was already true
+  by construction). `score()` adds a placeholder `FIRE_DISCOUNT` (0.20) when a
+  candidate's own cell currently burns (via the existing `PathHazard.extraCost`
+  abstraction `Pathfinder` already uses). `routeDistanceCache`/`buildDistanceField`
+  (belief-projection routing) stays hazard-free by design — fire affects a candidate's
+  desirability directly, not the belief-projection route math, keeping this bounded
+  instead of reopening the Dijkstra-vs-caching tradeoff §9 already resolved for
+  candidate geometry.
+
+New focused tests cover blind-self/blind-teammate credit suppression, the
+static-visible-but-live-blocked "smoked" detection, and burning-cell detection via the
+live hazard list, plus one full `KnowledgeBasedFacing`/`RoundSimulator` wiring check with
+real thrown smoke and molotov. Full Java suite and Javadocs pass. `batch:run --n 200
+--seed 42` (default scenario; F-block's standard sanity gate) shows a small, expected
+shift — A 29.5%→30.5%, mean duration 5.5s→5.6s — well within the unchanged 95% CI
+overlap, consistent with a narrow correctness fix rather than a policy change; the
+default scenario already throws smoke/flash sometimes via H4's wired-in utility AI.
+
 Separate static geometric opportunities from live observations. It is valid to know
 where a corridor is from the map. It is not valid to know which unseen corridor has a
 new smoke or enemy. Only observed dynamic changes may influence attention preferences;

@@ -14,6 +14,18 @@ final class GeometryFacingPlanner {
     static final int MIN_DWELL_TICKS = 12;
     private static final double SWITCH_MARGIN = 0.20;
     private static final double STRONG_EVIDENCE = 0.70;
+    /** Placeholder discount (roadmap FACING-prework.md §8) for a candidate currently
+     * hidden behind live smoke rather than static geometry — bigger than {@link
+     * #TEAMMATE_COVERAGE_BONUS} because "I actually cannot see this" is a harder fact
+     * than "someone else might be watching it," but still small enough that strong
+     * belief evidence for that approach can outweigh it. */
+    private static final double SMOKE_DISCOUNT = 0.35;
+    /** Placeholder discount (roadmap FACING-prework.md §8) for a candidate whose
+     * approach currently burns — real players rarely walk through active fire, so it's
+     * a softer, purely-relevance discount, not a visibility one (molotov never blocks
+     * sight; see {@code MolotovFire}'s own Javadoc). */
+    private static final double FIRE_DISCOUNT = 0.20;
+    private static final double TEAMMATE_COVERAGE_BONUS = 0.30;
 
     /** One static, procedurally-derived area that can be watched from an observer cell. */
     record Candidate(GridPosition target, int angularBin, boolean visibilityBoundary, double distanceCells) { }
@@ -42,24 +54,33 @@ final class GeometryFacingPlanner {
         for (Player player : players) attention.put(player.id(), new Attention());
     }
 
-    /** Selects a desired facing without receiving any enemy's hidden live position. */
+    /** Selects a desired facing without receiving any enemy's hidden live position.
+     * {@code liveBlockers} and {@code activeHazards} are this tick's real dynamic
+     * state (roadmap FACING-prework.md §8: smoke and molotov) — {@code liveBlockers}
+     * is only used for judging *actual* current visibility (observation credit,
+     * teammate coverage, smoke deprioritization), never for candidate geometry itself,
+     * which stays static-only and cached (roadmap §9). */
     double desiredFacing(Player player, List<Player> players, BeliefState beliefs,
                          Optional<ZoneId> intent, Map<PlayerId, Double> facings,
-                         int now, double fallback) {
+                         int now, double fallback,
+                         List<SightBlocker> liveBlockers, List<PathHazard> activeHazards) {
         Position origin = player.mover().position();
         GridPosition observer = map.gridPositionOf(origin);
         List<Candidate> candidates = candidatesFrom(observer);
         if (candidates.isEmpty()) return fallback;
         Attention current = attention.get(player.id());
-        for (Candidate candidate : candidates) {
-            Position target = map.cellCenter(candidate.target());
-            if (new SightCone(facings.get(player.id()), 90).isVisible(
-                    map, origin, target, List.of(staticBlocker))) current.lastObserved.put(candidate.target(), now);
+        if (!player.isFullyBlind(now)) {
+            for (Candidate candidate : candidates) {
+                Position target = map.cellCenter(candidate.target());
+                if (new SightCone(facings.get(player.id()), 90).isVisible(
+                        map, origin, target, liveBlockers)) current.lastObserved.put(candidate.target(), now);
+            }
         }
         Optional<Double> intentBearing = intent.flatMap(zone -> routeBearing(observer, zone));
         Choice best = null;
         for (Candidate candidate : candidates) {
-            Choice choice = score(player, players, beliefs, intentBearing, facings, observer, candidate, current, now);
+            Choice choice = score(player, players, beliefs, intentBearing, facings, observer, candidate, current, now,
+                    liveBlockers, activeHazards);
             if (best == null || choice.score() > best.score() + 1e-12
                     || Math.abs(choice.score() - best.score()) <= 1e-12
                     && candidate.angularBin() < best.candidate().angularBin()) best = choice;
@@ -71,7 +92,8 @@ final class GeometryFacingPlanner {
         }
         Choice retained = current.target == null ? null : candidates.stream()
                 .filter(candidate -> candidate.target().equals(current.target)).findFirst()
-                .map(candidate -> score(player, players, beliefs, intentBearing, facings, observer, candidate, current, now))
+                .map(candidate -> score(player, players, beliefs, intentBearing, facings, observer, candidate, current, now,
+                        liveBlockers, activeHazards))
                 .orElse(null);
         boolean dwell = retained != null && now - current.selectedTick < MIN_DWELL_TICKS;
         boolean keep = retained != null && (dwell && best.evidence() < STRONG_EVIDENCE
@@ -87,18 +109,44 @@ final class GeometryFacingPlanner {
     /** Separately logged terms can be exposed later without changing the policy. */
     private Choice score(Player player, List<Player> players, BeliefState beliefs,
                          Optional<Double> intentBearing, Map<PlayerId, Double> facings,
-                         GridPosition observer, Candidate candidate, Attention current, int now) {
+                         GridPosition observer, Candidate candidate, Attention current, int now,
+                         List<SightBlocker> liveBlockers, List<PathHazard> activeHazards) {
         Position origin = player.mover().position();
         double bearing = bearing(origin, map.cellCenter(candidate.target()));
         double evidence = evidenceFor(player, players, beliefs, observer, bearing, now);
         double geometry = (candidate.visibilityBoundary() ? 0.55 : 0.25)
                 + 0.20 * Math.min(1.0, candidate.distanceCells() / HORIZON_CELLS);
         double intent = intentBearing.map(value -> 0.75 * alignment(bearing, value)).orElse(0.0);
-        double covered = teammateCovers(player, players, candidate, facings) ? 0.30 : 0.0;
+        double covered = teammateCovers(player, players, candidate, facings, liveBlockers, now)
+                ? TEAMMATE_COVERAGE_BONUS : 0.0;
         double turnCost = 0.15 * angularDistance(facings.get(player.id()), bearing) / 180.0;
+        boolean smoked = smoked(observer, candidate.target(), liveBlockers);
         Integer observed = current.lastObserved.get(candidate.target());
-        double unchecked = observed == null ? 0.15 : 0.15 * Math.min(1.0, (now - observed) / 100.0);
-        return new Choice(candidate, geometry + 1.75 * evidence + intent + unchecked - covered - turnCost, evidence);
+        double unchecked = smoked ? 0.0 : observed == null ? 0.15 : 0.15 * Math.min(1.0, (now - observed) / 100.0);
+        double smokeDiscount = smoked ? SMOKE_DISCOUNT : 0.0;
+        double fireDiscount = burning(candidate.target(), activeHazards) ? FIRE_DISCOUNT : 0.0;
+        return new Choice(candidate, geometry + 1.75 * evidence + intent + unchecked
+                - covered - turnCost - smokeDiscount - fireDiscount, evidence);
+    }
+
+    /** A candidate's own cell currently costs extra to path through (roadmap H3):
+     * treated as a relevance discount, never as blocked sight — molotov isn't a
+     * {@link SightBlocker} and this must not touch any visibility computation. */
+    private static boolean burning(GridPosition cell, List<PathHazard> activeHazards) {
+        for (PathHazard hazard : activeHazards) {
+            if (hazard.extraCost(cell) > 0) return true;
+        }
+        return false;
+    }
+
+    /** {@code target} is visible under static geometry alone but not under
+     * {@code liveBlockers} — i.e. hidden behind live smoke rather than a wall
+     * (roadmap FACING-prework.md §8). Ignores facing/FOV entirely, same as candidate
+     * generation itself: this is a property of the candidate, not of which way the
+     * player currently looks. */
+    private boolean smoked(GridPosition observer, GridPosition target, List<SightBlocker> liveBlockers) {
+        return LineOfSight.isVisible(observer, target, List.of(staticBlocker))
+                && !LineOfSight.isVisible(observer, target, liveBlockers);
     }
 
     /** One enemy belief contributes once, by route alignment, never once per opening. */
@@ -117,14 +165,17 @@ final class GeometryFacingPlanner {
         return strongest;
     }
 
-    /** Previous-facing snapshot prevents same-tick coordination leaks. */
+    /** Previous-facing snapshot prevents same-tick coordination leaks. A fully blind
+     * teammate (roadmap H2) provides no real coverage, same as blind self gets no
+     * observation credit above. */
     private boolean teammateCovers(Player player, List<Player> players, Candidate candidate,
-                                   Map<PlayerId, Double> facings) {
+                                   Map<PlayerId, Double> facings, List<SightBlocker> liveBlockers, int now) {
         Position target = map.cellCenter(candidate.target());
         for (Player teammate : players) {
             if (teammate == player || !teammate.alive() || teammate.side() != player.side()) continue;
+            if (teammate.isFullyBlind(now)) continue;
             if (new SightCone(facings.get(teammate.id()), 90).isVisible(
-                    map, teammate.mover().position(), target, List.of(staticBlocker))) return true;
+                    map, teammate.mover().position(), target, liveBlockers)) return true;
         }
         return false;
     }
@@ -256,5 +307,25 @@ final class GeometryFacingPlanner {
         if (result <= -180.0) result += 360.0;
         if (result > 180.0) result -= 360.0;
         return result;
+    }
+
+    // ---- Test-only hooks --------------------------------------------------------------
+    // Package-private: only GeometryFacingPlannerTest/KnowledgeBasedFacingTest use these,
+    // to check the H8 hazard-awareness terms directly rather than reverse-engineering them
+    // from a chosen bearing, same reasoning as RoundSimulator's own test-only hooks.
+
+    /** @return whether {@code target} is currently smoked from {@code observer}, as {@link #score} sees it */
+    boolean smokedForTest(GridPosition observer, GridPosition target, List<SightBlocker> liveBlockers) {
+        return smoked(observer, target, liveBlockers);
+    }
+
+    /** @return whether {@code target} currently burns, as {@link #score} sees it */
+    static boolean burningForTest(GridPosition target, List<PathHazard> activeHazards) {
+        return burning(target, activeHazards);
+    }
+
+    /** @return the tick {@code candidateTarget} was last actually observed by {@code playerId}, or {@code null} */
+    Integer lastObservedForTest(PlayerId playerId, GridPosition candidateTarget) {
+        return attention.get(playerId).lastObserved.get(candidateTarget);
     }
 }

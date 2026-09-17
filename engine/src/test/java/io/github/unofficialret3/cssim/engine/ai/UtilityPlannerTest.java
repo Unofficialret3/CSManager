@@ -7,6 +7,7 @@ import io.github.unofficialret3.cssim.engine.utility.SmokeCloud;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -30,7 +31,7 @@ class UtilityPlannerTest {
     @Test void emptyKnowledgeHasZeroResourceValueForBothKinds() {
         for (UtilityKind kind : List.of(UtilityKind.SMOKE, UtilityKind.FLASH)) {
             assertEquals(0, UtilityPlanner.plan(map, cell(2), List.of(), List.of(ally(0)), blockers,
-                    List.of(), Side.T, kind, 2, 0).value());
+                    List.of(), Side.T, kind, 2, 0, Optional.empty()).value());
         }
     }
 
@@ -62,15 +63,15 @@ class UtilityPlannerTest {
 
     @Test void repeatedThrowsCostInventoryAndReservationsExpire() {
         var first = UtilityPlanner.plan(map, cell(2), threat, List.of(ally(0)), blockers,
-                List.of(), Side.T, UtilityKind.FLASH, 2, 0);
+                List.of(), Side.T, UtilityKind.FLASH, 2, 0, Optional.empty());
         var reservation = new UtilityPlanner.Reservation(Side.T, UtilityKind.FLASH, first.target(), 20);
         var repeated = UtilityPlanner.plan(map, cell(2), threat, List.of(ally(0)), blockers,
-                List.of(reservation), Side.T, UtilityKind.FLASH, 2, 0);
+                List.of(reservation), Side.T, UtilityKind.FLASH, 2, 0, Optional.empty());
         assertTrue(repeated.value() < first.value());
         assertEquals(first, UtilityPlanner.plan(map, cell(2), threat, List.of(ally(0)), blockers,
-                List.of(reservation), Side.T, UtilityKind.FLASH, 2, 20));
+                List.of(reservation), Side.T, UtilityKind.FLASH, 2, 20, Optional.empty()));
         assertTrue(UtilityPlanner.plan(map, cell(2), threat, List.of(ally(0)), blockers,
-                List.of(), Side.T, UtilityKind.FLASH, 1, 0).value() < first.value());
+                List.of(), Side.T, UtilityKind.FLASH, 1, 0, Optional.empty()).value() < first.value());
         assertTrue(map.cellAt(first.target().x(), first.target().y()).walkable());
         assertNotEquals(cell(13), first.target());
     }

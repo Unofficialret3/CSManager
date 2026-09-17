@@ -8,6 +8,7 @@ import io.github.unofficialret3.cssim.engine.utility.SmokeCloud;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /** Internal deterministic local planner; accepts knowledge snapshots, never enemy players. */
 final class UtilityPlanner {
@@ -20,12 +21,23 @@ final class UtilityPlanner {
     /** Internal selected feasible target and resource value, before preference/noise. */
     record Plan(GridPosition target, double value) { }
 
+    /** Unsourced placeholder, pending Block D6/G3 calibration, matching this file's
+     * existing constants' status (roadmap I, §4.4): a gameplan's requested utility
+     * zone multiplies an already-positive local opportunity; it can never turn a
+     * zero-opportunity target positive. */
+    private static final double REQUESTED_ZONE_BONUS_MULTIPLIER = 1.5;
+
     private UtilityPlanner() { }
 
-    /** Bounded geometry search; stable ring order breaks ties without extra RNG draws. */
+    /** Bounded geometry search; stable ring order breaks ties without extra RNG draws.
+     *
+     * @param requestedZone a gameplan's requested utility zone (roadmap I, §4.4), if
+     *                      any — multiplies an already-positive candidate's value
+     *                      toward that zone; never raises a zero-opportunity target
+     */
     static Plan plan(GridMap map, GridPosition origin, List<Threat> threats, List<Ally> allies,
                      List<SightBlocker> blockers, List<Reservation> reservations, Side side,
-                     UtilityKind kind, int remaining, int now) {
+                     UtilityKind kind, int remaining, int now, Optional<ZoneId> requestedZone) {
         if (threats.isEmpty()) return new Plan(origin, 0);
         List<GridPosition> candidates = new ArrayList<>();
         add(map, candidates, origin);
@@ -57,6 +69,10 @@ final class UtilityPlanner {
             }
             // Saving the last grenade has value, but never makes a useful throw ineligible.
             value *= remaining / (remaining + 0.25);
+            if (requestedZone.isPresent()
+                    && requestedZone.get().equals(map.cellAt(target.x(), target.y()).zoneId())) {
+                value *= REQUESTED_ZONE_BONUS_MULTIPLIER;
+            }
             if (value > best.value()) best = new Plan(target, value);
         }
         return best;

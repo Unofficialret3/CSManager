@@ -655,11 +655,14 @@ public final class TacticalAi implements RoundDriver {
             }
         }
         GridPosition origin = map.gridPositionOf(player.mover().position());
+        UtilityObjective utilityObjective = gameplanUtilityObjectives.get(player.id());
         for (UtilityKind kind : List.of(UtilityKind.SMOKE, UtilityKind.FLASH)) {
             int remaining = kind == UtilityKind.SMOKE ? smokeCount : flashCount;
             if (remaining == 0) continue;
+            Optional<ZoneId> requestedZone = utilityObjective != null && utilityObjective.kind() == kind
+                    ? Optional.of(utilityObjective.zone()) : Optional.empty();
             UtilityPlanner.Plan plan = UtilityPlanner.plan(map, origin, threats, allies,
-                    simulator.liveBlockers(), utilityReservations, player.side(), kind, remaining, now);
+                    simulator.liveBlockers(), utilityReservations, player.side(), kind, remaining, now, requestedZone);
             ZoneId zone = map.cellAt(plan.target().x(), plan.target().y()).zoneId();
             if (zone == null) zone = nearestSiteTo(player);
             TacticalAction action = kind == UtilityKind.SMOKE

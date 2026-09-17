@@ -116,8 +116,7 @@ public final class Engine {
      *
      * @return the mutated {@link MatchState}, same instance as {@link #state()}
      * @throws IllegalStateException if this is a round-aware engine currently awaiting
-     *                                {@link RoundStart} decisions, or whose round has
-     *                                already finished
+     *                                {@link RoundStart} decisions
      */
     public MatchState advanceOneTick() {
         if (roundSetup != null) {
@@ -134,7 +133,12 @@ public final class Engine {
                 }
                 return state;
             }
-            throw new IllegalStateException("round already finished");
+            // roundPhase == FINISHED (or ROUND_ENDED, unreachable in P2): an extra tick
+            // after the round already ended is a benign race for a frame-driven caller
+            // (e.g. the viewer stepping once more before it notices completion) — matches
+            // RoundSimulator's own established no-op-when-over philosophy, not a caller
+            // error like the two throws above.
+            return state;
         }
         return advanceInternalTick();
     }

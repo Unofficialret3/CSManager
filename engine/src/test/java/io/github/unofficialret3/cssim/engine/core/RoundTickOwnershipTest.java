@@ -112,6 +112,21 @@ class RoundTickOwnershipTest {
     }
 
     @Test
+    void advanceOneTickIsANoOpOnceAnAlreadyFinishedRoundAwareEngine() {
+        Engine engine = readyToRunEngine(standardSetup(arena01()), 42L);
+        while (!engine.isFinished()) {
+            engine.advanceOneTick();
+        }
+        int tickIndexAtFinish = engine.state().tickIndex();
+
+        engine.advanceOneTick();
+        engine.advanceOneTick();
+
+        assertTrue(engine.isFinished());
+        assertEquals(tickIndexAtFinish, engine.state().tickIndex());
+    }
+
+    @Test
     void driverFactoryReceivesTheAssemblyAndEngineBeforeTheRoundStarts() {
         RoundSetup setup = standardSetup(arena01());
         var seenTactical = new Object() { io.github.unofficialret3.cssim.engine.ai.TacticalAi value; };

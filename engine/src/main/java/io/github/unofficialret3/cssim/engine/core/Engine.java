@@ -115,8 +115,41 @@ public final class Engine {
      * run-to-completion call (roadmap 1.9).
      *
      * @return the mutated {@link MatchState}, same instance as {@link #state()}
+     * @throws IllegalStateException if this is a round-aware engine currently awaiting
+     *                                {@link RoundStart} decisions, or whose round has
+     *                                already finished
      */
     public MatchState advanceOneTick() {
+        if (roundSetup != null) {
+            if (roundPhase == MatchPhase.CREATED || roundPhase == MatchPhase.AWAITING_ROUND_DECISIONS) {
+                throw new IllegalStateException("cannot advance ticks while awaiting round decisions");
+            }
+            if (roundPhase == MatchPhase.RUNNING) {
+                activeSimulator.advanceOneTick();
+                if (activeAssembly.round().isOver()) {
+                    // P2 handles exactly one round; this collapses straight to FINISHED
+                    // rather than pausing at ROUND_ENDED, which P9 uses once
+                    // AWAITING_ROUND_DECISIONS reopens for a second round.
+                    roundPhase = MatchPhase.FINISHED;
+                }
+                return state;
+            }
+            throw new IllegalStateException("round already finished");
+        }
+        return advanceInternalTick();
+    }
+
+    /**
+     * Package-private: the clock bump and {@link Tick} event only, reused by the
+     * public {@link #advanceOneTick()} above (legacy engines, and round-aware engines
+     * outside {@link MatchPhase#RUNNING}) and by {@link RoundSimulator}'s own tick
+     * (roadmap I, P2) — never re-entrant through the public method above, which is
+     * what made the old {@code RoundSimulator}-calls-{@code Engine} call graph
+     * recursive.
+     *
+     * @return the mutated {@link MatchState}, same instance as {@link #state()}
+     */
+    MatchState advanceInternalTick() {
         state.advanceTick();
         state.eventStream().add(new Tick(state.tickIndex()));
         return state;
@@ -224,6 +257,11 @@ public final class Engine {
         roundPhase = MatchPhase.RUNNING;
         activeAssembly = StandardRound.assemble(roundSetup, this);
         activeDriver = driverFactory.apply(activeAssembly, this);
+        activeSimulator = new RoundSimulator(this, activeAssembly.round(), activeAssembly.map(),
+                List.of(new io.github.unofficialret3.cssim.engine.map.StaticSightBlocker(activeAssembly.map())),
+                activeAssembly.weapon(), activeDriver);
+        activeAssembly.look().attachSimulator(activeSimulator);
+        activeAssembly.tactical().attachSimulator(activeSimulator);
     }
 
     /**
@@ -253,6 +291,48 @@ public final class Engine {
     public List<AcceptedInput> journal() {
         requireRoundAware();
         return List.copyOf(journal);
+    }
+
+    /**
+     * Returns this round-aware match's current round state.
+     *
+     * @return the round
+     * @throws IllegalStateException if this engine is not round-aware, or no round has
+     *                                 been assembled yet
+     */
+    public RoundState round() {
+        return activeAssembly().round();
+    }
+
+    /**
+     * Returns this round-aware match's simulator, once the round has started.
+     *
+     * @return the simulator
+     * @throws IllegalStateException if this engine is not round-aware, or the round
+     *                                 has not started yet
+     */
+    public RoundSimulator simulator() {
+        requireRoundAware();
+        if (activeSimulator == null) {
+            throw new IllegalStateException("round has not started yet — submit both RoundStart decisions first");
+        }
+        return activeSimulator;
+    }
+
+    /**
+     * Returns this round-aware match's round driver, once the round has started —
+     * whatever this engine's driver factory (roadmap I, P2 §8) produced.
+     *
+     * @return the driver
+     * @throws IllegalStateException if this engine is not round-aware, or the round
+     *                                 has not started yet
+     */
+    public RoundDriver driver() {
+        requireRoundAware();
+        if (activeDriver == null) {
+            throw new IllegalStateException("round has not started yet — submit both RoundStart decisions first");
+        }
+        return activeDriver;
     }
 
     /**

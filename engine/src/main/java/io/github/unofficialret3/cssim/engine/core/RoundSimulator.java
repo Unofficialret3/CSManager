@@ -194,7 +194,7 @@ public final class RoundSimulator {
         advanceCombat();
         BombState beforeBombTick = round.bomb().state();
         round.advanceOneTick();
-        engine.advanceOneTick();
+        engine.advanceInternalTick();
         if (beforeBombTick instanceof Planting planting && round.bomb().state() instanceof Planted) {
             engine.state().eventStream().add(new BombPlanted(engine.state().tickIndex(), planting.planterId(), planting.site()));
             recordPlantSound(planting.planterId());

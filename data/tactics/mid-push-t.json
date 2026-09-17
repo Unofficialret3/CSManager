@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "mid-push-t",
+  "revision": "p3-v1",
+  "mapId": "arena_01",
+  "side": "T",
+  "displayName": "Fast MID Push",
+  "tags": ["RUSH", "FAST_TEMPO", "MID_CONTROL"],
+  "slots": [
+    {"role": "Entry", "zoneObjective": "MID"},
+    {"role": "Support", "zoneObjective": "MID", "utilityObjective": {"kind": "SMOKE", "zone": "MID"}},
+    {"zoneObjective": "MID"},
+    {"role": "Anchor", "zoneObjective": "MID"},
+    {"role": "Lurker", "zoneObjective": "A_SITE"}
+  ]
+}

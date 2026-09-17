@@ -3819,3 +3819,82 @@ actually consumes a replayed journal in production; building the dedicated type 
 would be speculative. `RoundDecisionReplayController` itself, and its
 mismatch-fails-clearly contract, are deferred to whichever later slice (P5 or P9)
 first loads a recorded journal for real.
+
+## 2026-09-17 — Block I P3: gameplan vertical slice
+
+**Decision:** Implemented per
+`docs/superpowers/plans/2026-09-17-block-i-p3-gameplan-vertical-slice.md`, which
+implements `docs/superpowers/specs/2026-09-17-block-i-p3-gameplan-vertical-slice-design.md`.
+`engine.tactics` gains `GameplanDefinition`/`GameplanSlot`/`UtilityObjective`/
+`TacticArchetype`/`GameplanAssignment` (five-slot, single-phase zone-and-utility plans
+for one side on one map) and a `GameplanLoader` that validates them against a loaded
+`GridMap` and `RoleCatalog` before anything downstream sees them. `TacticalAi` gained a
+9-arg constructor taking per-player `gameplanZoneObjectives`/
+`gameplanUtilityObjectives` maps, and `UtilityPlanner.plan()` gained a `requestedZone`
+parameter. Two fixture plans (`data/tactics/measured-default-t.json`,
+`data/tactics/mid-push-t.json`) and `GameplanBehaviorComparisonTest` close the slice out
+by proving the mechanism actually changes behavior, not just that it type-checks.
+
+**Why no new `TacticalAction` types were needed:** `Push`/`Hold` were already
+zone-parameterized (`Push(ZoneId)`, `Hold(ZoneId)`) — the only gap was that
+`candidatesFor()` hardcoded their zone argument to `siteA`/`siteB` regardless of what a
+bound player's actual objective was. Reading `gameplanZoneObjectives.get(player.id())`
+where present, and falling back to the two hardcoded sites otherwise, was enough; no
+new action, no new scoring path.
+
+**Why a bound player's site candidates are replaced, not added-to-with-a-bonus:** P3's
+DoD asks for a mechanical proof that a plan changes a player's real goals — the
+comparison test needs to see players who are physically incapable of choosing a
+non-plan zone, not players who are merely nudged toward one. A probabilistic
+bonus/multiplier on top of the existing site candidates would have left the effect
+size dependent on `AiWeights` tuning, exactly the kind of noisy, easy-to-fake signal
+this slice needed to avoid. That's deliberately deferred, not rejected: P4's
+Discipline/RoleRule integration is where a soft, overridable bias belongs, once there's
+a reason for a bound player to ever deviate from their plan.
+
+**The `atASite` → `atDestination` fix, and why it was necessary:** `candidatesFor()`'s
+existing gate for offering `Peek`/`Reposition` only fired once a player's current zone
+equaled `siteA` or `siteB` — reasonable when every T/CT was always headed to a site,
+but wrong once a gameplan could bind a player to a non-site zone like `MID`. Without
+the fix, a MID-anchored player would arrive, have nothing left to do (Push to a zone
+it's already in is a no-op the scorer never picks), and simply stand still for the rest
+of the round instead of peeking or repositioning within MID. `atDestination` now also
+treats a bound player's own `objectiveZone` as "arrived."
+
+**Why `engine.ai` importing `engine.tactics.UtilityObjective` is intentional and
+one-directional:** the original design spec's language implied `engine.ai` and
+`engine.tactics` were fully decoupled; in practice `TacticalAi`'s constructor and
+`UtilityPlanner.plan()` both need to read a gameplan's per-slot utility priority, which
+is a `tactics` type. The roadmap's own stated module layering is
+`engine.tactics` → `engine.ai` (tactics sits below ai, the way `combat`/`perception`
+sit below `ai`), so this import is the correct direction and was always intended — this
+entry corrects the design spec's over-stated claim rather than reflecting a deviation
+from it.
+
+**Why the utility-intent bonus is a multiplier applied in `UtilityPlanner.plan()`'s
+search loop, not inside `value()`:** it matches the existing reservation-overlap
+penalty's own placement (`value /= 1 + 4 * overlap`, applied after `value()` returns,
+in the same loop) rather than introducing a second convention for the same kind of
+post-hoc adjustment. Multiplying a value that's already `> 0` — instead of adding a
+flat bonus, or applying the multiplier inside `value()` before the reservation penalty
+and remaining-grenade discount run — guarantees `REQUESTED_ZONE_BONUS_MULTIPLIER`
+(1.5) can never turn a zero-opportunity target (no visible threat, no useful cloud/
+flash placement) into a chosen throw; a gameplan can amplify a real opportunity, never
+invent one.
+
+**Why this slice's comparison test builds its own round construction rather than
+reusing `StandardRound`/`BatchRunner`:** no production caller resolves a
+`GameplanAssignment` into player-bound objectives yet — that's P5's job, once an IGL
+selector exists to pick a plan and bind it to a roster, and P8's job to route the
+result into `BatchRunner`. Routing `GameplanBehaviorComparisonTest` through
+`StandardRound` today would mean inventing a fake integration point now and discarding
+it once the real one lands. `GameplanBehaviorComparisonTest` instead builds a minimal
+`Engine`/`RoundState`/`TacticalAi`/`KnowledgeBasedFacing`/`RoundSimulator` harness
+directly, the same primitives `StandardRound.assemble()` wires together, and asserts
+that the `mid-push-t` fixture's five T players spend measurably more of the round's
+first 200 ticks in `MID` than `measured-default-t`'s players do, averaged over ten
+seeds (100–109) — confirmed manually per-seed, not just on the averages: 9 of 10 seeds
+show the mid-push plan strictly ahead (one seed, 111 vs. 128 ticks, is the sole
+exception), and the ten-seed averages differ by roughly 2.8x (≈323 vs. ≈115 ticks),
+consistent with a real positional effect rather than seed noise or a wiring defect
+that would have made the two plans indistinguishable.

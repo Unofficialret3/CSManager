@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "measured-default-t",
+  "revision": "p3-v1",
+  "mapId": "arena_01",
+  "side": "T",
+  "displayName": "Measured Default",
+  "tags": ["DEFAULT", "SLOW_TEMPO"],
+  "slots": [
+    {"role": "Anchor", "zoneObjective": "A_SITE"},
+    {"role": "Support", "zoneObjective": "A_SITE"},
+    {"zoneObjective": "MID"},
+    {"role": "Entry", "zoneObjective": "B_SITE"},
+    {"role": "Lurker", "zoneObjective": "B_SITE"}
+  ]
+}

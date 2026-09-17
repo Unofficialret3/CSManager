@@ -169,7 +169,9 @@ public final class Engine {
      * @param decision the controller's decision
      * @throws IllegalStateException if there is no pending decision point to resolve —
      *                                {@link #advanceToNextDecisionPoint()} must be
-     *                                called first
+     *                                called first — or the pending decision point is
+     *                                round-scoped (use {@link #submit(Side, Decision)}
+     *                                instead)
      */
     public void submit(Decision decision) {
         if (phase != Phase.AWAITING_SUBMIT) {
@@ -225,9 +227,10 @@ public final class Engine {
     }
 
     /**
-     * Returns whether the decision-point protocol has nothing left queued. Today this
-     * becomes {@code true} once {@link MatchStart} is resolved; Block C broadens this to
-     * mean the match/BO has actually concluded, once round-based decision points exist.
+     * Returns whether the decision-point protocol has nothing left queued. For a legacy
+     * (non-round-aware) engine this becomes {@code true} once {@link MatchStart} is
+     * resolved; for a round-aware engine it becomes {@code true} once the round has run
+     * to completion (see {@link MatchPhase#FINISHED}).
      *
      * @return {@code true} if there is no further decision point to advance to
      */

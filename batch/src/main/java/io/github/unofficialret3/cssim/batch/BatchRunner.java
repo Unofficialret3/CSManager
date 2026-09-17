@@ -170,28 +170,29 @@ public final class BatchRunner {
     /** Optional package-local observer reuses exactly the production setup and simulation path. */
     static EventStream play(Scenario scenario, long seed, EncounterTrace trace) {
         var setup = scenario.toRoundSetup();
-        var assembly = StandardRound.assemble(setup, seed);
-
-        RoundDriver driver = assembly.look();
+        java.util.function.BiFunction<StandardRound.Assembly, Engine, RoundDriver> driverFactory =
+                trace == null
+                        ? (assembly, engine) -> assembly.look()
+                        : (assembly, engine) -> new RoundDriver() {
+                            @Override public void advanceOneTick(RoundState state) {
+                                assembly.look().advanceOneTick(state);
+                                trace.sample(engine.state().tickIndex(), state, assembly.tactical(), assembly.look());
+                            }
+                            @Override public double facingDegrees(PlayerId id) { return assembly.look().facingDegrees(id); }
+                            @Override public java.util.Optional<ZoneId> attentionZone(PlayerId id) { return assembly.look().attentionZone(id); }
+                        };
+        var engine = new Engine(setup, seed, driverFactory);
+        engine.submit(new DummyController().decide(engine.advanceToNextDecisionPoint()));
+        var roundStart = engine.advanceToNextDecisionPoint();
+        var controller = new DummyController();
+        engine.submit(Side.T, controller.decide(roundStart));
+        engine.submit(Side.CT, controller.decide(roundStart));
         if (trace != null) {
-            driver = new RoundDriver() {
-                @Override public void advanceOneTick(RoundState state) {
-                    assembly.look().advanceOneTick(state);
-                    trace.sample(assembly.engine().state().tickIndex(), state, assembly.tactical(), assembly.look());
-                }
-                @Override public double facingDegrees(PlayerId id) { return assembly.look().facingDegrees(id); }
-                @Override public java.util.Optional<ZoneId> attentionZone(PlayerId id) { return assembly.look().attentionZone(id); }
-            };
+            trace.attach(engine.simulator());
         }
-
-        var simulator = new RoundSimulator(assembly.engine(), assembly.round(), assembly.map(),
-                List.of(new StaticSightBlocker(assembly.map())), assembly.weapon(), driver);
-        if (trace != null) {
-            trace.attach(simulator);
+        while (!engine.isFinished()) {
+            engine.advanceOneTick();
         }
-        assembly.look().attachSimulator(simulator);
-        assembly.tactical().attachSimulator(simulator);
-        simulator.runToCompletion();
-        return assembly.engine().state().eventStream();
+        return engine.state().eventStream();
     }
 }

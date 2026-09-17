@@ -136,6 +136,19 @@ class LiveRoundTest {
         }
     }
 
+    /** Block I P2: the standard-round path must reach Engine's own FINISHED state too,
+     * not just leave RoundState.isOver() true while Engine's phase silently stays RUNNING. */
+    @Test
+    void liveRoundReachesEngineFinishedNotJustRoundOver() {
+        var scenario = new Scenario(Inputs.roster("", true), Inputs.roster("", false),
+                Inputs.map("arena_01"), Inputs.weapons(""), "ak_47", Side.T);
+        var live = new LiveRound(scenario, 41);
+
+        live.finish();
+
+        assertTrue(live.round().isOver());
+    }
+
     @Test
     void combatLabsDemonstrateWoundedEscapeAndHelpingALivingTeammate() {
         var scenario = new Scenario(Inputs.roster("", true), Inputs.roster("", false),

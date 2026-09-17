@@ -3736,3 +3736,72 @@ only enforced against `toRoundSetup()`, today's one producer, via a pinning test
 (`ScenarioTest.toRoundSetupOrdersPlayersOneThroughTenAscending`). Enforcing it across
 multiple producers is explicitly deferred to P2, once a second producer (e.g. a replay
 loader) actually exists to enforce it against.
+
+## 2026-09-17 — Block I P2: round decision barrier, journal and tick ownership
+
+**Decision:** Implemented per
+`docs/superpowers/plans/2026-09-17-block-i-p2-round-lifecycle.md`, which implements
+`docs/superpowers/specs/2026-09-17-block-i-p2-round-lifecycle-design.md`. `Engine`
+gains a second, round-aware constructor family (`Engine(RoundSetup, long)` and
+`Engine(RoundSetup, long, BiFunction<Assembly, Engine, RoundDriver>)`), a `MatchPhase`
+lifecycle (`CREATED → AWAITING_ROUND_DECISIONS → RUNNING → FINISHED`, with
+`ROUND_ENDED` reserved for P9), a two-sided `submit(Side, Decision)` barrier for
+`RoundStart`, and an accepted-input `journal()` that a replay can resubmit to
+reproduce the same `RoundState`. `Engine` now owns round tick advancement
+(`advanceOneTick()` delegates to its `RoundSimulator` and watches for
+`round().isOver()`), inverting the old direction where `RoundSimulator` drove ticks
+independently of `Engine`. `LiveRound`'s standard-round path and `BatchRunner.play()`
+were both migrated onto this API in the same slice.
+
+**Why the round-aware API is additive rather than reshaping `MatchSetup`:** roughly
+fifty existing non-round `Engine`/`MatchSetup` call sites across the combat/AI/
+perception test suites have nothing to do with round decisions. Changing `MatchSetup`'s
+shape (or `Engine`'s single constructor) to carry round-construction data would force
+all of them to churn for no behavioral reason. A second constructor family, gated
+internally on `roundSetup` being non-null, keeps every legacy call site — and its
+`Phase`/`MatchStart`/`Acknowledge` dance — completely untouched.
+
+**Why `StandardRound.assemble` gained a `(RoundSetup, Engine)` overload instead of
+`Engine` building an independent inner `Engine` for round assembly:** roadmap 1.1's
+"exactly one RNG instance per match" rule forbids a second `Rng` for the same match.
+`submit(Side, Decision)`'s round-assembly step reuses the calling `Engine`'s own `Rng`
+by passing `this` into `StandardRound.assemble(roundSetup, this)`; the older
+`(RoundSetup, long)` overload that mints its own `Engine`/`Rng` from a seed survives
+only for `StandardRoundTest`'s narrower, non-round-aware assembly checks.
+
+**Why the driver-decoration seam is a `BiFunction<Assembly, Engine, RoundDriver>`
+value passed in from `batch`, rather than `engine.core` knowing about
+`EncounterTrace`:** `EncounterTrace.sample`/`attach` are package-private to `batch`,
+and `engine` must never gain a dependency on `batch` (CLAUDE.md's module boundary,
+enforced by Gradle). The factory receives the assembled `Assembly` (for
+`EncounterTrace.sample`, which needs `TacticalAi` separately from the driver) and the
+`Engine` itself (for reading `state()`'s tick index), and returns whatever
+`RoundDriver` the round actually runs with — `(assembly, engine) -> assembly.look()`
+for no decoration.
+
+**Why `LiveRound`'s lab and standard-round branches use different tick-driving calls**
+(`simulator.advanceOneTick()` directly for lab, `engine.advanceOneTick()` for standard)
+even though both eventually reach the same `RoundSimulator.advanceOneTick()`
+internally: `CombatLab`/lab mode builds a legacy `Engine` from `MatchSetup` alone, which
+has no `RoundSimulator` to delegate to — routing it through `engine.advanceOneTick()`
+would silently stop it from simulating anything. The standard-round path's `Engine`
+genuinely owns the round, and driving it through `engine.advanceOneTick()`/
+`isFinished()` keeps `MatchPhase` correctly synchronized; calling `simulator` directly
+there would leave `roundPhase` stuck at `RUNNING` forever.
+
+**Why `Engine.advanceOneTick()` tolerates one extra tick past `FINISHED` instead of
+throwing:** the original implementation threw `IllegalStateException("round already
+finished")` in that branch, mirroring the two genuine caller-error throws above it
+(advancing while awaiting round decisions, submitting without a pending decision
+point). But a throw-on-extra-tick contract is a foot-gun for any future frame- or
+poll-driven caller, not just this one — exactly what `LiveRound.step()` turned out to
+be: JavaFX's render loop calls `step()` on its own cadence and has no way to
+synchronously stop calling it the instant the round ends, so an extra `step()` after
+`FINISHED` is a benign, expected race rather than a caller bug. `BatchRunner`'s
+`while (!engine.isFinished())` loop never reaches that branch, so batch behavior is
+unchanged. No existing test asserted the old throw — the Task 2 reviewer had already
+flagged that exact gap as untested — so tolerating the extra tick fills a known gap
+rather than reversing something proven correct. The fix lives in `Engine` itself
+(a one-line no-op returning `state` unchanged) rather than as a guard in
+`LiveRound.step()`, since the contract question is `Engine`'s to answer for every
+caller, not `LiveRound`'s alone.

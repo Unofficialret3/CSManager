@@ -16,13 +16,14 @@ final class LiveRound {
     private final RoundDriver ai;
     private final RoundSimulator simulator;
     private final List<SightBlocker> blockers;
+    private final boolean lab;
 
     /** Internal session factory follows the batch runner's spawn and command policy. */
     LiveRound(Scenario scenario, long seed) { this(scenario, seed, "Standard round"); }
 
     /** Internal optional combat demonstration; simulation rules remain shared. */
     LiveRound(Scenario scenario, long seed, String mode) {
-        boolean lab = !mode.equals("Standard round");
+        this.lab = !mode.equals("Standard round");
         boolean support = mode.equals("Support swing");
         this.scenario = scenario;
         var map = scenario.map();
@@ -49,14 +50,16 @@ final class LiveRound {
             simulator = new RoundSimulator(engine, round, map, blockers, scenario.weapons().require(scenario.weaponId()), ai);
         } else {
             var setup = scenario.toRoundSetup();
-            var assembly = StandardRound.assemble(setup, seed);
-            engine = assembly.engine();
-            round = assembly.round();
-            ai = assembly.look();
-            blockers = List.of(new StaticSightBlocker(assembly.map()));
-            simulator = new RoundSimulator(engine, round, assembly.map(), blockers, assembly.weapon(), ai);
-            assembly.look().attachSimulator(simulator);
-            assembly.tactical().attachSimulator(simulator);
+            engine = new Engine(setup, seed);
+            engine.submit(new DummyController().decide(engine.advanceToNextDecisionPoint()));
+            var roundStart = engine.advanceToNextDecisionPoint();
+            var controller = new DummyController();
+            engine.submit(Side.T, controller.decide(roundStart));
+            engine.submit(Side.CT, controller.decide(roundStart));
+            round = engine.round();
+            ai = engine.driver();
+            blockers = List.of(new StaticSightBlocker(scenario.map()));
+            simulator = engine.simulator();
         }
     }
 
@@ -64,9 +67,9 @@ final class LiveRound {
     CombatStatus combat(int index) { return simulator.combatStatusOf(player(index).id()); }
 
     /** Internal stepping keeps JavaFX cadence outside the simulation. */
-    void step() { simulator.advanceOneTick(); }
+    void step() { if (lab) simulator.advanceOneTick(); else engine.advanceOneTick(); }
     /** Internal batch path used to verify live/batch equivalence. */
-    void finish() { simulator.runToCompletion(); }
+    void finish() { if (lab) simulator.runToCompletion(); else { while (!round.isOver()) engine.advanceOneTick(); } }
     /** Internal state access for the ground-truth renderer. */
     RoundState round() { return round; }
     /** Internal immutable map access. */

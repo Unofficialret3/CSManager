@@ -3919,3 +3919,58 @@ all-zero weights the original test deliberately used, to isolate wiring from sco
 — the effect holds there too, smaller but still clearly measurable: ≈189 vs. ≈95 avg
 MID ticks (≈2.0x), confirming the mid-push fixture's behavioral difference survives
 real `Consideration` scoring, not just an unweighted enumeration-order artifact.
+
+## 2026-09-18 — Block I P4: gameplan calls route through the existing RoleRule pipeline
+
+**Decision:** Implemented per
+`docs/superpowers/plans/2026-09-18-block-i-p4-discipline-role-rule-integration.md`.
+P3's gameplan zone objectives were previously an unconditional mechanism —
+`candidatesFor()` swapped a bound player's site candidates outright, with no chance for
+the player to disobey. P4 replaces that with a merge at `TacticalAi` construction
+(`mergeWithGameplanZoneObjectives`): a bound player's effective `RoleAssignment` has its
+zone rebound to the gameplan objective and is guaranteed to carry
+`InjectZoneCandidateRule`/`ForbidElsewhereRule`/`PreferZoneRule` for the one action their
+side actually offers (`Push` for T, `Hold` for CT), added only where the role doesn't
+already define one for that action. The merge resolves each bound player's side from the
+round's player list, so a T-side call only ever injects `Push` rules and a CT-side call
+only ever injects `Hold` rules — the two sides' mechanic rules are never both attached to
+the same bound player regardless of which action name happens to appear first in
+iteration order.
+
+**Why no new `RoleRule` type was needed:** the key grounding fact is that
+`InjectZoneCandidateRule`/`ForbidElsewhereRule`/`PreferZoneRule` all read
+`RoleAssignment.zone()` dynamically rather than capturing a zone at construction time.
+Rebinding a player's assignment zone alone is enough to retarget every rule that already
+reads it — a call is just a different zone flowing through the same pipeline an
+`Anchor`'s own site preference already uses.
+
+**Why the merge happens once at construction, not as a new branch inside
+`candidatesFor()`:** keeps exactly one place — `chooseAction`'s existing `RoleRule`
+loop — responsible for Discipline-gated filtering, instead of two parallel mechanisms
+with different obedience semantics living side by side. `candidatesFor()` itself is
+unchanged by P4; everything it needs to know about a call arrives pre-folded into
+`roleAssignments`.
+
+**Why `Disposition.INDEPENDENCE` is the default governing axis for a synthesized call
+rule:** a player's own role, when it already defines its own zone-mechanic rules under a
+different axis (e.g. an `Anchor`'s `ForbidElsewhereRule` under `AGGRESSION`), keeps that
+choice — the merge only ever adds a rule for an action the role doesn't already cover.
+`INDEPENDENCE` governs solely the rules the merge itself synthesizes, as the more
+appropriate axis for "will this player run off and do their own thing instead of
+following a call." `CALL_PREFER_BONUS = 0.3` is an unsourced placeholder, pending Block
+D6/G3 calibration, matching this file's other Disposition-adjacent constants' status.
+
+**Why P3's exact-candidate-list tests were replaced, not extended:** a probabilistic,
+Discipline-gated mechanism is incompatible with an exact-candidate-list assertion by
+design — once disobedience is possible, "the candidate list is exactly X" is no longer a
+true statement about the system. The replacement tests assert statistical
+Discipline/Disposition compliance instead, mirroring `ForbidElsewhereRuleTest`'s already-
+established pattern for the same kind of probabilistic rule. This is a deliberate
+consequence of P4's design, not a test regression.
+
+**Why `gameplanUtilityObjectives`/`UtilityPlanner`'s requested-zone mechanism is
+untouched:** it was already a bounded local-scoring multiplier (`REQUESTED_ZONE_BONUS_
+MULTIPLIER`, applied post-`value()` the same way the reservation-overlap penalty is) with
+no hard obedience roll to soften. IGL-prework §8's "no second obedience roll" requirement
+was already satisfied there before P4 started, so P4's scope is exactly the zone-
+objective mechanism and nothing in `engine.tactics`'s utility path.

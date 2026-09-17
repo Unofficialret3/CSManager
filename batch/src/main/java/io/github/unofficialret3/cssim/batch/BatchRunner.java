@@ -1,7 +1,6 @@
 package io.github.unofficialret3.cssim.batch;
 
 import io.github.unofficialret3.cssim.engine.ai.AiWeights;
-import io.github.unofficialret3.cssim.engine.ai.TacticalAi;
 import io.github.unofficialret3.cssim.engine.core.*;
 import io.github.unofficialret3.cssim.engine.map.*;
 import java.io.IOException;
@@ -170,53 +169,29 @@ public final class BatchRunner {
 
     /** Optional package-local observer reuses exactly the production setup and simulation path. */
     static EventStream play(Scenario scenario, long seed, EncounterTrace trace) {
-        GridMap map = scenario.map();
-        List<Player> players = new ArrayList<>();
-        for (int team = 0; team < 2; team++) {
-            Side side = team == 0 ? scenario.aSide() : (scenario.aSide() == Side.T ? Side.CT : Side.T);
-            var cells = Scenario.zoneCells(map, side == Side.T ? "T_SPAWN" : "CT_SPAWN");
-            Roster roster = team == 0 ? scenario.a() : scenario.b();
-            for (int slot = 0; slot < 5; slot++) {
-                GridPosition position = cells.get(slot*(cells.size()-1)/4);
-                players.add(new Player(new PlayerId(team*5+slot+1), side, new Mover(map, map.cellCenter(position), 200), roster.players().get(slot).attributes(), roster.players().get(slot).disposition()));
-            }
+        var setup = scenario.toRoundSetup();
+        var assembly = StandardRound.assemble(setup, seed);
+
+        RoundDriver driver = assembly.look();
+        if (trace != null) {
+            driver = new RoundDriver() {
+                @Override public void advanceOneTick(RoundState state) {
+                    assembly.look().advanceOneTick(state);
+                    trace.sample(assembly.engine().state().tickIndex(), state, assembly.tactical(), assembly.look());
+                }
+                @Override public double facingDegrees(PlayerId id) { return assembly.look().facingDegrees(id); }
+                @Override public java.util.Optional<ZoneId> attentionZone(PlayerId id) { return assembly.look().attentionZone(id); }
+            };
         }
-        var engine = new Engine(new MatchSetup(map.mapId()), seed);
-        engine.submit(new DummyController().decide(engine.advanceToNextDecisionPoint()));
-        var rules = new RoundRules(RoundRules.DEFAULT_ROUND_TIME_TICKS, RoundRules.DEFAULT_PLANT_TICKS,
-                RoundRules.DEFAULT_DEFUSE_TICKS, RoundRules.DEFAULT_BOMB_FUSE_TICKS, List.of(new ZoneId("A_SITE"), new ZoneId("B_SITE")));
-        var carrier = players.stream().filter(player -> player.side() == Side.T).findFirst().orElseThrow().id();
-        var round = new RoundState(rules, map, players, carrier);
-        // Side-first command assignment preserves tactics when A/B labels are swapped.
-        var aiPlayers = java.util.stream.Stream.concat(players.stream().filter(p -> p.side() == Side.T),
-                players.stream().filter(p -> p.side() == Side.CT)).toList();
-        var assignments = new java.util.LinkedHashMap<PlayerId, io.github.unofficialret3.cssim.engine.ai.RoleAssignment>();
-        var catalog = Inputs.roles();
-        for (int team = 0; team < 2; team++) {
-            var members = (team == 0 ? scenario.a() : scenario.b()).players();
-            for (int slot = 0; slot < 5; slot++) {
-                var member = members.get(slot);
-                if (!member.role().isBlank()) assignments.put(new PlayerId(team*5+slot+1),
-                        new io.github.unofficialret3.cssim.engine.ai.RoleAssignment(catalog.require(member.role()),
-                                member.zone().isBlank() ? java.util.Optional.empty() : java.util.Optional.of(new ZoneId(member.zone()))));
-            }
+
+        var simulator = new RoundSimulator(assembly.engine(), assembly.round(), assembly.map(),
+                List.of(new StaticSightBlocker(assembly.map())), assembly.weapon(), driver);
+        if (trace != null) {
+            trace.attach(simulator);
         }
-        var tactical = new TacticalAi(map, aiPlayers, new ZoneId("A_SITE"), new ZoneId("B_SITE"), scenario.aiWeights(), engine.state().rng(), assignments);
-        var look = new KnowledgeBasedFacing(tactical, map, aiPlayers);
-        RoundDriver driver = look;
-        if (trace != null) driver = new RoundDriver() {
-            @Override public void advanceOneTick(RoundState state) {
-                look.advanceOneTick(state);
-                trace.sample(engine.state().tickIndex(), state, tactical, look);
-            }
-            @Override public double facingDegrees(PlayerId id) { return look.facingDegrees(id); }
-            @Override public java.util.Optional<ZoneId> attentionZone(PlayerId id) { return look.attentionZone(id); }
-        };
-        var simulator = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), scenario.weapons().require(scenario.weaponId()), driver);
-        if (trace != null) trace.attach(simulator);
-        look.attachSimulator(simulator);
-        tactical.attachSimulator(simulator);
+        assembly.look().attachSimulator(simulator);
+        assembly.tactical().attachSimulator(simulator);
         simulator.runToCompletion();
-        return engine.state().eventStream();
+        return assembly.engine().state().eventStream();
     }
 }

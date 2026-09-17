@@ -11,9 +11,11 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Engine-owned, pure-engine-type description of everything needed to build one
- * standard 5v5 round (roadmap I, P1): map, weapon, ten players and their spawn
- * positions/skills, role assignments and AI scoring weights. Deliberately excludes
+ * Engine-owned, pure-engine-type description of one standard 5v5 round (roadmap I,
+ * P1): map, weapon, ten players and their spawn positions/skills, role assignments and
+ * AI scoring weights — though not literally everything a round needs to run, since
+ * round timing rules and site zones are still hardcoded inside
+ * {@link StandardRound#assemble} rather than carried by this type. Deliberately excludes
  * anything batch/viewer-specific (JSON, rosters, fingerprints, sweeps) — {@code
  * batch.Scenario} converts itself into one of these via {@code toRoundSetup()};
  * {@code engine} never depends on {@code batch}'s types (roadmap 1.1, CLAUDE.md).
@@ -23,7 +25,13 @@ import java.util.Objects;
  *                        (roadmap 1.8/J: no economy/per-player loadout yet)
  * @param players         ten players, five per side; order follows whatever identity
  *                        scheme the caller used to build this setup — not necessarily
- *                        side order
+ *                        side order. This order is replay-affecting: it flows unchanged
+ *                        into {@link RoundState#players()}, and
+ *                        {@code RoundSimulator.detectFootsteps()} iterates it directly,
+ *                        mutating belief state as it goes — so it must be stable for a
+ *                        given logical setup, not re-derived or re-sorted between runs.
+ *                        {@link StandardRound#assemble} also selects the bomb carrier as
+ *                        the first entry in this list with {@link Side#T}
  * @param roleAssignments this round's role assignments, keyed by player (roadmap F6);
  *                        need not cover every player
  * @param aiWeights       per-action, per-consideration scoring weights (roadmap F2)

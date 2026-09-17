@@ -90,6 +90,11 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
      * files and code revision as well; a hash alone cannot reconstruct a replay.
      * @return SHA-256 of roster, geometry, weapon and scenario-policy inputs
      */
+    // The hardcoded policy string's speed=/commands=/spawn=/rules= values describe
+    // engine.core.StandardRound's actual constants (MOVE_SPEED_UNITS_PER_SECOND, the
+    // T-then-CT aiPlayers ordering, the spawn-cell formula, and RoundRules respectively)
+    // — keep them in sync by hand if those constants ever change, or this fingerprint
+    // stops detecting scenarios that actually simulate differently.
     public String fingerprint() {
         StringBuilder text = new StringBuilder("H5-v3-local-utility;utility=belief-geometry-resource-value;inventory=1-smoke-2-flash;molotov-ai=false;commands=T-first-CT-second;speed=200;combat=ongoing;target=retain-nearest-visible;fire-order=time-player-id;expectation=belief;movement=actual;facing=geometry-belief-intent-coverage;decision=scored-considerations-with-noise-hysteresis-disposition-and-roles;commit=30-ticks;armor=false;spawn=spread-row-major;rules=1150,32,100,400\n");
         text.append(aiWeights.revision()).append('\n');

@@ -3695,3 +3695,44 @@ full G/H5 repetition to P10, and effect/fire/J work to explicit later capability
 gates. H1b remains a separate legacy-API repair before production reuse, not a blocker
 for the current simulator. This updates planning status without claiming that I or
 full professional realism has been implemented.
+
+## 2026-09-17 — Block I P0/P1: shared round-construction ownership contract
+
+**Decision:** Implemented per
+`docs/superpowers/plans/2026-09-17-block-i-p0-p1-round-construction.md`.
+`engine.core.StandardRound.assemble()` builds one standard round's `Engine`,
+`RoundState`, `TacticalAi` and `KnowledgeBasedFacing` from a `RoundSetup`, but
+deliberately stops short of constructing `RoundSimulator` itself — it returns an
+`Assembly` bundle instead, and leaves the two-phase `attachSimulator` calls
+(`KnowledgeBasedFacing.attachSimulator` then `TacticalAi.attachSimulator`) to its
+callers. Separately, `batch.Scenario` (not `engine`) owns `toRoundSetup()`, the
+conversion from batch's roster/JSON DTOs into the engine-owned `RoundSetup`.
+
+**Rationale for `StandardRound` not building `RoundSimulator`:** a caller — batch's
+optional `EncounterTrace` — may need to wrap the driver `Assembly.look()` returns
+before `RoundSimulator`'s constructor can run, and that constructor needs the final
+driver up front. There's no way for `StandardRound` to hand back a fully wired
+`RoundSimulator` without also deciding, on `EncounterTrace`'s behalf, whether the
+driver gets wrapped first — a decision that belongs to the caller, not the shared
+factory. Pushing the two `attachSimulator` calls onto callers is the direct
+consequence: those calls need the `RoundSimulator` instance, which by construction
+doesn't exist until after `assemble()` has already returned.
+
+**Rationale for `Scenario` owning the conversion, not `engine`:** `engine` must never
+depend on `batch`'s types (roadmap 1.1 / CLAUDE.md's module boundary rule, enforced by
+Gradle, not discipline), so a conversion that reads `batch`'s `Roster`/JSON DTOs has to
+live on the `batch` side of that boundary — concretely, as a method on `Scenario`, the
+type that already holds those DTOs, rather than as a free function or a second type.
+
+**The `PlayerId` 1-5/6-10 identity scheme is inherited, not new:** team A occupies ids
+1-5, team B occupies ids 6-10, in roster slot order, regardless of which side each team
+is playing. This is the scheme `BatchRunner.play()` and `LiveRound` already used before
+this branch (see the 2026-09-08 "D1–D4 samples are independent rounds until Block J"
+entry above); this branch relocated it into `Scenario.toRoundSetup()` rather than
+changing it. `RoundSetup.players()`'s ordering is now documented as replay-affecting —
+it flows unchanged into `RoundState.players()` and determines
+`RoundSimulator.detectFootsteps()`'s iteration and belief-mutation order — but that's
+only enforced against `toRoundSetup()`, today's one producer, via a pinning test
+(`ScenarioTest.toRoundSetupOrdersPlayersOneThroughTenAscending`). Enforcing it across
+multiple producers is explicitly deferred to P2, once a second producer (e.g. a replay
+loader) actually exists to enforce it against.

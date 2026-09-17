@@ -50,4 +50,14 @@ class ScenarioTest {
         var scenario = BatchRunnerTest.scenario();
         assertTrue(scenario.toRoundSetup().roleAssignments().isEmpty());
     }
+
+    @Test
+    void toRoundSetupOrdersPlayersOneThroughTenAscending() {
+        var scenario = BatchRunnerTest.scenario();
+        var players = scenario.toRoundSetup().players();
+        assertEquals(10, players.size());
+        for (int i = 0; i < 10; i++) {
+            assertEquals(new PlayerId(i + 1), players.get(i).id());
+        }
+    }
 }

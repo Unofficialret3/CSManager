@@ -60,6 +60,9 @@ public final class StandardRound {
             players.add(new Player(spec.id(), spec.side(), mover, spec.attributes(), spec.disposition()));
         }
 
+        // These rules/site zones aren't carried by RoundSetup (see its class Javadoc) and are
+        // fixed here instead. batch.Scenario.fingerprint()'s hardcoded policy string mirrors
+        // this method's constants (speed/commands/spawn/rules) by hand — keep both in sync.
         RoundRules rules = new RoundRules(RoundRules.DEFAULT_ROUND_TIME_TICKS, RoundRules.DEFAULT_PLANT_TICKS,
                 RoundRules.DEFAULT_DEFUSE_TICKS, RoundRules.DEFAULT_BOMB_FUSE_TICKS,
                 List.of(new ZoneId("A_SITE"), new ZoneId("B_SITE")));

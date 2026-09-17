@@ -69,7 +69,7 @@ final class LiveRound {
     /** Internal stepping keeps JavaFX cadence outside the simulation. */
     void step() { if (lab) simulator.advanceOneTick(); else engine.advanceOneTick(); }
     /** Internal batch path used to verify live/batch equivalence. */
-    void finish() { if (lab) simulator.runToCompletion(); else { while (!round.isOver()) engine.advanceOneTick(); } }
+    void finish() { if (lab) simulator.runToCompletion(); else { while (!engine.isFinished()) engine.advanceOneTick(); } }
     /** Internal state access for the ground-truth renderer. */
     RoundState round() { return round; }
     /** Internal immutable map access. */

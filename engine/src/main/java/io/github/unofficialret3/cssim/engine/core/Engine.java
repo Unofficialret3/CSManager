@@ -15,13 +15,13 @@ import java.util.function.BiFunction;
  * Layered on top (A7): {@link #advanceToNextDecisionPoint()} / {@link #submit(Decision)}
  * / {@link #isFinished()} implement the {@link DecisionPoint}/{@link Controller}
  * protocol from roadmap 1.9 — the same code path a human (live match) or an IGL-AI
- * (instant-sim, Block I) will drive later. Today there is exactly one decision point,
- * {@link MatchStart}, so {@link #isFinished()} means "the decision-point protocol has
- * nothing left queued" rather than "the match is over" — Block C's round-based
- * completion will broaden that meaning, not change it, once {@code ROUND_START} makes
- * decision points recur for the rest of the match. Until then, ticking past
- * {@code MatchStart} is still done with plain {@link #advanceOneTick()} calls, exactly
- * as before A7.
+ * (instant-sim, Block I) will drive later. A legacy engine built from {@link
+ * MatchSetup} alone still has exactly one decision point, {@link MatchStart}, so for it
+ * {@link #isFinished()} means "the decision-point protocol has nothing left queued"
+ * rather than "the match is over". A round-aware engine (roadmap I, P2; see {@link
+ * #Engine(RoundSetup, long)}) adds a second, recurring decision point, {@link
+ * RoundStart}, after which {@link #isFinished()} genuinely does mean the round has
+ * ended.
  */
 public final class Engine {
 
@@ -112,7 +112,10 @@ public final class Engine {
     /**
      * Advances the match by exactly one tick and emits a {@link Tick} event for it. The
      * caller controls cadence — this is a single-step primitive, not a blocking
-     * run-to-completion call (roadmap 1.9).
+     * run-to-completion call (roadmap 1.9). Once a round-aware engine's round has ended,
+     * further calls are a no-op and return the unchanged state — a frame-driven caller
+     * (e.g. the viewer stepping once more before it notices completion) may overshoot by
+     * a tick.
      *
      * @return the mutated {@link MatchState}, same instance as {@link #state()}
      * @throws IllegalStateException if this is a round-aware engine currently awaiting
@@ -253,19 +256,29 @@ public final class Engine {
         if (bufferedRoundDecisions.size() < Side.values().length) {
             return;
         }
+        // Assemble the round into locals first, and only mutate this engine's own state
+        // (journal, buffered decisions, phase, roundPhase, active*) once every step below
+        // has succeeded — driverFactory is caller-supplied code and StandardRound.assemble
+        // could in principle throw, and we don't want a partial commit to leave the engine
+        // stuck in MatchPhase.RUNNING with activeSimulator == null (which would NPE on the
+        // next advanceOneTick() instead of surfacing the real failure).
+        StandardRound.Assembly assembly = StandardRound.assemble(roundSetup, this);
+        RoundDriver driver = driverFactory.apply(assembly, this);
+        RoundSimulator simulator = new RoundSimulator(this, assembly.round(), assembly.map(),
+                List.of(new io.github.unofficialret3.cssim.engine.map.StaticSightBlocker(assembly.map())),
+                assembly.weapon(), driver);
+        assembly.look().attachSimulator(simulator);
+        assembly.tactical().attachSimulator(simulator);
+
         for (Side committed : List.of(Side.T, Side.CT)) {
             journal.add(new AcceptedInput(roundStart.roundIndex(), committed, bufferedRoundDecisions.get(committed)));
         }
         bufferedRoundDecisions.clear();
+        activeAssembly = assembly;
+        activeDriver = driver;
+        activeSimulator = simulator;
         phase = Phase.RESOLVED;
         roundPhase = MatchPhase.RUNNING;
-        activeAssembly = StandardRound.assemble(roundSetup, this);
-        activeDriver = driverFactory.apply(activeAssembly, this);
-        activeSimulator = new RoundSimulator(this, activeAssembly.round(), activeAssembly.map(),
-                List.of(new io.github.unofficialret3.cssim.engine.map.StaticSightBlocker(activeAssembly.map())),
-                activeAssembly.weapon(), activeDriver);
-        activeAssembly.look().attachSimulator(activeSimulator);
-        activeAssembly.tactical().attachSimulator(activeSimulator);
     }
 
     /**

@@ -3805,3 +3805,17 @@ rather than reversing something proven correct. The fix lives in `Engine` itself
 (a one-line no-op returning `state` unchanged) rather than as a guard in
 `LiveRound.step()`, since the contract question is `Engine`'s to answer for every
 caller, not `LiveRound`'s alone.
+
+**Why the journal replay test re-submits `AcceptedInput`s directly instead of adding
+the spec's `RoundDecisionReplayController`:** §6 of the design spec called for a
+dedicated `Controller` implementation — constructed from a recorded `AcceptedInput`
+list, returning each `Decision` in order, and throwing if the live protocol asks for
+more decisions than were recorded (the "a replay version mismatch fails clearly"
+half of the DoD). `RoundTickOwnershipTest.liveRunAndJournalReplayProduceTheSameEventHash`
+proves the *behavioral* half instead — looping `engine.submit(input.side(),
+input.decision())` straight over the journal and asserting the resulting
+`EventStream.contentHash()` matches the live run — since nothing in this slice
+actually consumes a replayed journal in production; building the dedicated type now
+would be speculative. `RoundDecisionReplayController` itself, and its
+mismatch-fails-clearly contract, are deferred to whichever later slice (P5 or P9)
+first loads a recorded journal for real.

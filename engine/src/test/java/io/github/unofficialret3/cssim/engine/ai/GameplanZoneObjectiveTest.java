@@ -50,7 +50,7 @@ class GameplanZoneObjectiveTest {
     }
 
     @Test
-    void zeroIndependenceMeansTheBoundPlayerAlwaysFollowsTheCall() {
+    void nonPositiveIndependenceMeansTheBoundPlayerAlwaysFollowsTheCall() {
         GridMap map = arena01();
         Attributes highDiscipline = new Attributes(50, 50, 50, 50, 50, 50, 50, 95);
         Disposition noIndependence = new Disposition(0, -1.0, 0);
@@ -61,7 +61,7 @@ class GameplanZoneObjectiveTest {
 
         int compliant = countFullyCompliantTrials(tactical, t, new ZoneId("MID"), 500);
 
-        assertEquals(500, compliant, "zero (or negative) independence should never leak through, regardless of Discipline");
+        assertEquals(500, compliant, "negative (or zero) independence should never leak through, regardless of Discipline");
     }
 
     @Test
@@ -153,12 +153,23 @@ class GameplanZoneObjectiveTest {
         // needed one, since it only ever held a site), a rebind to MID with no inject
         // would leave MID never offered at all. This proves the merge added it.
         boolean sawMid = false;
+        boolean sawWrongSidePushAtMid = false;
         for (int i = 0; i < 200; i++) {
-            List<ZoneId> holdZones = tactical.candidatesForTesting(ct).stream()
+            List<TacticalAction> candidates = tactical.candidatesForTesting(ct);
+            List<ZoneId> holdZones = candidates.stream()
                     .filter(Hold.class::isInstance).map(c -> ((Hold) c).zone()).toList();
             if (holdZones.contains(new ZoneId("MID"))) sawMid = true;
+            // A CT-side player must only ever get Hold mechanic rules injected, never
+            // Push (candidatesFor() never generates Push for a CT-side player at all) -
+            // regression guard for the wrong-side mechanic-rule injection bug found in
+            // task-1 review.
+            if (candidates.stream().anyMatch(c -> c instanceof Push p && p.zone().equals(new ZoneId("MID")))) {
+                sawWrongSidePushAtMid = true;
+            }
         }
         assertTrue(sawMid, "Anchor's own rules had no InjectZoneCandidateRule for a non-site zone; the merge must add one");
+        assertFalse(sawWrongSidePushAtMid,
+                "a CT-side player must never get a Push candidate injected for their gameplan objective");
     }
 
     @Test
@@ -169,12 +180,23 @@ class GameplanZoneObjectiveTest {
                 Map.of(), Map.of(t.id(), new ZoneId("MID")), Map.of());
 
         boolean sawMid = false;
+        boolean sawWrongSideHoldAtMid = false;
         for (int i = 0; i < 200; i++) {
-            List<ZoneId> pushZones = tactical.candidatesForTesting(t).stream()
+            List<TacticalAction> candidates = tactical.candidatesForTesting(t);
+            List<ZoneId> pushZones = candidates.stream()
                     .filter(Push.class::isInstance).map(c -> ((Push) c).zone()).toList();
             if (pushZones.contains(new ZoneId("MID"))) sawMid = true;
+            // A T-side player must only ever get Push mechanic rules injected, never
+            // Hold (candidatesFor() never generates Hold for a T-side player at all) -
+            // regression guard for the wrong-side mechanic-rule injection bug found in
+            // task-1 review.
+            if (candidates.stream().anyMatch(c -> c instanceof Hold h && h.zone().equals(new ZoneId("MID")))) {
+                sawWrongSideHoldAtMid = true;
+            }
         }
         assertTrue(sawMid, "a gameplan-bound player with no F6 role must still get the objective injected as a candidate");
+        assertFalse(sawWrongSideHoldAtMid,
+                "a T-side player must never get a Hold candidate injected for their gameplan objective");
     }
 
     @Test

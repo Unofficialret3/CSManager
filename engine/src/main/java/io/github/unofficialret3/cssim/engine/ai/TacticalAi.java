@@ -384,7 +384,7 @@ public final class TacticalAi implements RoundDriver {
         this.rng = Objects.requireNonNull(rng, "rng");
         Objects.requireNonNull(roleAssignments, "roleAssignments");
         Objects.requireNonNull(gameplanZoneObjectives, "gameplanZoneObjectives");
-        this.roleAssignments = Map.copyOf(mergeWithGameplanZoneObjectives(roleAssignments, gameplanZoneObjectives));
+        this.roleAssignments = Map.copyOf(mergeWithGameplanZoneObjectives(roleAssignments, gameplanZoneObjectives, players));
         this.gameplanUtilityObjectives = Map.copyOf(Objects.requireNonNull(gameplanUtilityObjectives, "gameplanUtilityObjectives"));
         for (Player player : players) {
             executions.put(player.id(), new Execution());
@@ -406,55 +406,74 @@ public final class TacticalAi implements RoundDriver {
      * {@link RoleAssignment#zone()} dynamically (e.g. an {@code Anchor}'s own {@link
      * ForbidElsewhereRule}/{@link PreferZoneRule}) — and is guaranteed to carry {@link
      * InjectZoneCandidateRule}/{@link ForbidElsewhereRule}/{@link PreferZoneRule} for
-     * both {@code Push} and {@code Hold}, added only if the role doesn't already
+     * whichever single action ({@code Push} for a T-side player, {@code Hold} for a
+     * CT-side player — {@link #candidatesFor} never generates the other for that side)
+     * the bound player's side actually offers, added only if the role doesn't already
      * define one for that action (deduplicated by rule type and action name, appended
      * in stable order). A player absent from {@code gameplanZoneObjectives} keeps
      * their original assignment (or lack of one) unchanged.
      *
      * @param roleAssignments        this round's F6 role assignments
      * @param gameplanZoneObjectives this round's gameplan zone objectives
+     * @param players                every player in the round, used to resolve a bound
+     *                               player's {@link Side} for the single-action choice
+     *                               above
      * @return the effective assignments {@code chooseAction} should use
+     * @throws IllegalArgumentException if a {@code gameplanZoneObjectives} key is not
+     *                                   one of {@code players}
      */
     private static Map<PlayerId, RoleAssignment> mergeWithGameplanZoneObjectives(
-            Map<PlayerId, RoleAssignment> roleAssignments, Map<PlayerId, ZoneId> gameplanZoneObjectives) {
+            Map<PlayerId, RoleAssignment> roleAssignments, Map<PlayerId, ZoneId> gameplanZoneObjectives,
+            List<Player> players) {
         if (gameplanZoneObjectives.isEmpty()) {
             return roleAssignments;
         }
         Map<PlayerId, RoleAssignment> merged = new LinkedHashMap<>(roleAssignments);
+        // Iteration order over gameplanZoneObjectives is unspecified (a caller-supplied
+        // map, possibly a HashMap) but safe here: no RNG is consumed in this loop, and
+        // each entry's effect on `merged` is independent per PlayerId key - the result
+        // doesn't depend on visitation order.
         for (Map.Entry<PlayerId, ZoneId> entry : gameplanZoneObjectives.entrySet()) {
-            RoleAssignment existing = roleAssignments.get(entry.getKey());
+            PlayerId playerId = entry.getKey();
+            Side side = players.stream().filter(p -> p.id().equals(playerId)).findFirst().map(Player::side)
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "gameplanZoneObjectives bound player " + playerId + " is not in this round's player list"));
+            String actionName = side == Side.T ? "Push" : "Hold";
+            RoleAssignment existing = roleAssignments.get(playerId);
             Role baseRole = existing != null ? existing.role() : new Role("GameplanCall", List.of());
-            merged.put(entry.getKey(), new RoleAssignment(withCallMechanicRules(baseRole), Optional.of(entry.getValue())));
+            merged.put(playerId, new RoleAssignment(withCallMechanicRules(baseRole, actionName), Optional.of(entry.getValue())));
         }
         return merged;
     }
 
     /**
      * Ensures {@code base}'s rule list carries {@link InjectZoneCandidateRule}/{@link
-     * ForbidElsewhereRule}/{@link PreferZoneRule} for both {@code Push} and {@code
-     * Hold}, deduplicated by rule type and action name — a role that already defines
-     * one for an action keeps its own (e.g. its own governing {@link DispositionAxis}
-     * or bonus), never getting a second, call-specific instance alongside it.
+     * ForbidElsewhereRule}/{@link PreferZoneRule} for {@code actionName} alone (the one
+     * action the bound player's side actually offers — see {@link
+     * #mergeWithGameplanZoneObjectives}), deduplicated by rule type and action name — a
+     * role that already defines one for that action keeps its own (e.g. its own
+     * governing {@link DispositionAxis} or bonus), never getting a second,
+     * call-specific instance alongside it.
      *
-     * @param base the role to augment
-     * @return a role with the same name and every original rule, plus whichever of
-     *         the three call-mechanic rules per action were missing
+     * @param base       the role to augment
+     * @param actionName {@code "Push"} or {@code "Hold"} - the single action to ensure
+     *                   mechanic rules for
+     * @return a role with the same name and every original rule, plus whichever of the
+     *         three call-mechanic rules for {@code actionName} were missing
      */
-    private static Role withCallMechanicRules(Role base) {
+    private static Role withCallMechanicRules(Role base, String actionName) {
         List<RoleRule> rules = new ArrayList<>(base.rules());
-        for (String actionName : List.of("Push", "Hold")) {
-            if (rules.stream().noneMatch(rule -> rule instanceof InjectZoneCandidateRule inject
-                    && inject.actionName().equals(actionName))) {
-                rules.add(new InjectZoneCandidateRule(actionName));
-            }
-            if (rules.stream().noneMatch(rule -> rule instanceof ForbidElsewhereRule forbid
-                    && forbid.actionName().equals(actionName))) {
-                rules.add(new ForbidElsewhereRule(actionName, DispositionAxis.INDEPENDENCE, false));
-            }
-            if (rules.stream().noneMatch(rule -> rule instanceof PreferZoneRule prefer
-                    && prefer.actionName().equals(actionName))) {
-                rules.add(new PreferZoneRule(actionName, CALL_PREFER_BONUS));
-            }
+        if (rules.stream().noneMatch(rule -> rule instanceof InjectZoneCandidateRule inject
+                && inject.actionName().equals(actionName))) {
+            rules.add(new InjectZoneCandidateRule(actionName));
+        }
+        if (rules.stream().noneMatch(rule -> rule instanceof ForbidElsewhereRule forbid
+                && forbid.actionName().equals(actionName))) {
+            rules.add(new ForbidElsewhereRule(actionName, DispositionAxis.INDEPENDENCE, false));
+        }
+        if (rules.stream().noneMatch(rule -> rule instanceof PreferZoneRule prefer
+                && prefer.actionName().equals(actionName))) {
+            rules.add(new PreferZoneRule(actionName, CALL_PREFER_BONUS));
         }
         return new Role(base.name(), rules);
     }

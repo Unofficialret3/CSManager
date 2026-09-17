@@ -31,12 +31,13 @@ class GameplanBehaviorComparisonTest {
 
     private static GameplanDefinition load(String fileName, GridMap map) {
         Path dataDir = Path.of(System.getProperty("cssim.dataDir"));
-        return GameplanLoader.load(dataDir.resolve("tactics/" + fileName), map, roles());
+        return GameplanLoader.load(dataDir.resolve("tactics/" + fileName), map, roles()::contains);
     }
 
     /** Ticks of MID presence among a plan's five T players, over the round's first
      * 200 ticks (20 seconds), averaged over several seeds. */
-    private static double averageMidPresenceTicks(GameplanDefinition plan, GridMap map, long seedBase, int seeds) {
+    private static double averageMidPresenceTicks(GameplanDefinition plan, GridMap map, AiWeights weights,
+            long seedBase, int seeds) {
         long totalMidTicks = 0;
         for (int s = 0; s < seeds; s++) {
             long seed = seedBase + s;
@@ -67,7 +68,7 @@ class GameplanBehaviorComparisonTest {
                     List.of(new ZoneId("A_SITE"), new ZoneId("B_SITE")));
             var round = new RoundState(rules, map, all, tPlayers.getFirst().id());
             var tactical = new TacticalAi(map, all, new ZoneId("A_SITE"), new ZoneId("B_SITE"),
-                    new AiWeights("test-gameplan-comparison", Map.of()), engine.state().rng(),
+                    weights, engine.state().rng(),
                     Map.of(), zoneObjectives, utilityObjectives);
             var look = new KnowledgeBasedFacing(tactical, map, all);
             var simulator = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)),
@@ -99,12 +100,30 @@ class GameplanBehaviorComparisonTest {
         GridMap map = arena01();
         GameplanDefinition defaultPlan = load("measured-default-t.json", map);
         GameplanDefinition midPush = load("mid-push-t.json", map);
+        AiWeights zeroWeights = new AiWeights("test-gameplan-comparison", Map.of());
 
-        double defaultMid = averageMidPresenceTicks(defaultPlan, map, 100L, 10);
-        double midPushMid = averageMidPresenceTicks(midPush, map, 100L, 10);
+        double defaultMid = averageMidPresenceTicks(defaultPlan, map, zeroWeights, 100L, 10);
+        double midPushMid = averageMidPresenceTicks(midPush, map, zeroWeights, 100L, 10);
 
         assertTrue(midPushMid > defaultMid,
                 () -> "expected mid-push plan (" + midPushMid + " avg MID ticks) to exceed default plan ("
                         + defaultMid + " avg MID ticks)");
+    }
+
+    @Test
+    void theMidPushPlanSpendsMeasurablyMoreEarlyTimeInMidUnderRealAiWeightsToo() {
+        GridMap map = arena01();
+        GameplanDefinition defaultPlan = load("measured-default-t.json", map);
+        GameplanDefinition midPush = load("mid-push-t.json", map);
+        Path dataDir = Path.of(System.getProperty("cssim.dataDir"));
+        AiWeights realWeights = io.github.unofficialret3.cssim.engine.ai.AiWeightsLoader.load(
+                dataDir.resolve("ai_weights.json"));
+
+        double defaultMid = averageMidPresenceTicks(defaultPlan, map, realWeights, 100L, 10);
+        double midPushMid = averageMidPresenceTicks(midPush, map, realWeights, 100L, 10);
+
+        assertTrue(midPushMid > defaultMid,
+                () -> "under real AI weights, expected mid-push plan (" + midPushMid + " avg MID ticks) to exceed "
+                        + "default plan (" + defaultMid + " avg MID ticks)");
     }
 }

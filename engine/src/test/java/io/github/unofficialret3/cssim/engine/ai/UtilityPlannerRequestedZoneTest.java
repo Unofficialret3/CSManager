@@ -82,4 +82,42 @@ class UtilityPlannerRequestedZoneTest {
         assertEquals(0.0, requestingOwnZone.value(),
                 "a zero-mass (zero real opportunity) threat must stay zero-value even when its own zone is requested");
     }
+
+    /** A 5-wide single-row map with two separate zones on either side of center,
+     * each holding one candidate threat cell - large enough that plan()'s stencil
+     * reaches both, small enough to reason about exactly. */
+    private static GridMap twoZoneMap() {
+        String json = """
+                {
+                  "mapId": "test",
+                  "cellSize": 32,
+                  "width": 5,
+                  "height": 1,
+                  "legend": { ".": { "walkable": true, "blocksSight": false } },
+                  "cells": ["....."],
+                  "zoneLegend": { "L": "ZONE_LEFT", "C": "ORIGIN_ZONE", "R": "ZONE_RIGHT" },
+                  "zones": ["LLCRR"]
+                }
+                """;
+        return GridMapLoader.load(json);
+    }
+
+    @Test
+    void aRequestedZoneCanFlipWhichOfTwoEquallyRealThreatsGetsThrownAt() {
+        GridMap map = twoZoneMap();
+        GridPosition origin = new GridPosition(2, 0);
+        GridPosition inLeft = new GridPosition(0, 0);
+        GridPosition inRight = new GridPosition(4, 0);
+        List<UtilityPlanner.Threat> threats = List.of(
+                new UtilityPlanner.Threat(inLeft, 1.0), new UtilityPlanner.Threat(inRight, 1.0));
+        List<SightBlocker> blockers = List.of(new StaticSightBlocker(map));
+
+        UtilityPlanner.Plan requestingLeft = UtilityPlanner.plan(map, origin, threats, List.of(), blockers,
+                List.of(), Side.T, UtilityKind.FLASH, 1, 0, Optional.of(new ZoneId("ZONE_LEFT")));
+        UtilityPlanner.Plan requestingRight = UtilityPlanner.plan(map, origin, threats, List.of(), blockers,
+                List.of(), Side.T, UtilityKind.FLASH, 1, 0, Optional.of(new ZoneId("ZONE_RIGHT")));
+
+        assertEquals(inLeft, requestingLeft.target(), "requesting ZONE_LEFT must tip an equal tie toward it");
+        assertEquals(inRight, requestingRight.target(), "requesting ZONE_RIGHT must tip an equal tie toward it");
+    }
 }

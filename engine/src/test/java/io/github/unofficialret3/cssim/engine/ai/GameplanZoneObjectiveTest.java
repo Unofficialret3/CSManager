@@ -2,7 +2,6 @@ package io.github.unofficialret3.cssim.engine.ai;
 
 import io.github.unofficialret3.cssim.engine.core.*;
 import io.github.unofficialret3.cssim.engine.map.*;
-import io.github.unofficialret3.cssim.engine.tactics.UtilityObjective;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -69,5 +68,36 @@ class GameplanZoneObjectiveTest {
         List<ZoneId> pushZones = candidates.stream()
                 .filter(Push.class::isInstance).map(c -> ((Push) c).zone()).toList();
         assertEquals(List.of(new ZoneId("A_SITE"), new ZoneId("B_SITE")), pushZones);
+    }
+
+    @Test
+    void aBoundPlayerStoppedAtTheirNonSiteObjectiveZoneIsEligibleToReposition() {
+        GridMap map = arena01();
+        var midCells = map.walkableCellsInZone(new ZoneId("MID"));
+        Mover mover = new Mover(map, map.cellCenter(midCells.getFirst()), 200);
+        Player t = new Player(new PlayerId(1), Side.T, mover, Attributes.AVERAGE);
+        Rng rng = new Rng(1L);
+        var tactical = new TacticalAi(map, List.of(t), new ZoneId("A_SITE"), new ZoneId("B_SITE"), weights(), rng,
+                Map.of(), Map.of(t.id(), new ZoneId("MID")), Map.of());
+
+        List<TacticalAction> candidates = tactical.candidatesForTesting(t);
+
+        assertTrue(candidates.stream().anyMatch(Reposition.class::isInstance),
+                "a player stopped at their own non-site gameplan objective must be eligible to reposition");
+    }
+
+    @Test
+    void anUnboundPlayerStoppedInMidIsNotEligibleToRepositionThere() {
+        GridMap map = arena01();
+        var midCells = map.walkableCellsInZone(new ZoneId("MID"));
+        Mover mover = new Mover(map, map.cellCenter(midCells.getFirst()), 200);
+        Player t = new Player(new PlayerId(1), Side.T, mover, Attributes.AVERAGE);
+        Rng rng = new Rng(1L);
+        var tactical = new TacticalAi(map, List.of(t), new ZoneId("A_SITE"), new ZoneId("B_SITE"), weights(), rng);
+
+        List<TacticalAction> candidates = tactical.candidatesForTesting(t);
+
+        assertFalse(candidates.stream().anyMatch(Reposition.class::isInstance),
+                "an unbound player standing in MID (not a site) must not be eligible to reposition there");
     }
 }

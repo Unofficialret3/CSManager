@@ -17,7 +17,9 @@ import java.util.Set;
  * @param mapId       the map this plan is authored for
  * @param side        the side this plan is authored for
  * @param displayName human-readable name
- * @param tags        this plan's declared style tags (roadmap I-B); deduplicated
+ * @param tags        this plan's declared style tags (roadmap I-B); deduplicated.
+ *                    Lookup-only: iteration order is not guaranteed stable, do not
+ *                    rely on it.
  * @param slots       exactly five player slots, in stable authoring order
  */
 public record GameplanDefinition(

@@ -30,7 +30,7 @@ class GameplanAssignmentTest {
     }
 
     @Test
-    void resolvesZoneObjectivesByPlayerInSlotOrder() {
+    void resolvesZoneObjectivesByPlayer() {
         var assignment = new GameplanAssignment(plan(), fivePlayers());
         var byPlayer = assignment.zoneObjectivesByPlayer();
         assertEquals(new ZoneId("A_SITE"), byPlayer.get(new PlayerId(1)));
@@ -49,6 +49,10 @@ class GameplanAssignmentTest {
     @Test
     void rejectsAPlayerCountThatDoesNotMatchSlotCount() {
         assertThrows(IllegalArgumentException.class, () -> new GameplanAssignment(plan(), fivePlayers().subList(0, 4)));
+
+        var sixPlayers = new java.util.ArrayList<>(fivePlayers());
+        sixPlayers.add(new PlayerId(6));
+        assertThrows(IllegalArgumentException.class, () -> new GameplanAssignment(plan(), sixPlayers));
     }
 
     @Test

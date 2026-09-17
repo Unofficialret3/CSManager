@@ -3869,7 +3869,12 @@ is a `tactics` type. The roadmap's own stated module layering is
 `engine.tactics` → `engine.ai` (tactics sits below ai, the way `combat`/`perception`
 sit below `ai`), so this import is the correct direction and was always intended — this
 entry corrects the design spec's over-stated claim rather than reflecting a deviation
-from it.
+from it. The layering is genuinely one-directional as of the P3 whole-branch fix wave:
+`GameplanLoader` originally imported `engine.ai.RoleCatalog` to validate slot role
+names, a real cycle that contradicted this same paragraph's own claim; it now takes a
+`Predicate<String> roleExists` instead, so `engine.tactics` production code has zero
+imports from `engine.ai`, and `TacticalAi`'s import of `engine.tactics.UtilityObjective`
+is the sole remaining, intentional cross-package dependency.
 
 **Why the utility-intent bonus is a multiplier applied in `UtilityPlanner.plan()`'s
 search loop, not inside `value()`:** it matches the existing reservation-overlap
@@ -3881,6 +3886,12 @@ and remaining-grenade discount run — guarantees `REQUESTED_ZONE_BONUS_MULTIPLI
 (1.5) can never turn a zero-opportunity target (no visible threat, no useful cloud/
 flash placement) into a chosen throw; a gameplan can amplify a real opportunity, never
 invent one.
+
+**`schemaVersion` is validated but not carried into `GameplanDefinition`:**
+`GameplanLoader` rejects any `schemaVersion` other than `1` at load time, but that field
+never appears on `GameplanDefinition` itself — it's a file-format concern (which JSON
+shape the loader understood), distinct from `revision`, which identifies the plan's
+actual content and does need to survive into the loaded type.
 
 **Why this slice's comparison test builds its own round construction rather than
 reusing `StandardRound`/`BatchRunner`:** no production caller resolves a
@@ -3897,4 +3908,14 @@ seeds (100–109) — confirmed manually per-seed, not just on the averages: 9 o
 show the mid-push plan strictly ahead (one seed, 111 vs. 128 ticks, is the sole
 exception), and the ten-seed averages differ by roughly 2.8x (≈323 vs. ≈115 ticks),
 consistent with a real positional effect rather than seed noise or a wiring defect
-that would have made the two plans indistinguishable.
+that would have made the two plans indistinguishable. This "early MID-zone presence"
+metric substitutes for the design spec's originally-sketched "tempo proxies
+(early-contact timing, plant-zone distribution)" — chosen as the more direct,
+unambiguous signal for these two specific fixtures, which differ from each other
+exactly in whether a player is bound to `MID` or a site, with no plant/contact
+machinery needed to observe it. The P3 whole-branch fix wave added a second run of the
+same comparison under the real, bundled `data/ai_weights.json` (instead of the
+all-zero weights the original test deliberately used, to isolate wiring from scoring)
+— the effect holds there too, smaller but still clearly measurable: ≈189 vs. ≈95 avg
+MID ticks (≈2.0x), confirming the mid-push fixture's behavioral difference survives
+real `Consideration` scoring, not just an unweighted enumeration-order artifact.

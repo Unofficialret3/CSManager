@@ -35,6 +35,11 @@ class GameplanDefinitionTest {
         List<GameplanSlot> four = fiveSlots().subList(0, 4);
         assertThrows(IllegalArgumentException.class, () -> new GameplanDefinition(
                 "default", "p3-v1", new MapId("arena_01"), Side.T, "Bad", Set.of(TacticArchetype.DEFAULT), four));
+
+        List<GameplanSlot> six = new java.util.ArrayList<>(fiveSlots());
+        six.add(slot("Support", "A_SITE"));
+        assertThrows(IllegalArgumentException.class, () -> new GameplanDefinition(
+                "default", "p3-v1", new MapId("arena_01"), Side.T, "Bad", Set.of(TacticArchetype.DEFAULT), six));
     }
 
     @Test

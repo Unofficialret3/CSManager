@@ -12,6 +12,11 @@ import java.util.Objects;
  * A {@link GameplanDefinition} bound to five real players, in slot order (roadmap I,
  * §6.1's "fixed assignment" — no auto-assignment search exists before Block I's P5).
  *
+ * <p>This type does not validate that {@code plan.side()} matches the actual
+ * {@link io.github.unofficialret3.cssim.engine.core.Side} of the bound players — that
+ * check, when needed, belongs to whichever future slice (Block I's P5) auto-binds
+ * players to slots.
+ *
  * @param plan         the gameplan being run
  * @param playerBySlot one distinct player per slot, in the same order as {@link
  *                     GameplanDefinition#slots()}
@@ -45,6 +50,7 @@ public record GameplanAssignment(GameplanDefinition plan, List<PlayerId> playerB
 
     /**
      * Resolves this assignment's per-slot zone objectives to the players filling them.
+     * Lookup-only: iteration order is not guaranteed stable, do not rely on it.
      *
      * @return an immutable map from player to their assigned zone objective
      */
@@ -58,7 +64,8 @@ public record GameplanAssignment(GameplanDefinition plan, List<PlayerId> playerB
 
     /**
      * Resolves this assignment's per-slot utility objectives to the players filling
-     * them, for slots that have one.
+     * them, for slots that have one. Lookup-only: iteration order is not guaranteed
+     * stable, do not rely on it.
      *
      * @return an immutable map from player to their assigned utility objective; a
      *         player whose slot has none is absent, not mapped to {@code null}

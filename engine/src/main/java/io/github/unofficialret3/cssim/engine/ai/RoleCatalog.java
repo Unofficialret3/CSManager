@@ -42,4 +42,14 @@ public record RoleCatalog(String revision, Map<String, Role> rolesByName) {
         }
         return role;
     }
+
+    /**
+     * Returns whether a role with this name is defined.
+     *
+     * @param name the role's name
+     * @return {@code true} if a role with that name is defined
+     */
+    public boolean contains(String name) {
+        return rolesByName.containsKey(name);
+    }
 }

@@ -270,7 +270,9 @@ public final class TacticalAi implements RoundDriver {
     private final AiWeights weights;
     private final Rng rng;
     private final Map<PlayerId, RoleAssignment> roleAssignments;
+    // Lookup-only: iteration order is not guaranteed stable, do not rely on it.
     private final Map<PlayerId, ZoneId> gameplanZoneObjectives;
+    // Lookup-only: iteration order is not guaranteed stable, do not rely on it.
     private final Map<PlayerId, UtilityObjective> gameplanUtilityObjectives;
     private final Map<PlayerId, Execution> executions = new LinkedHashMap<>();
     private final Map<PlayerId, Double> facing = new LinkedHashMap<>();
@@ -618,10 +620,26 @@ public final class TacticalAi implements RoundDriver {
         RoundState round = new RoundState(
                 new RoundRules(RoundRules.DEFAULT_ROUND_TIME_TICKS, RoundRules.DEFAULT_PLANT_TICKS,
                         RoundRules.DEFAULT_DEFUSE_TICKS, RoundRules.DEFAULT_BOMB_FUSE_TICKS,
-                        List.of(new ZoneId("A_SITE"), new ZoneId("B_SITE"))),
+                        List.of(siteA, siteB)),
                 map, players, players.stream().filter(p -> p.side() == Side.T).findFirst()
                         .map(Player::id).orElse(player.id()));
         return candidatesFor(player, round, player.id(), 0);
+    }
+
+    /** Package-private test seam: exercises {@link #addUtilityCandidates} directly
+     * (bypassing {@link #candidatesFor}'s zone/site candidates), so a test can inspect
+     * the ThrowSmoke/ThrowFlash candidates a belief state actually produces without
+     * driving a full round tick. Requires {@link #attachSimulator} to have already been
+     * called, exactly like {@link #addUtilityCandidates} itself does.
+     *
+     * @param player the player to generate utility candidates for
+     * @param now    the tick to evaluate at
+     * @return this call's ThrowSmoke/ThrowFlash candidates, in kind-enumeration order
+     */
+    List<TacticalAction> utilityCandidatesForTesting(Player player, int now) {
+        List<TacticalAction> candidates = new ArrayList<>();
+        addUtilityCandidates(candidates, player, now);
+        return candidates;
     }
 
     /** Builds local targets from knowledge only, leaving inventory eligibility and noisy judgment distinct. */

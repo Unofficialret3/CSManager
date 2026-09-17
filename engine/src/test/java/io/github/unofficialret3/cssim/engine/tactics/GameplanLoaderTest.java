@@ -49,7 +49,7 @@ class GameplanLoaderTest {
 
     @Test
     void loadsAValidPlan() {
-        GameplanDefinition plan = GameplanLoader.load(validJson(), arena01(), roles());
+        GameplanDefinition plan = GameplanLoader.load(validJson(), arena01(), roles()::contains);
 
         assertEquals("measured-default", plan.id());
         assertEquals(new MapId("arena_01"), plan.mapId());
@@ -82,7 +82,7 @@ class GameplanLoaderTest {
                 }
                 """;
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> GameplanLoader.load(json, arena01(), roles()));
+                () -> GameplanLoader.load(json, arena01(), roles()::contains));
         // Proves this reaches GameplanLoader's own five-slot check, not a JsonParser
         // syntax error (which would throw a different message, e.g. about the parser).
         assertEquals("slots must have exactly five entries, got 4", error.getMessage());
@@ -91,19 +91,26 @@ class GameplanLoaderTest {
     @Test
     void rejectsAMapIdThatDoesNotMatchTheLoadedMap() {
         String json = validJson().replace("\"arena_01\"", "\"control_01\"");
-        assertThrows(IllegalArgumentException.class, () -> GameplanLoader.load(json, arena01(), roles()));
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> GameplanLoader.load(json, arena01(), roles()::contains));
+        assertEquals("gameplan mapId MapId[value=control_01] does not match loaded map MapId[value=arena_01]",
+                error.getMessage());
     }
 
     @Test
     void rejectsAnUnknownRole() {
         String json = validJson().replace("\"Anchor\"", "\"NotARole\"");
-        assertThrows(IllegalArgumentException.class, () -> GameplanLoader.load(json, arena01(), roles()));
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> GameplanLoader.load(json, arena01(), roles()::contains));
+        assertEquals("unknown role: NotARole", error.getMessage());
     }
 
     @Test
     void rejectsAZoneWithNoWalkableCells() {
         String json = validJson().replace("\"MID\"", "\"NOT_A_ZONE\"");
-        assertThrows(IllegalArgumentException.class, () -> GameplanLoader.load(json, arena01(), roles()));
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> GameplanLoader.load(json, arena01(), roles()::contains));
+        assertEquals("zoneObjective: zone has no walkable cells: ZoneId[value=NOT_A_ZONE]", error.getMessage());
     }
 
     /** A single-row map where {@code T_SPAWN} (cells 0-1) and {@code A_SITE}/{@code
@@ -153,7 +160,7 @@ class GameplanLoaderTest {
                 }
                 """;
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> GameplanLoader.load(json, map, roles));
+                () -> GameplanLoader.load(json, map, roles::contains));
         // Proves this reaches the reachability branch (not the empty-cells branch):
         // ISOLATED has walkable cells, so only the Pathfinder-based check can throw here.
         assertEquals("zoneObjective: zone ZoneId[value=ISOLATED] is not reachable from T spawn", error.getMessage());
@@ -162,18 +169,25 @@ class GameplanLoaderTest {
     @Test
     void rejectsMolotovUtilityObjectives() {
         String json = validJson().replace("\"kind\": \"SMOKE\"", "\"kind\": \"MOLOTOV\"");
-        assertThrows(IllegalArgumentException.class, () -> GameplanLoader.load(json, arena01(), roles()));
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> GameplanLoader.load(json, arena01(), roles()::contains));
+        assertEquals("Molotov utility objectives are not supported yet (no hazard-aware AI routing)",
+                error.getMessage());
     }
 
     @Test
     void rejectsAnUnknownTag() {
         String json = validJson().replace("\"DEFAULT\"", "\"NOT_A_TAG\"");
-        assertThrows(IllegalArgumentException.class, () -> GameplanLoader.load(json, arena01(), roles()));
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> GameplanLoader.load(json, arena01(), roles()::contains));
+        assertEquals("unknown tag: NOT_A_TAG", error.getMessage());
     }
 
     @Test
     void rejectsUnknownTopLevelFields() {
         String json = validJson().replace("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"bogus\": true,");
-        assertThrows(IllegalArgumentException.class, () -> GameplanLoader.load(json, arena01(), roles()));
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> GameplanLoader.load(json, arena01(), roles()::contains));
+        assertEquals("unknown field: bogus", error.getMessage());
     }
 }

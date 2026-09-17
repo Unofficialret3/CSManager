@@ -1,8 +1,6 @@
 package io.github.unofficialret3.cssim.viewer;
 
-import io.github.unofficialret3.cssim.batch.Inputs;
 import io.github.unofficialret3.cssim.batch.Scenario;
-import io.github.unofficialret3.cssim.engine.ai.TacticalAi;
 import io.github.unofficialret3.cssim.engine.core.*;
 import io.github.unofficialret3.cssim.engine.map.*;
 import io.github.unofficialret3.cssim.engine.perception.EnemyBelief;
@@ -28,43 +26,37 @@ final class LiveRound {
         boolean support = mode.equals("Support swing");
         this.scenario = scenario;
         var map = scenario.map();
-        var players = new ArrayList<Player>();
-        for (int team = 0; team < 2; team++) {
-            Side side = team == 0 ? scenario.aSide() : (scenario.aSide() == Side.T ? Side.CT : Side.T);
-            var cells = map.walkableCellsInZone(new ZoneId(side + "_SPAWN"));
-            var roster = team == 0 ? scenario.a() : scenario.b();
-            for (int slot = 0; slot < 5; slot++) {
-                players.add(new Player(new PlayerId(team * 5 + slot + 1), side,
-                        new Mover(map, map.cellCenter(lab ? CombatLab.spawn(team * 5 + slot, support) : cells.get(slot * (cells.size() - 1) / 4)), lab ? 320 : 200),
-                        lab ? new Attributes(50, 50, 50, 50, 50, 100, 50) : roster.players().get(slot).attributes()));
-            }
-        }
-        engine = new Engine(new MatchSetup(map.mapId()), seed);
-        engine.submit(new DummyController().decide(engine.advanceToNextDecisionPoint()));
-        var rules = new RoundRules(lab ? 100 : RoundRules.DEFAULT_ROUND_TIME_TICKS, RoundRules.DEFAULT_PLANT_TICKS,
-                RoundRules.DEFAULT_DEFUSE_TICKS, RoundRules.DEFAULT_BOMB_FUSE_TICKS,
-                List.of(new ZoneId("A_SITE"), new ZoneId("B_SITE")));
-        round = new RoundState(rules, map, players,
-                players.stream().filter(p -> p.side() == Side.T).findFirst().orElseThrow().id());
-        var ordered = java.util.stream.Stream.concat(players.stream().filter(p -> p.side() == Side.T),
-                players.stream().filter(p -> p.side() == Side.CT)).toList();
-        KnowledgeBasedFacing look = null;
-        TacticalAi tacticalAi = null;
+
         if (lab) {
+            var players = new ArrayList<Player>();
+            for (int team = 0; team < 2; team++) {
+                Side side = team == 0 ? scenario.aSide() : (scenario.aSide() == Side.T ? Side.CT : Side.T);
+                for (int slot = 0; slot < 5; slot++) {
+                    players.add(new Player(new PlayerId(team * 5 + slot + 1), side,
+                            new Mover(map, map.cellCenter(CombatLab.spawn(team * 5 + slot, support)), 320),
+                            new Attributes(50, 50, 50, 50, 50, 100, 50)));
+                }
+            }
+            engine = new Engine(new MatchSetup(map.mapId()), seed);
+            engine.submit(new DummyController().decide(engine.advanceToNextDecisionPoint()));
+            var rules = new RoundRules(100, RoundRules.DEFAULT_PLANT_TICKS,
+                    RoundRules.DEFAULT_DEFUSE_TICKS, RoundRules.DEFAULT_BOMB_FUSE_TICKS,
+                    List.of(new ZoneId("A_SITE"), new ZoneId("B_SITE")));
+            round = new RoundState(rules, map, players,
+                    players.stream().filter(p -> p.side() == Side.T).findFirst().orElseThrow().id());
+            blockers = List.of(new StaticSightBlocker(map));
             ai = new CombatLab(map, support);
+            simulator = new RoundSimulator(engine, round, map, blockers, scenario.weapons().require(scenario.weaponId()), ai);
         } else {
-            var tactical = new TacticalAi(map, ordered, new ZoneId("A_SITE"), new ZoneId("B_SITE"), Inputs.aiWeights(""), engine.state().rng());
-            look = new KnowledgeBasedFacing(tactical, map, ordered);
-            ai = look;
-            tacticalAi = tactical;
-        }
-        blockers = List.of(new StaticSightBlocker(map));
-        simulator = new RoundSimulator(engine, round, map, blockers, scenario.weapons().require(scenario.weaponId()), ai);
-        if (look != null) {
-            look.attachSimulator(simulator);
-        }
-        if (tacticalAi != null) {
-            tacticalAi.attachSimulator(simulator);
+            var setup = scenario.toRoundSetup();
+            var assembly = StandardRound.assemble(setup, seed);
+            engine = assembly.engine();
+            round = assembly.round();
+            ai = assembly.look();
+            blockers = List.of(new StaticSightBlocker(assembly.map()));
+            simulator = new RoundSimulator(engine, round, assembly.map(), blockers, assembly.weapon(), ai);
+            assembly.look().attachSimulator(simulator);
+            assembly.tactical().attachSimulator(simulator);
         }
     }
 

@@ -1,7 +1,9 @@
 package io.github.unofficialret3.cssim.viewer;
 
 import io.github.unofficialret3.cssim.batch.*;
+import io.github.unofficialret3.cssim.engine.ai.AiWeights;
 import io.github.unofficialret3.cssim.engine.core.*;
+import io.github.unofficialret3.cssim.engine.core.Disposition;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -110,6 +112,30 @@ class LiveRoundTest {
         }
         assertTrue(anyBelief, "a full 5v5 round should produce at least one recorded belief somewhere");
     }
+    /** Block I P0/P1: the viewer used to silently drop dispositions/roles and hardcode
+     * weights instead of the scenario's own — invisible with the bundled default roster
+     * (which has none of those set), so this uses a scenario that does. */
+    @Test
+    void liveRoundsMatchBatchWithNonDefaultDispositionsRolesAndWeights() throws Exception {
+        var baseA = Inputs.roster("", true);
+        var members = baseA.players().stream()
+                .map(p -> new Roster.Member(p.name(), p.attributes(), new Disposition(.8, .3, .6), "Entry", "A_SITE"))
+                .toList();
+        var weights = new AiWeights("test-live-round-parity", java.util.Map.of(
+                "Push", java.util.Map.of("teamBalance", 1.0),
+                "Hold", java.util.Map.of("beliefMatch", 1.0)));
+        var scenario = new Scenario(new Roster("roles", members), Inputs.roster("", false),
+                Inputs.map("arena_01"), Inputs.weapons(""), "ak_47", Side.T, weights);
+
+        for (long seed = 40; seed < 44; seed++) {
+            var live = new LiveRound(scenario, seed);
+            live.finish();
+            String hash = live.events().contentHash();
+            BatchRunner.runWithEvents(scenario, 1, seed,
+                    (index, actualSeed, events) -> assertEquals(hash, events.contentHash()));
+        }
+    }
+
     @Test
     void combatLabsDemonstrateWoundedEscapeAndHelpingALivingTeammate() {
         var scenario = new Scenario(Inputs.roster("", true), Inputs.roster("", false),

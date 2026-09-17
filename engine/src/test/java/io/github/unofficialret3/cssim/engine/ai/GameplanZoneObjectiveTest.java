@@ -1,11 +1,13 @@
 package io.github.unofficialret3.cssim.engine.ai;
 
 import io.github.unofficialret3.cssim.engine.core.*;
+import io.github.unofficialret3.cssim.engine.core.Disposition.DispositionAxis;
 import io.github.unofficialret3.cssim.engine.map.*;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -17,43 +19,162 @@ class GameplanZoneObjectiveTest {
     }
 
     private static Player player(GridMap map, int id, Side side, ZoneId spawnZone) {
+        return player(map, id, side, spawnZone, Attributes.AVERAGE, Disposition.NEUTRAL);
+    }
+
+    private static Player player(GridMap map, int id, Side side, ZoneId spawnZone, Attributes attributes, Disposition disposition) {
         GridPosition at = map.walkableCellsInZone(spawnZone).getFirst();
         Mover mover = new Mover(map, map.cellCenter(at), 200);
-        return new Player(new PlayerId(id), side, mover, Attributes.AVERAGE);
+        return new Player(new PlayerId(id), side, mover, attributes, disposition);
     }
 
     private static AiWeights weights() {
         return new AiWeights("test-gameplan-zone", Map.of());
     }
 
-    @Test
-    void aBoundTPlayerGetsOnlyThePlanZoneAsAPushCandidateNotTheHardcodedSites() {
-        GridMap map = arena01();
-        Player t = player(map, 1, Side.T, new ZoneId("T_SPAWN"));
-        Rng rng = new Rng(1L);
-        var tactical = new TacticalAi(map, List.of(t), new ZoneId("A_SITE"), new ZoneId("B_SITE"), weights(), rng,
-                Map.of(), Map.of(t.id(), new ZoneId("MID")), Map.of());
-
-        List<TacticalAction> candidates = tactical.candidatesForTesting(t);
-
-        List<ZoneId> pushZones = candidates.stream()
-                .filter(Push.class::isInstance).map(c -> ((Push) c).zone()).toList();
-        assertEquals(List.of(new ZoneId("MID")), pushZones);
+    /** Runs {@code tactical.candidatesForTesting(player)} {@code trials} times and
+     * counts how often both hardcoded site Push candidates were forbidden, leaving
+     * only the gameplan objective - i.e. how often the player fully complied. Mirrors
+     * {@code ForbidElsewhereRuleTest.countDisobediences}'s exact pattern. */
+    private static int countFullyCompliantTrials(TacticalAi tactical, Player player, ZoneId objective, int trials) {
+        int compliant = 0;
+        for (int i = 0; i < trials; i++) {
+            List<TacticalAction> candidates = tactical.candidatesForTesting(player);
+            List<ZoneId> pushZones = candidates.stream()
+                    .filter(Push.class::isInstance).map(c -> ((Push) c).zone()).toList();
+            if (pushZones.equals(List.of(objective))) {
+                compliant++;
+            }
+        }
+        return compliant;
     }
 
     @Test
-    void aBoundCtPlayerGetsOnlyThePlanZoneAsAHoldCandidateNotTheHardcodedSites() {
+    void zeroIndependenceMeansTheBoundPlayerAlwaysFollowsTheCall() {
+        GridMap map = arena01();
+        Attributes highDiscipline = new Attributes(50, 50, 50, 50, 50, 50, 50, 95);
+        Disposition noIndependence = new Disposition(0, -1.0, 0);
+        Player t = player(map, 1, Side.T, new ZoneId("T_SPAWN"), highDiscipline, noIndependence);
+        Rng rng = new Rng(42L);
+        var tactical = new TacticalAi(map, List.of(t), new ZoneId("A_SITE"), new ZoneId("B_SITE"), weights(), rng,
+                Map.of(), Map.of(t.id(), new ZoneId("MID")), Map.of());
+
+        int compliant = countFullyCompliantTrials(tactical, t, new ZoneId("MID"), 500);
+
+        assertEquals(500, compliant, "zero (or negative) independence should never leak through, regardless of Discipline");
+    }
+
+    @Test
+    void highIndependenceLowDisciplineDisobeysMeasurablyMoreOftenThanZeroIndependence() {
+        GridMap map = arena01();
+        Attributes lowDiscipline = new Attributes(50, 50, 50, 50, 50, 50, 50, 5);
+        Disposition highIndependence = new Disposition(0, 1.0, 0);
+        Player t = player(map, 1, Side.T, new ZoneId("T_SPAWN"), lowDiscipline, highIndependence);
+        Rng rng = new Rng(42L);
+        var tactical = new TacticalAi(map, List.of(t), new ZoneId("A_SITE"), new ZoneId("B_SITE"), weights(), rng,
+                Map.of(), Map.of(t.id(), new ZoneId("MID")), Map.of());
+
+        int compliant = countFullyCompliantTrials(tactical, t, new ZoneId("MID"), 1000);
+        double rate = compliant / 1000.0;
+
+        assertTrue(rate < 0.5,
+                () -> "expected measurably less than fully compliant at low Discipline/high independence, observed rate " + rate);
+    }
+
+    @Test
+    void higherDisciplineComplianceRateExceedsLowerDisciplineForTheSamePlayer() {
+        GridMap map = arena01();
+        Disposition someIndependence = new Disposition(0, 0.6, 0);
+        Player lowDisciplinePlayer = player(map, 1, Side.T, new ZoneId("T_SPAWN"),
+                new Attributes(50, 50, 50, 50, 50, 50, 50, 10), someIndependence);
+        Player highDisciplinePlayer = player(map, 1, Side.T, new ZoneId("T_SPAWN"),
+                new Attributes(50, 50, 50, 50, 50, 50, 50, 90), someIndependence);
+        var lowTactical = new TacticalAi(map, List.of(lowDisciplinePlayer), new ZoneId("A_SITE"), new ZoneId("B_SITE"),
+                weights(), new Rng(7L), Map.of(), Map.of(lowDisciplinePlayer.id(), new ZoneId("MID")), Map.of());
+        var highTactical = new TacticalAi(map, List.of(highDisciplinePlayer), new ZoneId("A_SITE"), new ZoneId("B_SITE"),
+                weights(), new Rng(7L), Map.of(), Map.of(highDisciplinePlayer.id(), new ZoneId("MID")), Map.of());
+
+        int lowCompliant = countFullyCompliantTrials(lowTactical, lowDisciplinePlayer, new ZoneId("MID"), 1000);
+        int highCompliant = countFullyCompliantTrials(highTactical, highDisciplinePlayer, new ZoneId("MID"), 1000);
+
+        assertTrue(highCompliant > lowCompliant,
+                () -> "high-Discipline compliant trials (" + highCompliant + ") should exceed low-Discipline (" + lowCompliant + ")");
+    }
+
+    @Test
+    void aBoundPlayersCandidateListAlwaysIncludesTheHardcodedSitesAlongsideTheObjective() {
+        // Proves the mechanism no longer replaces the site candidates outright (P3's
+        // old behavior) - they're always present as raw candidates, then filtered
+        // probabilistically by ForbidElsewhereRule, not by candidatesFor() itself.
+        // Independence must be strictly positive here: EffectiveDiscipline.disobeyChance
+        // returns exactly 0 whenever pull=0 (see EffectiveDiscipline.disobeyChance's own
+        // doc), so a NEUTRAL (independence=0) player would never disobey and this test
+        // would fail deterministically, not flakily - independence=0.7 with moderate
+        // Discipline=30 gives disobeyChance ~=0.52 per forbidden candidate, so A_SITE
+        // and B_SITE each surviving at least once in 500 trials is all but certain.
+        GridMap map = arena01();
+        Attributes moderateDiscipline = new Attributes(50, 50, 50, 50, 50, 50, 50, 30);
+        Disposition someIndependence = new Disposition(0, 0.7, 0);
+        Player t = player(map, 1, Side.T, new ZoneId("T_SPAWN"), moderateDiscipline, someIndependence);
+        var tactical = new TacticalAi(map, List.of(t), new ZoneId("A_SITE"), new ZoneId("B_SITE"), weights(), new Rng(1L),
+                Map.of(), Map.of(t.id(), new ZoneId("MID")), Map.of());
+
+        boolean sawMid = false;
+        boolean sawASite = false;
+        boolean sawBSite = false;
+        for (int i = 0; i < 500; i++) {
+            List<ZoneId> pushZones = tactical.candidatesForTesting(t).stream()
+                    .filter(Push.class::isInstance).map(c -> ((Push) c).zone()).toList();
+            if (pushZones.contains(new ZoneId("MID"))) sawMid = true;
+            if (pushZones.contains(new ZoneId("A_SITE"))) sawASite = true;
+            if (pushZones.contains(new ZoneId("B_SITE"))) sawBSite = true;
+        }
+        assertTrue(sawMid, "the gameplan objective must always be offered as a candidate, every trial");
+        assertTrue(sawASite, "A_SITE must survive disobedience filtering at least once in 500 trials");
+        assertTrue(sawBSite, "B_SITE must survive disobedience filtering at least once in 500 trials");
+    }
+
+    @Test
+    void anExistingF6RolesOwnZoneMechanicRulesAreRebindNotDuplicated() {
+        // An Anchor already carries its own ForbidElsewhereRule(Hold)/PreferZoneRule(Hold)
+        // pinned via RoleAssignment.zone(). Binding the SAME player to a gameplan
+        // objective must rebind that zone (retargeting Anchor's own rules), not add a
+        // second, separate pair of call-specific rules alongside them.
         GridMap map = arena01();
         Player ct = player(map, 6, Side.CT, new ZoneId("CT_SPAWN"));
-        Rng rng = new Rng(1L);
-        var tactical = new TacticalAi(map, List.of(ct), new ZoneId("A_SITE"), new ZoneId("B_SITE"), weights(), rng,
-                Map.of(), Map.of(ct.id(), new ZoneId("MID")), Map.of());
+        Role anchor = new Role("Anchor", List.of(
+                new ForbidElsewhereRule("Hold", DispositionAxis.AGGRESSION, false),
+                new PreferZoneRule("Hold", 0.3)));
+        RoleAssignment anchorAssignment = new RoleAssignment(anchor, Optional.of(new ZoneId("A_SITE")));
+        var tactical = new TacticalAi(map, List.of(ct), new ZoneId("A_SITE"), new ZoneId("B_SITE"), weights(), new Rng(1L),
+                Map.of(ct.id(), anchorAssignment), Map.of(ct.id(), new ZoneId("MID")), Map.of());
 
-        List<TacticalAction> candidates = tactical.candidatesForTesting(ct);
+        // If InjectZoneCandidateRule("Hold") were missing (Anchor's catalog entry never
+        // needed one, since it only ever held a site), a rebind to MID with no inject
+        // would leave MID never offered at all. This proves the merge added it.
+        boolean sawMid = false;
+        for (int i = 0; i < 200; i++) {
+            List<ZoneId> holdZones = tactical.candidatesForTesting(ct).stream()
+                    .filter(Hold.class::isInstance).map(c -> ((Hold) c).zone()).toList();
+            if (holdZones.contains(new ZoneId("MID"))) sawMid = true;
+        }
+        assertTrue(sawMid, "Anchor's own rules had no InjectZoneCandidateRule for a non-site zone; the merge must add one");
+    }
 
-        List<ZoneId> holdZones = candidates.stream()
-                .filter(Hold.class::isInstance).map(c -> ((Hold) c).zone()).toList();
-        assertEquals(List.of(new ZoneId("MID")), holdZones);
+    @Test
+    void aPlayerWithNoF6RoleGetsASyntheticGameplanCallRole() {
+        GridMap map = arena01();
+        Player t = player(map, 1, Side.T, new ZoneId("T_SPAWN"));
+        var tactical = new TacticalAi(map, List.of(t), new ZoneId("A_SITE"), new ZoneId("B_SITE"), weights(), new Rng(1L),
+                Map.of(), Map.of(t.id(), new ZoneId("MID")), Map.of());
+
+        boolean sawMid = false;
+        for (int i = 0; i < 200; i++) {
+            List<ZoneId> pushZones = tactical.candidatesForTesting(t).stream()
+                    .filter(Push.class::isInstance).map(c -> ((Push) c).zone()).toList();
+            if (pushZones.contains(new ZoneId("MID"))) sawMid = true;
+        }
+        assertTrue(sawMid, "a gameplan-bound player with no F6 role must still get the objective injected as a candidate");
     }
 
     @Test

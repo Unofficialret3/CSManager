@@ -5,6 +5,7 @@ import io.github.unofficialret3.cssim.engine.core.Carried;
 import io.github.unofficialret3.cssim.engine.core.BombState;
 import io.github.unofficialret3.cssim.engine.core.Defusing;
 import io.github.unofficialret3.cssim.engine.core.Disposition;
+import io.github.unofficialret3.cssim.engine.core.Disposition.DispositionAxis;
 import io.github.unofficialret3.cssim.engine.core.Dropped;
 import io.github.unofficialret3.cssim.engine.core.Planted;
 import io.github.unofficialret3.cssim.engine.core.Planting;
@@ -242,6 +243,11 @@ public final class TacticalAi implements RoundDriver {
      *  without erasing that differentiation entirely. Placeholder, pending D6/G3. */
     static final double STICKY_BONUS = 0.15;
 
+    /** Unsourced placeholder, pending Block D6/G3 calibration, matching this file's
+     * existing constants' status (roadmap I, P4): the PreferZoneRule bonus a gameplan
+     * call gets for a player whose F6 role doesn't already define one for this action. */
+    private static final double CALL_PREFER_BONUS = 0.3;
+
     /** Placeholder per-round smoke carry limit (roadmap H4) — matches the carry limit
      *  already recorded, unverified, in {@code data/weapon-sources.md}; Block J's real
      *  economy/purchasing doesn't exist yet, so every player simply starts each round
@@ -270,8 +276,6 @@ public final class TacticalAi implements RoundDriver {
     private final AiWeights weights;
     private final Rng rng;
     private final Map<PlayerId, RoleAssignment> roleAssignments;
-    // Lookup-only: iteration order is not guaranteed stable, do not rely on it.
-    private final Map<PlayerId, ZoneId> gameplanZoneObjectives;
     // Lookup-only: iteration order is not guaranteed stable, do not rely on it.
     private final Map<PlayerId, UtilityObjective> gameplanUtilityObjectives;
     private final Map<PlayerId, Execution> executions = new LinkedHashMap<>();
@@ -354,10 +358,11 @@ public final class TacticalAi implements RoundDriver {
      * @param rng                       the match's single RNG instance (roadmap 1.1)
      * @param roleAssignments           this round's role assignments, keyed by player
      * @param gameplanZoneObjectives    a bound player's fixed zone objective (roadmap
-     *                                  I, P3); replaces their site-based
-     *                                  {@link Push}/{@link Hold} candidates with a
-     *                                  single candidate at this zone — need not cover
-     *                                  every player
+     *                                  I, P3/P4); merged into their effective {@link
+     *                                  RoleAssignment} at construction — see {@link
+     *                                  #mergeWithGameplanZoneObjectives} — so a call is
+     *                                  a Discipline-gated judgment, not a hard rule;
+     *                                  need not cover every player
      * @param gameplanUtilityObjectives a bound player's requested utility priority
      *                                  (roadmap I, §4.4); read by {@link
      *                                  #addUtilityCandidates} — need not cover every
@@ -377,8 +382,9 @@ public final class TacticalAi implements RoundDriver {
         this.siteB = siteB;
         this.weights = weights;
         this.rng = Objects.requireNonNull(rng, "rng");
-        this.roleAssignments = Map.copyOf(Objects.requireNonNull(roleAssignments, "roleAssignments"));
-        this.gameplanZoneObjectives = Map.copyOf(Objects.requireNonNull(gameplanZoneObjectives, "gameplanZoneObjectives"));
+        Objects.requireNonNull(roleAssignments, "roleAssignments");
+        Objects.requireNonNull(gameplanZoneObjectives, "gameplanZoneObjectives");
+        this.roleAssignments = Map.copyOf(mergeWithGameplanZoneObjectives(roleAssignments, gameplanZoneObjectives));
         this.gameplanUtilityObjectives = Map.copyOf(Objects.requireNonNull(gameplanUtilityObjectives, "gameplanUtilityObjectives"));
         for (Player player : players) {
             executions.put(player.id(), new Execution());
@@ -391,6 +397,66 @@ public final class TacticalAi implements RoundDriver {
             smokesRemaining.put(player.id(), SMOKES_PER_ROUND);
             flashesRemaining.put(player.id(), FLASHES_PER_ROUND);
         }
+    }
+
+    /**
+     * Merges a round's F6 role assignments with its gameplan zone objectives (roadmap
+     * I, P4): a bound player's effective {@link RoleAssignment} has its zone rebound
+     * to the gameplan objective — retargeting any of that role's own rules that read
+     * {@link RoleAssignment#zone()} dynamically (e.g. an {@code Anchor}'s own {@link
+     * ForbidElsewhereRule}/{@link PreferZoneRule}) — and is guaranteed to carry {@link
+     * InjectZoneCandidateRule}/{@link ForbidElsewhereRule}/{@link PreferZoneRule} for
+     * both {@code Push} and {@code Hold}, added only if the role doesn't already
+     * define one for that action (deduplicated by rule type and action name, appended
+     * in stable order). A player absent from {@code gameplanZoneObjectives} keeps
+     * their original assignment (or lack of one) unchanged.
+     *
+     * @param roleAssignments        this round's F6 role assignments
+     * @param gameplanZoneObjectives this round's gameplan zone objectives
+     * @return the effective assignments {@code chooseAction} should use
+     */
+    private static Map<PlayerId, RoleAssignment> mergeWithGameplanZoneObjectives(
+            Map<PlayerId, RoleAssignment> roleAssignments, Map<PlayerId, ZoneId> gameplanZoneObjectives) {
+        if (gameplanZoneObjectives.isEmpty()) {
+            return roleAssignments;
+        }
+        Map<PlayerId, RoleAssignment> merged = new LinkedHashMap<>(roleAssignments);
+        for (Map.Entry<PlayerId, ZoneId> entry : gameplanZoneObjectives.entrySet()) {
+            RoleAssignment existing = roleAssignments.get(entry.getKey());
+            Role baseRole = existing != null ? existing.role() : new Role("GameplanCall", List.of());
+            merged.put(entry.getKey(), new RoleAssignment(withCallMechanicRules(baseRole), Optional.of(entry.getValue())));
+        }
+        return merged;
+    }
+
+    /**
+     * Ensures {@code base}'s rule list carries {@link InjectZoneCandidateRule}/{@link
+     * ForbidElsewhereRule}/{@link PreferZoneRule} for both {@code Push} and {@code
+     * Hold}, deduplicated by rule type and action name — a role that already defines
+     * one for an action keeps its own (e.g. its own governing {@link DispositionAxis}
+     * or bonus), never getting a second, call-specific instance alongside it.
+     *
+     * @param base the role to augment
+     * @return a role with the same name and every original rule, plus whichever of
+     *         the three call-mechanic rules per action were missing
+     */
+    private static Role withCallMechanicRules(Role base) {
+        List<RoleRule> rules = new ArrayList<>(base.rules());
+        for (String actionName : List.of("Push", "Hold")) {
+            if (rules.stream().noneMatch(rule -> rule instanceof InjectZoneCandidateRule inject
+                    && inject.actionName().equals(actionName))) {
+                rules.add(new InjectZoneCandidateRule(actionName));
+            }
+            if (rules.stream().noneMatch(rule -> rule instanceof ForbidElsewhereRule forbid
+                    && forbid.actionName().equals(actionName))) {
+                rules.add(new ForbidElsewhereRule(actionName, DispositionAxis.INDEPENDENCE, false));
+            }
+            if (rules.stream().noneMatch(rule -> rule instanceof PreferZoneRule prefer
+                    && prefer.actionName().equals(actionName))) {
+                rules.add(new PreferZoneRule(actionName, CALL_PREFER_BONUS));
+            }
+        }
+        return new Role(base.name(), rules);
     }
 
     /**
@@ -567,21 +633,12 @@ public final class TacticalAi implements RoundDriver {
         // (stay put / keep pushing) should win a tie over something as disruptive as
         // Fallback actually moving the player - Fallback/Trade need a real, positive
         // score to win, not just a bare eligibility check plus enumeration order.
-        ZoneId objectiveZone = gameplanZoneObjectives.get(player.id());
         if (player.side() == Side.T) {
-            if (objectiveZone != null) {
-                candidates.add(new Push(objectiveZone));
-            } else {
-                candidates.add(new Push(siteA));
-                candidates.add(new Push(siteB));
-            }
+            candidates.add(new Push(siteA));
+            candidates.add(new Push(siteB));
         } else {
-            if (objectiveZone != null) {
-                candidates.add(new Hold(objectiveZone));
-            } else {
-                candidates.add(new Hold(siteA));
-                candidates.add(new Hold(siteB));
-            }
+            candidates.add(new Hold(siteA));
+            candidates.add(new Hold(siteB));
         }
         ZoneId fallbackZone = previousZone.get(player.id());
         if (fallbackZone != null) {
@@ -596,11 +653,15 @@ public final class TacticalAi implements RoundDriver {
         // from a held position, not detours on the way to one; without this, a player
         // still traveling toward their first site could get sidetracked into either
         // (and then sit behind its own cooldown) before ever arriving anywhere.
-        // A gameplan-bound player's own objective zone counts as "arrived" too (roadmap
-        // I, P3) - otherwise a player parked at a non-site objective like MID could
-        // never peek or reposition once there.
+        // A player's own assigned zone counts as "arrived" too (roadmap I, P3/P4) -
+        // otherwise a player parked at a non-site zone (a gameplan objective, or an F6
+        // role's own non-site assignment) could never peek or reposition once there.
+        // Reads the merged assignment (mergeWithGameplanZoneObjectives already folded
+        // any gameplan objective's zone in at construction), not a separate field.
+        RoleAssignment ownAssignment = roleAssignments.get(player.id());
+        ZoneId assignedZone = ownAssignment != null ? ownAssignment.zone().orElse(null) : null;
         boolean atDestination = myZone != null && (myZone.equals(siteA) || myZone.equals(siteB)
-                || (objectiveZone != null && myZone.equals(objectiveZone)));
+                || (assignedZone != null && myZone.equals(assignedZone)));
         if (atDestination && simulator != null && simulator.combatStatusOf(player.id()).target() == null
                 && now - lastPeekTick.get(player.id()) >= PEEK_COOLDOWN_TICKS) {
             for (ZoneId neighbor : map.zoneNeighbors(myZone)) {
@@ -614,8 +675,11 @@ public final class TacticalAi implements RoundDriver {
         return candidates;
     }
 
-    /** Package-private test seam: exercises the same candidate generation {@link
-     * #chooseAction} uses, without needing a full round/tick to drive it. */
+    /** Package-private test seam: exercises the same candidate generation and {@link
+     * RoleRule} filtering {@link #chooseAction} uses, without needing a full
+     * round/tick to drive it — reflects what {@link #chooseAction} would actually
+     * score, including any gameplan-call Discipline/Disposition-gated filtering
+     * (roadmap I, P4). */
     List<TacticalAction> candidatesForTesting(Player player) {
         RoundState round = new RoundState(
                 new RoundRules(RoundRules.DEFAULT_ROUND_TIME_TICKS, RoundRules.DEFAULT_PLANT_TICKS,
@@ -623,7 +687,15 @@ public final class TacticalAi implements RoundDriver {
                         List.of(siteA, siteB)),
                 map, players, players.stream().filter(p -> p.side() == Side.T).findFirst()
                         .map(Player::id).orElse(player.id()));
-        return candidatesFor(player, round, player.id(), 0);
+        List<TacticalAction> candidates = candidatesFor(player, round, player.id(), 0);
+        RoleAssignment assignment = roleAssignments.get(player.id());
+        if (assignment != null) {
+            TacticalContext ctx = new TacticalContext(player, round, map, simulator, 0);
+            for (RoleRule rule : assignment.role().rules()) {
+                candidates = rule.filterCandidates(candidates, assignment, ctx, rng);
+            }
+        }
+        return candidates;
     }
 
     /** Package-private test seam: exercises {@link #addUtilityCandidates} directly

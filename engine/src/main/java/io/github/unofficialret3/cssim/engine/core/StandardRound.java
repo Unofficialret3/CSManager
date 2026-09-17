@@ -37,22 +37,22 @@ public final class StandardRound {
     }
 
     /**
-     * Assembles one standard round's {@link Engine}, {@link RoundState},
-     * {@link TacticalAi} and {@link KnowledgeBasedFacing} from a {@link RoundSetup}.
-     * Submits the placeholder {@link MatchStart} decision so the returned engine is
-     * already past that decision point, exactly as every existing caller expects.
+     * Assembles one standard round's {@link RoundState}, {@link TacticalAi} and
+     * {@link KnowledgeBasedFacing} from a {@link RoundSetup}, reusing an
+     * already-constructed {@link Engine}'s single RNG (roadmap I, P2 — never a second
+     * {@link Rng} instance). The caller is responsible for having already resolved
+     * {@code engine}'s {@link MatchStart} decision, exactly as
+     * {@link #assemble(RoundSetup, long)} does internally for its own convenience path.
      *
-     * @param setup this round's map/weapon/players/roles/weights
-     * @param seed  the match seed (roadmap 1.1)
+     * @param setup  this round's map/weapon/players/roles/weights
+     * @param engine the match's engine, already past {@link MatchStart}
      * @return the assembled, not-yet-simulated round
-     * @throws NullPointerException if {@code setup} is null
+     * @throws NullPointerException if either argument is null
      */
-    public static Assembly assemble(RoundSetup setup, long seed) {
+    public static Assembly assemble(RoundSetup setup, Engine engine) {
         Objects.requireNonNull(setup, "setup");
+        Objects.requireNonNull(engine, "engine");
         GridMap map = setup.map();
-
-        Engine engine = new Engine(new MatchSetup(map.mapId()), seed);
-        engine.submit(new DummyController().decide(engine.advanceToNextDecisionPoint()));
 
         List<Player> players = new ArrayList<>();
         for (RoundSetup.PlayerSetup spec : setup.players()) {
@@ -60,9 +60,6 @@ public final class StandardRound {
             players.add(new Player(spec.id(), spec.side(), mover, spec.attributes(), spec.disposition()));
         }
 
-        // These rules/site zones aren't carried by RoundSetup (see its class Javadoc) and are
-        // fixed here instead. batch.Scenario.fingerprint()'s hardcoded policy string mirrors
-        // this method's constants (speed/commands/spawn/rules) by hand — keep both in sync.
         RoundRules rules = new RoundRules(RoundRules.DEFAULT_ROUND_TIME_TICKS, RoundRules.DEFAULT_PLANT_TICKS,
                 RoundRules.DEFAULT_DEFUSE_TICKS, RoundRules.DEFAULT_BOMB_FUSE_TICKS,
                 List.of(new ZoneId("A_SITE"), new ZoneId("B_SITE")));
@@ -79,6 +76,23 @@ public final class StandardRound {
         KnowledgeBasedFacing look = new KnowledgeBasedFacing(tactical, map, aiPlayers);
 
         return new Assembly(engine, round, map, setup.weapon(), tactical, look);
+    }
+
+    /**
+     * Convenience overload that constructs its own {@link Engine}, submits its
+     * {@link MatchStart} decision, then delegates to {@link #assemble(RoundSetup,
+     * Engine)}.
+     *
+     * @param setup this round's map/weapon/players/roles/weights
+     * @param seed  the match seed (roadmap 1.1)
+     * @return the assembled, not-yet-simulated round
+     * @throws NullPointerException if {@code setup} is null
+     */
+    public static Assembly assemble(RoundSetup setup, long seed) {
+        Objects.requireNonNull(setup, "setup");
+        Engine engine = new Engine(new MatchSetup(setup.map().mapId()), seed);
+        engine.submit(new DummyController().decide(engine.advanceToNextDecisionPoint()));
+        return assemble(setup, engine);
     }
 
     /**

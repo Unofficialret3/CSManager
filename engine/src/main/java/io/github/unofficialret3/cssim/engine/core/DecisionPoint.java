@@ -9,8 +9,9 @@ package io.github.unofficialret3.cssim.engine.core;
  * {@code permits}, forcing every {@link Controller} implementation's exhaustive switch
  * to handle it, instead of silently ignoring a decision point it doesn't recognize.
  *
- * Only {@link MatchStart} exists today — round-level decision points (e.g. tactic
- * selection at round start) arrive with Block C/I once rounds exist.
+ * Only {@link MatchStart} and {@link RoundStart} exist today — further round-level
+ * decision points (e.g. tactic selection at round start) arrive with later Block I
+ * phases.
  */
-public sealed interface DecisionPoint permits MatchStart {
+public sealed interface DecisionPoint permits MatchStart, RoundStart {
 }

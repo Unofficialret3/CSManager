@@ -16,4 +16,18 @@ public interface Controller {
      * @return the decision to pass to {@link Engine#submit(Decision)}
      */
     Decision decide(DecisionPoint decisionPoint);
+
+    /**
+     * Decides how to respond to a decision point, given the restricted information
+     * permitted at that point (roadmap I, P2/P5). Defaults to the content-free
+     * {@link #decide(DecisionPoint)} for every controller before Block I's P5 has real
+     * per-team knowledge to consult.
+     *
+     * @param decisionPoint the point the engine is currently paused at
+     * @param view          the restricted information permitted at this decision point
+     * @return the decision to pass to {@link Engine#submit(Side, Decision)}
+     */
+    default Decision decide(DecisionPoint decisionPoint, RoundDecisionView view) {
+        return decide(decisionPoint);
+    }
 }

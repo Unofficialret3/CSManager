@@ -1,5 +1,12 @@
 package io.github.unofficialret3.cssim.engine.core;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.BiFunction;
+
 /**
  * Externally-driven tick loop (roadmap 1.9): deliberately NOT a simulateMatch()-style
  * blocking call. The caller decides how many ticks happen and when, by calling
@@ -23,8 +30,33 @@ public final class Engine {
 
     private enum Phase { NOT_STARTED, AWAITING_SUBMIT, RESOLVED }
 
+    /**
+     * Round-aware lifecycle (roadmap I, P2), active only for an engine built via
+     * {@link #Engine(RoundSetup, long)}/{@link #Engine(RoundSetup, long, BiFunction)}.
+     * A legacy engine built from {@link MatchSetup} alone never leaves the
+     * {@code MatchStart}/{@code Acknowledge} dance {@link Phase} already models above
+     * — this second state machine simply doesn't exist for it, gated by
+     * {@link #roundSetup} being {@code null}. P2 handles exactly one round: {@code
+     * RUNNING} transitions straight to {@code FINISHED} once the round ends, rather
+     * than pausing at {@code ROUND_ENDED} — Block I's P9 is what reopens {@code
+     * AWAITING_ROUND_DECISIONS} for a second round.
+     */
+    enum MatchPhase { CREATED, AWAITING_ROUND_DECISIONS, RUNNING, ROUND_ENDED, FINISHED }
+
     private final MatchState state;
     private Phase phase = Phase.NOT_STARTED;
+    private DecisionPoint pendingDecisionPoint;
+
+    /** Non-null only for a round-aware engine; every round-lifecycle branch below is
+     * gated on this field so a legacy engine's behavior cannot change (roadmap I, P2). */
+    private final RoundSetup roundSetup;
+    private final BiFunction<StandardRound.Assembly, Engine, RoundDriver> driverFactory;
+    private MatchPhase roundPhase;
+    private final Map<Side, Decision> bufferedRoundDecisions = new EnumMap<>(Side.class);
+    private final List<AcceptedInput> journal = new ArrayList<>();
+    private StandardRound.Assembly activeAssembly;
+    private RoundSimulator activeSimulator;
+    private RoundDriver activeDriver;
 
     /**
      * Creates a new match. Constructs the match's single {@link MatchState} (and,
@@ -37,6 +69,44 @@ public final class Engine {
      */
     public Engine(MatchSetup setup, long seed) {
         this.state = new MatchState(setup, seed);
+        this.roundSetup = null;
+        this.driverFactory = null;
+    }
+
+    /**
+     * Creates a round-aware match (roadmap I, P2): after {@link MatchStart} resolves,
+     * {@link #advanceToNextDecisionPoint()} yields a {@link RoundStart} requiring one
+     * {@link Decision} per {@link Side} via {@link #submit(Side, Decision)}.
+     *
+     * @param roundSetup this round's construction input
+     * @param seed       the match seed
+     * @throws NullPointerException if {@code roundSetup} is null
+     */
+    public Engine(RoundSetup roundSetup, long seed) {
+        this(roundSetup, seed, (assembly, engine) -> assembly.look());
+    }
+
+    /**
+     * Creates a round-aware match with an explicit round driver factory — the seam a
+     * diagnostic wrapper (e.g. batch's {@code EncounterTrace}) attaches through,
+     * applied immediately before the round starts ticking. The factory receives the
+     * assembled round and this engine (for e.g. reading {@link #state()}'s tick index),
+     * and returns the {@link RoundDriver} the round will actually run with.
+     *
+     * @param roundSetup    this round's construction input
+     * @param seed          the match seed
+     * @param driverFactory produces the round's driver from its {@link
+     *                      StandardRound.Assembly} and this engine; {@code (assembly,
+     *                      engine) -> assembly.look()} for no decoration
+     * @throws NullPointerException if {@code roundSetup} or {@code driverFactory} is null
+     */
+    public Engine(RoundSetup roundSetup, long seed, BiFunction<StandardRound.Assembly, Engine, RoundDriver> driverFactory) {
+        Objects.requireNonNull(roundSetup, "roundSetup");
+        Objects.requireNonNull(driverFactory, "driverFactory");
+        this.state = new MatchState(new MatchSetup(roundSetup.map().mapId()), seed);
+        this.roundSetup = roundSetup;
+        this.driverFactory = driverFactory;
+        this.roundPhase = MatchPhase.CREATED;
     }
 
     /**
@@ -77,12 +147,19 @@ public final class Engine {
         if (phase == Phase.AWAITING_SUBMIT) {
             throw new IllegalStateException("a decision point is already pending — call submit() first");
         }
-        if (phase == Phase.RESOLVED) {
-            throw new IllegalStateException(
-                    "no further decision points defined yet — call only while !isFinished()");
+        if (phase == Phase.NOT_STARTED) {
+            phase = Phase.AWAITING_SUBMIT;
+            pendingDecisionPoint = new MatchStart();
+            return pendingDecisionPoint;
         }
-        phase = Phase.AWAITING_SUBMIT;
-        return new MatchStart();
+        if (roundSetup != null && roundPhase == MatchPhase.CREATED) {
+            roundPhase = MatchPhase.AWAITING_ROUND_DECISIONS;
+            phase = Phase.AWAITING_SUBMIT;
+            pendingDecisionPoint = new RoundStart(0);
+            return pendingDecisionPoint;
+        }
+        throw new IllegalStateException(
+                "no further decision points defined yet — call only while !isFinished()");
     }
 
     /**
@@ -98,7 +175,53 @@ public final class Engine {
         if (phase != Phase.AWAITING_SUBMIT) {
             throw new IllegalStateException("no pending decision — call advanceToNextDecisionPoint() first");
         }
+        if (!(pendingDecisionPoint instanceof MatchStart)) {
+            throw new IllegalStateException(
+                    "pending decision point is round-scoped — call submit(Side, Decision) instead");
+        }
         phase = Phase.RESOLVED;
+    }
+
+    /**
+     * Submits one team's response to the pending {@link RoundStart} decision (roadmap
+     * I, P2). Both sides must submit before the round begins; a buffered decision is
+     * inert — no RNG consumed, no journal entry, no round assembled — until then. Once
+     * both are in, they commit in stable {@link Side#T}-then-{@link Side#CT} order
+     * regardless of submission arrival order, the round is assembled via {@link
+     * StandardRound#assemble(RoundSetup, Engine)} (reusing this engine's own RNG), and
+     * the engine transitions to {@link MatchPhase#RUNNING}.
+     *
+     * @param side     which team is responding
+     * @param decision that team's decision
+     * @throws NullPointerException  if {@code side} or {@code decision} is null
+     * @throws IllegalStateException if this engine is not round-aware, no {@link
+     *                                RoundStart} is currently pending, or {@code side}
+     *                                already submitted a decision for it
+     */
+    public void submit(Side side, Decision decision) {
+        Objects.requireNonNull(side, "side");
+        Objects.requireNonNull(decision, "decision");
+        if (roundSetup == null) {
+            throw new IllegalStateException("this engine is not round-aware");
+        }
+        if (phase != Phase.AWAITING_SUBMIT || !(pendingDecisionPoint instanceof RoundStart roundStart)) {
+            throw new IllegalStateException("no pending RoundStart decision — call advanceToNextDecisionPoint() first");
+        }
+        if (bufferedRoundDecisions.containsKey(side)) {
+            throw new IllegalStateException(side + " already submitted a decision for this RoundStart");
+        }
+        bufferedRoundDecisions.put(side, decision);
+        if (bufferedRoundDecisions.size() < Side.values().length) {
+            return;
+        }
+        for (Side committed : List.of(Side.T, Side.CT)) {
+            journal.add(new AcceptedInput(roundStart.roundIndex(), committed, bufferedRoundDecisions.get(committed)));
+        }
+        bufferedRoundDecisions.clear();
+        phase = Phase.RESOLVED;
+        roundPhase = MatchPhase.RUNNING;
+        activeAssembly = StandardRound.assemble(roundSetup, this);
+        activeDriver = driverFactory.apply(activeAssembly, this);
     }
 
     /**
@@ -109,6 +232,47 @@ public final class Engine {
      * @return {@code true} if there is no further decision point to advance to
      */
     public boolean isFinished() {
-        return phase == Phase.RESOLVED;
+        if (roundSetup == null) {
+            return phase == Phase.RESOLVED;
+        }
+        return roundPhase == MatchPhase.FINISHED;
+    }
+
+    /**
+     * Returns this round-aware match's accepted input journal (roadmap I, P2) — the
+     * canonical, immutable record of every committed {@link RoundStart} decision, in
+     * commit order. Replay reconstructs a match as {@code RoundSetup + seed + this
+     * journal}.
+     *
+     * @return the journal so far, oldest first
+     * @throws IllegalStateException if this engine is not round-aware
+     */
+    public List<AcceptedInput> journal() {
+        requireRoundAware();
+        return List.copyOf(journal);
+    }
+
+    /**
+     * Returns the round this engine assembled once its {@link RoundStart} barrier
+     * committed. Package-private: an internal detail Task 2 (round ticking) and this
+     * task's own tests need; external callers use {@link #round()}/{@link
+     * #simulator()}/{@link #driver()} instead once Task 2 adds them.
+     *
+     * @return the assembled round
+     * @throws IllegalStateException if this engine is not round-aware, or no round has
+     *                                 been assembled yet
+     */
+    StandardRound.Assembly activeAssembly() {
+        requireRoundAware();
+        if (activeAssembly == null) {
+            throw new IllegalStateException("no round has been assembled yet — submit both RoundStart decisions first");
+        }
+        return activeAssembly;
+    }
+
+    private void requireRoundAware() {
+        if (roundSetup == null) {
+            throw new IllegalStateException("this engine is not round-aware");
+        }
     }
 }

@@ -15,6 +15,10 @@ import io.github.unofficialret3.cssim.engine.core.RoundDriver;
 import io.github.unofficialret3.cssim.engine.core.RoundSimulator;
 import io.github.unofficialret3.cssim.engine.core.RoundState;
 import io.github.unofficialret3.cssim.engine.core.Side;
+import io.github.unofficialret3.cssim.engine.core.UtilityKind;
+import io.github.unofficialret3.cssim.engine.utility.GrenadeFlight;
+import io.github.unofficialret3.cssim.engine.utility.FlashBang;
+import io.github.unofficialret3.cssim.engine.utility.SmokeCloud;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.GridPosition;
 import io.github.unofficialret3.cssim.engine.map.Pathfinder;
@@ -282,6 +286,12 @@ public final class TacticalAi implements RoundDriver {
      *  (no economy exists yet - Block J). */
     private final Map<PlayerId, Integer> smokesRemaining = new LinkedHashMap<>();
     private final Map<PlayerId, Integer> flashesRemaining = new LinkedHashMap<>();
+    /** Current decision's expected resource value, separate from preference weights. */
+    private final Map<TacticalAction, Double> utilityValues = new LinkedHashMap<>();
+    /** Own-team executed throws suppress redundant spending, including during flight. */
+    private final List<UtilityPlanner.Reservation> utilityReservations = new ArrayList<>();
+    /** Immutable-map sample cache avoids scanning the full map on every decision. */
+    private final Map<ZoneId, List<GridPosition>> utilityZoneSamples = new LinkedHashMap<>();
     private Class<? extends BombState> lastBombStateClass;
     private RoundSimulator simulator;
 
@@ -432,7 +442,9 @@ public final class TacticalAi implements RoundDriver {
             if (isCurrentCommitment(candidate, committed)) {
                 candidateScore += STICKY_BONUS;
             }
-            candidateScore += roleBonus(candidate, assignment, player, round, now);
+            double preference = roleBonus(candidate, assignment, player, round, now);
+            // A utility-focused role favors useful throws; it does not invent an opportunity.
+            candidateScore += preference > 0 ? preference * utilityValues.getOrDefault(candidate, 1.0) : preference;
             if (candidateScore > bestScore) {
                 bestScore = candidateScore;
                 best = candidate;
@@ -529,17 +541,7 @@ public final class TacticalAi implements RoundDriver {
         if (simulator != null) {
             freshDeathInfoZone(player, now).ifPresent(zone -> candidates.add(new Trade(zone)));
         }
-        // Roadmap H4: eligibility is only "do I still have one" - whether it's actually a
-        // good idea right now is entirely PressureConsideration/TeamCommitmentConsideration's
-        // job, same "hard gate vs. scored judgment" split every other action already uses.
-        // No atASite gate: throwing while still approaching (before an execute) is exactly
-        // the roadmap's own DoD example, not something to wait on.
-        if (simulator != null && smokesRemaining.get(player.id()) > 0) {
-            candidates.add(new ThrowSmoke(nearestSiteTo(player)));
-        }
-        if (simulator != null && flashesRemaining.get(player.id()) > 0) {
-            candidates.add(new ThrowFlash(nearestSiteTo(player)));
-        }
+        addUtilityCandidates(candidates, player, now);
         ZoneId myZone = Perception.zoneOf(map, player);
         // Only offer Peek/Reposition once actually on a site - both are things you do
         // from a held position, not detours on the way to one; without this, a player
@@ -557,6 +559,51 @@ public final class TacticalAi implements RoundDriver {
             pickRepositionCell(player).ifPresent(cell -> candidates.add(new Reposition(cell)));
         }
         return candidates;
+    }
+
+    /** Builds local targets from knowledge only, leaving inventory eligibility and noisy judgment distinct. */
+    private void addUtilityCandidates(List<TacticalAction> candidates, Player player, int now) {
+        utilityValues.clear();
+        if (simulator == null) return;
+        int smokeCount = smokesRemaining.get(player.id());
+        int flashCount = flashesRemaining.get(player.id());
+        if (smokeCount == 0 && flashCount == 0) return;
+        utilityReservations.removeIf(reservation -> reservation.untilTick() <= now);
+        List<UtilityPlanner.Threat> threats = new ArrayList<>();
+        List<UtilityPlanner.Ally> allies = new ArrayList<>();
+        BeliefState beliefs = simulator.beliefStateOf(player.id());
+        for (Player other : ordered) {
+            if (other.side() == player.side()) {
+                if (other.alive()) allies.add(new UtilityPlanner.Ally(other.mover().position(),
+                        simulator.facingDegreesOf(other.id()), other.mover().isMoving()));
+            } else {
+                // Only public identity/side and this player's belief: no enemy position, facing or path.
+                beliefs.beliefAbout(other.id()).ifPresent(belief -> {
+                    List<GridPosition> cells = utilityZoneSamples.computeIfAbsent(belief.lastKnownZone(), zone -> {
+                        List<GridPosition> all = map.walkableCellsInZone(zone);
+                        int count = Math.min(5, all.size());
+                        List<GridPosition> samples = new ArrayList<>();
+                        for (int i = 0; i < count; i++) samples.add(all.get(i * all.size() / count));
+                        return List.copyOf(samples);
+                    });
+                    double mass = BeliefState.decayedConfidence(belief, now, player.attributes().gameSense());
+                    for (GridPosition cell : cells) threats.add(new UtilityPlanner.Threat(cell, mass / cells.size()));
+                });
+            }
+        }
+        GridPosition origin = map.gridPositionOf(player.mover().position());
+        for (UtilityKind kind : List.of(UtilityKind.SMOKE, UtilityKind.FLASH)) {
+            int remaining = kind == UtilityKind.SMOKE ? smokeCount : flashCount;
+            if (remaining == 0) continue;
+            UtilityPlanner.Plan plan = UtilityPlanner.plan(map, origin, threats, allies,
+                    simulator.liveBlockers(), utilityReservations, player.side(), kind, remaining, now);
+            ZoneId zone = map.cellAt(plan.target().x(), plan.target().y()).zoneId();
+            if (zone == null) zone = nearestSiteTo(player);
+            TacticalAction action = kind == UtilityKind.SMOKE
+                    ? new ThrowSmoke(zone, plan.target()) : new ThrowFlash(zone, plan.target());
+            candidates.add(action);
+            utilityValues.put(action, plan.value());
+        }
     }
 
     /** Weighted geometric mean of every {@link Consideration} configured for this
@@ -586,6 +633,17 @@ public final class TacticalAi implements RoundDriver {
             totalWeight += weight;
         }
         double base = totalWeight == 0 ? MIN_FACTOR : Math.exp(weightedLogSum / totalWeight);
+        // Expected resource outcome is not a preference vote: zero evidence can have
+        // zero value without a spawn timer or hard eligibility gate. Noise still applies.
+        Double utilityValue = utilityValues.get(candidate);
+        if (utilityValue != null) {
+            // Remove the generic score floor before combining independent preference
+            // and opportunity. An unconfigured/zero preference must not get promoted
+            // simply because sqrt(MIN_FACTOR) exceeds MIN_FACTOR.
+            double preference = Math.max(0, (base - MIN_FACTOR) / (1 - MIN_FACTOR));
+            base = MIN_FACTOR * utilityValue
+                    + (1 - MIN_FACTOR) * StrictMath.sqrt(preference * utilityValue);
+        }
         double sigma = scoreNoiseSigma(player.attributes(), pressureOf(player, round));
         return base + rng.nextGaussian() * sigma;
     }
@@ -750,23 +808,38 @@ public final class TacticalAi implements RoundDriver {
     }
 
     /**
-     * Throws a smoke at {@code throwSmoke}'s zone center right now (roadmap H4),
+     * Throws a smoke at its planned cell (legacy calls use the zone center),
      * decrements this player's remaining count, and immediately clears the commitment
      * ({@link #ThrowSmoke}/{@link #ThrowFlash} are one-shot, never held for
      * {@link #COMMIT_TICKS} the way {@link Push}/{@link Hold} are) so the very next
      * tick re-decides normally.
      */
     private void executeThrowSmoke(Player player, Execution exec, ThrowSmoke throwSmoke) {
-        simulator.throwSmoke(player.id(), map.gridPositionOf(map.zoneCenter(throwSmoke.zone())));
+        GridPosition target = throwSmoke.target() == null
+                ? map.gridPositionOf(map.zoneCenter(throwSmoke.zone())) : throwSmoke.target();
+        simulator.throwSmoke(player.id(), target);
+        reserveUtility(player, UtilityKind.SMOKE, target);
         smokesRemaining.merge(player.id(), -1, Integer::sum);
         exec.action = null;
     }
 
     /** Flash counterpart of {@link #executeThrowSmoke}. */
     private void executeThrowFlash(Player player, Execution exec, ThrowFlash throwFlash) {
-        simulator.throwFlash(player.id(), map.gridPositionOf(map.zoneCenter(throwFlash.zone())));
+        GridPosition target = throwFlash.target() == null
+                ? map.gridPositionOf(map.zoneCenter(throwFlash.zone())) : throwFlash.target();
+        simulator.throwFlash(player.id(), target);
+        reserveUtility(player, UtilityKind.FLASH, target);
         flashesRemaining.merge(player.id(), -1, Integer::sum);
         exec.action = null;
+    }
+
+    /** Records an executed own-team commitment; the next player sees it in fixed ID order. */
+    private void reserveUtility(Player player, UtilityKind kind, GridPosition target) {
+        int flight = GrenadeFlight.ticksBetween(map.gridPositionOf(player.mover().position()), target);
+        int effect = kind == UtilityKind.SMOKE ? SmokeCloud.BLOOM_TICKS + SmokeCloud.ACTIVE_TICKS
+                : FlashBang.MAX_FULL_BLIND_TICKS;
+        utilityReservations.add(new UtilityPlanner.Reservation(player.side(), kind, target,
+                simulator.currentTick() + flight + effect));
     }
 
     private void executePeek(Player player, Execution exec, Peek peek, int now) {

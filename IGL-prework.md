@@ -1,7 +1,8 @@
 # Block I — IGL implementation prework
 
-Status: proposed implementation plan, critically reviewed and revised against the repository on 2026-09-15.
-Temporary working document; no application implementation accompanies it.
+Status: proposed Block I implementation plan, reviewed on 2026-09-15;
+pre-I utility prerequisites and deferred-work placement updated on 2026-09-17.
+Temporary working document; Block I itself is not implemented.
 The initial placeholder was committed as `17da1bd` before the review.
 
 The [roadmap](roadmap.md) remains authoritative. Recommendations below are proposals,
@@ -11,6 +12,38 @@ acceptance explicitly. Names below describe responsibilities; they are not a dem
 for one Java class per name.
 
 ## 1. Recommended implementation order — start here
+
+**2026-09-17 prerequisite update:** H5's measurement pass and the local utility repair
+with focused validation are complete; see
+[the H5 follow-up review](data/calibration/2026-09-16-utility/FOLLOW-UP.md) and
+[the measured baseline](data/calibration/2026-09-17-local-utility/REPORT.md).
+The sequence below can start. Shared execute/utility coordination belongs in P3–P6;
+repeat the full calibration protocol at P10. Open professional timing/economy gaps
+do not create a circular prerequisite for implementing the layers that address them.
+
+### Pre-I readiness — complete
+
+This checklist covers the H5 follow-up prerequisites, not Block I's own P0/P1 work.
+
+- [x] Repeat H5 against the extracted D6 cohort and preserve the weight decision:
+  [H5 report](data/calibration/2026-09-16-utility/REPORT.md), committed as `1c4228a`.
+- [x] Implement local flash/smoke opportunity and procedural landing-cell selection,
+  with friendly-exposure, inventory and overlapping-friendly-throw costs.
+- [x] Preserve information boundaries: decayed zone beliefs, no hidden enemy position
+  or facing reads, and no positional samples for confirmed-dead enemies.
+- [x] Test useful throws, unsupported spawn grouping, geometry, reservations and
+  hidden-state invariance; 479 Java tests passed, plus 37 Python tests and one skip.
+- [x] Measure the repaired policy and Consistency interaction on fresh paired seeds;
+  preserve both the rejected development pass and final 5,000-round comparison in
+  [the local utility report](data/calibration/2026-09-17-local-utility/REPORT.md).
+- [x] Record remaining limits without claiming professional-distribution acceptance.
+  The repaired Consistency endpoint is unresolved; opening/trade timing still needs work.
+
+**No H5 follow-up implementation prerequisite remains before starting I.**
+During-I tasks are attached to sections 4.4 (P3), 8 (P4), 7.4 (P6) and 13.4 (P10).
+Post-I work and capability gates are in section 13.5. Start P0/P1 next.
+
+### Block I order
 
 **First task: P0/P1, shared round construction and configured batch/viewer parity.**
 Keep this a refactor with an explicit correction for the viewer's missing configuration.
@@ -39,11 +72,10 @@ batch and a programmatically configured live session execute identical recorded 
 Interactive tactic cards come later in P8. This avoids making the first milestone depend
 on a viewer interface that has not yet been built.
 
-**Scope gate:** this is planning ahead, not authorization to skip the ordered backlog.
-H and its H5 recalibration precede full I acceptance in the roadmap. If implementation
-is explicitly brought forward, label it a limited no-utility subset; do not claim that
-utility-heavy Executes or the complete Block I are finished. Recheck the code inventory
-before implementation because intervening H work may change these seams.
+**Scope gate:** H1–H4 smoke/flash behavior, H5 measurement and the local repair now
+exist. Their completion permits starting I; it does not certify coordinated executes.
+Only claim utility-heavy plan support once P3/P4/P6 actually execute it and P10 measures
+it. Molotov AI, controlled effect fitting and full J match capabilities remain gated.
 
 The detailed stages are in section 12; alternatives and unresolved product choices are
 in sections 4–11 and 15. Do not build nine disconnected I-features: selection depends
@@ -62,9 +94,10 @@ persistent session state.
 | Role adherence | F6 already filters candidates through role rules and adds role bonuses; Discipline already matters. | Integrate call adherence with this mechanism; avoid a second unrelated disobedience lottery. |
 | Knowledge | Each player has a zone-based `BeliefState`; sight reports travel through delayed comms. | A global union of current teammate sightings would bypass Communication. Build a restricted IGL information view. |
 | Combat | `Combatant` feeds shared timing formulas; `tReact` uses Reaction and GameSense. | Add explicit contextual calling load, not mutated permanent attributes. |
-| Events | Current sealed Event permits combat/tick/kill/damage/plant/round-end types, not tactic or call events. | New events require formatter, export, hash and viewer changes together. |
-| Tactics/H/J | `tactics/` has package scaffolding; H utility mechanics and a full J match lifecycle are not present in the reviewed code. | Utility/economy-dependent plans must be gated. Cross-round learning needs a bounded pre-J harness. |
-| Calibration | F7/G3 remain open; Map1 has early and often one-sided opening contacts. | Tactics may improve coordination, but cannot be declared calibrated merely because a timing mean moves. |
+| Events | Combat/objective events plus `UtilityThrown`, `UtilityActive`, `PlayerBlinded`, `FireDamage` and `FireKill` exist; tactic/call events do not. | Extend formatter/export/hash/viewer together. Fire events existing does not imply complete fire statistics or neutral-export support. |
+| Local utility | H1/H2 smoke/flash effects and H4 AI exist; `UtilityPlanner` adds knowledge-based targets and resource value. H3 exposes fire APIs, but Molotov AI and hazard-aware AI routing are absent. | Reuse local planning; add received utility intent and coordination in P3/P4/P6. Do not advertise fire-plan support. |
+| Tactics/J | `tactics/` has package scaffolding; full J lifecycle/economy is absent. | Cross-round learning needs a bounded pre-J harness; economy-dependent content stays gated. |
+| Calibration | H5 and focused local repair validation are complete; full F7/G3 distribution acceptance remains open. | Preserve the post-repair baseline and repeat G/H5 at P10; timing movement alone is not acceptance. |
 
 Source entry points:
 
@@ -262,8 +295,26 @@ fallbacks and unavailable features before play. Reachability validation uses sta
 connectivity from assigned spawns and between required goal regions; it must allow
 multiple reachable cells within a zone. Runtime obstruction from H still needs bounded
 retry/fallback. Static validation cannot guarantee a route will remain traversable. A
-content file requiring utility should be rejected as unavailable until H supplies the
-mechanic. An unimplemented economy predicate must not be treated as false.
+content file requiring smoke/flash effects can use the existing H mechanics, but a
+coordinated-utility requirement is unavailable until its intent/readiness consumers
+exist. Molotov-AI and economy requirements remain unavailable; reject them explicitly.
+An unimplemented economy predicate must not be treated as false.
+
+### 4.4 During I — P3 utility intent and capability validation
+
+- [ ] Define typed utility objectives using kind, tactical zone/purpose and assigned
+  participant. Keep exact landing cells and opportunity evaluation in `UtilityPlanner`;
+  do not introduce authored watch areas or scripted throw coordinates.
+- [ ] Distinguish a requested throw, a feasible local opportunity, an executed throw
+  and an observed effect. A plan request is neither enemy evidence nor proof of success.
+- [ ] Validate supported kinds, side/map zones and participant capability. Missing
+  inventory or no feasible local target must have a bounded fallback, not an endless wait.
+- [ ] Keep single-phase P3 useful without synchronization; add release/readiness gates
+  in P6. Do not enable `UTILITY_HEAVY` solely by giving a plan that tag.
+
+Exit check: a fixed plan can request useful smoke/flash behavior through the existing
+local scorer while no-plan behavior retains the post-repair baseline. Unavailable
+Molotov/economy content fails validation rather than silently degrading to Hold.
 
 ## 5. I3 and I5 — Designation, profile and quality
 
@@ -430,6 +481,27 @@ No mid-round redesignation in v1; next round the designated player returns. An a
 needs an explicit spectator/communication contract. Record this as a product decision
 before implementing it; do not accidentally create an omniscient dead commander.
 
+### 7.4 During I — P6 utility coordination and observed evidence
+
+- [ ] Add timestamped, recipient-effective readiness for designated throwers and
+  entry players. Release conditions must distinguish throw execution, smoke bloom
+  and flash detonation; issuing a call alone cannot release the group.
+- [ ] Define what recipients know about planned/executed friendly utility. Extend the
+  current round-local reservations through that contract; do not consult future
+  actions or an omniscient enemy utility-event stream.
+- [ ] Expire or supersede planned reservations on delivered call changes, death,
+  lost inventory or failed opportunity. An already thrown grenade continues its
+  physical lifecycle; cancelling a call cannot cancel its flight/effect.
+- [ ] Give every coordination wait a deadline and a degraded fallback. Handle late
+  recipients, a dead thrower, failed throws and a teammate who disobeys the call.
+- [ ] Represent observed enemy utility commitment as sourced, dated evidence under
+  the restricted view. Unobserved utility is unknown; no report does not prove a site empty.
+
+Exit checks: hidden enemy utility mutations cannot change a call given identical
+permitted observations; late delivery cannot act early; failed readiness cannot
+deadlock an execute; shared reservations reduce redundant throws without granting
+perfect future teammate knowledge. Use the chosen IGL/death policy consistently.
+
 ## 8. I7 — Discipline and local autonomy
 
 A received call contributes goals/constraints to the same local decision process that
@@ -464,6 +536,18 @@ Write a conflict table before coding:
 Received plan revisions may trigger a tactical review, but repeated reads of the same
 revision must not reset commitment every tick. Preserve soft destination spacing.
 A call supplies objectives and priorities, not a second movement controller.
+
+**During I — P4 utility integration:**
+
+- [ ] Feed only the latest received utility intent into the existing role/adherence
+  mechanism. Add no second obedience roll and no direct bypass to `throwFlash`/`throwSmoke`.
+- [ ] Preserve local opportunity, friendly-exposure, inventory and overlap costs.
+  A utility-focused call can change priorities; it cannot manufacture enemy certainty
+  or turn unsupported spending into a guaranteed throw.
+- [ ] Treat received readiness/teammate intent as an explicit input to local planning,
+  replacing the current movement-only proxy where justified. Retain a no-plan default.
+- [ ] Trace declined, delayed, infeasible and disobeyed requests separately. Test good
+  and poor utility calls across Discipline levels; compliance is not identical to winning.
 
 Measure adherence opportunities, compliance and deviations by reason. Higher Discipline
 should increase adherence under matched conditions; it need not increase win rate when
@@ -596,14 +680,14 @@ behavior changes so an event-hash difference has a plausible explanation.
 | P0: contracts | Agree on ownership, canonical input order and knowledge boundary; record later product decisions with defaults; capture parity fixtures | P1/P2 prerequisites agreed; later choices do not block the refactor |
 | P1: shared round construction | Engine-owned immutable setup/runtime factory; adapt Scenario and standard LiveRound; preserve CombatLab | Same default events; configured live and batch now agree on weights/dispositions/roles; engine has no project dependency |
 | P2: lifecycle + input journal | Extend Engine/DecisionPoint/Decision/Controller; validate single-round two-team barrier and restricted view contract; separate internal clock stepping; canonical input serialization | No ticks while pending; invalid inputs are atomic; fixed-controller replay matches |
-| P3: I1 vertical slice | Typed single-phase plan/loader/validation, fixed assignments, non-site objectives where needed; two contrasting manually selected plans | Plan visibly changes goals and movement; no path scripting; fallbacks terminate waits |
-| P4: I7 integration | Role/call conflict semantics, existing per-rule adherence, revision-triggered review, structured deviation traces | Discipline changes compliance; bad calls can still hurt; emergency and lock tests pass |
+| P3: I1 vertical slice | Typed single-phase plan/loader/validation, fixed assignments, non-site objectives; two contrasting plans; utility intent/capability contracts (§4.4) | Plan changes real goals; utility requests use local feasibility; unsupported kinds fail validation |
+| P4: I7 integration | Role/call conflict semantics, existing per-rule adherence, revision-triggered review, utility intent and deviation traces (§8) | Discipline changes compliance; utility calls preserve local costs and knowledge boundaries; locks hold |
 | P5: I3/I5/I6 | Designation, profiles, Leadership consumer, cached evaluator using restricted view, fixed bindings, recommendations/reasons; optional assignment optimization separately | Same-style quality and different-style comparisons are measurable; recommendation reads are pure |
-| P6: I2 | Live restricted snapshot, bounded phase graph, typed predicates, recipient-effective transitions, typed call delivery | Hidden-state mutation cannot change a call; stale/unknown reports and dead participants handled |
+| P6: I2 | Live restricted snapshot, bounded phase graph, typed predicates, recipient-effective transitions/calls, utility readiness/reservations (§7.4) | Hidden-state mutation cannot change a call; late/dead/failed throwers cannot deadlock an execute |
 | P7: I4 | Explicit calling load through Combatant/timing path; compatibility defaults | Isolated personal cost measured with fixed plans; no change to stored skills or non-IGL context |
 | P8: I8 | Viewer selection/pause/auto-accept and replay loader using shared session | Live/instant/replay hashes agree for identical accepted inputs |
 | P9: I9 | Sequence harness, observation summaries, tendency memory, adaptive scoring | Learns observable patterns, recovers from changes, retains no cross-session state |
-| P10: acceptance | Batch exports/sweeps, adversarial tests, held-out experiments, log review, docs | All I DoD claims backed by defined metrics; remaining H/J/G gates named |
+| P10: acceptance | Batch exports/sweeps, adversarial tests, held-out experiments, full G/H5 repeat and utility/Consistency checks (§13.4) | I DoD claims have evidence; unresolved H/J/G gates and post-I work (§13.5) remain explicit |
 
 P6 and P7 are independent once their inputs exist, but implement/review them separately.
 UI can start after P5, yet final acceptance must also exercise conditional calls and memory.
@@ -691,6 +775,44 @@ revenge kills, or force small fixtures to reproduce Mirage timing. Re-run the en
 audit to track blind openings, trades and stacking as tactics evolve. Existing F7/G3
 acceptance remains open until its own evidence supports closure.
 
+### 13.4 During I — P10 utility and calibration acceptance
+
+- [ ] Preserve `H5-v3-local-utility` as the pre-I baseline. Structural P0/P1 changes
+  require default event parity; subsequent behavior changes need new fingerprints.
+- [ ] Rerun the complete [G/H5 protocol](data/calibration/2026-09-16-utility/PROTOCOL.md):
+  all attribute/side/map curves, role probes, bounded weight selection, separate
+  validation and three-map confirmation. Declare fresh seed ranges before tuning;
+  reuse the audited D6 cohort without pretending utility effects were fitted from it.
+- [ ] Repeat Consistency 50→90 under the final utility policy and both useful/poor
+  call fixtures. The pre-I endpoint +5.0 pp [−0.66, +10.66] remains unresolved; neither
+  delete the attribute nor reverse its mechanic to fit one fixture.
+- [ ] Compare utility count/timing, enemy versus friendly/self exposure, redundant
+  throws, readiness failures and execute release timing. Distinguish raw overlapping
+  blind events from unique effects, assists and effective blind uptime.
+- [ ] Rerun encounter diagnostics and shared opening/first-damage/trade-delay
+  distributions, including 2/3/5-second sensitivity. First damage is not first sight;
+  a matching five-second trade rate does not imply a matching delay distribution.
+- [ ] Keep spatial timing out of the weight-selection loss and retain J-gated metrics.
+  Record non-improvements as well as improvements in BALANCE, decisions and roadmap.
+
+Exit criterion: coordinated utility and IGL style/quality have measured consequences
+under restricted information. Full professional-distribution acceptance stays open
+where map, effect, armor or economy capabilities still prevent a defensible comparison.
+
+### 13.5 After I — explicit follow-up and capability gates
+
+| Open work | When / prerequisite | Required evidence before claiming completion |
+|---|---|---|
+| Controlled grenade-effect fitting | After I; independent extraction may run alongside I without blocking it | Conditional LOS, orientation, distance and overlapping-exposure data; fit flash/smoke/fire effects separately from aggregate win rate. |
+| Fire statistics and neutral export | Before **any Molotov AI or fire-dependent tactic** is enabled | Java and shared neutral metrics handle `FireDamage`/`FireKill`, including friendly damage/deaths; extend golden parity tests and remove the current explicit export rejection only when supported. |
+| Hazard-aware AI routing and Molotov decisions | After I; alongside the fire integration gate above | Actual AI uses H3's cost-aware routes; bounded fallbacks handle fire-obstructed goals; tests cover damage, avoidance and information limits. The existing fire API alone does not satisfy this. |
+| H1b legacy Trade expectation | Separate follow-up **before reusing `engine.combat.Trade`** in a production path | Smoke-aware information/expectation tests for that API. It is not called by the current round simulator, so it does not block I's local smoke/flash path. |
+| Full post-J calibration | After armor/economy/buy decisions and full-match lifecycle exist | Repeat G/H5 with capability-appropriate cohorts and fresh held-out seeds; reassess gated ADR, round duration, plant and side-win comparisons. |
+
+Do not turn these items into silently enabled I features. Keep direct-throw-only
+geometry, sparse zone sampling and current-facing prediction limits visible until
+separate evidence justifies richer trajectories or prediction.
+
 ## 14. Main risks and mitigation
 
 | Risk | Mitigation |
@@ -738,7 +860,7 @@ future implementation can start from concrete choices rather than repeat the rev
 | Leadership noise could erase style or merely reward a flawed evaluator | Apply error to tactical estimates, preserve preferences, require outcome validation |
 | Unbounded history could defeat adaptation | Fixed evidence window, one adaptation rate and explicit missing-observation handling |
 | Replay hashes did not ensure replay content remained available | Require bundled snapshots/content plus version compatibility |
-| Planning ahead could be mistaken for permission to skip H | State the roadmap/H5 acceptance gate and label any advanced subset |
+| Planning ahead could be mistaken for permission to skip H | H5/local prerequisites are now complete (§1); coordinated utility still requires P3/P4/P6/P10, and fire/economy features retain explicit gates (§13.5). |
 
 Remaining uncertain choices—especially dead-IGL calling, cost at GameSense 0, and
 whether outbound orders should depend on Communication—are explicit alternatives,

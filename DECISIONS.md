@@ -3631,3 +3631,67 @@ utility, so historical before/after figures do not isolate utility's causal effe
 Current trade/opening distributions and a separate Map1 encounter audit make those
 remaining discrepancies inspectable. H5 does not invent armor/economy, Molotov
 intent, H1b's legacy Trade fix, grenade trajectories or IGL coordination.
+
+## 2026-09-17 — Repair local utility before Block I, coordinate through I later
+
+H5 was committed as `1c4228a`. The user explicitly authorized evaluating its
+follow-up and implementing work that should precede I. Opportunity, target selection
+and local spending costs precede I because wasteful flashes confound IGL style and
+Consistency measurements. Team execute synchronization belongs to I's received-intent
+contract; conditional effect fitting and Molotov statistics are separate work.
+
+Use a bounded, deterministic geometry planner receiving decayed zone samples and
+own-team position/facing/movement. It never receives enemy positions or orientations.
+Direct targets must be walkable and statically visible from the thrower. Flash value
+uses live LOS, uncertain enemy facing and friendly exposure. Smoke value measures
+currently clear threat lines that the proposed smoke would block, with a cost for
+advancing teammates. Five samples per believed zone bound the search; immutable map
+samples are cached. Executed friendly throws reserve their local effect area through
+flight/effect time, reducing redundant spending without a hard lockout.
+
+Expected resource value combines geometrically with preference after removing the
+generic consideration floor, and scales positive role bonuses. Zero opportunity
+is not raised to that floor. Existing per-candidate noise
+still applies, so utility remains a judgment rather than a new hard permission gate.
+The single flash preference weight remains mathematically inert; no pretend weight
+fix is introduced. One existing RNG remains, with no planner draws or within-round
+parallelism. Engine behavior changes intentionally invalidate historical event hashes;
+the final scenario fingerprint is `H5-v3-local-utility`.
+
+The first development comparison (`H5-v2-local-utility`, 5,000 rounds) exposed
+near-total suppression: multiplying already bounded preference and resource scores
+made useful throws too weak. Preserve that evidence and use fresh seeds for the
+revised geometric composition. Flash opportunity saturates at one credible close
+enemy under its unknown-cone prior; friendly cost is applied after saturation so
+more enemies cannot erase friendly harm. Flash overlap uses the actual effect
+range rather than a smaller independent target-distance heuristic.
+
+Rejected: a spawn timer (symptom only), extra grouping factors (no target usefulness),
+and a full trajectory/team scheduler (premature dependency on I). Resource-value
+normalization, uncertainty priors, and overlap costs are design placeholders needing
+future calibration; they are not measured grenade-effect constants. Current-facing
+friendly prediction and sparse zone geometry have explicit accuracy limits.
+
+Before I, validate focused behavior and the Consistency interaction on fresh paired
+seeds against the frozen H5 runtime. Full G/H5 weight search and distribution review
+follow I P10 and J, whose tempo/economy mechanisms are needed for those comparisons.
+This resolves the measurement prerequisite without falsely closing realism acceptance.
+
+Validation also corrected two old fixture assumptions: grouping without any usable
+threat now asserts no immediate flash, with a separate known-threat pre-site throw
+test proving positive behavior. The anchor test asserts the anchor's smoke, rather
+than assuming nobody else (or decision noise) can produce another utility event.
+The zero-pressure test remains in place and caught an intermediate score-floor
+promotion bug; the final geometric composition removes that floor before combining
+scores. A hidden-enemy-position mutation with identical knowledge leaves the throw
+unchanged. Final outcomes and the rejected development pass are retained in
+`data/calibration/2026-09-17-local-utility/REPORT.md` and its JSON evidence.
+
+**Pre-I handoff audit:** The follow-up's pre-I implementation and focused validation
+are complete. No further engine change is required to begin P0/P1. `IGL-prework.md`
+now carries a completed prerequisite checklist, corrects its stale pre-H inventory,
+and assigns utility intent to P3, local adherence to P4, coordination/evidence to P6,
+full G/H5 repetition to P10, and effect/fire/J work to explicit later capability
+gates. H1b remains a separate legacy-API repair before production reuse, not a blocker
+for the current simulator. This updates planning status without claiming that I or
+full professional realism has been implemented.

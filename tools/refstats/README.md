@@ -234,6 +234,14 @@ shared demo/sim timing distributions, input/runtime hashes, frozen inputs and
 all-80 replay checks. The utility report revalidates neutral-file checksums against
 the audited reference before reusing its eligible round IDs.
 
+For the local utility repair before Block I, `python3 -m tools.refstats.utility_policy_check
+--baseline-runtime PATH --out NEW_DIR --n 500 --seed 1000042 --consistency-seed 1050042`
+(one shell line) freezes both runtimes and compares three all-80 map fixtures plus
+Arena T Consistency endpoints. It retains raw exports, commands, runtime hashes,
+utility/timing summaries and paired endpoint intervals. This is focused policy
+validation, not the full H5 weight search; the [follow-up review](../../data/calibration/2026-09-16-utility/FOLLOW-UP.md)
+explains what precedes I and what belongs in its acceptance pass.
+
 `python3 -m tools.refstats.encounter_report --audit AUDIT_DIR [AUDIT_DIR ...] --out NEW_DIR`
 reduces the batch CLI's `--audit-out` CSVs into `summary.json` and `REPORT.md`.
 Use distinct audit directory basenames in a combined report. Outputs distinguish

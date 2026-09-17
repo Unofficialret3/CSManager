@@ -1757,6 +1757,25 @@ Ab hier fühlt sich die Sim das erste Mal nach CS an.
 
 ### Block I — Taktik
 
+**Voraussetzung nach H5 (2026-09-17):** Der H5-Messpass ist abgeschlossen; die
+lokale Utility-Reparatur aus
+[FOLLOW-UP.md](data/calibration/2026-09-16-utility/FOLLOW-UP.md) ist vor I umgesetzt
+und mit frischen Seeds geprüft: geometrische Wurfziele, wissensbasierter Nutzen,
+Friendly-Kosten und überlappende eigene Würfe. Teamweite Utility-Koordination kommt
+mit empfangenem Intent in I (P3–P6), nicht als zweiter vorgezogener IGL-Controller.
+Die vollständige G/H5-Neumessung gehört zur I-Abnahme und erneut hinter J;
+Profi-Timing-Gleichheit ist keine zirkuläre Vorbedingung für deren noch fehlende
+Mechaniken. Effekt-Fitting bleibt separate kontrollierte Extraktion; Feuerstatistik
+und Neutralexport müssen vor einer späteren Molotov-AI vollständig sein.
+Ergebnis: Auf Map1 168 statt 9.420 Flashes pro 500 Runden, mit 103 statt null
+Enemy-Blend-Expositionen; Median-Wurfzeit 22,7 statt 0,1 s. Die Consistency-Inversion
+ist im neuen Endpunkt nicht mehr zu sehen, dessen Intervall umfasst aber null.
+10.000 Entwicklungs-/Bestätigungsrunden, 479 Java-Tests und die Python-Suite sind
+ausgewertet; [Bericht und Grenzen](data/calibration/2026-09-17-local-utility/REPORT.md).
+Die Vor-I-Checkliste ist abgeschlossen; `IGL-prework.md` ordnet die offenen
+Utility-Aufgaben direkt P3 (§4.4), P4 (§8), P6 (§7.4), P10 (§13.4) und nach I
+(§13.5) zu. Nächster Implementierungsschritt ist I-P0/P1.
+
 | # | Aufgabe | Wer |
 |---|---|---|
 | I1 | Gameplan-Format: Ziele + Prioritäten statt Laufwege, **mit Archetyp-Tags** (siehe unten) | **S** |
@@ -2021,6 +2040,7 @@ Die musst du selbst beantworten, aber nicht heute:
 2. **Wie sichtbar sollen Attribute für den Spieler sein?** Football Manager zeigt Zahlen, andere Manager zeigen nur Scout-Berichte. Das ist eine Design-Entscheidung mit großer Wirkung, aber sie kommt erst in Block K.
 3. **Bekommt der Spieler zusätzlich Mid-Round-Eingriffe?** Die Taktikwahl pro Runde ist entschieden (siehe 1.9 und I5/I6). Offen ist, ob es darüber hinaus Timeouts oder Eingriffe während der Runde gibt. Die Architektur unterstützt beides über weitere `DecisionPoint`-Typen — es ist eine reine Design-Frage.
 4. **Informationsasymmetrie zwischen Spieler und AI-Teams** — siehe Design-Warnung bei I6.
+5. **Soll der IGL-Read auch das eigene Track-Record berücksichtigen, nicht nur Gegnertendenzen?** I9 modelliert bewusst nur beobachtete Gegnertendenzen (aggregierte, evidenzbasierte Beliefs; siehe IGL-prework.md §11), nicht eine naive „welche eigene Taktik hat öfter gewonnen"-Zählung — Letzteres vermischt Taktikqualität mit Duell-/Ausführungsglück. Ob ein eigenes Track-Record-Signal trotzdem sinnvoll ergänzt werden sollte, ist offen. Das `OpponentTendency`-Datenmodell muss unabhängig davon so gebaut sein, dass es sich versionieren/serialisieren lässt — v1 setzt es pro Session/Gegner zurück, aber ein späteres Manager-Feature „Gegner vorab scouten" (Block K+) würde genau dieselbe Struktur über Matches hinweg persistieren, statt sie neu zu erfinden.
 
 **Entschieden (Sept 2026):**
 

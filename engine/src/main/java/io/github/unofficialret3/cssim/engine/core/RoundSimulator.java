@@ -655,8 +655,20 @@ public final class RoundSimulator {
      *
      * @return this round's live sight blockers, growing as smoke is thrown
      */
-    List<SightBlocker> liveBlockers() {
+    public List<SightBlocker> liveBlockers() {
         return Collections.unmodifiableList(blockers);
+    }
+
+    /**
+     * Reads a player's current facing for teammate exposure estimates.
+     * Callers must restrict tactical reads to their own team or observed information.
+     * @param playerId player whose facing is requested
+     * @return clockwise degrees from east
+     * @throws IllegalArgumentException if the player is unknown
+     */
+    public double facingDegreesOf(PlayerId playerId) {
+        playerById(playerId);
+        return ai.facingDegrees(playerId);
     }
 
     /**

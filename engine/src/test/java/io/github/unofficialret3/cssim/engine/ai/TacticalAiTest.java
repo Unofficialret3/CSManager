@@ -507,7 +507,8 @@ class TacticalAiTest {
 
         f.ticks(10);
 
-        List<UtilityThrown> thrown = utilityThrownEvents(f);
+        List<UtilityThrown> thrown = utilityThrownEvents(f).stream()
+                .filter(event -> event.thrower().equals(anchor.id()) && event.kind() == UtilityKind.SMOKE).toList();
         assertEquals(1, thrown.size());
         assertEquals(anchor.id(), thrown.get(0).thrower());
         assertEquals(UtilityKind.SMOKE, thrown.get(0).kind());
@@ -526,20 +527,56 @@ class TacticalAiTest {
     }
 
     @Test
-    void aBackedUpSquadThrowsUtilityWhileStillApproachingTheSite() {
+    void groupingAloneDoesNotJustifyAnImmediateFlash() {
         var f = new Fixture(corridorMap());
         var lead = f.add(1, Side.T, 1); // T_SPAWN, backed up by two teammates in the same zone
         f.add(2, Side.T, 1);
         f.add(3, Side.T, 1);
         f.add(4, Side.CT, 13); // isolated filler - a round with no living opponent ends instantly
-        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("ThrowFlash", "teamCommitment"));
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, uniformWeights());
 
         assertEquals(T_SPAWN, zoneOf(f.map, lead), "still approaching, not yet on a site");
         f.ticks(5);
 
         List<UtilityThrown> thrown = utilityThrownEvents(f);
-        assertFalse(thrown.isEmpty(), "backed up by two teammates should score teamCommitment highly enough to win");
-        assertEquals(UtilityKind.FLASH, thrown.get(0).kind());
+        assertTrue(thrown.stream().noneMatch(event -> event.kind() == UtilityKind.FLASH),
+                "grouping without a usable threat must not cause spawn flash dumping");
+    }
+
+    @Test
+    void aKnownThreatCanJustifyAFlashBeforeReachingTheSite() {
+        var f = new Fixture(corridorMap());
+        var lead = f.add(1, Side.T, 3);
+        f.add(2, Side.T, 3);
+        f.add(3, Side.T, 3);
+        for (int id = 4; id <= 6; id++) f.add(id, Side.CT, 11);
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("ThrowFlash", "teamCommitment"));
+        for (int id = 4; id <= 6; id++) f.sim.beliefStateOf(lead.id()).update(
+                new EnemyBelief(new PlayerId(id), B_SITE, 0, 1, InfoSource.SOUND));
+        f.ticks(1);
+        assertTrue(utilityThrownEvents(f).stream().anyMatch(event -> event.thrower().equals(lead.id())
+                && event.kind() == UtilityKind.FLASH));
+        assertNotEquals(A_SITE, zoneOf(f.map, lead));
+    }
+
+    @Test
+    void hiddenEnemyPositionsCannotChangeAThrowGivenTheSameKnowledge() {
+        List<List<UtilityThrown>> outcomes = new ArrayList<>();
+        for (int hiddenX : new int[]{10, 13}) {
+            var f = new Fixture(corridorMap());
+            var lead = f.add(1, Side.T, 3);
+            f.add(2, Side.T, 3);
+            f.add(3, Side.T, 3);
+            for (int id = 4; id <= 6; id++) f.add(id, Side.CT, hiddenX);
+            f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("ThrowFlash", "teamCommitment"));
+            for (int id = 4; id <= 6; id++) f.sim.beliefStateOf(lead.id()).update(
+                    new EnemyBelief(new PlayerId(id), B_SITE, 0, 1, InfoSource.COMM));
+            // Evaluate the driver before perception/combat can legitimately reveal the mutation.
+            f.tactical.advanceOneTick(f.round);
+            outcomes.add(utilityThrownEvents(f).stream().filter(event -> event.thrower().equals(lead.id())).toList());
+        }
+        assertFalse(outcomes.get(0).isEmpty());
+        assertEquals(outcomes.get(0), outcomes.get(1));
     }
 
     @Test

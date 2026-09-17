@@ -439,3 +439,44 @@ Useful utility opportunity/target scoring, conditional grenade-effect extraction
 and the existing I/J dependencies remain explicit follow-up work. See
 [FOLLOW-UP.md](data/calibration/2026-09-16-utility/FOLLOW-UP.md). Historical G numbers
 also predate spacing/facing changes, so they do not isolate utility's causal effect.
+
+## Local utility prerequisite for Block I — 2026-09-17
+
+H5 committed as `1c4228a`; the local follow-up adds procedural landing cells and
+knowledge-based resource value, friendly costs and same-team throw overlap.
+Fingerprint: `H5-v3-local-utility`. Combat/utility-effect constants, player attributes
+and JSON preference weights remain unchanged. Team execute coordination belongs in I.
+
+Fresh paired all-80 seeds 1000042–1000541, 500 rounds per map/policy:
+
+| Measurement | H5 baseline | Local repair |
+|---|---:|---:|
+| Arena flashes / round | 18.000 | 1.270 |
+| Control flashes / round | 18.294 | 0.888 |
+| Map1 flashes / round | 18.840 | 0.336 |
+| Map1 enemy blind exposures | 0 | 103 |
+| Map1 median flash throw time | 0.1 s | 22.7 s |
+| Map1 mean opening | 17.339 s | 17.191 s |
+| Map1 five-second traded deaths | 25.12% | 20.41% |
+| Map1 median trade delay | 0.400 s | 0.400 s |
+
+On fresh Arena T seeds 1050042–1050541, Consistency 50→90 changes wins by −13.6 pp
+[−18.29, −8.91] before and +5.0 pp [−0.66, +10.66] after. The repaired endpoint is
+unresolved, not proof of a universal positive effect. Retain the attribute mechanic.
+
+The first 5,000-round development comparison nearly suppressed utility altogether;
+it exposed an overly restrictive product of preference/resource scores. The final
+5,000-round comparison uses geometric composition with explicit score-floor handling
+and revised friendly/overlap costs. Both passes are retained. No confirmation-based
+weight search was performed.
+
+Retain this local repair as the foundation for I, with full distribution acceptance
+still open. Map1's trade-delay shape and opening remain far from the demo reference;
+Arena's five-second trades rise from 28.81% to 47.18%. No combat coefficient is tuned
+to hide those shifts. Full protocol repetition belongs at I P10 and after J.
+
+[Report and reproduction](data/calibration/2026-09-17-local-utility/REPORT.md):
+479 Java tests passed; Python 37 passed, one optional skip; engine/batch Javadocs
+passed. All 5,000 final parallel-summary rounds agree with their serial exports on
+seed, winner, duration ticks and scenario hash. Raw exposures can overlap and do not
+measure flash assists or effective blind uptime.

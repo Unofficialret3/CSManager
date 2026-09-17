@@ -199,28 +199,32 @@ class GameplanZoneObjectiveTest {
         // Proves the mechanism no longer replaces the site candidates outright (P3's
         // old behavior) - they're always present as raw candidates, then filtered
         // probabilistically by ForbidElsewhereRule, not by candidatesFor() itself.
+        // Independence must be strictly positive here: EffectiveDiscipline.disobeyChance
+        // returns exactly 0 whenever pull=0 (see EffectiveDiscipline.disobeyChance's own
+        // doc), so a NEUTRAL (independence=0) player would never disobey and this test
+        // would fail deterministically, not flakily - independence=0.7 with moderate
+        // Discipline=30 gives disobeyChance ~=0.52 per forbidden candidate, so A_SITE
+        // and B_SITE each surviving at least once in 500 trials is all but certain.
         GridMap map = arena01();
-        Player t = player(map, 1, Side.T, new ZoneId("T_SPAWN"));
+        Attributes moderateDiscipline = new Attributes(50, 50, 50, 50, 50, 50, 50, 30);
+        Disposition someIndependence = new Disposition(0, 0.7, 0);
+        Player t = player(map, 1, Side.T, new ZoneId("T_SPAWN"), moderateDiscipline, someIndependence);
         var tactical = new TacticalAi(map, List.of(t), new ZoneId("A_SITE"), new ZoneId("B_SITE"), weights(), new Rng(1L),
                 Map.of(), Map.of(t.id(), new ZoneId("MID")), Map.of());
 
-        // Bypass RoleRule filtering entirely by inspecting candidatesFor's raw output
-        // through the same seam other tests use, but stop before filtering: reuse
-        // candidatesForTesting and simply confirm the objective, siteA and siteB are
-        // all *possible* outcomes across many trials (each survives at least once).
-        boolean sawMidOnly = false;
+        boolean sawMid = false;
         boolean sawASite = false;
+        boolean sawBSite = false;
         for (int i = 0; i < 500; i++) {
             List<ZoneId> pushZones = tactical.candidatesForTesting(t).stream()
                     .filter(Push.class::isInstance).map(c -> ((Push) c).zone()).toList();
-            if (pushZones.contains(new ZoneId("MID"))) sawMidOnly = true;
+            if (pushZones.contains(new ZoneId("MID"))) sawMid = true;
             if (pushZones.contains(new ZoneId("A_SITE"))) sawASite = true;
+            if (pushZones.contains(new ZoneId("B_SITE"))) sawBSite = true;
         }
-        assertTrue(sawMidOnly, "the gameplan objective must always be offered as a candidate");
-        // Disposition.NEUTRAL (independence 0) gives a real, moderate disobedience
-        // chance (not the pull=0 floor case), so A_SITE surviving at least once in 500
-        // independent trials is expected under the current EffectiveDiscipline formula.
-        assertTrue(sawASite, "a real (if small) chance of disobedience must exist for a neutral-disposition player");
+        assertTrue(sawMid, "the gameplan objective must always be offered as a candidate, every trial");
+        assertTrue(sawASite, "A_SITE must survive disobedience filtering at least once in 500 trials");
+        assertTrue(sawBSite, "B_SITE must survive disobedience filtering at least once in 500 trials");
     }
 
     @Test

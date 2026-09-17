@@ -6,8 +6,15 @@ import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.GridPosition;
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
 import io.github.unofficialret3.cssim.engine.ai.AiWeights;
+import io.github.unofficialret3.cssim.engine.ai.RoleAssignment;
+import io.github.unofficialret3.cssim.engine.core.PlayerId;
+import io.github.unofficialret3.cssim.engine.core.RoundSetup;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Read-only inputs shared across independent round runs.
@@ -99,6 +106,38 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
             return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
                     .digest(text.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         } catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+
+    /**
+     * Converts this scenario into the engine-owned {@link RoundSetup} used to assemble
+     * a standard round (roadmap I, P1) — the single construction path {@code
+     * BatchRunner} and the viewer's standard {@code LiveRound} both use. Team A
+     * occupies player ids 1-5, team B occupies ids 6-10, in roster slot order.
+     *
+     * @return an immutable {@link RoundSetup} built from this scenario's rosters, map,
+     *         weapon and weights
+     */
+    public RoundSetup toRoundSetup() {
+        List<RoundSetup.PlayerSetup> players = new ArrayList<>();
+        Map<PlayerId, RoleAssignment> roleAssignments = new LinkedHashMap<>();
+        var catalog = Inputs.roles();
+        for (int team = 0; team < 2; team++) {
+            Side side = team == 0 ? aSide : (aSide == Side.T ? Side.CT : Side.T);
+            var cells = zoneCells(map, side == Side.T ? "T_SPAWN" : "CT_SPAWN");
+            var roster = team == 0 ? a : b;
+            for (int slot = 0; slot < 5; slot++) {
+                var member = roster.players().get(slot);
+                var id = new PlayerId(team * 5 + slot + 1);
+                var position = cells.get(slot * (cells.size() - 1) / 4);
+                players.add(new RoundSetup.PlayerSetup(id, side, map.cellCenter(position),
+                        member.attributes(), member.disposition()));
+                if (!member.role().isBlank()) {
+                    roleAssignments.put(id, new RoleAssignment(catalog.require(member.role()),
+                            member.zone().isBlank() ? Optional.empty() : Optional.of(new ZoneId(member.zone()))));
+                }
+            }
+        }
+        return new RoundSetup(map, weapons.require(weaponId), players, roleAssignments, aiWeights);
     }
 
     /** Thin wrapper kept for this class's own call sites - the real scan is {@code GridMap.walkableCellsInZone}, shared with the map editor's completeness check. */

@@ -12,10 +12,12 @@ import io.github.unofficialret3.cssim.engine.core.Player;
 import io.github.unofficialret3.cssim.engine.core.PlayerId;
 import io.github.unofficialret3.cssim.engine.core.Rng;
 import io.github.unofficialret3.cssim.engine.core.RoundDriver;
+import io.github.unofficialret3.cssim.engine.core.RoundRules;
 import io.github.unofficialret3.cssim.engine.core.RoundSimulator;
 import io.github.unofficialret3.cssim.engine.core.RoundState;
 import io.github.unofficialret3.cssim.engine.core.Side;
 import io.github.unofficialret3.cssim.engine.core.UtilityKind;
+import io.github.unofficialret3.cssim.engine.tactics.UtilityObjective;
 import io.github.unofficialret3.cssim.engine.utility.GrenadeFlight;
 import io.github.unofficialret3.cssim.engine.utility.FlashBang;
 import io.github.unofficialret3.cssim.engine.utility.SmokeCloud;
@@ -268,6 +270,8 @@ public final class TacticalAi implements RoundDriver {
     private final AiWeights weights;
     private final Rng rng;
     private final Map<PlayerId, RoleAssignment> roleAssignments;
+    private final Map<PlayerId, ZoneId> gameplanZoneObjectives;
+    private final Map<PlayerId, UtilityObjective> gameplanUtilityObjectives;
     private final Map<PlayerId, Execution> executions = new LinkedHashMap<>();
     private final Map<PlayerId, Double> facing = new LinkedHashMap<>();
     private final Map<PlayerId, Position> lastPosition = new LinkedHashMap<>();
@@ -332,6 +336,38 @@ public final class TacticalAi implements RoundDriver {
      */
     public TacticalAi(GridMap map, List<Player> players, ZoneId siteA, ZoneId siteB, AiWeights weights, Rng rng,
                        Map<PlayerId, RoleAssignment> roleAssignments) {
+        this(map, players, siteA, siteB, weights, rng, roleAssignments, Map.of(), Map.of());
+    }
+
+    /**
+     * Creates the execution state every player needs, with role assignments (roadmap
+     * F6) and gameplan objectives (roadmap I, P3) — a player absent from either map
+     * plays exactly as before either existed.
+     *
+     * @param map                       the map being played
+     * @param players                   every player in the round, in any order
+     * @param siteA                     one bomb site zone
+     * @param siteB                     the other bomb site zone
+     * @param weights                   per-action, per-{@link Consideration} weights
+     * @param rng                       the match's single RNG instance (roadmap 1.1)
+     * @param roleAssignments           this round's role assignments, keyed by player
+     * @param gameplanZoneObjectives    a bound player's fixed zone objective (roadmap
+     *                                  I, P3); replaces their site-based
+     *                                  {@link Push}/{@link Hold} candidates with a
+     *                                  single candidate at this zone — need not cover
+     *                                  every player
+     * @param gameplanUtilityObjectives a bound player's requested utility priority
+     *                                  (roadmap I, §4.4); read by {@link
+     *                                  #addUtilityCandidates} — need not cover every
+     *                                  player
+     * @throws NullPointerException if {@code rng}, {@code roleAssignments}, {@code
+     *                                gameplanZoneObjectives} or {@code
+     *                                gameplanUtilityObjectives} is null
+     */
+    public TacticalAi(GridMap map, List<Player> players, ZoneId siteA, ZoneId siteB, AiWeights weights, Rng rng,
+                       Map<PlayerId, RoleAssignment> roleAssignments,
+                       Map<PlayerId, ZoneId> gameplanZoneObjectives,
+                       Map<PlayerId, UtilityObjective> gameplanUtilityObjectives) {
         this.map = map;
         this.players = players;
         this.ordered = players.stream().sorted(Comparator.comparingInt(p -> p.id().value())).toList();
@@ -340,6 +376,8 @@ public final class TacticalAi implements RoundDriver {
         this.weights = weights;
         this.rng = Objects.requireNonNull(rng, "rng");
         this.roleAssignments = Map.copyOf(Objects.requireNonNull(roleAssignments, "roleAssignments"));
+        this.gameplanZoneObjectives = Map.copyOf(Objects.requireNonNull(gameplanZoneObjectives, "gameplanZoneObjectives"));
+        this.gameplanUtilityObjectives = Map.copyOf(Objects.requireNonNull(gameplanUtilityObjectives, "gameplanUtilityObjectives"));
         for (Player player : players) {
             executions.put(player.id(), new Execution());
             facing.put(player.id(), 0.0);
@@ -527,12 +565,21 @@ public final class TacticalAi implements RoundDriver {
         // (stay put / keep pushing) should win a tie over something as disruptive as
         // Fallback actually moving the player - Fallback/Trade need a real, positive
         // score to win, not just a bare eligibility check plus enumeration order.
+        ZoneId objectiveZone = gameplanZoneObjectives.get(player.id());
         if (player.side() == Side.T) {
-            candidates.add(new Push(siteA));
-            candidates.add(new Push(siteB));
+            if (objectiveZone != null) {
+                candidates.add(new Push(objectiveZone));
+            } else {
+                candidates.add(new Push(siteA));
+                candidates.add(new Push(siteB));
+            }
         } else {
-            candidates.add(new Hold(siteA));
-            candidates.add(new Hold(siteB));
+            if (objectiveZone != null) {
+                candidates.add(new Hold(objectiveZone));
+            } else {
+                candidates.add(new Hold(siteA));
+                candidates.add(new Hold(siteB));
+            }
         }
         ZoneId fallbackZone = previousZone.get(player.id());
         if (fallbackZone != null) {
@@ -547,18 +594,34 @@ public final class TacticalAi implements RoundDriver {
         // from a held position, not detours on the way to one; without this, a player
         // still traveling toward their first site could get sidetracked into either
         // (and then sit behind its own cooldown) before ever arriving anywhere.
-        boolean atASite = myZone != null && (myZone.equals(siteA) || myZone.equals(siteB));
-        if (atASite && simulator != null && simulator.combatStatusOf(player.id()).target() == null
+        // A gameplan-bound player's own objective zone counts as "arrived" too (roadmap
+        // I, P3) - otherwise a player parked at a non-site objective like MID could
+        // never peek or reposition once there.
+        boolean atDestination = myZone != null && (myZone.equals(siteA) || myZone.equals(siteB)
+                || (objectiveZone != null && myZone.equals(objectiveZone)));
+        if (atDestination && simulator != null && simulator.combatStatusOf(player.id()).target() == null
                 && now - lastPeekTick.get(player.id()) >= PEEK_COOLDOWN_TICKS) {
             for (ZoneId neighbor : map.zoneNeighbors(myZone)) {
                 candidates.add(new Peek(myZone, neighbor));
             }
         }
-        if (atASite && !player.mover().isMoving()
+        if (atDestination && !player.mover().isMoving()
                 && now - lastRepositionTick.get(player.id()) >= REPOSITION_COOLDOWN_TICKS) {
             pickRepositionCell(player).ifPresent(cell -> candidates.add(new Reposition(cell)));
         }
         return candidates;
+    }
+
+    /** Package-private test seam: exercises the same candidate generation {@link
+     * #chooseAction} uses, without needing a full round/tick to drive it. */
+    List<TacticalAction> candidatesForTesting(Player player) {
+        RoundState round = new RoundState(
+                new RoundRules(RoundRules.DEFAULT_ROUND_TIME_TICKS, RoundRules.DEFAULT_PLANT_TICKS,
+                        RoundRules.DEFAULT_DEFUSE_TICKS, RoundRules.DEFAULT_BOMB_FUSE_TICKS,
+                        List.of(new ZoneId("A_SITE"), new ZoneId("B_SITE"))),
+                map, players, players.stream().filter(p -> p.side() == Side.T).findFirst()
+                        .map(Player::id).orElse(player.id()));
+        return candidatesFor(player, round, player.id(), 0);
     }
 
     /** Builds local targets from knowledge only, leaving inventory eligibility and noisy judgment distinct. */

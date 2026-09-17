@@ -223,6 +223,17 @@ targets, or parked head-hit observations.
 
 ## Encounter diagnostics
 
+For the post-utility H5 rerun, use the commands and acceptance rule in
+[the H5 protocol](../../data/calibration/2026-09-16-utility/PROTOCOL.md).
+`calibration_weights --h5` adds two smoke-pressure ratios to the original eight
+candidates. `calibration_confirmation --selection PATH` also enforces held-out
+directional validation and the exact three confirmation geometries.
+`calibration_report --h5` labels the new measurement pass;
+`calibration_utility_report --run RUN_DIR --out REPORT_DIR` adds raw utility counts,
+shared demo/sim timing distributions, input/runtime hashes, frozen inputs and
+all-80 replay checks. The utility report revalidates neutral-file checksums against
+the audited reference before reusing its eligible round IDs.
+
 `python3 -m tools.refstats.encounter_report --audit AUDIT_DIR [AUDIT_DIR ...] --out NEW_DIR`
 reduces the batch CLI's `--audit-out` CSVs into `summary.json` and `REPORT.md`.
 Use distinct audit directory basenames in a combined report. Outputs distinguish

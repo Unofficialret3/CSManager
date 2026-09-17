@@ -12,7 +12,7 @@ SKILLS = ('AIM', 'RIFLING', 'AWPING', 'REACTION', 'GAME_SENSE', 'CONSISTENCY', '
 
 
 def prepare_rosters(root, role=False):
-    """Fix all other skills at the professional anchor, preserving the one-variable design."""
+    """Fix other skills at the controlled 80 baseline; these are not inferred pro attributes."""
     paths = []
     for label in ('a', 'b'):
         roster = json.loads(Path(f'data/rosters/team_{label}.json').read_text())

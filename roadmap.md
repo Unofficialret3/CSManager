@@ -1716,6 +1716,39 @@ späteren, eigens motivierten Nachtrag. Ebenso offen: `Pathfinder`s kostenbewuss
 Overload aus H3 wird von keiner KI konsultiert (kein `engine.ai`-Aufrufer existiert
 dafür); H4 macht nur die Wurf-Entscheidung selbst real.
 
+**H5-Nachkalibrierung (2026-09-17, Messpass abgeschlossen; Abnahme offen):** G wurde mit aktiver Smoke-/Flash-AI
+und utility-bewusster Blicklogik wiederholt. Das feste Protokoll steht in
+`data/calibration/2026-09-16-utility/PROTOCOL.md`: alle acht Attribute, beide Seiten,
+Arena/Control, zusätzliche Rollen-Probes, derselbe erneut geprüfte D6-Loadout-Cohort
+und getrennte Trainings-/Validierungs-/Bestätigungs-Seeds. `utility.csv` exportiert
+jetzt rohe Würfe, Aktivierungen und Blend-Expositionen; der Szenario-Fingerprint ist
+`H5-v1-utility`. Engine-Entscheidungen und Kampfkonstanten bleiben unverändert.
+
+Alle 32 Attributkurven und zwei Rollen-Probes sind abgeschlossen: insgesamt
+690.000 Kalibrierungsrunden plus 2.200 Diagnoserunden. G1/G2/G4 sind erneut
+dokumentiert; G3 wurde verglichen, seine vollständige Verteilungsabnahme bleibt
+offen. 40.000 identische All-80-Event-Hash-Paare bestätigen die Wiederholbarkeit
+zwischen vergleichbaren Sweeps. Ergebnisse und Konfidenzintervalle:
+[H5-Bericht](data/calibration/2026-09-16-utility/REPORT.md),
+[Utility-/Timing-Diagnose](data/calibration/2026-09-16-utility/UTILITY.md).
+
+Die unabhängige Bestätigung des besten Gewichtskandidaten (`ThrowSmoke.pressure`
+1,5→0,5) ist abgeschlossen: Verbesserung auf Control, aber keine abgesicherte
+Verbesserung auf Arena oder Map1. Deshalb bleiben die bisherigen Gewichte erhalten.
+Alle acht implementierten Attribute zeigen in mindestens einem H5-Fixture einen
+messbaren Winrate-Effekt; Richtung und Stärke hängen weiter von Seite/Rolle ab.
+
+**H5-Abnahmegrenze:** Die vollständige Profi-Verteilungs-DoD bleibt offen. Auf Map1
+erzeugen 37.719 Flash-Würfe in 2.000 Bestätigungsrunden keine einzige protokollierte
+Blend-Exposition; mindestens 90 % werden bis 0,1 s geworfen. Der einzige positive
+Flash-Score-Faktor normiert sein Gewicht heraus, daher löst Umgewichten das Problem
+nicht. Ein separater Diagnoseversuch zeigt zudem eine Consistency-Inversion unter
+dieser Utility-Policy. Nächste Verhaltensarbeit: wissens-/geometriebasierte Bewertung
+von Wurfgelegenheit und Ziel, ohne fest geschriebene Watch-Areas; Details in
+`data/calibration/2026-09-16-utility/FOLLOW-UP.md`. Vorher/Nachher und Ablehnungsregel:
+`BALANCE.md`. Molotov-AI/Feuerstatistiken, H1b, IGL-Tempo und J-Gates behalten ihren
+eigenen Umfang; sie werden nicht durch Kampfkoeffizienten verdeckt.
+
 **DoD:** Ein CT-Anchor smoket sich raus, wenn er allein gegen drei steht. Ein T-Team wirft Utility vor einem Execute. Beides ohne dass du es explizit skriptest.
 
 Ab hier fühlt sich die Sim das erste Mal nach CS an.

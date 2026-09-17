@@ -19,6 +19,35 @@ import org.junit.jupiter.api.io.TempDir;
 class EventExportTest {
 
     @Test
+    void utilityExportsRawFactsInOriginalEventOrder(@TempDir Path directory) throws IOException {
+        var scenario = scenario();
+        var stream = new io.github.unofficialret3.cssim.engine.core.EventStream();
+        var a = new io.github.unofficialret3.cssim.engine.core.PlayerId(1);
+        var b = new io.github.unofficialret3.cssim.engine.core.PlayerId(6);
+        stream.add(new io.github.unofficialret3.cssim.engine.core.UtilityThrown(0, a,
+                io.github.unofficialret3.cssim.engine.core.UtilityKind.FLASH,
+                new io.github.unofficialret3.cssim.engine.map.GridPosition(3, 4)));
+        stream.add(new io.github.unofficialret3.cssim.engine.core.Damage(1, a, b, 10,
+                scenario.weapons().require(scenario.weaponId())));
+        stream.add(new io.github.unofficialret3.cssim.engine.core.PlayerBlinded(1, a, b, 20, 10));
+        stream.add(new io.github.unofficialret3.cssim.engine.core.UtilityActive(2,
+                io.github.unofficialret3.cssim.engine.core.UtilityKind.SMOKE, null, 180));
+        stream.add(new io.github.unofficialret3.cssim.engine.core.RoundEnded(3,
+                new io.github.unofficialret3.cssim.engine.core.RoundOutcome(Side.CT,
+                        io.github.unofficialret3.cssim.engine.core.RoundEndReason.TIME_EXPIRED)));
+        try (var export = EventExport.open(directory, scenario, 42, 1)) {
+            assertTrue(export.paths().contains(directory.resolve("utility.csv")));
+            export.accept(0, 42, stream);
+        }
+        var utility = rows(directory.resolve("utility.csv"));
+        assertEquals(3, utility.size());
+        assertEquals("\"0\",\"0\",\"0.00000000\",\"0\",\"THROWN\",\"FLASH\",\"1\",\"\",\"3\",\"4\",\"\",\"\",\"\",\"\"", utility.get(0));
+        assertEquals("\"0\",\"1\",\"0.10000000\",\"2\",\"BLINDED\",\"FLASH\",\"1\",\"6\",\"\",\"\",\"\",\"\",\"20\",\"10\"", utility.get(1));
+        assertTrue(utility.get(2).endsWith(",\"\",\"180\",\"\",\"\""));
+        assertTrue(rows(directory.resolve("damages.csv")).getFirst().endsWith(",\"1\""));
+    }
+
+    @Test
     void preservesCrossTableOrderAndDefuseTime(@TempDir Path directory) throws IOException {
         var scenario = scenario();
         var weapon = scenario.weapons().require(scenario.weaponId());
@@ -45,6 +74,25 @@ class EventExportTest {
         assertThrows(IllegalArgumentException.class,()->EventExport.open(directory,scenario(),42,0));
         assertThrows(IllegalArgumentException.class,()->EventExport.open(directory,scenario(),Long.MAX_VALUE,2));
         assertEquals("keep",Files.readString(rounds));
+    }
+
+    @Test
+    void unsupportedFireRejectsTheRoundBeforeWritingFacts(@TempDir Path directory) throws IOException {
+        var scenario = scenario();
+        var stream = new io.github.unofficialret3.cssim.engine.core.EventStream();
+        var a = new io.github.unofficialret3.cssim.engine.core.PlayerId(1);
+        var b = new io.github.unofficialret3.cssim.engine.core.PlayerId(6);
+        stream.add(new io.github.unofficialret3.cssim.engine.core.Damage(0, a, b, 1,
+                scenario.weapons().require(scenario.weaponId())));
+        stream.add(new io.github.unofficialret3.cssim.engine.core.FireDamage(1, a, b, 2));
+        stream.add(new io.github.unofficialret3.cssim.engine.core.RoundEnded(2,
+                new io.github.unofficialret3.cssim.engine.core.RoundOutcome(Side.CT,
+                        io.github.unofficialret3.cssim.engine.core.RoundEndReason.TIME_EXPIRED)));
+        try (var export = EventExport.open(directory, scenario, 42, 1)) {
+            assertThrows(IllegalArgumentException.class, () -> export.accept(0, 42, stream));
+        }
+        assertTrue(rows(directory.resolve("damages.csv")).isEmpty());
+        assertTrue(rows(directory.resolve("rounds.csv")).isEmpty());
     }
 
     @Test

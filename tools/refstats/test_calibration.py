@@ -7,11 +7,21 @@ import tempfile
 import unittest
 from .calibration_reference import full_buy_rounds, measurements, cluster_intervals
 from .calibration_sweeps import paired_endpoint
-from .calibration_confirmation import paired_loss
+from .calibration_confirmation import paired_loss, verified_rounds
+from .test_metrics import fixture
 from .calibration_report import verdict
 
 
 class CalibrationTest(unittest.TestCase):
+    def test_confirmation_checks_actual_seeds_not_only_sidecar(self):
+        data = fixture()
+        data['source'] = dict(firstSeed=42, rounds=1)
+        data['rounds'][0]['seed'] = '42'
+        self.assertEqual(1, len(verified_rounds(data, 42, 1)))
+        data['rounds'][0]['seed'] = '43'
+        with self.assertRaisesRegex(ValueError, 'Per-round seeds'):
+            verified_rounds(data, 42, 1)
+
     def test_seed_pairing_uses_side_and_preserves_negative_changes(self):
         rows = [dict(value=v,seed=s,a_side='CT',winner=w,event_hash=h)
                 for v,s,w,h in [(50,'1','CT','a'),(50,'2','T','b'),(90,'1','T','c'),(90,'2','T','b')]]

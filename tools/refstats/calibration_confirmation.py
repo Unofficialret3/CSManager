@@ -40,12 +40,23 @@ def paired_loss(baseline,variant,reference):
                 ci95=[delta-1.95996398454*se,delta+1.95996398454*se])
 
 
+def verified_rounds(source, seed, count):
+    """Check actual per-round seeds before pairing, not just the provenance sidecar."""
+    if source['source']['firstSeed'] != seed or source['source']['rounds'] != count:
+        raise ValueError('Seed/count mismatch')
+    if [int(row['seed']) for row in source['rounds']] != list(range(seed, seed+count)):
+        raise ValueError('Per-round seeds are missing, duplicated or out of order')
+    return compute(source)['rounds']
+
+
 def main():
     """Pair raw exports by verified source seed/count, separately on each geometry."""
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--confirmation',type=Path,required=True)
     parser.add_argument('--reference',type=Path,required=True)
+    parser.add_argument('--selection',type=Path,help='Also require held-out directional validation for H5 promotion')
     args=parser.parse_args()
+    validation = json.loads(args.selection.read_text()) if args.selection else None
     reference=json.loads(args.reference.read_text())
     results=json.loads((args.confirmation/'results.json').read_text())
     maps=list(dict.fromkeys(r['map'] for r in results));rows=[]
@@ -53,18 +64,23 @@ def main():
         arms=[r for r in results if r['map']==map_id]
         if len(arms)!=2:raise ValueError('Confirmation must finish both arms')
         arms.sort(key=lambda r:r['candidate']!='baseline')
+        if arms[0]['candidate'] != 'baseline' or (validation is not None and arms[1]['candidate'] != validation['selected']):
+            raise ValueError('Confirmation arms do not match the selected candidate')
         exports=[]
         for arm in arms:
             source=load(args.confirmation/f"confirmation-{Path(map_id).stem}-{arm['candidate']}"/'events')
-            if source['source']['firstSeed']!=arm['seed'] or source['source']['rounds']!=arm['n']:
-                raise ValueError('Seed/count mismatch')
-            exports.append(compute(source)['rounds'])
+            exports.append(verified_rounds(source, arm['seed'], arm['n']))
         if arms[0]['seed']!=arms[1]['seed']:raise ValueError('Unpaired seeds')
         result=dict(map=map_id,**paired_loss(*exports,reference));rows.append(result)
         print(result,flush=True)
+    if validation is not None and set(maps) != {'arena_01', 'control_01', 'data/maps/Map1.json'}:
+        raise ValueError('H5 confirmation requires all three predeclared geometries')
     output=dict(method='Seed-paired delta-method 95% CI on loss difference, conditional on the fixed reference sample; not a simultaneous interval or a bootstrap of the fitted selection process.',
-                maps=rows,promote=all(r['ci95'][1]<0 for r in rows),
+                maps=rows,promote=all(r['ci95'][1]<0 for r in rows) and (validation is None or validation['passedDirectionalValidation']),
                 policy='Require a resolved improvement on all three confirmation geometries; otherwise retain baseline weights.')
+    if validation is not None:
+        output['passedDirectionalValidation'] = validation['passedDirectionalValidation']
+        output['policy'] += ' Held-out directional validation must also pass.'
     (args.confirmation/'decision.json').write_text(json.dumps(output,indent=2)+'\n')
 
 

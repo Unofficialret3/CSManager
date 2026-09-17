@@ -1,5 +1,12 @@
 # Batch runner and measurement workbench (D1–D5)
 
+**Current H5 measurement policy (2026-09-16):** rounds include the H1–H4 smoke/flash
+AI and geometry/belief-based facing with live utility awareness. Each player receives
+one smoke and two flashes; Molotov has an engine API but no AI caller. The scenario
+fingerprint begins with `H5-v1-utility`. Historical C5/F0 descriptions below record
+earlier stages; the [H5 protocol](../data/calibration/2026-09-16-utility/PROTOCOL.md)
+defines the current calibration setup.
+
 One sample is **one independent 5v5 round** driven by the existing C5 round simulator.
 Full matches, halves, economy and overtime remain Block J. Defaults are ten rounds,
 seed 42, average rosters, Team A on T, and the same AK-47 for every player.
@@ -103,6 +110,15 @@ Discipline requires assigned roles to have an effect; neutral unassigned fixture
 is planned to produce from real demo files: `rounds.csv`, `kills.csv`, `damages.csv`,
 `players.csv`, a header-only `shots.csv`, and a `source.json` provenance sidecar.
 It does not replace the three reports above; both are written.
+
+H5 additionally writes `utility.csv`: raw `THROWN`, `ACTIVE` and `BLINDED` events with
+their original cross-table `event_index`. Throw targets are grid cells. Activations
+carry a zone and remaining duration; flash exposures carry thrower/victim IDs and
+full/fade durations. Empty cells are inapplicable. This optional diagnostic table
+does not change the five-table neutral schema or infer flash assists. Exposure
+durations may overlap, so their sum is not blind uptime. `source.json` records the
+fixed utility policy. Fire damage/deaths are rejected before writing that round,
+pending a complete fire metric/export integration; H4's AI cannot generate them.
 
 **Raw facts only.** The export contains no derived quantity — no opening flag, no
 traded-death flag, no survival flag, no per-player totals. Those definitions live in one

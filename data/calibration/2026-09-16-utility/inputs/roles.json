@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "revision": "h4-utility-v1",
+  "metadata": {
+    "origin": "Hand-picked starting roles, not derived from any data",
+    "verification": "Unsourced placeholder bonuses/axes/thresholds, pending Block D6/G3 calibration. Anchor/Entry/Lurker/Support/Rotation/MapControl/AWPer cover the catalog now, designed and approved role-by-role with the user; Clear (a CT-side Entry counterpart) was removed by explicit user decision on 2026-09-10, no longer part of the catalog. AWPer's purchase-priority half is deliberately deferred - see DECISIONS.md, 2026-09-09 'F6 skeleton', 2026-09-10 'F6 catalog, first pass', 'F6 catalog, bucket 1/2', 'F6 catalog: Anchor, role-by-role pass 1', 'F6 catalog: Clear removed, Lurker pass 1', 2026-09-15 'F6 catalog: Support pass 1', 'F6 catalog: Rotation and Map Control pass 1', 'F6 catalog: AWPer pass 1', and 2026-09-16 'H4: utility joins the Action-Set, four roles' reserved utility items filled in'.",
+    "reserved": {
+      "Anchor": [
+        "'rotates when the IGL calls for it', as an alternative trigger alongside bombPlantedElsewhere - needs Block I's call system. Mechanically just an OR of two RoundConditions once both exist; RoundCondition only has negate() today, an or(RoundCondition) combinator is a trivial addition when this is actually needed, not built speculatively."
+      ],
+      "Entry": [
+        "Push timing should follow the team's call ('push A' from the IGL/gameplan), not Entry's own local judgment - today's teammatesNearby(1) condition is a proxy for 'is my team here with me', not the real trigger. It's not Entry's decision when to push at all: when the group goes, Entry goes first. Needs Block I's call system (an IglCalledPush-style RoundCondition); once that exists, it likely REPLACES teammatesNearby(1) rather than supplementing it, since the real trigger is the call, not local proximity."
+      ],
+      "Lurker": [
+        "Silent movement / footstep avoidance ('focus on being silent', 'don't step') - confirmed NOT modeled anywhere in the engine today, not just deferred for Lurker specifically: Mover has one fixed speed per player with no stealth/speed choice, and RoundSimulator.detectFootsteps() emits a footstep sound unconditionally on every zone change regardless of how a player got there. Doesn't fit neatly under an existing future Block (not Block H's utility, not Block I's calls) - flagged as its own open capability gap, likely a revisit of E2's sound model, not assigned a Block letter speculatively."
+      ],
+      "Rotation": [
+        "'or the IGL expects [the enemy there]' as an alternative/addition to this player's own belief - needs Block I's call system, same status as Entry's call-timing item. Once IglProfile/calls exist, likely an additional preferBelievedEnemyZone-style term reading the IGL's read rather than (or alongside) BeliefMatchConsideration's own."
+      ],
+      "MapControl": [
+        "'gives up space when he believes a lot of enemies are pushing' - the fuller, belief-based version needs a new Consideration counting how many distinct enemies this player currently has a fresh, confident belief about being nearby (not just the single strongest belief BeliefMatchConsideration already reads for a different purpose). Deferred by explicit user choice on 2026-09-15 in favor of a simpler, unconditional preferAction Fallback bonus for this pass - revisit if the flat version doesn't feel right once the catalog is further along."
+      ],
+      "AWPer": [
+        "Purchase priority ('who gets to buy it') - needs Block J's economy, which doesn't exist yet; there's no weapon-purchase decision anywhere in the engine to hook into. This role covers only the behavioral half (patient, doesn't reposition or lead pushes)."
+      ]
+    }
+  },
+  "roles": {
+    "Anchor": {
+      "rules": [
+        {"type": "forbidElsewhere", "action": "Hold", "axis": "AGGRESSION",
+         "if": {"condition": "bombPlantedElsewhere", "negate": true}},
+        {"type": "preferZone", "action": "Hold", "bonus": 0.3},
+        {"type": "preferAction", "action": "Peek", "bonus": -0.2},
+        {"type": "preferAction", "action": "ThrowSmoke", "bonus": 0.3}
+      ]
+    },
+    "Entry": {
+      "rules": [
+        {"type": "preferZone", "action": "Push", "bonus": 0.3,
+         "if": {"condition": "teammatesNearby", "minCount": 1}},
+        {"type": "preferAction", "action": "ThrowFlash", "bonus": 0.3}
+      ]
+    },
+    "Lurker": {
+      "rules": [
+        {"type": "preferAction", "action": "Peek", "bonus": 0.2},
+        {"type": "preferAction", "action": "Push", "bonus": -0.15},
+        {"type": "forbid", "action": "ThrowSmoke", "axis": "UTILITY_FOCUS", "invert": true,
+         "if": {"condition": "alreadyEngaged", "negate": true}},
+        {"type": "forbid", "action": "ThrowFlash", "axis": "UTILITY_FOCUS", "invert": true,
+         "if": {"condition": "alreadyEngaged", "negate": true}}
+      ]
+    },
+    "Support": {
+      "rules": [
+        {"type": "preferAction", "action": "Trade", "bonus": 0.3},
+        {"type": "preferAction", "action": "PickupBomb", "bonus": 0.2},
+        {"type": "preferAction", "action": "Push", "bonus": -0.15},
+        {"type": "preferAction", "action": "ThrowSmoke", "bonus": 0.2},
+        {"type": "preferAction", "action": "ThrowFlash", "bonus": 0.2}
+      ]
+    },
+    "Rotation": {
+      "rules": [
+        {"type": "preferBelievedEnemyZone", "action": "Hold", "bonus": 0.4}
+      ]
+    },
+    "MapControl": {
+      "rules": [
+        {"type": "injectZoneCandidate", "action": "Push"},
+        {"type": "forbidElsewhere", "action": "Push", "axis": "AGGRESSION",
+         "if": {"condition": "bombPlantedElsewhere", "negate": true}},
+        {"type": "preferZone", "action": "Push", "bonus": 0.3},
+        {"type": "preferAction", "action": "Peek", "bonus": 0.2},
+        {"type": "preferAction", "action": "Fallback", "bonus": 0.3}
+      ]
+    },
+    "AWPer": {
+      "rules": [
+        {"type": "preferAction", "action": "Reposition", "bonus": -0.2},
+        {"type": "preferAction", "action": "Push", "bonus": -0.15}
+      ]
+    }
+  }
+}

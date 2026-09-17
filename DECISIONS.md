@@ -3584,3 +3584,50 @@ debug output, confirmed the Lurker itself never threw, and narrowed the assertio
 that player specifically before removing the debug prints. Documented here rather than
 just quietly fixed, per this session's own practice of not hiding a diagnosis that
 briefly looked like a production defect.
+
+## 2026-09-16 — H5: rerun G with utility, preserve gates and expose utility policy failures
+
+**Decision:** Reuse the G experiment and the existing extracted Mirage cohort after
+H1–H4 and utility-aware facing. H5 is a measurement/tuning pass, not permission to
+fit every placeholder constant to aggregate professional outcomes. The complete
+protocol and evidence live in `data/calibration/2026-09-16-utility/`.
+
+Repeat all eight attribute curves on both sides of Arena and Control, plus the
+Anchor/Entry Discipline probes. Re-audit the exact freeze-end loadout cohort and
+its hashes. Extend the previous bounded weight search with two smoke pressure
+weights. Candidate selection still excludes geometry-dependent opening times and
+J-gated ADR, duration, plants and side wins. Require held-out directional validation
+and an independently resolved loss improvement on all three confirmation maps
+before promoting any candidate. Check the actual per-round seeds as well as the
+provenance sidecars before computing paired uncertainty.
+
+**Why no positive flash-weight search:** `ThrowFlash` currently has one consideration.
+The normalized geometric mean is `exp(w * log(f) / w) = f` for every positive `w`.
+Changing the baseline weight or its disposition multiplier therefore cannot change
+this score. Smoke has two factors, so its ratio is identifiable. A new decision
+factor would be a behavior/design change, not an honest claim of weight calibration.
+
+**New raw evidence:** `EventExport` adds an optional `utility.csv` containing the
+existing throw/activation/blind events in original event order. It infers no flash
+assist or blind uptime; overlapping exposures are counted separately. The five
+neutral D6 tables keep their schema and shared reducer. Fire damage/deaths, which
+the H4 AI cannot emit, fail before writing a round instead of silently omitting
+them. Complete fire statistics/export support remains necessary before Molotov AI
+is enabled. `Scenario` now fingerprints the actual fixed smoke/flash inventory and
+H1–H4 policy (`H5-v1-utility`). No engine RNG, decision rule or combat formula is
+changed by this measurement infrastructure.
+
+**Exploratory diagnostic kept separate from selection:** The Arena T Consistency
+sweep exposed a negative effect. On 500 new paired seeds, Consistency 50→90 changes
+win rate by −12.4 pp under the baseline policy, but +8.8 pp with flash's base score
+set to zero on both teams. This supports a utility-policy interaction rather than
+weakening the Consistency mechanic to conceal it. Zero score is not a hard utility
+disable: candidates and decision noise remain. The ablation is not a production
+candidate and does not satisfy H4's useful-utility requirement.
+
+**Limits remain explicit:** All-80 rosters are controlled fixtures, not inferred
+professional attributes. Old G outcomes predate spacing/facing fixes as well as
+utility, so historical before/after figures do not isolate utility's causal effect.
+Current trade/opening distributions and a separate Map1 encounter audit make those
+remaining discrepancies inspectable. H5 does not invent armor/economy, Molotov
+intent, H1b's legacy Trade fix, grenade trajectories or IGL coordination.

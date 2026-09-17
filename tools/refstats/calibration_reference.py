@@ -165,7 +165,7 @@ def main():
                   tradeSensitivity={str(w):measurements(rs)['traded_death_rate'] for w,rs in sensitivity.items()},
                   sameTickReverse=measurements(reversed_rounds), inputIntegrity=integrity,
                   matches=details, gates=dict(T1='E/F implemented; eligible for provisional AI comparisons, geometry/loadout confounders remain',
-                                            T3='N/A (gated): H/J utility, armor/economy and full matches absent',
+                                            T3='N/A (gated): J armor/economy and full matches absent; H utility alone does not open this gate',
                                             T0='N/A (gated): no validated missed-shot target assignment or controlled damage/head-hit fit'))
     args.out.parent.mkdir(parents=True,exist_ok=True)
     args.out.write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')

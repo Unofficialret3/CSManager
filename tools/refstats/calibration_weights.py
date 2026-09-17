@@ -16,6 +16,11 @@ CANDIDATES = {'baseline': None, 'hold-belief-low': ('Hold','beliefMatch',.25),
               'push-grouped': ('Push','teamCommitment',2), 'trade-distance': ('Trade','distanceConfidence',2),
               'trade-belief-low': ('Trade','beliefMatch',.5), 'fallback-health-low': ('Fallback','healthUrgency',1)}
 
+# A positive weight on Flash's single consideration cancels in the geometric mean.
+# Smoke has two factors, so changing their ratio is an identifiable intervention.
+H5_CANDIDATES = dict(CANDIDATES, **{'smoke-pressure-low': ('ThrowSmoke', 'pressure', .5),
+                                 'smoke-pressure-high': ('ThrowSmoke', 'pressure', 3)})
+
 
 def loss(observed, reference):
     """Equal-weight squared residuals in units of max(cluster CI half-width, five percentage points)."""
@@ -29,9 +34,13 @@ def main():
     parser.add_argument('--reference',type=Path,required=True)
     parser.add_argument('--rosters',type=Path,required=True)
     parser.add_argument('--n',type=int,default=500)
-    parser.add_argument('--candidate', choices=list(CANDIDATES))
+    parser.add_argument('--candidate', choices=list(H5_CANDIDATES))
+    parser.add_argument('--h5', action='store_true', help='Include the predeclared smoke weight trials')
     parser.add_argument('--maps', nargs='+', default=['arena_01','control_01'])
     args = parser.parse_args()
+    candidates = H5_CANDIDATES if args.h5 else CANDIDATES
+    if args.candidate and args.candidate not in candidates:
+        parser.error('Utility candidates require --h5')
     args.out.mkdir(parents=True,exist_ok=False)
     reference = json.loads(args.reference.read_text())
     weights = json.loads(Path('data/ai_weights.json').read_text())
@@ -46,10 +55,10 @@ def main():
         root = args.out/f'{phase}-{Path(map_id).stem}-{name}'
         root.mkdir()
         config = json.loads(json.dumps(weights))
-        if CANDIDATES[name]:
-            action,key,value = CANDIDATES[name]
+        if candidates[name]:
+            action,key,value = candidates[name]
             config['weights'][action][key] = value
-            config['revision'] = 'f7-trial-'+name
+            config['revision'] = ('h5-trial-' if args.h5 else 'f7-trial-')+name
         path = root/'weights.json'; path.write_text(json.dumps(config,indent=2)+'\n')
         command = [str(executable), '--a',str(args.rosters/'a.json'),'--b',str(args.rosters/'b.json'),
                    '--ai-weights',str(path),'--map',map_id,'--n',str(args.n),'--seed',str(seed),
@@ -71,10 +80,10 @@ def main():
             for map_id in maps:
                 run(name, map_id, 'confirmation', 200042)
         return
-    for name in CANDIDATES:
+    for name in candidates:
         for map_id in maps:
             run(name,map_id,'training',42)
-    mean = {name: sum(r['loss'] for r in all_results if r['candidate']==name)/len(maps) for name in CANDIDATES}
+    mean = {name: sum(r['loss'] for r in all_results if r['candidate']==name)/len(maps) for name in candidates}
     selected = min(mean,key=mean.get)
     for name in dict.fromkeys(['baseline',selected]):
         for map_id in maps:

@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "revision": "h5-trial-smoke-pressure-high",
+  "metadata": {
+    "origin": "Hand-picked starting weights, not derived from any data",
+    "verification": "Unsourced - qualitative guesses only (e.g. 'fuse urgency should dominate Defuse more than raw distance'), pending Block D6/G3 calibration against real reference data. See DECISIONS.md, 2026-09-09, 'F2 Approach B'; 2026-09-10, 'F6 catalog, bucket 1/2'; 2026-09-15, 'F6 catalog: Rotation and Map Control pass 1'; and 2026-09-16, 'H4: utility actions join the scored candidate pool'."
+  },
+  "weights": {
+    "Push": {
+      "healthConfidence": 0.6,
+      "distanceConfidence": 1.0,
+      "teamBalance": 1.2,
+      "teamCommitment": 0.5
+    },
+    "Hold": {
+      "healthConfidence": 0.6,
+      "distanceConfidence": 1.0,
+      "teamBalance": 1.2,
+      "beliefMatch": 1.0
+    },
+    "Fallback": {
+      "healthUrgency": 2.5,
+      "distanceConfidence": 0.3
+    },
+    "Trade": {
+      "beliefMatch": 2.5,
+      "distanceConfidence": 0.5,
+      "healthConfidence": 0.5
+    },
+    "Peek": {
+      "informationUrgency": 1.5,
+      "beliefMatch": 0.3
+    },
+    "Reposition": {
+      "boredom": 0.5
+    },
+    "Plant": {
+      "threatAbsence": 1.0,
+      "healthConfidence": 0.5
+    },
+    "Defuse": {
+      "fuseUrgency": 1.5,
+      "threatAbsence": 1.2,
+      "teammatesCovering": 0.8
+    },
+    "PickupBomb": {
+      "teamCommitment": 1.5,
+      "distanceConfidence": 0.6
+    },
+    "ThrowSmoke": {
+      "pressure": 3,
+      "teamCommitment": 1.0
+    },
+    "ThrowFlash": {
+      "teamCommitment": 1.5
+    }
+  }
+}

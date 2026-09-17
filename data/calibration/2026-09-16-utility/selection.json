@@ -1,0 +1,17 @@
+{
+  "selected": "smoke-pressure-low",
+  "trainingLoss": {
+    "baseline": 2.129797507935077,
+    "hold-belief-low": 1.7210113060514964,
+    "hold-belief-medium": 1.7372247468497997,
+    "hold-belief-high": 2.1060215170696743,
+    "push-grouped": 2.0616747711996686,
+    "trade-distance": 1.9590581646996579,
+    "trade-belief-low": 1.934306899993207,
+    "fallback-health-low": 2.0794468622192976,
+    "smoke-pressure-low": 1.4291733007062521,
+    "smoke-pressure-high": 2.126781078162654
+  },
+  "policy": "Only T1 loss; no fit to opening time, ADR, side win rate, plants or duration. A candidate must improve held-out loss on both maps to advance to independent confirmation.",
+  "passedDirectionalValidation": true
+}

@@ -82,8 +82,8 @@ def main():
     parser.add_argument('--out',type=Path,required=True)
     args=parser.parse_args();args.out.mkdir(parents=True,exist_ok=False)
     reports={};text=['# Encounter audit','',
-        'Post-movement/pre-combat observations; no new RNG draws or event emissions. LOS means unobstructed geometry; directed visibility adds the engine sight cone. '
-        'Directed visibility is the engine detection opportunity, not a measured human reaction time. Global first-event times can involve different pairs. '
+        'Post-movement/pre-utility/pre-combat observations; no new RNG draws or event emissions. LOS uses static map geometry; directed visibility also consults the sight cone and current smoke/blind state. '
+        'Utility advances after the sampled frame, so activation, expiry or flash detonation can change visibility before combat in that tick. Frame visibility is a sampled opportunity, not exact visibility at a later fire event or a measured human reaction time. Global first-event times can involve different pairs. '
         'FIRED is an expected landed-hit quantum, not a physical shot. Kill sub-tick time comes from its matching FIRED event; trade-window eligibility retains the existing inclusive tick-based definition.','']
     for directory in args.audit:
         report,rounds,deaths,combat,actions=summarize(directory);reports[directory.name]=report

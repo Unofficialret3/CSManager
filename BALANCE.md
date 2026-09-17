@@ -361,3 +361,81 @@ The first-kill clock is stable while visual preparedness changes materially, mat
 the intended mechanism. This does not close F7/G3: CT outcomes shift substantially,
 Map1 remains a custom geometry, and H5 will require recalibration after utility.
 Design, limitations and future H/I seams are in [FACING-prework.md](FACING-prework.md).
+
+## H5 post-utility calibration — 2026-09-16
+
+Rerun G after H1–H4 and live-utility facing, using the existing extracted Mirage
+cohort. The [protocol](data/calibration/2026-09-16-utility/PROTOCOL.md) fixes the
+sample sizes, seed splits, candidate set, reference gates and promotion rule.
+Simulation base: `2a1641f`; fingerprint `H5-v1-utility`. The measurement changes add
+raw utility diagnostics and accurate provenance, with no engine behavior change.
+
+Completed on 2026-09-17: 32 attribute curves (576,000 rounds), two role curves
+(90,000), training/validation (12,000), and independent confirmation (12,000):
+690,000 calibration rounds, plus 2,000 Consistency diagnostic rounds and a
+200-round encounter audit. All 40,000 comparable all-80 event-hash pairs match.
+See the [complete G report](data/calibration/2026-09-16-utility/REPORT.md) and
+[utility/timing report](data/calibration/2026-09-16-utility/UTILITY.md).
+Validation: 472 Java tests without failures; Python suite ran 38 tests with
+37 passing and one optional skip; engine/batch Javadocs passed.
+
+### Weight experiment and independent confirmation
+
+Ten predeclared configurations: the previous eight plus smoke pressure weights
+0.5 and 3.0, compared with the existing 1.5. The best training configuration is
+`smoke-pressure-low`, with mean T1 loss 1.4292 versus baseline 2.1298. It passes
+directional validation on 500 untouched seeds per map. Larger confirmation uses
+2,000 new paired seeds per arm/map (200042–202041):
+
+| Map | Baseline loss | Candidate loss | Difference [paired 95% CI] |
+|---|---:|---:|---|
+| Arena | 2.3625 | 2.3453 | −0.0172 [−0.0460, +0.0116] |
+| Control | 2.1055 | 0.8454 | −1.2601 [−1.5396, −0.9806] |
+| Map1 | 0.6004 | 0.6065 | +0.0061 [−0.0894, +0.1016] |
+
+**Retain the current weights.** The candidate fails the predeclared rule requiring
+a resolved improvement on every confirmation geometry. No combat or utility-effect
+constant is changed. The loss includes KAST, survival, five-second trades and
+multi-kills; it excludes opening timing and J-gated aggregates. On Control, the
+candidate also shifts plant rate from 27.45% to 98.85% and CT wins from 64.10% to
+23.45%. These are diagnostic policy changes, not eligible fitting targets.
+
+### Remaining distribution and utility gaps
+
+The eligible reference remains 96 loadout-filtered rounds from 12 Mirage matches,
+with whole-match bootstrap intervals and checked extraction hashes. Current
+baseline confirmation results:
+
+| Metric | Arena | Control | Map1 | Demo |
+|---|---:|---:|---:|---:|
+| KAST | 60.295% | 71.305% | 67.160% | 74.375% |
+| Five-second traded deaths | 27.389% | 35.446% | 23.507% | 21.821% |
+| Mean opening kill (s) | 1.027 | 2.512 | 17.250 | 40.485 |
+
+Map1 trades are in the provisional comparison band, but KAST and opening timing
+are not. The trade-delay shape also remains too fast: Map1's median among traded
+deaths is 0.400 s versus 1.516 s in the reference; two-second trade rates are 20.834%
+versus 13.658%. These are diagnostic distributions, not additional fitted targets.
+The separate 200-round encounter audit (700042–700241) gives first static
+LOS 16.816 s, first acquisition 16.831 s and exact first kill 17.362 s on average.
+Its frame visibility precedes the tick's utility update and is not exact fire-time
+visibility. Shared neutral timing distributions retain their own tick timestamps.
+
+Flash timing/targeting is a structural gap: the 2,000-round Map1 baseline spends
+37,719 flashes with zero recorded blind exposures; 90% are thrown by 0.1 s. On the
+Arena training fixture, all 18 flashes per round occur at 0.0–0.1 s, with frequent
+friendly/self exposures. Flash has only one scoring factor, so any positive weight
+cancels in the normalized geometric mean; a weight change cannot fix this policy.
+
+Consistency makes the interaction visible. In the exploratory Arena T diagnostic,
+500 new paired seeds (800042–800541), increasing Consistency 50→90 changes win rate
+by −12.4 pp [−17.21, −7.59] under the current policy, but +8.8 pp [+3.25, +14.35]
+when flash's base score is zero on both teams. The ablation retains candidates/noise
+and occasionally still throws a flash. It is diagnostic only, not a production
+candidate or a reason to reverse the Consistency mechanic.
+
+H5 therefore does **not** close the full professional-distribution acceptance.
+Useful utility opportunity/target scoring, conditional grenade-effect extraction,
+and the existing I/J dependencies remain explicit follow-up work. See
+[FOLLOW-UP.md](data/calibration/2026-09-16-utility/FOLLOW-UP.md). Historical G numbers
+also predate spacing/facing changes, so they do not isolate utility's causal effect.

@@ -342,23 +342,28 @@ public enum ReadinessStage { CALLED, THROWN, BLOOMED_OR_DETONATED }
 public record UtilityReadiness(PlayerId thrower, ReadinessStage stage, int tick)
 ```
 
-`GameplanPhaseExecutor` owns a `List<UtilityReadiness>` per side, updated as: a
-delivered `Call` whose target phase includes a utility objective for a recipient
-adds a `CALLED` entry; a thrower's entry advances to `THROWN` the tick their
-existing per-player `smokesRemaining`/`flashesRemaining` counter (already tracked
-by `TacticalAi` since H4) decrements — an already-observable signal, requiring no
-new hook into `UtilityPlanner`'s own throw-execution internals. `BLOOMED_OR_
-DETONATED` follows `THROWN` after a fixed `BLOOM_DELAY_TICKS` (`= 15`, unsourced
-placeholder, ~1.5s) rather than a real physical-event read — a deliberate
-simplification: genuinely observing `GrenadeFlight`/`SmokeCloud`/`FlashBang`'s
-actual bloom/detonation tick would require new read access into combat/utility
-internals this slice doesn't otherwise need, for a distinction
-(`THROWN` vs. truly-`BLOOMED_OR_DETONATED`) whose only current consumer is the
-coordination-wait deadline below — which already has its own independent, coarser
-deadline. "Release conditions must distinguish throw execution, smoke bloom and
-flash detonation" (§7.4) is satisfied at the *readiness-stage* granularity this
-slice models; wiring the fixed delay to the real physical event is flagged as a
-follow-up, not silently dropped.
+`GameplanPhaseExecutor` owns a `List<UtilityReadiness>` per side, updated entirely
+from tick arithmetic it already has, needing **no new `TacticalAi` accessor beyond
+§6's two mutators**: a delivered `Call` whose target phase includes a utility
+objective for a recipient adds a `CALLED` entry at the delivery tick; that entry
+advances to `THROWN` after a fixed `THROW_DELAY_TICKS` (`= 10`, unsourced
+placeholder, ~1s — approximating "the thrower reached position and threw"), then to
+`BLOOMED_OR_DETONATED` after a further `BLOOM_DELAY_TICKS` (`= 15`, unsourced
+placeholder, ~1.5s). **A deliberate, explicit simplification**: these are
+tick-estimates, not observations of the real throw/bloom events (which would
+require new read access into `UtilityPlanner`'s execution internals or
+`GrenadeFlight`/`SmokeCloud`/`FlashBang`'s own physical state — surface this slice
+doesn't otherwise need to touch). "Release conditions must distinguish throw
+execution, smoke bloom and flash detonation" (§7.4) is satisfied at the
+*readiness-stage* granularity this slice models; wiring these to the real physical
+events is flagged as a follow-up, not silently dropped. The tick-based advance from
+`CALLED` only continues while the thrower is alive (a cheap check against the
+already-available `round.players()`, no new `TacticalAi` accessor needed) — a
+thrower who dies before reaching `THROWN` stays frozen at `CALLED`, so "a dead
+thrower... failed throws" (§7.4) can't fake readiness. Inventory exhaustion is not
+separately modeled here (out of this slice's tick-estimate granularity); a genuinely
+inventory-exhausted thrower is handled the same way any late/failed thrower is,
+by the coordination-wait deadline fallback below, not by a distinct readiness check.
 
 **Reservation handling** — deliberately minimal, per §6's finding: `Reservation`
 already provides team-wide visibility ("recipients know about planned/executed
@@ -429,12 +434,10 @@ Mapped directly to P6's own exit checks (§7.4, §12):
    `COORDINATION_WAIT_DEADLINE_TICKS`, proven by asserting the round never exceeds
    that many ticks in the gated phase.
 7. **Utility readiness tracking**: a delivered call with a utility objective
-   produces a `CALLED` entry; a simulated throw (the thrower's `smokesRemaining`/
-   `flashesRemaining` decrementing) advances it to `THROWN`, then to
-   `BLOOMED_OR_DETONATED` after `BLOOM_DELAY_TICKS`; a dead or inventory-exhausted
-   thrower never advances past `CALLED` (proven by the existing candidate-level
-   guarantee that no throw candidate is generated for them, not by any new
-   reservation-clearing logic).
+   produces a `CALLED` entry that advances to `THROWN` after `THROW_DELAY_TICKS`
+   and then `BLOOMED_OR_DETONATED` after a further `BLOOM_DELAY_TICKS`, provided
+   the thrower stays alive; a thrower killed before `THROW_DELAY_TICKS` elapses
+   stays frozen at `CALLED` for the rest of the round.
 8. **Anti-oscillation**: a pathological plan with a 2-phase mutual-transition cycle
    cannot transition more than once per `MIN_PHASE_DURATION_TICKS` window, proven
    by counting transitions over a fixed-length simulated round.

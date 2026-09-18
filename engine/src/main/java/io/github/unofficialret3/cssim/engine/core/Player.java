@@ -17,6 +17,7 @@ public final class Player {
     private final Mover mover;
     private final Attributes attributes;
     private final Disposition disposition;
+    private final boolean isDesignatedIgl;
     private boolean alive = true;
     private double health = FULL_HEALTH;
     /** Tick this player stops being fully blind (roadmap H2); {@code 0} means "never flashed". */
@@ -40,11 +41,13 @@ public final class Player {
      * @param attributes this player's skill attributes
      */
     public Player(PlayerId id, Side side, Mover mover, Attributes attributes) {
-        this(id, side, mover, attributes, Disposition.NEUTRAL);
+        this(id, side, mover, attributes, Disposition.NEUTRAL, false);
     }
 
     /**
-     * Creates a player, alive, at whatever position its {@link Mover} starts at.
+     * Creates a player, alive, at whatever position its {@link Mover} starts at, not
+     * currently designated IGL (roadmap I, P0-P6 behavior, unchanged) — every caller
+     * predating roadmap I's P7.
      *
      * @param id          this player's identifier
      * @param side        this player's team side
@@ -54,11 +57,32 @@ public final class Player {
      *                    distinct from {@code attributes}' what they're capable of
      */
     public Player(PlayerId id, Side side, Mover mover, Attributes attributes, Disposition disposition) {
+        this(id, side, mover, attributes, disposition, false);
+    }
+
+    /**
+     * Creates a player, alive, at whatever position its {@link Mover} starts at.
+     *
+     * @param id              this player's identifier
+     * @param side            this player's team side
+     * @param mover           this player's position and movement
+     * @param attributes      this player's skill attributes
+     * @param disposition     this player's disposition (roadmap F5) — what they want to
+     *                        do, distinct from {@code attributes}' what they're capable of
+     * @param isDesignatedIgl whether this player is currently their side's designated
+     *                        IGL (roadmap I, P7/§9) — fixed for the whole round; a dead
+     *                        IGL is still "the IGL" for this purpose, see
+     *                        {@code engine.ai.TransitionKind}'s dead-IGL policy for how
+     *                        P6 handles that case at the call level instead
+     */
+    public Player(PlayerId id, Side side, Mover mover, Attributes attributes, Disposition disposition,
+            boolean isDesignatedIgl) {
         this.id = id;
         this.side = side;
         this.mover = mover;
         this.attributes = attributes;
         this.disposition = disposition;
+        this.isDesignatedIgl = isDesignatedIgl;
     }
 
     /**
@@ -104,6 +128,16 @@ public final class Player {
      */
     public Disposition disposition() {
         return disposition;
+    }
+
+    /**
+     * Returns whether this player is currently their side's designated IGL (roadmap I,
+     * P7/§9) — fixed for the whole round.
+     *
+     * @return {@code true} if this player is the designated IGL
+     */
+    public boolean isDesignatedIgl() {
+        return isDesignatedIgl;
     }
 
     /**

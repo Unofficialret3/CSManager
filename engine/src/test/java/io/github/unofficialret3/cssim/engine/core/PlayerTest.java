@@ -202,4 +202,27 @@ class PlayerTest {
 
         assertEquals(0, player.fireExposureTicks());
     }
+
+    @Test
+    void notDesignatedIglByDefaultViaTheFourArgConstructor() {
+        assertFalse(player().isDesignatedIgl());
+    }
+
+    @Test
+    void notDesignatedIglByDefaultViaTheFiveArgConstructor() {
+        GridMap map = testMap();
+        Mover mover = new Mover(map, map.cellCenter(new GridPosition(0, 0)), 100.0);
+        Player player = new Player(new PlayerId(1), Side.T, mover, Attributes.AVERAGE, Disposition.NEUTRAL);
+
+        assertFalse(player.isDesignatedIgl());
+    }
+
+    @Test
+    void theSixArgConstructorCarriesAnExplicitDesignation() {
+        GridMap map = testMap();
+        Mover mover = new Mover(map, map.cellCenter(new GridPosition(0, 0)), 100.0);
+        Player player = new Player(new PlayerId(1), Side.T, mover, Attributes.AVERAGE, Disposition.NEUTRAL, true);
+
+        assertTrue(player.isDesignatedIgl());
+    }
 }

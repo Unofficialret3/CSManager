@@ -100,6 +100,17 @@ private static Role effectiveCallRole(Role base, DispositionAxis axis) {
 ```
 (Illustrative shape; the implementation plan pins the exact helper signature.)
 
+**Correction (post-implementation, final review):** the shipped code diverges from the
+loop above. Iterating both `"Push"` and `"Hold"` per bound player, as shown here, was
+found during review to inject a spurious wrong-side candidate — a CT-side player would
+get a `Push` mechanic rule it can never use (`candidatesFor()` never generates `Push`
+for a CT-side player at all), and symmetrically for a T-side player and `Hold`. The
+shipped implementation instead resolves the bound player's actual `Side` and handles
+only the ONE action that side offers (`Push` for T, `Hold` for CT) — see
+`mergeWithGameplanZoneObjectives`/`withCallMechanicRules` in `TacticalAi.java` for the
+corrected implementation of record; the text and code above are left as originally
+written for history.
+
 ## 3. Consequence for P3's own tests
 
 P3's `GameplanZoneObjectiveTest` asserted **exact, deterministic** candidate lists for

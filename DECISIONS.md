@@ -3974,3 +3974,12 @@ MULTIPLIER`, applied post-`value()` the same way the reservation-overlap penalty
 no hard obedience roll to soften. IGL-prework §8's "no second obedience roll" requirement
 was already satisfied there before P4 started, so P4's scope is exactly the zone-
 objective mechanism and nothing in `engine.tactics`'s utility path.
+
+**Note on `atDestination` widening:** as a side effect of reading the merged
+`RoleAssignment` instead of a separate gameplan-objective field, `candidatesFor`'s
+`atDestination` check (governing Peek/Reposition eligibility) went from "the gameplan
+objective zone" (P3) to "any assigned role zone" (P4) — a real widening of F6 behavior,
+currently a no-op given the data (every zone in `data/` is `A_SITE` or `B_SITE`, both
+already covered by the existing site checks), but it would matter the moment a non-site
+F6 role assignment (e.g. a `MapControl` player pinned at `MID`) exists outside the
+gameplan-call path too.

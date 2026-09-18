@@ -347,7 +347,7 @@ public final class TacticalAi implements RoundDriver {
 
     /**
      * Creates the execution state every player needs, with role assignments (roadmap
-     * F6) and gameplan objectives (roadmap I, P3) — a player absent from either map
+     * F6) and gameplan objectives (roadmap I, P3/P4) — a player absent from either map
      * plays exactly as before either existed.
      *
      * @param map                       the map being played
@@ -370,6 +370,8 @@ public final class TacticalAi implements RoundDriver {
      * @throws NullPointerException if {@code rng}, {@code roleAssignments}, {@code
      *                                gameplanZoneObjectives} or {@code
      *                                gameplanUtilityObjectives} is null
+     * @throws IllegalArgumentException if a {@code gameplanZoneObjectives} key is not
+     *                                   one of {@code players}
      */
     public TacticalAi(GridMap map, List<Player> players, ZoneId siteA, ZoneId siteB, AiWeights weights, Rng rng,
                        Map<PlayerId, RoleAssignment> roleAssignments,
@@ -463,19 +465,26 @@ public final class TacticalAi implements RoundDriver {
      */
     private static Role withCallMechanicRules(Role base, String actionName) {
         List<RoleRule> rules = new ArrayList<>(base.rules());
-        if (rules.stream().noneMatch(rule -> rule instanceof InjectZoneCandidateRule inject
+        if (rules.stream().noneMatch(rule -> unwrap(rule) instanceof InjectZoneCandidateRule inject
                 && inject.actionName().equals(actionName))) {
             rules.add(new InjectZoneCandidateRule(actionName));
         }
-        if (rules.stream().noneMatch(rule -> rule instanceof ForbidElsewhereRule forbid
+        if (rules.stream().noneMatch(rule -> unwrap(rule) instanceof ForbidElsewhereRule forbid
                 && forbid.actionName().equals(actionName))) {
             rules.add(new ForbidElsewhereRule(actionName, DispositionAxis.INDEPENDENCE, false));
         }
-        if (rules.stream().noneMatch(rule -> rule instanceof PreferZoneRule prefer
+        if (rules.stream().noneMatch(rule -> unwrap(rule) instanceof PreferZoneRule prefer
                 && prefer.actionName().equals(actionName))) {
             rules.add(new PreferZoneRule(actionName, CALL_PREFER_BONUS));
         }
         return new Role(base.name(), rules);
+    }
+
+    /** Unwraps a {@link ConditionalRule} down to the rule it gates, so a dedup check by
+     *  rule type still recognizes a role's own conditionally-gated rule (e.g. an
+     *  {@code Anchor}'s conditional {@code forbidElsewhere}) as "already defined." */
+    private static RoleRule unwrap(RoleRule rule) {
+        return rule instanceof ConditionalRule conditional ? unwrap(conditional.rule()) : rule;
     }
 
     /**

@@ -53,10 +53,11 @@ public final class TeamPlanEvaluator {
      * @throws NullPointerException     if any argument is null
      * @throws IllegalArgumentException if {@code candidates} is empty, if any
      *                                  candidate's {@link GameplanDefinition#side()}
-     *                                  does not equal {@code side}, or if {@code
+     *                                  does not equal {@code side}, if {@code
      *                                  orderedPlayers}' size does not match the
      *                                  selected plan's slot count (via {@link
-     *                                  GameplanAssignment})
+     *                                  GameplanAssignment}), or if {@code leadership}
+     *                                  is non-finite or outside [0, 100]
      */
     public static Recommendation recommend(IglProfile designatedIglProfile, double leadership,
             List<GameplanDefinition> candidates, List<PlayerId> orderedPlayers, Side side, Rng rng) {
@@ -67,6 +68,9 @@ public final class TeamPlanEvaluator {
         Objects.requireNonNull(rng, "rng");
         if (candidates.isEmpty()) {
             throw new IllegalArgumentException("candidates must not be empty");
+        }
+        if (!Double.isFinite(leadership) || leadership < 0 || leadership > 100) {
+            throw new IllegalArgumentException("leadership must be in [0, 100], was " + leadership);
         }
         for (GameplanDefinition candidate : candidates) {
             if (candidate.side() != side) {
@@ -100,6 +104,9 @@ public final class TeamPlanEvaluator {
         return new Recommendation(best.plan(), assignment, List.copyOf(sorted), reasons);
     }
 
+    /** Sums {@code 1/(rank+1)} over every profile-preferred tag the candidate carries
+     *  — higher-ranked preferences (lower index) contribute more, unranked tags
+     *  contribute nothing. */
     private static double styleAffinity(GameplanDefinition candidate, IglProfile profile) {
         double affinity = 0.0;
         List<TacticArchetype> preferences = profile.tagPreferenceOrder();
@@ -111,6 +118,9 @@ public final class TeamPlanEvaluator {
         return affinity;
     }
 
+    /** Averages {@link #impliedRiskOf} over every tag the candidate carries, so a
+     *  multi-tagged plan's risk lean isn't dominated by tag count; untagged plans
+     *  read as risk-neutral (0.0). */
     private static double impliedRisk(GameplanDefinition candidate) {
         double total = 0.0;
         int count = 0;
@@ -140,6 +150,10 @@ public final class TeamPlanEvaluator {
         };
     }
 
+    /** Derives {@link ReasonCode}s for the winning score by recomputing the
+     *  noise-free argmax (via {@link #noiseFreeScore}) and comparing it, and every
+     *  candidate's style/risk components, against {@code best} — never trusts {@code
+     *  best.totalScore()} alone, since that already includes noise. */
     private static List<ReasonCode> reasonsFor(CandidateScore best, List<CandidateScore> scores, double leadership) {
         List<ReasonCode> reasons = new ArrayList<>();
         boolean maxStyleAffinity = scores.stream().allMatch(s -> s.styleAffinity() <= best.styleAffinity());
@@ -168,6 +182,8 @@ public final class TeamPlanEvaluator {
         return List.copyOf(reasons);
     }
 
+    /** {@code totalScore} recomputed without the noise term, for reconstructing what
+     *  the argmax would have been absent Leadership's bounded error. */
     private static double noiseFreeScore(CandidateScore score) {
         return score.styleAffinity() + score.estimatedTacticalValue() - score.estimatedRiskMismatch();
     }

@@ -131,16 +131,26 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
         text.append(weapons.revision()).append('\n').append(weapons.require(weaponId)).append('\n');
         text.append(map.mapId()).append(':').append(map.cellSize()).append(':').append(map.width()).append(':').append(map.height()).append('\n');
         for (int y = 0; y < map.height(); y++) for (int x = 0; x < map.width(); x++) text.append(map.cellAt(x,y)).append('\n');
+        // candidatePlans is deliberately NOT hashed: no production caller of
+        // toRoundSetup(Rng) exists yet (see that method's own Javadoc), so no
+        // scenario's simulated behavior currently depends on it. Add it here if
+        // and when a production caller starts using toRoundSetup(Rng).
         try {
             return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
                     .digest(text.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         } catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
     }
 
+    /** {@link #buildPlayers()}'s return bundle - separates the flat player list both
+     *  {@link #toRoundSetup()} overloads need from the per-team id lists only {@link
+     *  #toRoundSetup(Rng)} uses to order players for {@link TeamPlanEvaluator}. */
     private record BuiltPlayers(List<RoundSetup.PlayerSetup> players, Map<PlayerId, RoleAssignment> roleAssignments,
             List<PlayerId> teamAPlayerIds, List<PlayerId> teamBPlayerIds) {
     }
 
+    /** Shared player/role construction for both {@code toRoundSetup} overloads, so
+     *  gameplan recommendation can never see a different player layout than the
+     *  plain path does. */
     private BuiltPlayers buildPlayers() {
         List<RoundSetup.PlayerSetup> players = new ArrayList<>();
         Map<PlayerId, RoleAssignment> roleAssignments = new LinkedHashMap<>();
@@ -217,7 +227,9 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
                 continue;
             }
             List<PlayerId> orderedPlayerIds = team == 0 ? built.teamAPlayerIds() : built.teamBPlayerIds();
-            var iglMember = roster.players().stream().filter(m -> m.name().equals(roster.iglName())).findFirst().orElseThrow();
+            var iglMember = roster.players().stream().filter(m -> m.name().equals(roster.iglName())).findFirst()
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Roster " + roster.name() + "'s iglName " + roster.iglName() + " matches no member"));
             Recommendation recommendation = TeamPlanEvaluator.recommend(iglMember.iglProfile(),
                     iglMember.attributes().leadership(), compatiblePlans, orderedPlayerIds, side, rng);
             gameplanZoneObjectives.putAll(recommendation.assignment().zoneObjectivesByPlayer());

@@ -9,9 +9,10 @@ package io.github.unofficialret3.cssim.engine.core;
  * state) doesn't exist yet — 1.8's actual rule is stricter than that table's grouping,
  * "Ein Attribut existiert nur, wenn genau eine Mechanik es liest." {@code Discipline}
  * joined with F6's role/disposition friction (see below); {@code Communication} joined
- * with E3's comms channel — the roster is eight attributes now, not the original
+ * with E3's comms channel — the roster is nine attributes now, not the original
  * table's five/eight (the C3 {@code Aim} split below adds two beyond the original five,
- * {@code Composure} is still the one that hasn't joined).
+ * and {@code Leadership} joined with roadmap I P5's {@code TeamPlanEvaluator} as the
+ * ninth; {@code Composure} is still the one that hasn't joined).
  *
  * {@code Aim} splits into three related attributes rather than one (a C3 refinement,
  * not yet in roadmap.md's original 1.8 table — see DECISIONS.md): {@code Aim} is the

@@ -95,4 +95,26 @@ class ScenarioGameplanRecommendationTest {
         assertEquals(profile, varied.a().players().get(0).iglProfile());
         assertEquals(75, varied.a().players().get(0).attributes().aim());
     }
+
+    @Test
+    void toRoundSetupWithRngDesignatesTeamBCorrectlyOnCtSide() {
+        GridMap map = Inputs.map("arena_01");
+        GameplanDefinition ctHold = new GameplanDefinition("ct-hold", "rev-1", map.mapId(), Side.CT, "CT Hold",
+                java.util.Set.of(TacticArchetype.DEFAULT),
+                java.util.List.of(
+                        new io.github.unofficialret3.cssim.engine.tactics.GameplanSlot("", new io.github.unofficialret3.cssim.engine.map.ZoneId("MID"), java.util.Optional.empty()),
+                        new io.github.unofficialret3.cssim.engine.tactics.GameplanSlot("", new io.github.unofficialret3.cssim.engine.map.ZoneId("MID"), java.util.Optional.empty()),
+                        new io.github.unofficialret3.cssim.engine.tactics.GameplanSlot("", new io.github.unofficialret3.cssim.engine.map.ZoneId("MID"), java.util.Optional.empty()),
+                        new io.github.unofficialret3.cssim.engine.tactics.GameplanSlot("", new io.github.unofficialret3.cssim.engine.map.ZoneId("MID"), java.util.Optional.empty()),
+                        new io.github.unofficialret3.cssim.engine.tactics.GameplanSlot("", new io.github.unofficialret3.cssim.engine.map.ZoneId("MID"), java.util.Optional.empty())));
+        IglProfile profile = new IglProfile(List.of(TacticArchetype.DEFAULT), 0.0, 0.0);
+        Roster a = Inputs.roster("", true);
+        Roster b = designatedRoster("igl", profile, 100);
+        Scenario scenario = new Scenario(a, b, map, Inputs.weapons(""), "ak_47", Side.T, Inputs.aiWeights(""), List.of(ctHold));
+
+        RoundSetup setup = scenario.toRoundSetup(new Rng(1L));
+
+        assertEquals(new io.github.unofficialret3.cssim.engine.map.ZoneId("MID"), setup.gameplanZoneObjectives().get(new PlayerId(6)));
+        assertNull(setup.gameplanZoneObjectives().get(new PlayerId(1)));
+    }
 }

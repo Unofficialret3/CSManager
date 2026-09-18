@@ -52,7 +52,7 @@ public record Roster(String name, List<Member> players, String iglName) {
     /**
      * One roster slot; equipment remains C5's shared weapon until economy exists.
      * @param name nonblank player name
-     * @param attributes the eight implemented skills
+     * @param attributes the nine implemented skills
      * @param disposition personal tactical preferences
      * @param role catalog name, or blank for no assignment
      * @param zone assigned zone, or blank for an unpinned role

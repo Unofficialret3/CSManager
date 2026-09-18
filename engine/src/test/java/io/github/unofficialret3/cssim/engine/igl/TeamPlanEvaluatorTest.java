@@ -93,8 +93,9 @@ class TeamPlanEvaluatorTest {
 
         assertEquals(500, highLeadershipCorrect, "leadership=100 must be perfectly noise-free (deterministic ceiling)");
         int finalLowLeadershipCorrect = lowLeadershipCorrect;
-        assertTrue(lowLeadershipCorrect < 500,
-                () -> "low-leadership picks (" + finalLowLeadershipCorrect + "/500) should be measurably less reliable");
+        assertTrue(lowLeadershipCorrect < 450,
+                () -> "low-leadership picks (" + finalLowLeadershipCorrect
+                        + "/500) should be measurably less reliable (expected well under 450/500)");
     }
 
     @Test
@@ -157,5 +158,74 @@ class TeamPlanEvaluatorTest {
 
         assertEquals(players, recommendation.assignment().playerBySlot());
         assertEquals(planA, recommendation.assignment().plan());
+    }
+
+    @Test
+    void reasonsIncludeNoiseInfluencedSelectionWhenNoiseFlipsTheOutcome() {
+        GameplanDefinition planA = plan("rush-plan", Side.T, TacticArchetype.RUSH);
+        GameplanDefinition planB = plan("slow-plan", Side.T, TacticArchetype.SLOW_TEMPO);
+        IglProfile profile = new IglProfile(List.of(TacticArchetype.RUSH), 0.0, 0.0);
+        List<PlayerId> players = fivePlayers();
+
+        boolean sawNoiseInfluenced = false;
+        for (int seed = 0; seed < 500; seed++) {
+            var recommendation = TeamPlanEvaluator.recommend(profile, 10, List.of(planA, planB), players, Side.T, new Rng(seed * 2654435761L));
+            if (recommendation.reasons().contains(ReasonCode.NOISE_INFLUENCED_SELECTION)) {
+                sawNoiseInfluenced = true;
+                break;
+            }
+        }
+        assertTrue(sawNoiseInfluenced, "expected at least one seed where low-leadership noise flips the noise-free-best selection");
+    }
+
+    @Test
+    void reasonsNeverIncludeNoiseInfluencedSelectionAtFullLeadership() {
+        GameplanDefinition planA = plan("rush-plan", Side.T, TacticArchetype.RUSH);
+        GameplanDefinition planB = plan("slow-plan", Side.T, TacticArchetype.SLOW_TEMPO);
+        IglProfile profile = new IglProfile(List.of(TacticArchetype.RUSH), 0.0, 0.0);
+        List<PlayerId> players = fivePlayers();
+
+        for (int seed = 0; seed < 50; seed++) {
+            var recommendation = TeamPlanEvaluator.recommend(profile, 100, List.of(planA, planB), players, Side.T, new Rng(seed));
+            assertFalse(recommendation.reasons().contains(ReasonCode.NOISE_INFLUENCED_SELECTION));
+        }
+    }
+
+    @Test
+    void reasonsIncludeRiskAlignedWhenSelectedHasMinimumRiskMismatch() {
+        GameplanDefinition planA = plan("rush-plan", Side.T, TacticArchetype.RUSH);
+        GameplanDefinition planB = plan("slow-plan", Side.T, TacticArchetype.SLOW_TEMPO);
+        IglProfile riskSeekingNoStylePref = new IglProfile(List.of(), 1.0, 0.0);
+
+        var recommendation = TeamPlanEvaluator.recommend(riskSeekingNoStylePref, 100, List.of(planA, planB), fivePlayers(), Side.T, new Rng(1L));
+
+        assertEquals(planA, recommendation.selected());
+        assertTrue(recommendation.reasons().contains(ReasonCode.RISK_ALIGNED));
+    }
+
+    @Test
+    void reasonsExcludeRiskAlignedWhenSelectedDoesNotHaveMinimumRiskMismatch() {
+        GameplanDefinition planA = plan("rush-plan", Side.T, TacticArchetype.RUSH);
+        GameplanDefinition planB = plan("slow-plan", Side.T, TacticArchetype.SLOW_TEMPO);
+        IglProfile prefersRush = new IglProfile(List.of(TacticArchetype.RUSH), 0.0, 0.0);
+
+        var recommendation = TeamPlanEvaluator.recommend(prefersRush, 100, List.of(planA, planB), fivePlayers(), Side.T, new Rng(1L));
+
+        assertEquals(planA, recommendation.selected());
+        assertFalse(recommendation.reasons().contains(ReasonCode.RISK_ALIGNED));
+    }
+
+    @Test
+    void recommendDoesNotMutateItsInputLists() {
+        GameplanDefinition planA = plan("rush-plan", Side.T, TacticArchetype.RUSH);
+        List<GameplanDefinition> candidates = new java.util.ArrayList<>(List.of(planA));
+        List<PlayerId> players = new java.util.ArrayList<>(fivePlayers());
+        List<GameplanDefinition> candidatesSnapshot = List.copyOf(candidates);
+        List<PlayerId> playersSnapshot = List.copyOf(players);
+
+        TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50, candidates, players, Side.T, new Rng(1L));
+
+        assertEquals(candidatesSnapshot, candidates);
+        assertEquals(playersSnapshot, players);
     }
 }

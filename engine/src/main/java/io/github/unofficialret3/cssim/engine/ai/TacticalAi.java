@@ -360,8 +360,9 @@ public final class TacticalAi implements RoundDriver {
      * @param gameplanZoneObjectives    a bound player's fixed zone objective (roadmap
      *                                  I, P3/P4); merged into their effective {@link
      *                                  RoleAssignment} at construction — see {@link
-     *                                  #mergeWithGameplanZoneObjectives} — so a call is
-     *                                  a Discipline-gated judgment, not a hard rule;
+     *                                  #applyGameplanZoneCall}, also callable again at
+     *                                  runtime (roadmap I, P6) — so a call is a
+     *                                  Discipline-gated judgment, not a hard rule;
      *                                  need not cover every player
      * @param gameplanUtilityObjectives a bound player's requested utility priority
      *                                  (roadmap I, §4.4); read by {@link
@@ -384,10 +385,11 @@ public final class TacticalAi implements RoundDriver {
         this.siteB = siteB;
         this.weights = weights;
         this.rng = Objects.requireNonNull(rng, "rng");
-        Objects.requireNonNull(roleAssignments, "roleAssignments");
-        Objects.requireNonNull(gameplanZoneObjectives, "gameplanZoneObjectives");
-        this.roleAssignments = Map.copyOf(mergeWithGameplanZoneObjectives(roleAssignments, gameplanZoneObjectives, players));
-        this.gameplanUtilityObjectives = Map.copyOf(Objects.requireNonNull(gameplanUtilityObjectives, "gameplanUtilityObjectives"));
+        this.roleAssignments = new LinkedHashMap<>(Objects.requireNonNull(roleAssignments, "roleAssignments"));
+        this.gameplanUtilityObjectives = new LinkedHashMap<>(Objects.requireNonNull(gameplanUtilityObjectives, "gameplanUtilityObjectives"));
+        for (Map.Entry<PlayerId, ZoneId> entry : Objects.requireNonNull(gameplanZoneObjectives, "gameplanZoneObjectives").entrySet()) {
+            applyGameplanZoneCall(entry.getKey(), entry.getValue());
+        }
         for (Player player : players) {
             executions.put(player.id(), new Execution());
             facing.put(player.id(), 0.0);
@@ -402,57 +404,61 @@ public final class TacticalAi implements RoundDriver {
     }
 
     /**
-     * Merges a round's F6 role assignments with its gameplan zone objectives (roadmap
-     * I, P4): a bound player's effective {@link RoleAssignment} has its zone rebound
-     * to the gameplan objective — retargeting any of that role's own rules that read
-     * {@link RoleAssignment#zone()} dynamically (e.g. an {@code Anchor}'s own {@link
-     * ForbidElsewhereRule}/{@link PreferZoneRule}) — and is guaranteed to carry {@link
-     * InjectZoneCandidateRule}/{@link ForbidElsewhereRule}/{@link PreferZoneRule} for
-     * whichever single action ({@code Push} for a T-side player, {@code Hold} for a
-     * CT-side player — {@link #candidatesFor} never generates the other for that side)
-     * the bound player's side actually offers, added only if the role doesn't already
-     * define one for that action (deduplicated by rule type and action name, appended
-     * in stable order). A player absent from {@code gameplanZoneObjectives} keeps
-     * their original assignment (or lack of one) unchanged.
+     * Applies a gameplan zone call to one player at runtime (roadmap I, P4/P6):
+     * rebinds their effective {@link RoleAssignment}'s zone to {@code newZone} —
+     * retargeting any of that role's own rules that read {@link RoleAssignment#zone()}
+     * dynamically (e.g. an {@code Anchor}'s own {@link ForbidElsewhereRule}/{@link
+     * PreferZoneRule}) — and ensures {@link InjectZoneCandidateRule}/{@link
+     * ForbidElsewhereRule}/{@link PreferZoneRule} exist for whichever single action
+     * ({@code Push} for a T-side player, {@code Hold} for a CT-side player — {@link
+     * #candidatesFor} never generates the other for that side) the player's side
+     * actually offers, added only if the role doesn't already define one for that
+     * action. Called once per bound player at construction (roadmap I, P4/P5) and
+     * again by {@code engine.ai.GameplanPhaseExecutor} on every call delivery
+     * (roadmap I, P6) — the same merge either way.
      *
-     * @param roleAssignments        this round's F6 role assignments
-     * @param gameplanZoneObjectives this round's gameplan zone objectives
-     * @param players                every player in the round, used to resolve a bound
-     *                               player's {@link Side} for the single-action choice
-     *                               above
-     * @return the effective assignments {@code chooseAction} should use
-     * @throws IllegalArgumentException if a {@code gameplanZoneObjectives} key is not
-     *                                   one of {@code players}
+     * @param player  the player to rebind
+     * @param newZone the zone to rebind them to
+     * @throws NullPointerException     if either argument is null
+     * @throws IllegalArgumentException if {@code player} is not in this round's
+     *                                  player list
      */
-    private static Map<PlayerId, RoleAssignment> mergeWithGameplanZoneObjectives(
-            Map<PlayerId, RoleAssignment> roleAssignments, Map<PlayerId, ZoneId> gameplanZoneObjectives,
-            List<Player> players) {
-        if (gameplanZoneObjectives.isEmpty()) {
-            return roleAssignments;
+    void applyGameplanZoneCall(PlayerId player, ZoneId newZone) {
+        Objects.requireNonNull(player, "player");
+        Objects.requireNonNull(newZone, "newZone");
+        Side side = players.stream().filter(p -> p.id().equals(player)).findFirst().map(Player::side)
+                .orElseThrow(() -> new IllegalArgumentException(player + " is not in this round's player list"));
+        String actionName = side == Side.T ? "Push" : "Hold";
+        RoleAssignment existing = roleAssignments.get(player);
+        Role baseRole = existing != null ? existing.role() : new Role("GameplanCall", List.of());
+        roleAssignments.put(player, new RoleAssignment(withCallMechanicRules(baseRole, actionName), Optional.of(newZone)));
+    }
+
+    /**
+     * Applies a gameplan utility call to one player at runtime (roadmap I, P6):
+     * replaces their requested utility priority, or clears it if {@code newObjective}
+     * is empty (a phase with no utility request for their slot).
+     *
+     * @param player       the player to update
+     * @param newObjective the new utility priority, or {@link Optional#empty()} to
+     *                     clear it
+     * @throws NullPointerException if either argument is null
+     */
+    void applyGameplanUtilityCall(PlayerId player, Optional<UtilityObjective> newObjective) {
+        Objects.requireNonNull(player, "player");
+        Objects.requireNonNull(newObjective, "newObjective");
+        if (newObjective.isPresent()) {
+            gameplanUtilityObjectives.put(player, newObjective.get());
+        } else {
+            gameplanUtilityObjectives.remove(player);
         }
-        Map<PlayerId, RoleAssignment> merged = new LinkedHashMap<>(roleAssignments);
-        // Iteration order over gameplanZoneObjectives is unspecified (a caller-supplied
-        // map, possibly a HashMap) but safe here: no RNG is consumed in this loop, and
-        // each entry's effect on `merged` is independent per PlayerId key - the result
-        // doesn't depend on visitation order.
-        for (Map.Entry<PlayerId, ZoneId> entry : gameplanZoneObjectives.entrySet()) {
-            PlayerId playerId = entry.getKey();
-            Side side = players.stream().filter(p -> p.id().equals(playerId)).findFirst().map(Player::side)
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "gameplanZoneObjectives bound player " + playerId + " is not in this round's player list"));
-            String actionName = side == Side.T ? "Push" : "Hold";
-            RoleAssignment existing = roleAssignments.get(playerId);
-            Role baseRole = existing != null ? existing.role() : new Role("GameplanCall", List.of());
-            merged.put(playerId, new RoleAssignment(withCallMechanicRules(baseRole, actionName), Optional.of(entry.getValue())));
-        }
-        return merged;
     }
 
     /**
      * Ensures {@code base}'s rule list carries {@link InjectZoneCandidateRule}/{@link
      * ForbidElsewhereRule}/{@link PreferZoneRule} for {@code actionName} alone (the one
      * action the bound player's side actually offers — see {@link
-     * #mergeWithGameplanZoneObjectives}), deduplicated by rule type and action name — a
+     * #applyGameplanZoneCall}), deduplicated by rule type and action name — a
      * role that already defines one for that action keeps its own (e.g. its own
      * governing {@link DispositionAxis} or bonus), never getting a second,
      * call-specific instance alongside it.
@@ -684,8 +690,8 @@ public final class TacticalAi implements RoundDriver {
         // A player's own assigned zone counts as "arrived" too (roadmap I, P3/P4) -
         // otherwise a player parked at a non-site zone (a gameplan objective, or an F6
         // role's own non-site assignment) could never peek or reposition once there.
-        // Reads the merged assignment (mergeWithGameplanZoneObjectives already folded
-        // any gameplan objective's zone in at construction), not a separate field.
+        // Reads the merged assignment (applyGameplanZoneCall already folded any
+        // gameplan objective's zone in at construction), not a separate field.
         RoleAssignment ownAssignment = roleAssignments.get(player.id());
         ZoneId assignedZone = ownAssignment != null ? ownAssignment.zone().orElse(null) : null;
         boolean atDestination = myZone != null && (myZone.equals(siteA) || myZone.equals(siteB)
@@ -724,6 +730,12 @@ public final class TacticalAi implements RoundDriver {
             }
         }
         return candidates;
+    }
+
+    /** Package-private test seam: reads one player's current gameplan utility
+     *  objective, exactly as {@link #applyGameplanUtilityCall} last set it. */
+    Optional<UtilityObjective> utilityObjectiveForTesting(PlayerId player) {
+        return Optional.ofNullable(gameplanUtilityObjectives.get(player));
     }
 
     /** Package-private test seam: exercises {@link #addUtilityCandidates} directly

@@ -277,12 +277,15 @@ new merge logic:
    `void applyGameplanUtilityCall(PlayerId player, Optional<UtilityObjective>
    newObjective)`, puts or removes that one player's entry (`Optional.empty()`
    clears it — a phase with no utility request for that slot).
-3. A package-private read accessor, `List<UtilityPlanner.Reservation>
-   utilityReservationsView()` (defensive copy), and a package-private mutator,
-   `void clearUtilityReservationsFor(PlayerId thrower)`, for §8's early-clear rules
-   — `GameplanPhaseExecutor` lives in the same package (`engine.ai`), so this stays
-   entirely within the existing encapsulation boundary; nothing outside `engine.ai`
-   gains new access.
+`UtilityPlanner.Reservation(Side, UtilityKind, GridPosition target, int untilTick)`
+tracks no thrower identity (it's side-wide, not per-player) and reserves a specific
+`GridPosition`, not the `ZoneId` a `UtilityObjective`/gameplan call actually
+specifies — matching one to clear early would be fragile, effectively guessing at
+`UtilityPlanner`'s own internal target-selection logic from the outside. **This
+slice does not add reservation early-clearing** — §8 relies on the reservation
+system's own existing `untilTick` timeout for cleanup, and builds its
+recipient-effective readiness tracking entirely independently of `Reservation`
+(see §8). No further `TacticalAi` changes beyond the two mutators above.
 
 No other `TacticalAi` behavior changes. Every existing caller that never invokes
 these new mutators behaves byte-for-byte identically to before this slice.
@@ -357,16 +360,18 @@ flash detonation" (§7.4) is satisfied at the *readiness-stage* granularity this
 slice models; wiring the fixed delay to the real physical event is flagged as a
 follow-up, not silently dropped.
 
-**Reservation supersession** (extending, not replacing, the already-team-shared
-`UtilityPlanner.Reservation` mechanism — confirmed already visible across a whole
-`TacticalAi` instance's player set, not per-player-siloed): `GameplanPhaseExecutor`
-calls the new `TacticalAi.clearUtilityReservationsFor(thrower)` (§6) when: the
-thrower dies (`!alive()`), a newly-delivered call supersedes the phase that
-requested the utility, or the thrower's `Player` inventory no longer has that
-utility kind available (lost/spent). "An already thrown grenade continues its
-physical lifecycle; cancelling a call cannot cancel its flight/effect" — clearing a
-*reservation* never touches an in-flight `GrenadeFlight`/already-detonated effect,
-which are tracked entirely separately by the existing combat/utility simulation.
+**Reservation handling** — deliberately minimal, per §6's finding: `Reservation`
+already provides team-wide visibility ("recipients know about planned/executed
+friendly utility" is already satisfied — reservations are visible across a whole
+`TacticalAi` instance's player set today, not per-player-siloed) and already expires
+via its own `untilTick`. This slice does not add early-clearing on death/call-
+change/lost-inventory — those cases are already handled at the *candidate*
+level by existing H4 logic (a dead player generates no throw candidates; a player
+with zero `smokesRemaining`/`flashesRemaining` generates none either), so a
+stale reservation simply times out unconsumed rather than blocking anything. "An
+already thrown grenade continues its physical lifecycle; cancelling a call cannot
+cancel its flight/effect" holds trivially, since nothing here touches in-flight
+`GrenadeFlight`/detonation state at all.
 
 **Coordination-wait deadline and fallback**: a `PhaseTransition` that gates an
 execute on `TeammateReady`-style predicates for designated throwers/entry players
@@ -423,10 +428,13 @@ Mapped directly to P6's own exit checks (§7.4, §12):
    before readiness — the paired `PRE_AGREED` fallback must still fire within
    `COORDINATION_WAIT_DEADLINE_TICKS`, proven by asserting the round never exceeds
    that many ticks in the gated phase.
-7. **Utility reservation supersession**: a reservation is cleared (not merely left
-   to time out) on thrower death, call supersession, and simulated inventory loss;
-   an already-in-flight `GrenadeFlight` is unaffected by a reservation clear issued
-   after the throw executes.
+7. **Utility readiness tracking**: a delivered call with a utility objective
+   produces a `CALLED` entry; a simulated throw (the thrower's `smokesRemaining`/
+   `flashesRemaining` decrementing) advances it to `THROWN`, then to
+   `BLOOMED_OR_DETONATED` after `BLOOM_DELAY_TICKS`; a dead or inventory-exhausted
+   thrower never advances past `CALLED` (proven by the existing candidate-level
+   guarantee that no throw candidate is generated for them, not by any new
+   reservation-clearing logic).
 8. **Anti-oscillation**: a pathological plan with a 2-phase mutual-transition cycle
    cannot transition more than once per `MIN_PHASE_DURATION_TICKS` window, proven
    by counting transitions over a fixed-length simulated round.

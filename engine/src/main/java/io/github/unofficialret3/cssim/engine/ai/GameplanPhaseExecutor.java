@@ -16,7 +16,7 @@ import io.github.unofficialret3.cssim.engine.core.RoundState;
 import io.github.unofficialret3.cssim.engine.core.Side;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
-import io.github.unofficialret3.cssim.engine.perception.BeliefState;
+import io.github.unofficialret3.cssim.engine.perception.EnemyBelief;
 import io.github.unofficialret3.cssim.engine.perception.Perception;
 import io.github.unofficialret3.cssim.engine.tactics.BombStateSummary;
 import io.github.unofficialret3.cssim.engine.tactics.Call;
@@ -164,11 +164,10 @@ public final class GameplanPhaseExecutor implements RoundDriver {
         GameplanPhase phase = phaseById(plan, currentPhaseId.get(side));
         PlayerId igl = designatedIgls.get(side);
         boolean iglAlive = igl != null && isAlive(igl);
-        RestrictedRoundView view = igl != null ? buildView(side, igl, round, now) : null;
+        RestrictedRoundView view = buildView(side, igl, round, now);
         GameplanAssignment assignment = new GameplanAssignment(phase.definition(), orderedPlayersBySide.get(side));
         for (PhaseTransition transition : phase.transitions()) {
             if (transition.kind() == TransitionKind.CALLER_ISSUED && !iglAlive) continue;
-            if (view == null) continue;
             if (transition.predicate().evaluate(view, assignment) == TriState.TRUE) {
                 issueCall(side, transition.targetPhaseId(), assignment, now, igl);
                 currentPhaseId.put(side, transition.targetPhaseId());
@@ -248,8 +247,8 @@ public final class GameplanPhaseExecutor implements RoundDriver {
     }
 
     private RestrictedRoundView buildView(Side side, PlayerId igl, RoundState round, int now) {
-        Player iglPlayer = playerById(igl);
-        BeliefState beliefs = simulator.beliefStateOf(igl);
+        double observerGameSense = igl != null ? playerById(igl).attributes().gameSense() : 50.0;
+        List<EnemyBelief> beliefs = igl != null ? simulator.beliefStateOf(igl).allBeliefs() : List.of();
         BombStateSummary bombState = summarize(round.bomb().state());
         List<TeammateStatus> statuses = new ArrayList<>();
         for (Player player : round.players()) {
@@ -257,7 +256,7 @@ public final class GameplanPhaseExecutor implements RoundDriver {
             ZoneId zone = player.alive() ? Perception.zoneOf(map, player) : null;
             statuses.add(new TeammateStatus(player.id(), player.alive(), Optional.ofNullable(zone)));
         }
-        return new RestrictedRoundView(side, now, iglPlayer.attributes().gameSense(), bombState, statuses, beliefs.allBeliefs());
+        return new RestrictedRoundView(side, now, observerGameSense, bombState, statuses, beliefs);
     }
 
     private static BombStateSummary summarize(BombState state) {
@@ -284,6 +283,11 @@ public final class GameplanPhaseExecutor implements RoundDriver {
     private static GameplanPhase phaseById(GameplanPlan plan, String phaseId) {
         return plan.phases().stream().filter(p -> p.id().equals(phaseId)).findFirst()
                 .orElseThrow(() -> new IllegalStateException(phaseId + " is not a phase of " + plan.id()));
+    }
+
+    /** Package-private test seam: this side's current phase id. */
+    String currentPhaseIdForTesting(Side side) {
+        return currentPhaseId.get(side);
     }
 
     private static GameplanPhase phaseByIdOrNull(GameplanPlan plan, String phaseId) {

@@ -14,7 +14,10 @@ import java.util.Objects;
  * mirroring {@code PendingComm}'s own delivery discipline.
  *
  * @param team          the side this call is for
- * @param issuer        the designated IGL who issued this call
+ * @param issuer        the designated IGL who issued this call; {@code null} for a
+ *                      {@code PRE_AGREED} transition fired on a side with no
+ *                      designated IGL, where the call reflects own-team/timer facts
+ *                      rather than a live IGL's evidence
  * @param revision      this call's revision number, increasing per team per issued
  *                      call — a recipient only ever adopts a higher revision than the
  *                      last one delivered to them (roadmap I, §7.3)
@@ -30,8 +33,10 @@ public record Call(Side team, PlayerId issuer, int revision, List<PlayerId> reci
     /**
      * Validates and defensively copies a call.
      *
-     * @throws NullPointerException     if any argument, or any element of {@code
-     *                                  recipients}, is null
+     * @throws NullPointerException     if {@code team}, {@code recipients}, any
+     *                                  element of {@code recipients}, or {@code
+     *                                  targetPhaseId} is null ({@code issuer} may be
+     *                                  null, see above)
      * @throws IllegalArgumentException if {@code revision} is negative, {@code
      *                                  recipients} is empty or has a duplicate, {@code
      *                                  targetPhaseId} is blank, {@code deliveryTick}
@@ -40,7 +45,6 @@ public record Call(Side team, PlayerId issuer, int revision, List<PlayerId> reci
      */
     public Call {
         Objects.requireNonNull(team, "team");
-        Objects.requireNonNull(issuer, "issuer");
         recipients = List.copyOf(Objects.requireNonNull(recipients, "recipients"));
         Objects.requireNonNull(targetPhaseId, "targetPhaseId");
         if (revision < 0) throw new IllegalArgumentException("revision must be nonnegative, was " + revision);

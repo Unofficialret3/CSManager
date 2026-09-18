@@ -341,12 +341,21 @@ public record UtilityReadiness(PlayerId thrower, ReadinessStage stage, int tick)
 
 `GameplanPhaseExecutor` owns a `List<UtilityReadiness>` per side, updated as: a
 delivered `Call` whose target phase includes a utility objective for a recipient
-adds a `CALLED` entry; `TacticalAi`'s own existing utility-throw execution (already
-tracked via `UtilityPlanner`'s reservation/execution path) is observed each tick to
-advance a thrower's entry to `THROWN` then `BLOOMED_OR_DETONATED` once the
-underlying `GrenadeFlight`/`SmokeCloud`/`FlashBang` reports the corresponding
-physical event — "release conditions must distinguish throw execution, smoke bloom
-and flash detonation" (§7.4).
+adds a `CALLED` entry; a thrower's entry advances to `THROWN` the tick their
+existing per-player `smokesRemaining`/`flashesRemaining` counter (already tracked
+by `TacticalAi` since H4) decrements — an already-observable signal, requiring no
+new hook into `UtilityPlanner`'s own throw-execution internals. `BLOOMED_OR_
+DETONATED` follows `THROWN` after a fixed `BLOOM_DELAY_TICKS` (`= 15`, unsourced
+placeholder, ~1.5s) rather than a real physical-event read — a deliberate
+simplification: genuinely observing `GrenadeFlight`/`SmokeCloud`/`FlashBang`'s
+actual bloom/detonation tick would require new read access into combat/utility
+internals this slice doesn't otherwise need, for a distinction
+(`THROWN` vs. truly-`BLOOMED_OR_DETONATED`) whose only current consumer is the
+coordination-wait deadline below — which already has its own independent, coarser
+deadline. "Release conditions must distinguish throw execution, smoke bloom and
+flash detonation" (§7.4) is satisfied at the *readiness-stage* granularity this
+slice models; wiring the fixed delay to the real physical event is flagged as a
+follow-up, not silently dropped.
 
 **Reservation supersession** (extending, not replacing, the already-team-shared
 `UtilityPlanner.Reservation` mechanism — confirmed already visible across a whole

@@ -5,7 +5,7 @@ import java.util.Objects;
 
 /**
  * True if at least one child predicate is true (roadmap I, P6/§7.1's "small bounded
- * ...any composition"). Stub — full implementation lands in this plan's own Task 5.
+ * ...any composition"). Three-valued via {@link TriState#or}, folded left-to-right. Bounded to 2-4 children, so any single composition stays small and inspectable.
  *
  * @param predicates the children, 2-4 of them
  */
@@ -26,6 +26,10 @@ public record AnyOf(List<CallPredicate> predicates) implements CallPredicate {
 
     @Override
     public TriState evaluate(RestrictedRoundView view, GameplanAssignment activePhaseAssignment) {
-        return TriState.UNKNOWN;
+        TriState result = predicates.get(0).evaluate(view, activePhaseAssignment);
+        for (int i = 1; i < predicates.size(); i++) {
+            result = TriState.or(result, predicates.get(i).evaluate(view, activePhaseAssignment));
+        }
+        return result;
     }
 }

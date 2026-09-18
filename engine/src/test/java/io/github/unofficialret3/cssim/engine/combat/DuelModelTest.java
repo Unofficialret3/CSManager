@@ -152,6 +152,69 @@ class DuelModelTest {
         assertEquals(75.0, DuelModel.tReact(c), DELTA); // 50 * (1 + 0.5)
     }
 
+    // --- Personal IGL cost (roadmap I, P7/§9) ---------------------------------------
+
+    @Test
+    void tReactForANonDesignatedCombatantIsUnaffectedRegardlessOfLeadership() {
+        Combatant lowLeadershipNotDesignated = new Combatant(
+                new Attributes(0, 0, 0, 100, 100, 0, 50, 50, 0), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                0, MovementState.STANDING, 1.0, false, Combatant.FULL_HEALTH, 0.0, false);
+        Combatant highLeadershipNotDesignated = new Combatant(
+                new Attributes(0, 0, 0, 100, 100, 0, 50, 50, 100), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                0, MovementState.STANDING, 1.0, false, Combatant.FULL_HEALTH, 0.0, false);
+
+        assertEquals(20.0, DuelModel.tReact(lowLeadershipNotDesignated), DELTA); // 50 * (1 - 0.6), unaffected
+        assertEquals(20.0, DuelModel.tReact(highLeadershipNotDesignated), DELTA);
+    }
+
+    @Test
+    void tReactForADesignatedIglVanishesTheGameSenseCostAtZeroGameSense() {
+        Combatant designatedZeroGameSense = new Combatant(
+                new Attributes(0, 0, 0, 0, 0, 0, 50, 50, 0), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                0, MovementState.STANDING, 1.0, false, Combatant.FULL_HEALTH, 0.0, true);
+        Combatant baseline = combatant(
+                new Attributes(0, 0, 0, 0, 0, 0, 50), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                0, MovementState.STANDING, 1.0, false);
+
+        assertEquals(50.0, DuelModel.tReact(designatedZeroGameSense), DELTA); // MIN_REACT_MS, cost has no term to act on
+        assertEquals(DuelModel.tReact(baseline), DuelModel.tReact(designatedZeroGameSense), DELTA);
+    }
+
+    @Test
+    void tReactForADesignatedIglAtZeroLeadershipIsSlowerThanAnIdenticalNonDesignatedCombatant() {
+        Combatant designated = new Combatant(
+                new Attributes(0, 0, 0, 100, 100, 0, 50, 50, 0), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                0, MovementState.STANDING, 1.0, false, Combatant.FULL_HEALTH, 0.0, true);
+        Combatant baseline = combatant(
+                new Attributes(0, 0, 0, 100, 100, 0, 50), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                0, MovementState.STANDING, 1.0, false);
+
+        assertTrue(DuelModel.tReact(designated) > DuelModel.tReact(baseline),
+                () -> "expected the designated IGL's tReact (" + DuelModel.tReact(designated)
+                        + "ms) to exceed the identical non-designated baseline (" + DuelModel.tReact(baseline) + "ms)");
+    }
+
+    @Test
+    void tReactForADesignatedIglImprovesWithHigherLeadershipButNeverReachesTheNonDesignatedBaseline() {
+        Combatant lowLeadership = new Combatant(
+                new Attributes(0, 0, 0, 100, 100, 0, 50, 50, 0), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                0, MovementState.STANDING, 1.0, false, Combatant.FULL_HEALTH, 0.0, true);
+        Combatant highLeadership = new Combatant(
+                new Attributes(0, 0, 0, 100, 100, 0, 50, 50, 100), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                0, MovementState.STANDING, 1.0, false, Combatant.FULL_HEALTH, 0.0, true);
+        Combatant baseline = combatant(
+                new Attributes(0, 0, 0, 100, 100, 0, 50), weapon(WeaponCategory.RIFLE, 1, 1, 1, 1, 1),
+                0, MovementState.STANDING, 1.0, false);
+
+        assertTrue(DuelModel.tReact(highLeadership) < DuelModel.tReact(lowLeadership),
+                () -> "expected higher leadership (" + DuelModel.tReact(highLeadership)
+                        + "ms) to react faster than lower leadership (" + DuelModel.tReact(lowLeadership) + "ms)");
+        assertTrue(DuelModel.tReact(highLeadership) > DuelModel.tReact(baseline),
+                () -> "expected even max leadership (" + DuelModel.tReact(highLeadership)
+                        + "ms) to remain slower than the non-designated baseline (" + DuelModel.tReact(baseline)
+                        + "ms), since IGL_ATTENTION_COST_MIN > 0");
+    }
+
     // --- tAim -----------------------------------------------------------------------
 
     @Test

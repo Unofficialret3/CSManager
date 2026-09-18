@@ -70,6 +70,14 @@ public final class DuelModel {
     private static final double REACT_SKILL_MAX_REDUCTION = 0.6;
     /** Placeholder (roadmap H2, unsourced): at max flash penalty, reaction time doubles. */
     private static final double FLASH_REACT_PENALTY_MAX = 1.0;
+    /** Fraction of a designated IGL's GameSense contribution to {@link #tReact} lost to
+     *  personal attention burden, at leadership 0 (roadmap I, P7/§9). Unsourced
+     *  placeholder pending P10 calibration. */
+    private static final double IGL_ATTENTION_COST_MAX = 0.35;
+    /** The same cost's floor, at leadership 100 — a stronger natural leader is less
+     *  personally burdened by calling, not immune to it. Unsourced placeholder pending
+     *  P10 calibration. */
+    private static final double IGL_ATTENTION_COST_MIN = 0.25;
 
     private static final double BASE_FLICK_MS = 200.0;
     private static final double SCOPE_IN_MS = 5.0;
@@ -173,9 +181,29 @@ public final class DuelModel {
     static double tReact(Combatant self) {
         double surprise = Math.pow(1 - self.expectation(), 2);
         double base = MIN_REACT_MS + (BASE_REACT_MS - MIN_REACT_MS) * surprise;
-        double reactSkill = (self.attributes().reaction() + self.attributes().gameSense()) / 200.0;
+        double effectiveGameSense = self.designatedIgl()
+                ? self.attributes().gameSense() * (1 - iglAttentionCost(self))
+                : self.attributes().gameSense();
+        double reactSkill = (self.attributes().reaction() + effectiveGameSense) / 200.0;
         return base * (1 - Math.pow(reactSkill, 1.5) * REACT_SKILL_MAX_REDUCTION)
                 * (1 + FLASH_REACT_PENALTY_MAX * self.flashPenalty());
+    }
+
+    /**
+     * The fraction of {@code self}'s GameSense contribution to {@link #tReact} lost to
+     * the personal attention burden of being the designated IGL (roadmap I, P7/§9):
+     * {@link #IGL_ATTENTION_COST_MAX} at {@code leadership == 0}, linearly interpolating
+     * down to {@link #IGL_ATTENTION_COST_MIN} at {@code leadership == 100} — a stronger
+     * natural leader carries the calling load slightly better, without eliminating it.
+     * Only meaningful for a designated IGL; {@link #tReact} never calls this for a
+     * non-designated combatant.
+     *
+     * @param self a designated-IGL combatant
+     * @return the cost fraction, in {@code [IGL_ATTENTION_COST_MIN, IGL_ATTENTION_COST_MAX]}
+     */
+    private static double iglAttentionCost(Combatant self) {
+        double leadershipFraction = self.attributes().leadership() / 100.0;
+        return IGL_ATTENTION_COST_MAX - (IGL_ATTENTION_COST_MAX - IGL_ATTENTION_COST_MIN) * leadershipFraction;
     }
 
     static double tAim(Combatant self) {

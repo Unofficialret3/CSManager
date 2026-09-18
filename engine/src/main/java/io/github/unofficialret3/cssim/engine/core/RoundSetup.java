@@ -5,6 +5,7 @@ import io.github.unofficialret3.cssim.engine.ai.RoleAssignment;
 import io.github.unofficialret3.cssim.engine.combat.WeaponDefinition;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.Position;
+import io.github.unofficialret3.cssim.engine.map.ZoneId;
 
 import java.util.List;
 import java.util.Map;
@@ -35,13 +36,36 @@ import java.util.Objects;
  * @param roleAssignments this round's role assignments, keyed by player (roadmap F6);
  *                        need not cover every player
  * @param aiWeights       per-action, per-consideration scoring weights (roadmap F2)
+ * @param gameplanZoneObjectives a bound player's fixed gameplan zone objective
+ *                        (roadmap I, P5), flattened from whatever {@code
+ *                        engine.tactics.GameplanAssignment} produced it — a {@code
+ *                        Map<PlayerId, ZoneId>}, deliberately not the typed
+ *                        assignment itself, since {@code engine.core} must never
+ *                        import {@code engine.tactics} (that package already imports
+ *                        {@code engine.core}); need not cover every player
  */
 public record RoundSetup(
         GridMap map,
         WeaponDefinition weapon,
         List<PlayerSetup> players,
         Map<PlayerId, RoleAssignment> roleAssignments,
-        AiWeights aiWeights) {
+        AiWeights aiWeights,
+        Map<PlayerId, ZoneId> gameplanZoneObjectives) {
+
+    /**
+     * Creates a round setup with no gameplan zone objectives (roadmap I, P0-P4
+     * behavior, unchanged) — every caller predating roadmap I's P5.
+     *
+     * @param map             the map players spawn and move on
+     * @param weapon          the shared weapon every player is treated as carrying
+     * @param players         ten players, five per side
+     * @param roleAssignments this round's role assignments, keyed by player
+     * @param aiWeights       per-action, per-consideration scoring weights
+     */
+    public RoundSetup(GridMap map, WeaponDefinition weapon, List<PlayerSetup> players,
+            Map<PlayerId, RoleAssignment> roleAssignments, AiWeights aiWeights) {
+        this(map, weapon, players, roleAssignments, aiWeights, Map.of());
+    }
 
     /**
      * Validates and defensively copies a round setup.
@@ -58,6 +82,7 @@ public record RoundSetup(
         Objects.requireNonNull(aiWeights, "aiWeights");
         players = List.copyOf(Objects.requireNonNull(players, "players"));
         roleAssignments = Map.copyOf(Objects.requireNonNull(roleAssignments, "roleAssignments"));
+        gameplanZoneObjectives = Map.copyOf(Objects.requireNonNull(gameplanZoneObjectives, "gameplanZoneObjectives"));
         long tCount = players.stream().filter(p -> p.side() == Side.T).count();
         long ctCount = players.stream().filter(p -> p.side() == Side.CT).count();
         if (tCount != 5 || ctCount != 5) {

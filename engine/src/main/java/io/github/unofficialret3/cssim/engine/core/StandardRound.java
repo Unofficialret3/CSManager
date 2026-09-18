@@ -8,6 +8,7 @@ import io.github.unofficialret3.cssim.engine.map.ZoneId;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -74,8 +75,16 @@ public final class StandardRound {
                 players.stream().filter(p -> p.side() == Side.T),
                 players.stream().filter(p -> p.side() == Side.CT)).toList();
 
+        // Always the 9-arg TacticalAi constructor now: with two empty maps it is,
+        // by that constructor's own delegation chain, byte-for-byte identical to the
+        // 7-arg one, so every setup predating roadmap I's P5 (which defaults
+        // gameplanZoneObjectives to Map.of() via RoundSetup's compatibility
+        // constructor) behaves unchanged. gameplanUtilityObjectives production
+        // wiring stays deferred: UtilityObjective is an engine.tactics type, and
+        // RoundSetup must never import engine.tactics (see its own Javadoc).
         TacticalAi tactical = new TacticalAi(map, aiPlayers, new ZoneId("A_SITE"), new ZoneId("B_SITE"),
-                setup.aiWeights(), engine.state().rng(), setup.roleAssignments());
+                setup.aiWeights(), engine.state().rng(), setup.roleAssignments(),
+                setup.gameplanZoneObjectives(), Map.of());
         KnowledgeBasedFacing look = new KnowledgeBasedFacing(tactical, map, aiPlayers);
 
         return new Assembly(engine, round, map, setup.weapon(), tactical, look);

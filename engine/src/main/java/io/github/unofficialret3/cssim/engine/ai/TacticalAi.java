@@ -370,7 +370,10 @@ public final class TacticalAi implements RoundDriver {
      *                                  player
      * @throws NullPointerException if {@code rng}, {@code roleAssignments}, {@code
      *                                gameplanZoneObjectives} or {@code
-     *                                gameplanUtilityObjectives} is null
+     *                                gameplanUtilityObjectives} is null, or if
+     *                                {@code roleAssignments} or {@code
+     *                                gameplanUtilityObjectives} contains a null key
+     *                                or value
      * @throws IllegalArgumentException if a {@code gameplanZoneObjectives} key is not
      *                                   one of {@code players}
      */
@@ -385,8 +388,13 @@ public final class TacticalAi implements RoundDriver {
         this.siteB = siteB;
         this.weights = weights;
         this.rng = Objects.requireNonNull(rng, "rng");
-        this.roleAssignments = new LinkedHashMap<>(Objects.requireNonNull(roleAssignments, "roleAssignments"));
-        this.gameplanUtilityObjectives = new LinkedHashMap<>(Objects.requireNonNull(gameplanUtilityObjectives, "gameplanUtilityObjectives"));
+        this.roleAssignments = copyRejectingNulls(roleAssignments, "roleAssignments");
+        this.gameplanUtilityObjectives = copyRejectingNulls(gameplanUtilityObjectives, "gameplanUtilityObjectives");
+        // No RNG is consumed anywhere in this loop, and each entry's effect
+        // (applyGameplanZoneCall mutates exactly one player's own roleAssignments
+        // entry) is fully independent of every other entry's PlayerId key - so
+        // iterating gameplanZoneObjectives in whatever order its caller happens to
+        // supply is safe: no downstream result depends on cross-entry ordering.
         for (Map.Entry<PlayerId, ZoneId> entry : Objects.requireNonNull(gameplanZoneObjectives, "gameplanZoneObjectives").entrySet()) {
             applyGameplanZoneCall(entry.getKey(), entry.getValue());
         }
@@ -401,6 +409,34 @@ public final class TacticalAi implements RoundDriver {
             smokesRemaining.put(player.id(), SMOKES_PER_ROUND);
             flashesRemaining.put(player.id(), FLASHES_PER_ROUND);
         }
+    }
+
+    /**
+     * Copies {@code source} into a fresh, insertion-order-preserving {@link
+     * LinkedHashMap}, eagerly rejecting a null key or value exactly like {@link
+     * Map#copyOf} does — the constructor above switched these two fields from a
+     * {@code Map.copyOf} view to a plain {@code LinkedHashMap} (so they can be
+     * mutated later, e.g. by {@link #applyGameplanZoneCall}), which otherwise would
+     * have silently dropped {@code Map.copyOf}'s eager null rejection and let a null
+     * key/value construct successfully only to fail later, confusingly, at first use.
+     *
+     * @param source the map to copy
+     * @param name   the parameter name to report in a thrown exception
+     * @param <K>    the map's key type
+     * @param <V>    the map's value type
+     * @return a new, independent {@link LinkedHashMap} with {@code source}'s entries,
+     *         in {@code source}'s own iteration order
+     * @throws NullPointerException if {@code source}, or any key or value it
+     *                               contains, is null
+     */
+    private static <K, V> Map<K, V> copyRejectingNulls(Map<K, V> source, String name) {
+        Objects.requireNonNull(source, name);
+        Map<K, V> copy = new LinkedHashMap<>();
+        for (Map.Entry<K, V> entry : source.entrySet()) {
+            copy.put(Objects.requireNonNull(entry.getKey(), () -> name + " must not contain a null key"),
+                    Objects.requireNonNull(entry.getValue(), () -> name + " must not contain a null value"));
+        }
+        return copy;
     }
 
     /**

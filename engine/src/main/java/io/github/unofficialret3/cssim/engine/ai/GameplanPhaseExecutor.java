@@ -33,6 +33,7 @@ import io.github.unofficialret3.cssim.engine.tactics.TriState;
 import io.github.unofficialret3.cssim.engine.tactics.UtilityReadiness;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -81,7 +82,7 @@ public final class GameplanPhaseExecutor implements RoundDriver {
     private final Map<Side, Integer> enteredPhaseTick = new LinkedHashMap<>();
     private final Map<Side, Integer> nextRevision = new LinkedHashMap<>();
     private final Map<PlayerId, Integer> lastDeliveredRevision = new LinkedHashMap<>();
-    final List<Call> pendingCalls = new ArrayList<>();
+    private final List<Call> pendingCalls = new ArrayList<>();
     private final List<UtilityReadiness> utilityReadiness = new ArrayList<>();
 
     private RoundSimulator simulator;
@@ -109,9 +110,18 @@ public final class GameplanPhaseExecutor implements RoundDriver {
             GridMap map, List<Player> players) {
         this.wrapped = Objects.requireNonNull(wrapped, "wrapped");
         this.tactical = Objects.requireNonNull(tactical, "tactical");
-        this.plans = Map.copyOf(Objects.requireNonNull(plans, "plans"));
-        this.orderedPlayersBySide = Map.copyOf(Objects.requireNonNull(orderedPlayersBySide, "orderedPlayersBySide"));
-        this.designatedIgls = Map.copyOf(Objects.requireNonNull(designatedIgls, "designatedIgls"));
+        // Collections.unmodifiableMap(new LinkedHashMap<>(...)), not Map.copyOf: the
+        // latter's ImmutableCollections.MapN salts its iteration order from
+        // nanoTime() per JVM run (CLAUDE.md forbids both HashMap-family iteration
+        // order and any nanoTime() read inside engine) - plans.entrySet() is walked
+        // every tick in advanceOneTick, so its order must be the caller's insertion
+        // order, deterministically, every run. All three fields get the same
+        // treatment for consistency even though only plans is iterated today.
+        this.plans = Collections.unmodifiableMap(new LinkedHashMap<>(Objects.requireNonNull(plans, "plans")));
+        this.orderedPlayersBySide = Collections.unmodifiableMap(
+                new LinkedHashMap<>(Objects.requireNonNull(orderedPlayersBySide, "orderedPlayersBySide")));
+        this.designatedIgls = Collections.unmodifiableMap(
+                new LinkedHashMap<>(Objects.requireNonNull(designatedIgls, "designatedIgls")));
         this.map = Objects.requireNonNull(map, "map");
         this.players = Objects.requireNonNull(players, "players");
         for (Map.Entry<Side, GameplanPlan> entry : this.plans.entrySet()) {
@@ -162,6 +172,11 @@ public final class GameplanPhaseExecutor implements RoundDriver {
         int now = simulator.currentTick();
         if (now - enteredPhaseTick.get(side) < MIN_PHASE_DURATION_TICKS) return;
         GameplanPhase phase = phaseById(plan, currentPhaseId.get(side));
+        // A terminal, transitions-free phase (a plan that has already settled) has
+        // nothing left to evaluate - skip this tick's view-building/transition work
+        // entirely rather than doing it for a loop that can never fire (roadmap I,
+        // P6/§7 step 1).
+        if (phase.transitions().isEmpty()) return;
         PlayerId igl = designatedIgls.get(side);
         boolean iglAlive = igl != null && isAlive(igl);
         RestrictedRoundView view = buildView(side, igl, round, now);
@@ -192,12 +207,22 @@ public final class GameplanPhaseExecutor implements RoundDriver {
             Call call = iterator.next();
             if (call.deliveryTick() > now) continue;
             iterator.remove();
+            // Currently unreachable: delivery is synchronized (one global deliveryTick
+            // applied to every recipient the same tick), so a call is always delivered
+            // exactly at its own deliveryTick, never discovered late - this check only
+            // starts doing real work if/when per-recipient-staggered delivery is ever
+            // built (deferred, see the design spec's corrected §5 and DECISIONS.md).
             if (call.expiryTick() < now) continue;
             GameplanPlan plan = plans.get(call.team());
             GameplanPhase targetPhase = phaseByIdOrNull(plan, call.targetPhaseId());
             if (targetPhase == null) continue;
             List<PlayerId> orderedPlayers = orderedPlayersBySide.get(call.team());
             for (PlayerId recipient : call.recipients()) {
+                // Currently unreachable for the same reason as the expiry check above:
+                // with synchronized single-tick delivery and a monotonically increasing
+                // per-side revision counter, a recipient can never have already received
+                // a later revision than the one being delivered right now. Stays inert
+                // until staggered delivery lets deliveries for the same side interleave.
                 Integer last = lastDeliveredRevision.get(recipient);
                 if (last != null && last >= call.revision()) continue;
                 lastDeliveredRevision.put(recipient, call.revision());

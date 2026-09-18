@@ -120,13 +120,13 @@ class GameplanPhaseExecutorTest {
         var end = new GameplanPhase("end", definition("end", map, "MID"), List.of());
         var plan = new GameplanPlan("p", "rev-1", map.mapId(), Side.T, "p", List.of(start, end), "start");
 
-        // A designated (and, here, never-damaged) IGL is required even for a
-        // PRE_AGREED transition: advancePhaseGraph only builds a RestrictedRoundView,
-        // and therefore only evaluates any transition at all, when designatedIgls has
-        // an entry for this side - a known, intentional gap this task's brief leaves
-        // for a later task to close for the true no-IGL-at-all case (a plan with only
-        // PRE_AGREED transitions and no designated IGL). Player 1 here is alive
-        // throughout, so this only exercises the PRE_AGREED timing/delivery path.
+        // A designated (and, here, never-damaged) IGL is supplied, but this is no
+        // longer required for a PRE_AGREED transition to be evaluated: the earlier
+        // no-designated-IGL gap (a plan with only PRE_AGREED transitions and no
+        // designated IGL never evaluating any transition) was closed in a later task
+        // - advancePhaseGraph only gates CALLER_ISSUED transitions on a live IGL, not
+        // PRE_AGREED ones. Player 1 here is alive throughout, so this test only
+        // exercises the PRE_AGREED timing/delivery path either way.
         var executor = new GameplanPhaseExecutor(wrapped, tactical, Map.of(Side.T, plan),
                 Map.of(Side.T, fiveT()), Map.of(Side.T, new PlayerId(1)), map, players);
         var round = freshRound(map, players);

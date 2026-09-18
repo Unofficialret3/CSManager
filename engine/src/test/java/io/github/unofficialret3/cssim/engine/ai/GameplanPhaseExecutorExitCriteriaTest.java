@@ -82,14 +82,45 @@ class GameplanPhaseExecutorExitCriteriaTest {
     }
 
     /**
+     * Builds the same ten players {@link #tenPlayers} does, except the five CT
+     * players spawn inside {@code ctZone} instead of always at {@code CT_SPAWN} — used
+     * to give the two scenarios in {@link
+     * #hiddenEnemyStateThatIsNeverObservedCannotChangeATransitionDecision} a genuinely
+     * different real enemy position. Cells are taken from the end of {@code
+     * walkableCellsInZone}'s row-major-scan list (deliberately the far side of the
+     * zone from where T spawns, which {@link #tenPlayers} always takes from the start
+     * of its own list) rather than the zone's first cells, specifically to keep this
+     * placement out of {@code arena_01}'s one open, wall-free top corridor connecting
+     * {@code T_SPAWN} directly to {@code A_SITE} — a real, unobstructed sightline would
+     * let the engine's own automatic perception (not this test) hand the IGL a real
+     * observation, defeating the "hidden state that is never observed" premise this
+     * test exists to check.
+     */
+    private static List<Player> tenPlayersWithCtAt(GridMap map, ZoneId ctZone) {
+        List<Player> players = new ArrayList<>();
+        var tSpawns = map.walkableCellsInZone(new ZoneId("T_SPAWN"));
+        for (int i = 0; i < 5; i++) {
+            players.add(new Player(new PlayerId(i + 1), Side.T, new Mover(map, map.cellCenter(tSpawns.get(i)), 200), Attributes.AVERAGE));
+        }
+        var ctCells = map.walkableCellsInZone(ctZone);
+        for (int i = 0; i < 5; i++) {
+            var cell = ctCells.get(ctCells.size() - 1 - (i % ctCells.size()));
+            players.add(new Player(new PlayerId(i + 6), Side.CT, new Mover(map, map.cellCenter(cell), 200), Attributes.AVERAGE));
+        }
+        return players;
+    }
+
+    /**
      * Runs a fixed number of ticks with an {@code EnemyConfidenceInZoneAtLeast}-gated
-     * transition and returns the resulting current phase id — the caller never
-     * records any sighting/sound/comm event about the enemy, so both scenarios this
-     * test compares have an identical (empty) observed {@link BeliefState} for the
-     * designated IGL, regardless of the enemy's true, never-observed position.
+     * transition and returns the resulting current phase id. The CT team's real
+     * position genuinely differs between the two scenarios this test compares (see
+     * {@link #tenPlayersWithCtAt}), but no code path here ever calls {@code
+     * BeliefState.update(...)} (or anything that feeds one) for the T-side designated
+     * IGL — its own *observed* belief about the enemy stays empty in both runs
+     * regardless of where the enemy truly, physically is.
      */
     private static String finalPhaseIdAfterTicks(GridMap map, ZoneId hiddenEnemyTrueZone, int ticks) {
-        List<Player> players = tenPlayers(map);
+        List<Player> players = tenPlayersWithCtAt(map, hiddenEnemyTrueZone);
         var tactical = new TacticalAi(map, players, new ZoneId("A_SITE"), new ZoneId("B_SITE"), weights(), new Rng(1L));
 
         var start = new GameplanPhase("start", definition("start", map, Side.T, "A_SITE"),
@@ -107,12 +138,6 @@ class GameplanPhaseExecutorExitCriteriaTest {
         var round = freshRound(map, players);
         var simulator = newSimulator(round, map, tactical, executor);
         executor.attachSimulator(simulator);
-
-        // The enemy at `hiddenEnemyTrueZone` is never sighted, heard, or reported -
-        // no BeliefState.update(...) call happens anywhere in this test, for either
-        // scenario. Its true zone is passed in only to document that it differs
-        // between calls; it has no code path into anything this method touches.
-        assertNotNull(hiddenEnemyTrueZone, "documents the differing hidden fact between the two scenarios this test compares");
 
         for (int tick = 0; tick < ticks; tick++) {
             simulator.advanceOneTick();
@@ -210,9 +235,24 @@ class GameplanPhaseExecutorExitCriteriaTest {
             }
         }
 
+        // Exact expected count, hand-traced against the live tick-ordering contract:
+        // RoundSimulator.advanceOneTick() calls the driver (this executor, via `ai`)
+        // BEFORE bumping the engine clock, so the k-th call to simulator.advanceOneTick()
+        // (k = 1..400) sees now = simulator.currentTick() = k-1 - i.e. "now" takes every
+        // value 0..399 in order, once each, over this loop. enteredPhaseTick starts at 0;
+        // both toB/toA use ElapsedRoundTicksAtLeast(0), always TRUE once evaluated, and
+        // are PRE_AGREED so they still fire with no designated IGL. A transition is only
+        // considered once now - enteredPhaseTick >= MIN_PHASE_DURATION_TICKS (50), and
+        // re-arms enteredPhaseTick to the firing tick - so firings land at exactly
+        // now = 50, 100, 150, 200, 250, 300, 350 (the next threshold, 400, is never
+        // reached since now maxes out at 399): 7 transitions total, no more, no fewer.
         int maxPossibleTransitions = (400 / GameplanPhaseExecutor.MIN_PHASE_DURATION_TICKS) + 1;
         assertTrue(transitions <= maxPossibleTransitions,
                 "expected at most " + maxPossibleTransitions + " transitions over 400 ticks, saw " + transitions);
+        assertEquals(7, transitions,
+                "expected exactly 7 transitions (firing at ticks 50/100/.../350) over 400 ticks, saw " + transitions
+                        + " - a lower bound is required so this test can actually fail against the old no-designated-IGL "
+                        + "bug (zero transitions ever evaluated), which an upper-bound-only assertion cannot catch");
     }
 
     private static String currentPhaseIdForTesting(GameplanPhaseExecutor executor, Side side) {

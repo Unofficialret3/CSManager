@@ -1,0 +1,161 @@
+package io.github.unofficialret3.cssim.engine.igl;
+
+import io.github.unofficialret3.cssim.engine.core.PlayerId;
+import io.github.unofficialret3.cssim.engine.core.Rng;
+import io.github.unofficialret3.cssim.engine.core.Side;
+import io.github.unofficialret3.cssim.engine.map.MapId;
+import io.github.unofficialret3.cssim.engine.tactics.GameplanDefinition;
+import io.github.unofficialret3.cssim.engine.tactics.GameplanSlot;
+import io.github.unofficialret3.cssim.engine.tactics.TacticArchetype;
+import io.github.unofficialret3.cssim.engine.map.ZoneId;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class TeamPlanEvaluatorTest {
+
+    private static GameplanDefinition plan(String id, Side side, TacticArchetype... tags) {
+        List<GameplanSlot> slots = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            slots.add(new GameplanSlot("", new ZoneId("A_SITE"), Optional.empty()));
+        }
+        return new GameplanDefinition(id, "rev-1", new MapId("arena_01"), side, id, Set.of(tags), slots);
+    }
+
+    private static List<PlayerId> fivePlayers() {
+        return List.of(new PlayerId(1), new PlayerId(2), new PlayerId(3), new PlayerId(4), new PlayerId(5));
+    }
+
+    @Test
+    void rejectsEmptyCandidates() {
+        assertThrows(IllegalArgumentException.class, () -> TeamPlanEvaluator.recommend(
+                IglProfile.NEUTRAL, 50, List.of(), fivePlayers(), Side.T, new Rng(1L)));
+    }
+
+    @Test
+    void rejectsASideMismatchedCandidate() {
+        GameplanDefinition ctPlan = plan("ct-plan", Side.CT, TacticArchetype.DEFAULT);
+
+        assertThrows(IllegalArgumentException.class, () -> TeamPlanEvaluator.recommend(
+                IglProfile.NEUTRAL, 50, List.of(ctPlan), fivePlayers(), Side.T, new Rng(1L)));
+    }
+
+    @Test
+    void isDeterministicForTheSameSeed() {
+        GameplanDefinition planA = plan("rush-plan", Side.T, TacticArchetype.RUSH);
+        GameplanDefinition planB = plan("slow-plan", Side.T, TacticArchetype.SLOW_TEMPO);
+        List<GameplanDefinition> candidates = List.of(planA, planB);
+        IglProfile profile = new IglProfile(List.of(TacticArchetype.RUSH), 0.0, 0.0);
+
+        var first = TeamPlanEvaluator.recommend(profile, 30, candidates, fivePlayers(), Side.T, new Rng(42L));
+        var second = TeamPlanEvaluator.recommend(profile, 30, candidates, fivePlayers(), Side.T, new Rng(42L));
+
+        assertEquals(first.selected(), second.selected());
+        assertEquals(first.candidateScores(), second.candidateScores());
+        assertEquals(first.reasons(), second.reasons());
+    }
+
+    @Test
+    void higherLeadershipPicksTheDesignatedIglsOwnTruePreferenceMoreReliably() {
+        GameplanDefinition planA = plan("rush-plan", Side.T, TacticArchetype.RUSH);
+        GameplanDefinition planB = plan("slow-plan", Side.T, TacticArchetype.SLOW_TEMPO);
+        List<GameplanDefinition> candidates = List.of(planA, planB);
+        IglProfile profile = new IglProfile(List.of(TacticArchetype.RUSH), 0.0, 0.0);
+        List<PlayerId> players = fivePlayers();
+
+        int highLeadershipCorrect = 0;
+        int lowLeadershipCorrect = 0;
+        for (int seed = 0; seed < 500; seed++) {
+            // java.util.Random's first nextDouble() draw is nearly seed-invariant for
+            // small consecutive seeds (its 48-bit LCG doesn't fully diffuse low seed
+            // bits in one step) -- empirically, raw seeds 0..499 collapse the first
+            // draw to about [0.72, 0.77] instead of spanning [0, 1). Since planA is
+            // scored first each iteration, that would make its noise draw nearly
+            // constant and starve this test's low-leadership variance. Multiplying by
+            // a large odd constant decorrelates the seed before construction; Rng's
+            // own sequencing and TeamPlanEvaluator's RNG-consumption order are
+            // untouched.
+            long mixedSeed = seed * 2654435761L;
+            if (TeamPlanEvaluator.recommend(profile, 100, candidates, players, Side.T, new Rng(mixedSeed))
+                    .selected().equals(planA)) {
+                highLeadershipCorrect++;
+            }
+            if (TeamPlanEvaluator.recommend(profile, 10, candidates, players, Side.T, new Rng(mixedSeed))
+                    .selected().equals(planA)) {
+                lowLeadershipCorrect++;
+            }
+        }
+
+        assertEquals(500, highLeadershipCorrect, "leadership=100 must be perfectly noise-free (deterministic ceiling)");
+        int finalLowLeadershipCorrect = lowLeadershipCorrect;
+        assertTrue(lowLeadershipCorrect < 500,
+                () -> "low-leadership picks (" + finalLowLeadershipCorrect + "/500) should be measurably less reliable");
+    }
+
+    @Test
+    void differentStylePreferencesSelectDifferentPlansAtFullLeadership() {
+        GameplanDefinition planA = plan("rush-plan", Side.T, TacticArchetype.RUSH);
+        GameplanDefinition planB = plan("slow-plan", Side.T, TacticArchetype.SLOW_TEMPO);
+        List<GameplanDefinition> candidates = List.of(planA, planB);
+        IglProfile prefersRush = new IglProfile(List.of(TacticArchetype.RUSH), 0.0, 0.0);
+        IglProfile prefersSlow = new IglProfile(List.of(TacticArchetype.SLOW_TEMPO), 0.0, 0.0);
+        List<PlayerId> players = fivePlayers();
+
+        var rushPick = TeamPlanEvaluator.recommend(prefersRush, 100, candidates, players, Side.T, new Rng(1L));
+        var slowPick = TeamPlanEvaluator.recommend(prefersSlow, 100, candidates, players, Side.T, new Rng(1L));
+
+        assertEquals(planA, rushPick.selected());
+        assertEquals(planB, slowPick.selected());
+    }
+
+    @Test
+    void reasonsIncludePreferredStyleWhenSelectedHasMaxStyleAffinity() {
+        GameplanDefinition planA = plan("rush-plan", Side.T, TacticArchetype.RUSH);
+        GameplanDefinition planB = plan("slow-plan", Side.T, TacticArchetype.SLOW_TEMPO);
+        IglProfile prefersRush = new IglProfile(List.of(TacticArchetype.RUSH), 0.0, 0.0);
+
+        var recommendation = TeamPlanEvaluator.recommend(prefersRush, 100, List.of(planA, planB), fivePlayers(), Side.T, new Rng(1L));
+
+        assertTrue(recommendation.reasons().contains(ReasonCode.PREFERRED_STYLE));
+    }
+
+    @Test
+    void reasonsIncludeLowLeadershipBelowFiftyOnly() {
+        GameplanDefinition planA = plan("rush-plan", Side.T, TacticArchetype.RUSH);
+
+        var low = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 30, List.of(planA), fivePlayers(), Side.T, new Rng(1L));
+        var high = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 70, List.of(planA), fivePlayers(), Side.T, new Rng(1L));
+
+        assertTrue(low.reasons().contains(ReasonCode.LOW_LEADERSHIP));
+        assertFalse(high.reasons().contains(ReasonCode.LOW_LEADERSHIP));
+    }
+
+    @Test
+    void candidateScoresAreSortedBestFirst() {
+        GameplanDefinition planA = plan("rush-plan", Side.T, TacticArchetype.RUSH);
+        GameplanDefinition planB = plan("slow-plan", Side.T, TacticArchetype.SLOW_TEMPO);
+        IglProfile prefersRush = new IglProfile(List.of(TacticArchetype.RUSH), 0.0, 0.0);
+
+        var recommendation = TeamPlanEvaluator.recommend(prefersRush, 100, List.of(planA, planB), fivePlayers(), Side.T, new Rng(1L));
+
+        assertEquals(2, recommendation.candidateScores().size());
+        assertTrue(recommendation.candidateScores().get(0).totalScore()
+                >= recommendation.candidateScores().get(1).totalScore());
+    }
+
+    @Test
+    void assignmentBindsCandidatesPositionallyToOrderedPlayers() {
+        GameplanDefinition planA = plan("rush-plan", Side.T, TacticArchetype.RUSH);
+        List<PlayerId> players = fivePlayers();
+
+        var recommendation = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50, List.of(planA), players, Side.T, new Rng(1L));
+
+        assertEquals(players, recommendation.assignment().playerBySlot());
+        assertEquals(planA, recommendation.assignment().plan());
+    }
+}

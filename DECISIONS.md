@@ -4222,3 +4222,69 @@ guarded condition can occur under anything this slice ships.
 
 Reference the plan file:
 `docs/superpowers/plans/2026-09-18-block-i-p6-phase-graph-conditional-calls.md`.
+
+## 2026-09-18 — Block I P7: personal IGL attention cost
+
+**Decision:** Implemented per
+`docs/superpowers/plans/2026-09-18-block-i-p7-personal-igl-cost.md`.
+
+**The mechanism:** being the designated IGL now carries a constant, explicit
+personal attention cost, paid entirely inside `DuelModel.tReact`. When a
+combatant is flagged `designatedIgl`, `tReact` computes an *effective*
+GameSense for that combatant — the real `attributes().gameSense()` reduced by
+a fraction that scales with the same combatant's `leadership`: 0.35 lost at
+`leadership == 0`, down to 0.25 lost at `leadership == 100`, linearly
+interpolated between the two (`IGL_ATTENTION_COST_MAX`/`_MIN`, both unsourced
+placeholders pending P10 calibration). Every other input to `tReact` — the
+stored `Reaction` attribute, expectation-driven surprise, the flash-penalty
+multiplier — is untouched, and the effective-GameSense substitution only ever
+happens for a designated IGL; a non-designated combatant's `tReact` is
+byte-identical to the pre-P7 formula regardless of their own leadership. At
+`gameSense == 0` the cost has no term to act on and vanishes by construction,
+independent of designation or leadership — asserted directly rather than left
+to formula inspection. `tAim`'s own separate GameSense read (`preAimFactor`)
+is out of scope for this slice and was not touched.
+
+**Why `leadership` was reused as the scaling attribute rather than adding a new
+one:** it already exists on `Attributes`, and P5 already spends it on
+recommendation/decision quality — how reliably a designated IGL's own
+preferred plan survives the noisy selection draw. P7's use is a second,
+mechanically distinct consequence of the same underlying concept ("how good a
+leader are you") rather than a redundant attribute invented to cover one
+formula: a strong leader is both a more reliable decision-maker (P5) and less
+personally burdened by the act of calling (P7), and both draw on the same
+number instead of forcing two attributes to be kept in sync by hand.
+
+**The three-level compatibility-constructor pattern, and why it was chosen
+over a narrower single-site change:** `Combatant` gained a trailing
+`designatedIgl` record component, `Player` gained a mirrored
+`isDesignatedIgl` field, and `RoundSetup.PlayerSetup` gained the same field
+one level further out — each as a new canonical constructor, with every
+existing shorter constructor preserved and now defaulting the new field to
+`false`. This is the identical shape `RoundSetup` already established for
+`gameplanZoneObjectives`, not a new convention: stack a canonical constructor,
+default outward through the old ones, so every pre-P7 call site — test
+fixtures, `viewer.LiveRound`, batch tooling — keeps compiling and keeps its
+exact prior behavior with zero edits. The full regression suite staying green
+across all three levels is the verification of that claim, not a separate
+check. The single point where the flag actually crosses from `Player` into
+`Combatant` is `RoundSimulator.toCombatant`, the one production path that
+builds a `Combatant` from live match state; `StandardRound.assemble` is the
+mirrored crossing point one level up, from `RoundSetup.PlayerSetup` into
+`Player`.
+
+**The deliberate scope boundary:** this slice proves the attention-cost
+mechanism against a designation supplied directly by a test or by
+`RoundSetup.PlayerSetup.isDesignatedIgl`, not against a real selector-driven
+production designation — there is still no code path that decides, from
+roster/strategy state, who a side's IGL actually is. This mirrors how P6
+shipped a proven-but-not-yet-reachable phase-graph/call-delivery mechanism
+ahead of any production wiring that exercises it, and matches §12's own
+framing of P6 and P7 as independent slices that happen to share an input
+concept (IGL designation) rather than a producer/consumer pair where one
+depends on the other's completion.
+
+**Verification:** the full project suite (`engine`, `batch`, `viewer`,
+`tools`) passes after this slice, `engine` alone at 589 tests — unchanged
+from immediately before this slice, since Task 6 added no new tests of its
+own, only this decisions-log entry.

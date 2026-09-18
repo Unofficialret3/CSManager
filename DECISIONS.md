@@ -4071,3 +4071,132 @@ takes `orderedPlayers` and binds them exactly as it receives them.
 needed to load real `data/tactics/*.json` fixtures at test time - fixed by
 mirroring the identical convention already established in `engine/build.gradle.kts`
 and `tools/build.gradle.kts`, not a new pattern.
+
+## 2026-09-18 — Block I P6: phase graphs, typed predicates, restricted evidence, call delivery, dead-IGL policy, utility coordination
+
+**Decision:** Implemented per
+`docs/superpowers/plans/2026-09-18-block-i-p6-phase-graph-conditional-calls.md`,
+which implements
+`docs/superpowers/specs/2026-09-18-block-i-p6-phase-graph-conditional-calls-design.md`.
+`engine.tactics` gains a bounded phase graph (`GameplanPlan`/`GameplanPhase`/
+`PhaseTransition`/`TransitionKind`) wrapping existing `GameplanDefinition`s as
+nodes, a closed three-valued (`TriState`) predicate vocabulary (`CallPredicate`'s
+seven permitted types plus bounded `AllOf`/`AnyOf` composition), a
+`RestrictedRoundView`/`TeammateStatus`/`BombStateSummary` immutable evidence
+snapshot, a typed `Call` payload with revision/expiry semantics, and
+`ReadinessStage`/`UtilityReadiness` utility-coordination tracking. `engine.ai`
+gains `GameplanPhaseExecutor`, a `RoundDriver` decorator that evaluates phase
+transitions, delivers calls, and tracks utility readiness once per tick, plus two
+new package-private mutators on `TacticalAi`. `engine.perception.BeliefState`
+gains one additive read-only accessor, `allBeliefs()`.
+
+**The key architectural finding that shaped this whole slice:** grounding traced
+through the pre-round `Engine`/`Controller`/`Decision`/`RoundDecisionView`
+protocol P2 built out and found it was never actually activated — `Decision` is
+still `sealed interface Decision permits Acknowledge`, `RoundDecisionView` is
+still the content-free `record RoundDecisionView(Side side, int roundIndex)`, and
+P5's `TeamPlanEvaluator` runs entirely before `Engine` even exists (inside
+`Scenario.toRoundSetup(Rng)`), bypassing the protocol completely. That's a real,
+already-shipped divergence from IGL-prework's own critical-review table, which
+called for defining the protocol's contract in P2 and consuming it in P5, adding
+live evidence in P6. Retrofitting P6 onto a protocol that was never wired to
+anything would mean building the wiring for the first time under P6's own name
+while also bolting on live in-round evidence — two unrelated problems solved
+badly at once. P6 instead builds an entirely new in-round mechanism,
+`engine.ai.GameplanPhaseExecutor implements RoundDriver`, mirroring
+`KnowledgeBasedFacing`'s own proven decorator pattern: wrap another
+`RoundDriver`, do per-tick work, delegate the rest unchanged. This requires zero
+changes to `engine.core` — not `RoundSetup`, not `StandardRound`, not
+`RoundSimulator` — because implementing an interface from `engine.ai` is not an
+import-direction violation, and `RoundSimulator.advanceOneTick()`'s existing call
+order (`deliverPendingComms()` → `driver.advanceOneTick(round)` → movement/
+perception/combat) already gives "after comms delivery, before local action
+decisions" for free once `GameplanPhaseExecutor`'s own work runs as that
+`driver.advanceOneTick` call. The `Engine`/`Controller`/`Decision` protocol
+remains exactly as P2 left it, still dormant.
+
+**Why `RestrictedRoundView` is a new type rather than a grown `RoundDecisionView`:**
+`RoundDecisionView` is fundamentally a pre-round type — it exists at the moment a
+`RoundStart` decision is being made, before any round tick has run, before any
+belief state has accumulated sightings or comms. `RestrictedRoundView` needs to
+carry live, tick-by-tick in-round evidence — a designated IGL's own decayed enemy
+beliefs, current teammate zones/alive status, current bomb state — none of which
+has any meaning at `RoundDecisionView`'s pre-round moment. Growing
+`RoundDecisionView` to also cover this would mean overloading one type with two
+irreconcilable lifecycles, one of which (the round-in-progress one) is exactly the
+concern IGL-prework's critical-review table flagged as the reason to defer live
+evidence to P6. A new, separate type keeps each lifecycle's own invariants honest.
+
+**Why the phase graph wraps unmodified `GameplanDefinition`s as nodes rather than
+changing that type:** `GameplanPlan`/`GameplanPhase` are additive —
+`GameplanDefinition` itself gained no new fields or constructors. Every P3-P5
+caller that only ever knew about a single-phase plan keeps compiling and behaving
+identically; a plan with exactly one phase and no transitions is just a trivial
+one-node graph, and `GameplanPhaseExecutor` explicitly skips its own per-tick
+view-building/transition-evaluation work in that case, so the common case costs
+nothing extra at runtime either.
+
+**The three-valued (`TriState`) predicate design:** `CallPredicate.evaluate`
+returns `TRUE`/`FALSE`/`UNKNOWN`, combined through Kleene-logic `and`/`or` in
+`AllOf`/`AnyOf`, and a transition only fires on `TRUE` — never on `UNKNOWN`.
+`EnemyConfidenceInZoneAtLeast` never returns `FALSE` by construction: absence of a
+sighting is not proof of emptiness, so failing to clear the confidence threshold
+in a zone returns `UNKNOWN`, not `FALSE` — a predicate can assert "I know the
+enemy is there," never "I know the enemy is not there." `EstimatedResistanceAtMost`
+never estimates `LOW` off silence either: it only reports `LOW` when the observing
+zone's own confidence is below a low threshold *and* an explicitly-authored
+`alternativeZones` list shows fresh, high confidence elsewhere — positive evidence
+the enemy is committed somewhere else, not merely evidence the observer hasn't
+looked. Two zones with no evidence anywhere read as `MEDIUM`, never `LOW`. Both
+designs make "reject arbitrary expressions" and "lack of a sighting is not proof
+of emptiness" structural properties of the type, not documentation the type could
+be misused against.
+
+**Why `TacticalAi`'s `roleAssignments`/`gameplanUtilityObjectives` becoming
+mutable was a small, low-risk change:** P4 had already built the "take a player's
+existing F6 role, rebind its zone, ensure the call-mechanic rules exist" merge as
+a pure, static, per-player helper, invoked once at construction. P6 needed the
+identical merge callable again, per player, at runtime, on call delivery — so
+`roleAssignments` became a mutable `LinkedHashMap` (matching a dozen sibling
+fields already mutable the same way, e.g. `currentZone`/`lastSiteChoice`), and a
+new package-private `applyGameplanZoneCall` invokes the *same* P4 merge helper
+for one player. `applyGameplanUtilityCall` does the equivalent put/remove for the
+utility-objective map. Neither is a new mechanism; both are the existing P4
+merge, called later and narrower.
+
+**Two deliberate scope simplifications made during grounding, recorded in the
+design spec:** utility readiness (`ReadinessStage`/`UtilityReadiness`) is
+tick-estimate-only — a delivered call with a utility objective advances `CALLED`
+→ `THROWN` → `BLOOMED_OR_DETONATED` on fixed tick offsets from delivery, provided
+the thrower stays alive, rather than observing the real throw/bloom/detonation
+events. That would require a new `TacticalAi` accessor and read access into
+`UtilityPlanner`'s execution internals or `GrenadeFlight`/`SmokeCloud`/
+`FlashBang`'s own physical state — surface this slice doesn't otherwise need to
+touch, so it's flagged as a follow-up rather than silently dropped. Second,
+reservation supersession relies on `UtilityPlanner.Reservation`'s existing
+`untilTick` timeout rather than precise early-clearing on death/call-change/
+lost-inventory: `Reservation` tracks no thrower identity (it's side-wide, not
+per-player) and reserves a `GridPosition`, not the `ZoneId` a gameplan call
+actually specifies, so matching one to clear early would mean guessing at
+`UtilityPlanner`'s own internal target selection from the outside. A stale
+reservation simply times out unconsumed instead.
+
+**The no-designated-IGL gap Task 12's own testing surfaced and fixed:** a side
+running a `PRE_AGREED`-only plan with no designated IGL configured could never
+transition at all — `advancePhaseGraph` built a `RestrictedRoundView` only when
+an IGL was present, and skipped every transition whenever that view was `null`,
+including own-team/timer transitions (`ElapsedRoundTicksAtLeast`,
+`OwnSurvivorCount`, `BombStateIs`) that need no live IGL evidence to evaluate.
+The fix builds the view unconditionally, degrading gracefully with no IGL present
+(`observerGameSense` defaults to a neutral `50.0`, `enemyBeliefs` is empty)
+rather than gating construction on IGL presence, so own-team/timer facts remain
+evaluable regardless. `CALLER_ISSUED` transitions are still correctly gated on
+`iglAlive` (now checked directly rather than inferred from view nullness). Fixing
+that surfaced a second, previously latent gap: `Call.issuer()` required
+non-null, but a `PRE_AGREED` transition firing with no designated IGL now
+legitimately issues a call with no live IGL to attribute it to — `Call` now
+accepts a null `issuer` for exactly that case, a pure widening of its contract
+since no production code or existing test read `Call.issuer()`.
+
+Reference the plan file:
+`docs/superpowers/plans/2026-09-18-block-i-p6-phase-graph-conditional-calls.md`.

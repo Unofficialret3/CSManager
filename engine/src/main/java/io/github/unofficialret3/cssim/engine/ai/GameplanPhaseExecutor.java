@@ -25,10 +25,12 @@ import io.github.unofficialret3.cssim.engine.tactics.GameplanPhase;
 import io.github.unofficialret3.cssim.engine.tactics.GameplanPlan;
 import io.github.unofficialret3.cssim.engine.tactics.GameplanSlot;
 import io.github.unofficialret3.cssim.engine.tactics.PhaseTransition;
+import io.github.unofficialret3.cssim.engine.tactics.ReadinessStage;
 import io.github.unofficialret3.cssim.engine.tactics.RestrictedRoundView;
 import io.github.unofficialret3.cssim.engine.tactics.TeammateStatus;
 import io.github.unofficialret3.cssim.engine.tactics.TransitionKind;
 import io.github.unofficialret3.cssim.engine.tactics.TriState;
+import io.github.unofficialret3.cssim.engine.tactics.UtilityReadiness;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -59,6 +61,13 @@ public final class GameplanPhaseExecutor implements RoundDriver {
     /** How long after delivery a call remains valid to apply (roadmap I, P6/§7.3).
      *  Unsourced placeholder. */
     static final int CALL_EXPIRY_WINDOW_TICKS = 200;
+    /** Tick-estimate delay from a delivered utility call to the thrower actually
+     *  throwing (roadmap I, P6/§7.4) — a deliberate simplification, not an
+     *  observation of a real throw event. Unsourced placeholder. */
+    static final int THROW_DELAY_TICKS = 10;
+    /** Tick-estimate delay from throw to bloom/detonation (roadmap I, P6/§7.4) —
+     *  likewise a deliberate simplification. Unsourced placeholder. */
+    static final int BLOOM_DELAY_TICKS = 15;
 
     private final RoundDriver wrapped;
     private final TacticalAi tactical;
@@ -73,6 +82,7 @@ public final class GameplanPhaseExecutor implements RoundDriver {
     private final Map<Side, Integer> nextRevision = new LinkedHashMap<>();
     private final Map<PlayerId, Integer> lastDeliveredRevision = new LinkedHashMap<>();
     final List<Call> pendingCalls = new ArrayList<>();
+    private final List<UtilityReadiness> utilityReadiness = new ArrayList<>();
 
     private RoundSimulator simulator;
 
@@ -133,6 +143,7 @@ public final class GameplanPhaseExecutor implements RoundDriver {
             advancePhaseGraph(entry.getKey(), entry.getValue(), round);
         }
         deliverPendingCalls();
+        advanceUtilityReadiness();
         wrapped.advanceOneTick(round);
     }
 
@@ -195,8 +206,45 @@ public final class GameplanPhaseExecutor implements RoundDriver {
                 GameplanSlot slot = targetPhase.definition().slots().get(slotIndex);
                 tactical.applyGameplanZoneCall(recipient, slot.zoneObjective());
                 tactical.applyGameplanUtilityCall(recipient, slot.utilityObjective());
+                if (slot.utilityObjective().isPresent()) {
+                    utilityReadiness.add(new UtilityReadiness(recipient, ReadinessStage.CALLED, now));
+                }
             }
         }
+    }
+
+    private void advanceUtilityReadiness() {
+        if (simulator == null) return;
+        int now = simulator.currentTick();
+        List<UtilityReadiness> updated = new ArrayList<>(utilityReadiness.size());
+        for (UtilityReadiness readiness : utilityReadiness) {
+            if (!isAlive(readiness.thrower())) {
+                updated.add(readiness);
+                continue;
+            }
+            int elapsed = now - readiness.tick();
+            if (readiness.stage() == ReadinessStage.CALLED && elapsed >= THROW_DELAY_TICKS) {
+                updated.add(new UtilityReadiness(readiness.thrower(), ReadinessStage.THROWN, now));
+            } else if (readiness.stage() == ReadinessStage.THROWN && elapsed >= BLOOM_DELAY_TICKS) {
+                updated.add(new UtilityReadiness(readiness.thrower(), ReadinessStage.BLOOMED_OR_DETONATED, now));
+            } else {
+                updated.add(readiness);
+            }
+        }
+        utilityReadiness.clear();
+        utilityReadiness.addAll(updated);
+    }
+
+    /** Package-private test seam: this thrower's current readiness, if any. */
+    Optional<UtilityReadiness> utilityReadinessForTesting(PlayerId thrower) {
+        return utilityReadiness.stream().filter(r -> r.thrower().equals(thrower)).findFirst();
+    }
+
+    /** Package-private test seam: seeds a {@code CALLED} entry at the current tick,
+     *  bypassing normal call delivery — lets a test isolate readiness *progression*
+     *  from phase-transition/call-delivery timing. */
+    void seedUtilityReadinessForTesting(PlayerId thrower) {
+        utilityReadiness.add(new UtilityReadiness(thrower, ReadinessStage.CALLED, simulator.currentTick()));
     }
 
     private RestrictedRoundView buildView(Side side, PlayerId igl, RoundState round, int now) {

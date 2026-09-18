@@ -95,13 +95,30 @@ public record RoundSetup(
      * One player's identity, side, spawn position and skills — everything
      * {@code StandardRound.assemble} needs to construct a {@link Player}.
      *
-     * @param id          player identity
-     * @param side        team side
-     * @param spawn       where this player starts, in map units
-     * @param attributes  skill attributes
-     * @param disposition tactical preferences (roadmap F5)
+     * @param id              player identity
+     * @param side            team side
+     * @param spawn           where this player starts, in map units
+     * @param attributes      skill attributes
+     * @param disposition     tactical preferences (roadmap F5)
+     * @param isDesignatedIgl whether this player is their side's designated IGL
+     *                        (roadmap I, P7/§9) — fixed for the whole round
      */
-    public record PlayerSetup(PlayerId id, Side side, Position spawn, Attributes attributes, Disposition disposition) {
+    public record PlayerSetup(PlayerId id, Side side, Position spawn, Attributes attributes, Disposition disposition,
+            boolean isDesignatedIgl) {
+
+        /**
+         * Creates a player setup with no IGL designation (roadmap I, P0-P6 behavior,
+         * unchanged) — every caller predating roadmap I's P7.
+         *
+         * @param id          player identity
+         * @param side        team side
+         * @param spawn       where this player starts, in map units
+         * @param attributes  skill attributes
+         * @param disposition tactical preferences (roadmap F5)
+         */
+        public PlayerSetup(PlayerId id, Side side, Position spawn, Attributes attributes, Disposition disposition) {
+            this(id, side, spawn, attributes, disposition, false);
+        }
 
         /**
          * Validates a player setup.

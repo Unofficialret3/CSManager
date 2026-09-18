@@ -58,7 +58,8 @@ public final class StandardRound {
         List<Player> players = new ArrayList<>();
         for (RoundSetup.PlayerSetup spec : setup.players()) {
             Mover mover = new Mover(map, spec.spawn(), MOVE_SPEED_UNITS_PER_SECOND);
-            players.add(new Player(spec.id(), spec.side(), mover, spec.attributes(), spec.disposition()));
+            players.add(new Player(spec.id(), spec.side(), mover, spec.attributes(), spec.disposition(),
+                    spec.isDesignatedIgl()));
         }
 
         // These rules/site zones aren't carried by RoundSetup (see its class Javadoc) and are

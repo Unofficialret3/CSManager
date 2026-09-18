@@ -112,4 +112,23 @@ class RoundSetupTest {
         assertThrows(NullPointerException.class,
                 () -> new RoundSetup.PlayerSetup(new PlayerId(1), Side.T, spawn, Attributes.AVERAGE, null));
     }
+
+    @Test
+    void playerSetupFiveArgConstructorDefaultsToNotDesignatedIgl() {
+        GridMap map = openMap();
+        var spawn = map.cellCenter(new GridPosition(0, 0));
+        var setup = new RoundSetup.PlayerSetup(new PlayerId(1), Side.T, spawn, Attributes.AVERAGE, Disposition.NEUTRAL);
+
+        assertFalse(setup.isDesignatedIgl());
+    }
+
+    @Test
+    void playerSetupSixArgConstructorCarriesAnExplicitDesignation() {
+        GridMap map = openMap();
+        var spawn = map.cellCenter(new GridPosition(0, 0));
+        var setup = new RoundSetup.PlayerSetup(
+                new PlayerId(1), Side.T, spawn, Attributes.AVERAGE, Disposition.NEUTRAL, true);
+
+        assertTrue(setup.isDesignatedIgl());
+    }
 }

@@ -585,13 +585,13 @@ public final class RoundSimulator {
     }
 
     /** Internal projection uses current movement, health, distance, flash penalty
-     * (roadmap H2) and belief-based expectation. */
+     * (roadmap H2), belief-based expectation, and IGL designation (roadmap I, P7). */
     private Combatant toCombatant(Player self, Player opponent) {
         double distance = distanceBetween(self, opponent);
         double expectation = expectationOf(self, opponent);
         return new Combatant(
                 self.attributes(), defaultWeapon, distance, movement.get(self.id()), expectation, false,
-                self.health(), self.flashPenalty(engine.state().tickIndex()), false);
+                self.health(), self.flashPenalty(engine.state().tickIndex()), self.isDesignatedIgl());
     }
 
     /**

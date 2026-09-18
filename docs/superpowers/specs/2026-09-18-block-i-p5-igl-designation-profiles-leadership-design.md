@@ -43,7 +43,12 @@ any consumer existed.
 - **`GameplanAssignment`'s own Javadoc names this slice by number**: "This type does
   not validate that `plan.side()` matches the actual `Side` of the bound players —
   that check, when needed, belongs to whichever future slice (Block I's P5) auto-binds
-  players to slots." This slice adds that validation.
+  players to slots." This slice satisfies it at `TeamPlanEvaluator.recommend`'s own
+  boundary (every candidate's `side()` must equal the requested `side`, checked before
+  any RNG draw) plus structurally at its one real call site (§7): `Scenario
+  .toRoundSetup(Rng)` only ever passes a side's own already-side-partitioned player
+  list as `orderedPlayers`, so a genuine side/player mismatch cannot arise from that
+  call site by construction, not merely by convention.
 - **`GameplanDefinition.tags()` already exists specifically for this slice** — its
   Javadoc: "read by Block I's later P5 IGL-preference matching, not by this slice."
   `styleAffinity` (below) is that consumer.
@@ -232,32 +237,66 @@ themselves, no separate accessor (YAGNI).
 
 ## 6. `RoundSetup`/`StandardRound` wiring — closing P3's documented gap
 
-`RoundSetup` gains `List<GameplanAssignment> gameplanAssignments` (0, 1, or 2
-entries — at most one per `Side`; default `List.of()` via a compatibility
-constructor preserves every existing caller byte-for-byte). Its compact constructor
-validates: no two assignments share a `Side`; every `PlayerId` in each assignment's
-`playerBySlot` is present in `players` with a matching `Side` — the exact validation
-`GameplanAssignment`'s own Javadoc assigns to this slice.
+**A real constraint this design must respect:** `engine.core` (where `RoundSetup`
+lives) must never import `engine.tactics` — `engine.tactics` already imports
+`engine.core` (`GameplanDefinition` imports `Side`), so a direct `engine.core` →
+`engine.tactics` edge (e.g. `RoundSetup` holding a `GameplanAssignment` or a
+`UtilityObjective`-valued map) would be a genuine two-node package cycle, not merely
+a style violation. `RoundSetup` therefore carries only the **flattened** result —
+types `engine.core`/`engine.map` already own — never the typed `GameplanAssignment`
+itself.
 
-`StandardRound.assemble` merges both assignments' `zoneObjectivesByPlayer()`/
-`utilityObjectivesByPlayer()` (via `LinkedHashMap`, never `HashMap`, per CLAUDE.md)
-into the combined maps `TacticalAi`'s existing 9-arg constructor already expects,
-calling that constructor instead of the 7-arg one whenever `gameplanAssignments` is
-non-empty (and the 7-arg one, unchanged, whenever it's empty — preserving identical
-behavior for every setup that predates this slice).
+`RoundSetup` gains `Map<PlayerId, ZoneId> gameplanZoneObjectives` (default `Map.of()`
+via a compatibility constructor — every existing caller keeps compiling and behaving
+identically; `ZoneId` is `engine.map`, already a `RoundSetup` dependency, so this
+introduces no new package edge). No validation beyond `Map.copyOf` is added — this
+exactly mirrors `roleAssignments`' own existing precedent in this same record (also
+un-cross-validated against `players`), and `TacticalAi`'s own `gameplanZoneObjectives`
+field has no such validation either.
 
-## 7. First consumer — `batch.Scenario`
+`gameplanUtilityObjectives` production wiring is **not** added by this slice:
+`UtilityObjective` is an `engine.tactics` type, so it hits the exact same cycle
+constraint. Its status is unchanged from before this slice — proven only by P3's own
+dedicated test harness, not the production path. Nothing regresses; nothing new is
+promised for it either.
+
+`StandardRound.assemble` always calls `TacticalAi`'s 9-arg constructor now (`setup
+.gameplanZoneObjectives()`, `Map.of()` for utility objectives) — never branches on
+emptiness, because the 9-arg constructor with two empty maps is already, by its own
+constructor-delegation chain, byte-for-byte identical to the 7-arg constructor. Every
+setup that predates this slice supplies `Map.of()` via `RoundSetup`'s compatibility
+constructor, so behavior is unchanged for it.
+
+## 7. First consumer — a new `batch.Scenario.toRoundSetup(Rng)` overload
+
+**A second real constraint:** the evaluator's noise draw needs an `Rng`, but
+`Scenario.toRoundSetup()` runs *before* a round's `Engine` (and its one, match-wide
+`Rng`) exists — `StandardRound.assemble(RoundSetup, long)`'s own convenience overload
+creates that `Engine` *from* the already-built `RoundSetup`. Full unification of a
+pre-round IGL decision with the match's single RNG stream is `DecisionPoint`
+territory (P6/P8, per `roadmap.md`'s "soon `Seed + MatchSetup + input sequence`"
+framing) — out of scope here. This slice takes the conservative, honest path
+instead: an explicit new overload, not a change to the existing one.
 
 `Scenario` gains `List<GameplanDefinition> candidatePlans` (default `List.of()` via a
-compatibility constructor — every existing `Scenario` construction keeps compiling
-and behaving identically). `toRoundSetup()`, for each roster/side: filters
-`candidatePlans` to that side's `Side` and this scenario's own `map().mapId()`; if
-the roster's `iglName` is non-blank **and** that filtered list is non-empty, resolves
-the named member's `IglProfile` and `Attributes.leadership()`, calls `TeamPlanEvaluator
-.recommend(...)` with that side's ordered `PlayerId`s, and folds the resulting
-`Recommendation.assignment()` into `RoundSetup.gameplanAssignments`. Otherwise, that
-side contributes nothing — identical to pre-P5 behavior. This is the "first
-implemented consumer" IGL-prework requires before `Leadership` may be added (§5).
+compatibility constructor). The existing no-arg `toRoundSetup()` is **unchanged** —
+still produces `gameplanZoneObjectives = Map.of()` unconditionally, identical to
+today, regardless of `candidatePlans`/designation. A new overload,
+`toRoundSetup(Rng rng)`, additionally: for each roster/side, filters `candidatePlans`
+to that side's `Side` and this scenario's own `map().mapId()`; if the roster's
+`iglName` is non-blank **and** that filtered list is non-empty, resolves the named
+member's `IglProfile` and `Attributes.leadership()`, calls `TeamPlanEvaluator
+.recommend(...)` with that side's ordered `PlayerId`s and the caller-supplied `rng`,
+and folds the resulting `Recommendation.assignment().zoneObjectivesByPlayer()` into
+one combined map passed to `RoundSetup`'s new field — mirroring exactly how the
+existing loop already builds one combined `roleAssignments` map across both teams.
+
+This satisfies "Add Leadership only with its first implemented consumer" (§5): the
+overload plus its dedicated integration test (§8.5) is a real, tested, working
+consumer. `BatchRunner`/`LiveRound`'s existing call sites are **not** modified — they
+keep calling the plain `toRoundSetup()`, unaffected, exactly matching P3's own
+scoping precedent (P3 also stopped at "proven via a dedicated test harness," not full
+default-path CLI/viewer wiring, for its own vertical slice).
 
 ## 8. Testing plan
 
@@ -267,8 +306,7 @@ comparisons are measurable; recommendation reads are pure."
 1. **Contracts**: `IglProfile`/`Roster` validation (NaN/out-of-range rejection,
    duplicate-tag rejection, blank `iglName` resolution, unknown `iglName` rejection);
    `TeamPlanEvaluator` determinism (same seed ⇒ same `Recommendation`, byte-for-byte);
-   side-mismatch candidate rejection; `RoundSetup`'s new cross-side/duplicate-side
-   validation.
+   side-mismatch candidate rejection.
 2. **Quality comparison** (same style, different Leadership): two designated IGLs
    with identical `tagPreferenceOrder`/`riskTolerance` but different `leadership`
    must show a measurably different rate of `selected` matching the noise-free
@@ -279,14 +317,14 @@ comparisons are measurable; recommendation reads are pure."
    distributions over a fixed candidate set.
 4. **Purity**: calling `recommend` twice with identical inputs and RNG state
    produces identical `Recommendation`s; no argument is mutated.
-5. **Integration**: a `Scenario` with a designated IGL and candidate plans produces a
-   `RoundSetup` whose `TacticalAi` actually receives the selected plan's zone
-   objectives (a `GameplanBehaviorComparisonTest`-style harness, per P3's own
-   precedent, proving the wiring is live end-to-end, not just unit-tested in
-   isolation).
+5. **Integration**: a `Scenario` with a designated IGL and candidate plans, run
+   through the new `toRoundSetup(Rng)` overload, produces a `RoundSetup` whose
+   `TacticalAi` actually receives the selected plan's zone objectives (a
+   `GameplanBehaviorComparisonTest`-style harness, per P3's own precedent, proving the
+   wiring is live end-to-end, not just unit-tested in isolation).
 6. **Regression**: every existing `Attributes`/`Roster`/`Scenario`/`RoundSetup`/
-   `StandardRound` test — none of which supply `leadership`, `iglName`, or
-   `candidatePlans` — must stay green unmodified.
+   `StandardRound` test — including every call to the existing no-arg
+   `toRoundSetup()`, which stays behaviorally identical — must stay green unmodified.
 7. Full `./gradlew test` stays green throughout.
 
 ## 9. Self-review
@@ -299,8 +337,18 @@ comparisons are measurable; recommendation reads are pure."
   (`IglProfile`, `leadership`, `candidates`, `orderedPlayers`, `side`, `rng`) are all
   either already-existing engine types or this slice's own new types — no forward
   reference to anything not defined in this document. `RoundSetup`'s new field type
-  (`List<GameplanAssignment>`) is exactly what §6's merge logic and §7's consumer
-  wiring both produce and consume.
+  (`Map<PlayerId, ZoneId>`, deliberately *not* `List<GameplanAssignment>` — see §6's
+  package-cycle constraint) is exactly what §7's `toRoundSetup(Rng)` overload
+  produces by calling `.zoneObjectivesByPlayer()` on the evaluator's
+  `Recommendation.assignment()` before handing it to `RoundSetup`.
+- **Package-layering check (caught during grounding, before any task was written)**:
+  the first draft of this spec had `RoundSetup` hold a `List<GameplanAssignment>`
+  directly and validate cross-side/duplicate-side consistency inside it. Grounding
+  against the actual current import graph found this would make `engine.core` import
+  `engine.tactics` — which already imports `engine.core` (`GameplanDefinition`
+  imports `Side`) — a genuine two-node package cycle, not a style nitpick. Revised to
+  the flattened-`Map` design in §6/§7 specifically to avoid it; no other section
+  changed as a result.
 - **Scope**: larger than P4 in raw surface area (a new attribute threaded through
   every copy site, a new package, and closing a previously-undone integration gap
   P3 explicitly deferred) but every piece maps to an IGL-prework §5/§6 requirement or

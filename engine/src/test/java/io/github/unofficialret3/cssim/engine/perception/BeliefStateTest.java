@@ -212,4 +212,30 @@ class BeliefStateTest {
 
         assertTrue(unaccounted >= 0);
     }
+
+    @Test
+    void allBeliefsReturnsEveryTrackedLiveBeliefInInsertionOrderExcludingConfirmedDeaths() {
+        BeliefState beliefs = new BeliefState();
+        EnemyBelief first = new EnemyBelief(new PlayerId(6), new ZoneId("A_SITE"), 10, 0.8, InfoSource.SIGHT);
+        EnemyBelief second = new EnemyBelief(new PlayerId(7), new ZoneId("MID"), 12, 0.5, InfoSource.SOUND);
+        beliefs.update(first);
+        beliefs.update(second);
+        beliefs.update(new EnemyBelief(new PlayerId(8), new ZoneId("B_SITE"), 5, 0.9, InfoSource.SIGHT));
+        beliefs.recordConfirmedDeath(new PlayerId(8));
+
+        List<EnemyBelief> all = beliefs.allBeliefs();
+
+        assertEquals(List.of(first, second), all);
+    }
+
+    @Test
+    void allBeliefsIsDefensivelyCopied() {
+        BeliefState beliefs = new BeliefState();
+        beliefs.update(new EnemyBelief(new PlayerId(6), new ZoneId("A_SITE"), 10, 0.8, InfoSource.SIGHT));
+
+        List<EnemyBelief> snapshot = beliefs.allBeliefs();
+        beliefs.update(new EnemyBelief(new PlayerId(7), new ZoneId("MID"), 11, 0.5, InfoSource.SOUND));
+
+        assertEquals(1, snapshot.size());
+    }
 }

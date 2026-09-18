@@ -91,6 +91,17 @@ public final class BeliefState {
     }
 
     /**
+     * Returns every enemy belief currently tracked, in insertion order — the
+     * read-only accessor a restricted view (roadmap I, P6) exposes to a designated
+     * IGL, as opposed to {@link #beliefAbout}'s single-enemy lookup.
+     *
+     * @return every currently-tracked {@link EnemyBelief}, defensively copied
+     */
+    public List<EnemyBelief> allBeliefs() {
+        return List.copyOf(beliefs.values());
+    }
+
+    /**
      * How much this player should expect contact with one specific enemy, right now, in
      * the given zone — {@code Combatant.expectation()}'s input (roadmap C3/1.6).
      * {@link #NO_INFORMATION_EXPECTATION} unless a belief about that exact enemy exists

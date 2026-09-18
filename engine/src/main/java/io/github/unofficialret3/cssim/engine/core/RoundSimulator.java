@@ -591,7 +591,7 @@ public final class RoundSimulator {
         double expectation = expectationOf(self, opponent);
         return new Combatant(
                 self.attributes(), defaultWeapon, distance, movement.get(self.id()), expectation, false,
-                self.health(), self.flashPenalty(engine.state().tickIndex()));
+                self.health(), self.flashPenalty(engine.state().tickIndex()), false);
     }
 
     /**

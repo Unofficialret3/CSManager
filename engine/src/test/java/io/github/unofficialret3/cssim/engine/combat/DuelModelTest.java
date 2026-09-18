@@ -42,7 +42,7 @@ class DuelModelTest {
             Attributes attributes, WeaponDefinition weapon, double distance, MovementState movementState,
             double expectation, boolean armored, double flashPenalty) {
         return new Combatant(attributes, weapon, distance, movementState, expectation, armored,
-                Combatant.FULL_HEALTH, flashPenalty);
+                Combatant.FULL_HEALTH, flashPenalty, false);
     }
 
     // --- effectiveAim: the aim/rifling/awping split ---------------------------------

@@ -215,7 +215,7 @@ class TradeTest {
     void withExpectationPreservesFlashPenalty() {
         Combatant flashed = new Combatant(
                 Attributes.AVERAGE, weapon(30, 600), 300, MovementState.STANDING, 0.5, false,
-                Combatant.FULL_HEALTH, 0.6);
+                Combatant.FULL_HEALTH, 0.6, false);
 
         Combatant rebuilt = Trade.withExpectation(flashed, 0.9);
 
@@ -227,7 +227,7 @@ class TradeTest {
     void withHealthPreservesFlashPenalty() {
         Combatant flashed = new Combatant(
                 Attributes.AVERAGE, weapon(30, 600), 300, MovementState.STANDING, 0.5, false,
-                Combatant.FULL_HEALTH, 0.6);
+                Combatant.FULL_HEALTH, 0.6, false);
 
         Combatant rebuilt = Trade.withHealth(flashed, 40.0);
 

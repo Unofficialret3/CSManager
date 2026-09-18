@@ -144,12 +144,12 @@ public final class Trade {
     /** Package-private for direct testing, same reason {@code DuelModel.tReact} is. */
     static Combatant withExpectation(Combatant c, double expectation) {
         return new Combatant(c.attributes(), c.weapon(), c.distance(), c.movementState(), expectation, c.armored(),
-                c.health(), c.flashPenalty());
+                c.health(), c.flashPenalty(), c.designatedIgl());
     }
 
     /** Package-private for direct testing, same reason {@code DuelModel.tReact} is. */
     static Combatant withHealth(Combatant c, double health) {
         return new Combatant(c.attributes(), c.weapon(), c.distance(), c.movementState(), c.expectation(), c.armored(),
-                health, c.flashPenalty());
+                health, c.flashPenalty(), c.designatedIgl());
     }
 }

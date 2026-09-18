@@ -7,7 +7,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CombatantTest {
 
@@ -33,7 +35,7 @@ class CombatantTest {
 
     @Test
     void canonicalConstructorCarriesAnExplicitFlashPenalty() {
-        Combatant c = new Combatant(Attributes.AVERAGE, weapon(), 0, MovementState.STANDING, 0.5, false, 100.0, 0.75);
+        Combatant c = new Combatant(Attributes.AVERAGE, weapon(), 0, MovementState.STANDING, 0.5, false, 100.0, 0.75, false);
 
         assertEquals(0.75, c.flashPenalty());
     }
@@ -41,13 +43,13 @@ class CombatantTest {
     @Test
     void flashPenaltyBelowZeroThrows() {
         assertThrows(IllegalArgumentException.class,
-                () -> new Combatant(Attributes.AVERAGE, weapon(), 0, MovementState.STANDING, 0.5, false, 100.0, -0.01));
+                () -> new Combatant(Attributes.AVERAGE, weapon(), 0, MovementState.STANDING, 0.5, false, 100.0, -0.01, false));
     }
 
     @Test
     void flashPenaltyAboveOneThrows() {
         assertThrows(IllegalArgumentException.class,
-                () -> new Combatant(Attributes.AVERAGE, weapon(), 0, MovementState.STANDING, 0.5, false, 100.0, 1.01));
+                () -> new Combatant(Attributes.AVERAGE, weapon(), 0, MovementState.STANDING, 0.5, false, 100.0, 1.01, false));
     }
 
     @Test
@@ -72,5 +74,27 @@ class CombatantTest {
     void nullAttributesThrows() {
         assertThrows(NullPointerException.class,
                 () -> new Combatant(null, weapon(), 0, MovementState.STANDING, 0.5, false));
+    }
+
+    @Test
+    void sixArgConvenienceConstructorDefaultsToNotDesignatedIgl() {
+        Combatant c = new Combatant(Attributes.AVERAGE, weapon(), 0, MovementState.STANDING, 0.5, false);
+
+        assertFalse(c.designatedIgl());
+    }
+
+    @Test
+    void sevenArgConvenienceConstructorDefaultsToNotDesignatedIgl() {
+        Combatant c = new Combatant(Attributes.AVERAGE, weapon(), 0, MovementState.STANDING, 0.5, false, 40.0);
+
+        assertFalse(c.designatedIgl());
+    }
+
+    @Test
+    void canonicalConstructorCarriesAnExplicitDesignatedIglFlag() {
+        Combatant c = new Combatant(
+                Attributes.AVERAGE, weapon(), 0, MovementState.STANDING, 0.5, false, 100.0, 0.75, true);
+
+        assertTrue(c.designatedIgl());
     }
 }

@@ -27,6 +27,13 @@ import java.util.Objects;
  *                       past full blindness). Externally supplied, same as {@code
  *                       expectation}: {@code engine.core.Player#flashPenalty} is the
  *                       real source (roadmap H2). Read by {@link DuelModel#tReact}
+ * @param designatedIgl  whether this combatant is currently their side's designated
+ *                       IGL (roadmap I, P7/§9) — {@code false} for every pre-P7 call
+ *                       site via the convenience constructors below. Externally
+ *                       supplied, same as {@code expectation}/{@code flashPenalty}:
+ *                       {@code engine.core.Player#isDesignatedIgl} is the real source.
+ *                       Read by {@link DuelModel#tReact}, which also reads {@code
+ *                       attributes().leadership()} when this is {@code true}
  */
 public record Combatant(
         Attributes attributes,
@@ -36,7 +43,8 @@ public record Combatant(
         double expectation,
         boolean armored,
         double health,
-        double flashPenalty) {
+        double flashPenalty,
+        boolean designatedIgl) {
 
     /** CS's fixed starting health — a game rule, not a skill attribute. */
     public static final double FULL_HEALTH = 100.0;
@@ -83,7 +91,7 @@ public record Combatant(
     public Combatant(
             Attributes attributes, WeaponDefinition weapon, double distance, MovementState movementState,
             double expectation, boolean armored) {
-        this(attributes, weapon, distance, movementState, expectation, armored, FULL_HEALTH, 0.0);
+        this(attributes, weapon, distance, movementState, expectation, armored, FULL_HEALTH, 0.0, false);
     }
 
     /**
@@ -101,6 +109,6 @@ public record Combatant(
     public Combatant(
             Attributes attributes, WeaponDefinition weapon, double distance, MovementState movementState,
             double expectation, boolean armored, double health) {
-        this(attributes, weapon, distance, movementState, expectation, armored, health, 0.0);
+        this(attributes, weapon, distance, movementState, expectation, armored, health, 0.0, false);
     }
 }

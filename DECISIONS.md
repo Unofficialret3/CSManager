@@ -3983,3 +3983,91 @@ currently a no-op given the data (every zone in `data/` is `A_SITE` or `B_SITE`,
 already covered by the existing site checks), but it would matter the moment a non-site
 F6 role assignment (e.g. a `MapControl` player pinned at `MID`) exists outside the
 gameplan-call path too.
+
+## 2026-09-18 — Block I P5: IGL designation, profiles, Leadership, recommendation evaluator
+
+**Decision:** Implemented per
+`docs/superpowers/plans/2026-09-18-block-i-p5-igl-designation-profiles-leadership.md`.
+
+**Why `Leadership` was added via the same stacked-compatibility-constructor pattern
+`Discipline` already established:** `Attributes` gained a ninth field, `leadership`,
+the same way `discipline` joined as its eighth — a new canonical 9-arg constructor,
+plus the existing 7-arg and 8-arg convenience constructors kept in place, chained so
+the 8-arg one now defaults `leadership` to a neutral `50` instead of being the
+canonical form. Every copy site that constructs an `Attributes` from parsed or
+generated data had to learn the new field: `Attributes` itself (the constructor
+chain and its Javadoc), `batch.Skill` (the roster-fitting record `Attributes`
+round-trips through), and `batch.Inputs.parseRoster` (the JSON reader). One
+site explicitly needed **no** change: `viewer.LiveRound`'s hardcoded 7-arg
+`Attributes` call still compiles and still runs, because the 7-arg constructor
+still exists and now defaults both `discipline` and `leadership` transitively
+through the constructor chain - exactly the backward-compatibility property this
+pattern exists for.
+
+**The package-cycle constraint discovered and resolved during this slice's own
+grounding:** `RoundSetup` needed a way to carry a designated IGL's recommended
+gameplan into round construction, and the natural type for that is `engine.tactics
+.GameplanAssignment`. But `engine.tactics` already imports `engine.core` (roles,
+zones, player ids), and `engine.core` must never import `engine.tactics` back -
+Java has no forward-declaration escape hatch for a two-package cycle, and the
+roadmap's package-boundary rule (CLAUDE.md, roadmap 1.1) isn't negotiable inside
+`engine`. `RoundSetup` therefore carries `gameplanZoneObjectives`, a flattened
+`Map<PlayerId, ZoneId>`, instead of the typed assignment - the same information a
+`GameplanAssignment` provides via `zoneObjectivesByPlayer()`, stripped of its own
+type so the dependency only ever runs one way.
+
+**Why `gameplanUtilityObjectives` production wiring remains deferred:** unchanged
+status from before this slice. `UtilityObjective` hits the identical `engine.core`
+↔ `engine.tactics` cycle constraint as above, and nothing in P5's own scope - IGL
+designation, profiles, Leadership, the recommendation evaluator, and zone-objective
+wiring - required a utility-objective consumer to exist yet.
+
+**The RNG-sequencing reason `Scenario.toRoundSetup(Rng)` is a new, additive
+overload rather than a change to the existing no-arg one:** `TeamPlanEvaluator
+.recommend`'s bounded-error noise draw needs an `Rng` instance, and at the point
+`toRoundSetup()` traditionally runs (scenario → engine-type conversion, no match
+yet under way) there is no match-scoped `Rng` in scope to give it - only a caller
+holding one at a higher level (`BatchRunner`, a future viewer entry point) can
+supply it. Retrofitting the no-arg overload to require an `Rng` would force every
+existing caller, including every P0-P4 test and scenario that never touches IGL
+recommendation, to thread one through for no behavioral benefit. Full unification
+with the match's single RNG stream - one `Rng` instance flowing from seed through
+recommendation through every in-match draw - is `DecisionPoint` territory (P6/P8
+per the roadmap), explicitly out of scope for this slice; the two-overload split is
+the interim seam.
+
+**Why `estimatedTacticalValue` is an explicit `0.0` rather than a fabricated
+per-plan prior:** nothing in this slice's grounding produces a trustworthy signal
+for "how tactically good is this plan," and inventing one would just be a second
+unsourced placeholder stacked on top of the already-unsourced `styleAffinity`/
+`impliedRisk` constants - worse, it would be an *invisible* one, since a flat prior
+and a fabricated-but-wrong prior both compile and both pass a naive smoke test.
+Leaving it `0.0` and explicit keeps every point of fabrication visible in the
+formula itself. "Quality" of the decision is still measurable even with a flat
+prior, through decision *reliability* rather than decision *content*: at
+`leadership = 100` the noise term vanishes entirely and the evaluator always
+selects the designated IGL's own noise-free best plan (by `styleAffinity` and
+`impliedRisk` alone); at lower leadership, noise increasingly perturbs the
+selection away from that same plan. `TeamPlanEvaluatorTest`'s statistical test
+(`higherLeadershipPicksTheDesignatedIglsOwnTruePreferenceMoreReliably`) asserts
+exactly that monotonic reliability trend across a batch of seeds, not "the right
+plan gets picked" in any single trial - the only claim a flat prior actually
+supports. That test needed its own seed-decorrelation fix, unrelated to
+production code: `java.util.Random`'s first `nextDouble()` draw doesn't diffuse
+well across small sequential seeds (`0..499`), so the test multiplies each seed by
+a constant (`2654435761L`) before constructing the `Rng`, confined to that one
+test method - a test-methodology detail, not a change to `Rng` or any production
+class.
+
+**That the 5!-permutation assignment optimizer was explicitly scoped out, per the
+user's own choice:** P5 does not search over every possible player-to-slot
+assignment for a plan's five roles; `GameplanAssignment`'s existing fixed-binding
+mechanism from P3 (roster slot order to plan slot order, positionally) remains the
+only assignment path a recommendation produces. `TeamPlanEvaluator.recommend`
+takes `orderedPlayers` and binds them exactly as it receives them.
+
+**Build-config aside, discovered while adding P5's batch-level integration test:**
+`batch/build.gradle.kts` never configured the `cssim.dataDir` system property
+needed to load real `data/tactics/*.json` fixtures at test time - fixed by
+mirroring the identical convention already established in `engine/build.gradle.kts`
+and `tools/build.gradle.kts`, not a new pattern.

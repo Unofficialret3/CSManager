@@ -47,21 +47,22 @@ public final class Inputs {
      * @throws NullPointerException if json is null
      */
     public static Roster parseRoster(String json) {
-        Map<?, ?> root = object(JsonParser.parse(json), List.of("schemaVersion", "name", "players"));
+        Map<?, ?> root = object(JsonParser.parse(json), List.of("schemaVersion", "name", "players"), List.of("iglName"));
         if (integer(root, "schemaVersion") != 1) throw new IllegalArgumentException("Unsupported roster schemaVersion");
         if (!(root.get("players") instanceof List<?> rows)) throw new IllegalArgumentException("players must be an array");
         List<Roster.Member> players = new ArrayList<>();
         for (Object row : rows) {
-            Map<?, ?> member = object(row, List.of("name", "attributes"), List.of("disposition", "role", "zone"));
+            Map<?, ?> member = object(row, List.of("name", "attributes"), List.of("disposition", "role", "zone", "iglProfile"));
             Map<?, ?> skills = object(member.get("attributes"), List.of("aim", "rifling", "awping", "reaction", "gameSense", "consistency", "communication"), List.of("discipline", "leadership"));
             players.add(new Roster.Member(string(member, "name"), new Attributes(number(skills, "aim"), number(skills, "rifling"),
                     number(skills, "awping"), number(skills, "reaction"), number(skills, "gameSense"), number(skills, "consistency"),
                     number(skills, "communication"), skills.containsKey("discipline") ? number(skills, "discipline") : 50,
                     skills.containsKey("leadership") ? number(skills, "leadership") : 50),
                     disposition(member), member.containsKey("role") ? string(member, "role") : "",
-                    member.containsKey("zone") ? string(member, "zone") : ""));
+                    member.containsKey("zone") ? string(member, "zone") : "",
+                    iglProfile(member)));
         }
-        return new Roster(string(root, "name"), players);
+        return new Roster(string(root, "name"), players, root.containsKey("iglName") ? string(root, "iglName") : "");
     }
 
     /**
@@ -108,6 +109,21 @@ public final class Inputs {
         if (!member.containsKey("disposition")) return Disposition.NEUTRAL;
         var value = object(member.get("disposition"), List.of("aggression", "independence", "utilityFocus"));
         return new Disposition(number(value,"aggression"), number(value,"independence"), number(value,"utilityFocus"));
+    }
+
+    /** Optional IGL profile preserves legacy roster defaults (roadmap I, P5). */
+    private static io.github.unofficialret3.cssim.engine.igl.IglProfile iglProfile(Map<?, ?> member) {
+        if (!member.containsKey("iglProfile")) return io.github.unofficialret3.cssim.engine.igl.IglProfile.NEUTRAL;
+        var value = object(member.get("iglProfile"), List.of("tagPreferenceOrder", "riskTolerance", "adaptability"));
+        if (!(value.get("tagPreferenceOrder") instanceof List<?> rawTags)) {
+            throw new IllegalArgumentException("iglProfile.tagPreferenceOrder must be an array");
+        }
+        List<io.github.unofficialret3.cssim.engine.tactics.TacticArchetype> tags = new ArrayList<>();
+        for (Object rawTag : rawTags) {
+            if (!(rawTag instanceof String tagName)) throw new IllegalArgumentException("iglProfile.tagPreferenceOrder entries must be text");
+            tags.add(io.github.unofficialret3.cssim.engine.tactics.TacticArchetype.valueOf(tagName));
+        }
+        return new io.github.unofficialret3.cssim.engine.igl.IglProfile(tags, number(value, "riskTolerance"), number(value, "adaptability"));
     }
 
     private static String read(String path) {

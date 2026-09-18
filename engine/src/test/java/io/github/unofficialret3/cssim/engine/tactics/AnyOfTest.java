@@ -28,6 +28,15 @@ class AnyOfTest {
     }
 
     @Test
+    void trueWhenAnyOfThreeChildrenIsTrueRegardlessOfPosition() {
+        var anyOf = new AnyOf(List.of(
+                new ElapsedRoundTicksAtLeast(100), new ElapsedRoundTicksAtLeast(5), new ElapsedRoundTicksAtLeast(200)));
+
+        assertEquals(TriState.TRUE, anyOf.evaluate(viewAt(10), null));
+        assertEquals(TriState.FALSE, anyOf.evaluate(viewAt(3), null));
+    }
+
+    @Test
     void rejectsOutOfRangeChildCount() {
         assertThrows(IllegalArgumentException.class, () -> new AnyOf(List.of(new ElapsedRoundTicksAtLeast(1))));
     }

@@ -31,6 +31,15 @@ class AllOfTest {
     }
 
     @Test
+    void trueOnlyWhenAllThreeChildrenAreTrue() {
+        var allOf = new AllOf(List.of(
+                new ElapsedRoundTicksAtLeast(10), new ElapsedRoundTicksAtLeast(5), new ElapsedRoundTicksAtLeast(0)));
+
+        assertEquals(TriState.TRUE, allOf.evaluate(viewAt(10), null));
+        assertEquals(TriState.FALSE, allOf.evaluate(viewAt(3), null));
+    }
+
+    @Test
     void rejectsOutOfRangeChildCount() {
         assertThrows(IllegalArgumentException.class, () -> new AllOf(List.of(new ElapsedRoundTicksAtLeast(1))));
         assertThrows(IllegalArgumentException.class, () -> new AllOf(List.of(

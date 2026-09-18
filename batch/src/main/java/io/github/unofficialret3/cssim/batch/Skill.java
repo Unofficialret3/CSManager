@@ -11,7 +11,8 @@ public enum Skill {
     /** Contact expectation quality, confidence-decay speed, and inference strength. */ GAME_SENSE,
     /** Stability of performance. */ CONSISTENCY,
     /** Comms-channel reliability: drop probability and confidence discount on relayed beliefs. */ COMMUNICATION,
-    /** Adherence to assigned role rules. */ DISCIPLINE;
+    /** Adherence to assigned role rules. */ DISCIPLINE,
+    /** Decision reliability in the team-plan evaluator (roadmap I, P5). */ LEADERSHIP;
 
     /**
      * Replaces exactly one skill while preserving every other input.
@@ -26,6 +27,7 @@ public enum Skill {
                 this == AWPING ? value : original.awping(), this == REACTION ? value : original.reaction(),
                 this == GAME_SENSE ? value : original.gameSense(), this == CONSISTENCY ? value : original.consistency(),
                 this == COMMUNICATION ? value : original.communication(),
-                this == DISCIPLINE ? value : original.discipline());
+                this == DISCIPLINE ? value : original.discipline(),
+                this == LEADERSHIP ? value : original.leadership());
     }
 }

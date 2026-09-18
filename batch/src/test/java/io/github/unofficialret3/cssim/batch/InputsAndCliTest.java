@@ -23,6 +23,38 @@ class InputsAndCliTest {
         assertThrows(IllegalArgumentException.class,()->Inputs.parseRoster(valid.replace("\"aim\"","\"typo\"")));
     }
 
+    @Test
+    void parseRosterDefaultsLeadershipToFiftyWhenAbsent() {
+        String json = """
+                {"schemaVersion":1,"name":"Test","players":[
+                {"name":"p1","attributes":{"aim":50,"rifling":50,"awping":50,"reaction":50,"gameSense":50,"consistency":50,"communication":50}},
+                {"name":"p2","attributes":{"aim":50,"rifling":50,"awping":50,"reaction":50,"gameSense":50,"consistency":50,"communication":50}},
+                {"name":"p3","attributes":{"aim":50,"rifling":50,"awping":50,"reaction":50,"gameSense":50,"consistency":50,"communication":50}},
+                {"name":"p4","attributes":{"aim":50,"rifling":50,"awping":50,"reaction":50,"gameSense":50,"consistency":50,"communication":50}},
+                {"name":"p5","attributes":{"aim":50,"rifling":50,"awping":50,"reaction":50,"gameSense":50,"consistency":50,"communication":50}}
+                ]}""";
+
+        Roster roster = Inputs.parseRoster(json);
+
+        assertEquals(50, roster.players().get(0).attributes().leadership());
+    }
+
+    @Test
+    void parseRosterReadsExplicitLeadership() {
+        String json = """
+                {"schemaVersion":1,"name":"Test","players":[
+                {"name":"p1","attributes":{"aim":50,"rifling":50,"awping":50,"reaction":50,"gameSense":50,"consistency":50,"communication":50,"leadership":88}},
+                {"name":"p2","attributes":{"aim":50,"rifling":50,"awping":50,"reaction":50,"gameSense":50,"consistency":50,"communication":50}},
+                {"name":"p3","attributes":{"aim":50,"rifling":50,"awping":50,"reaction":50,"gameSense":50,"consistency":50,"communication":50}},
+                {"name":"p4","attributes":{"aim":50,"rifling":50,"awping":50,"reaction":50,"gameSense":50,"consistency":50,"communication":50}},
+                {"name":"p5","attributes":{"aim":50,"rifling":50,"awping":50,"reaction":50,"gameSense":50,"consistency":50,"communication":50}}
+                ]}""";
+
+        Roster roster = Inputs.parseRoster(json);
+
+        assertEquals(88, roster.players().get(0).attributes().leadership());
+    }
+
     /** Real CLI and CSV output must work under a non-English locale and preserve escaped names. */
     @Test void writesAllReportsAndHandlesCliErrors(@TempDir Path directory) throws Exception {
         var bytes = new ByteArrayOutputStream(); var output = new PrintStream(bytes);

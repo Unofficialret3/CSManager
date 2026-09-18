@@ -44,11 +44,16 @@ package io.github.unofficialret3.cssim.engine.core;
  *                      actually stay forbidden, and how strongly its preferred candidate
  *                      is reinforced (F6, via {@code effectiveDiscipline}) — never a raw
  *                      field read at a call site, see {@code TacticalAi.effectiveDiscipline}
+ * @param leadership    reads decision reliability in {@code engine.igl
+ *                      .TeamPlanEvaluator} (roadmap I, P5) — scales the bounded error
+ *                      applied to an estimated tactical value; never affects the IGL's
+ *                      own style/risk preferences, and never a raw field read at a
+ *                      call site
  */
-public record Attributes(double aim, double rifling, double awping, double reaction, double gameSense, double consistency, double communication, double discipline) {
+public record Attributes(double aim, double rifling, double awping, double reaction, double gameSense, double consistency, double communication, double discipline, double leadership) {
 
     /** A neutral 50-everywhere baseline, useful for tests and early demos. */
-    public static final Attributes AVERAGE = new Attributes(50, 50, 50, 50, 50, 50, 50, 50);
+    public static final Attributes AVERAGE = new Attributes(50, 50, 50, 50, 50, 50, 50, 50, 50);
 
     /**
      * Convenience constructor for every caller that doesn't care about role/disposition
@@ -68,6 +73,24 @@ public record Attributes(double aim, double rifling, double awping, double react
     }
 
     /**
+     * Convenience constructor for every caller that doesn't care about IGL
+     * Leadership (every caller predating roadmap I's P5) — defaults {@code
+     * leadership} to a neutral {@code 50}, matching {@link #AVERAGE}'s other axes.
+     *
+     * @param aim           see the canonical constructor
+     * @param rifling       see the canonical constructor
+     * @param awping        see the canonical constructor
+     * @param reaction      see the canonical constructor
+     * @param gameSense     see the canonical constructor
+     * @param consistency   see the canonical constructor
+     * @param communication see the canonical constructor
+     * @param discipline    see the canonical constructor
+     */
+    public Attributes(double aim, double rifling, double awping, double reaction, double gameSense, double consistency, double communication, double discipline) {
+        this(aim, rifling, awping, reaction, gameSense, consistency, communication, discipline, 50);
+    }
+
+    /**
      * Validates that every attribute is in range.
      *
      * @throws IllegalArgumentException if any attribute is non-finite or outside [0, 100]
@@ -81,6 +104,7 @@ public record Attributes(double aim, double rifling, double awping, double react
         requireRange("consistency", consistency);
         requireRange("communication", communication);
         requireRange("discipline", discipline);
+        requireRange("leadership", leadership);
     }
 
     private static void requireRange(String name, double value) {

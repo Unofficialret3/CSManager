@@ -53,4 +53,40 @@ class AttributesTest {
     void rejectsCommunicationAboveRange() {
         assertThrows(IllegalArgumentException.class, () -> new Attributes(50, 50, 50, 50, 50, 50, 101));
     }
+
+    @Test
+    void theEightArgConstructorDefaultsLeadershipToFifty() {
+        Attributes attributes = new Attributes(10, 20, 30, 40, 50, 60, 70, 80);
+
+        assertEquals(50, attributes.leadership());
+        assertEquals(80, attributes.discipline());
+    }
+
+    @Test
+    void theSevenArgConstructorStillDefaultsDisciplineAndLeadershipToFifty() {
+        Attributes attributes = new Attributes(10, 20, 30, 40, 50, 60, 70);
+
+        assertEquals(50, attributes.discipline());
+        assertEquals(50, attributes.leadership());
+    }
+
+    @Test
+    void theNineArgConstructorSetsLeadershipExplicitly() {
+        Attributes attributes = new Attributes(10, 20, 30, 40, 50, 60, 70, 80, 95);
+
+        assertEquals(95, attributes.leadership());
+    }
+
+    @Test
+    void averageIsFiftyOnEveryAxisIncludingLeadership() {
+        assertEquals(50, Attributes.AVERAGE.leadership());
+    }
+
+    @Test
+    void rejectsOutOfRangeLeadership() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new Attributes(50, 50, 50, 50, 50, 50, 50, 50, 101));
+        assertThrows(IllegalArgumentException.class,
+                () -> new Attributes(50, 50, 50, 50, 50, 50, 50, 50, Double.NaN));
+    }
 }

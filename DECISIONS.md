@@ -4196,7 +4196,29 @@ that surfaced a second, previously latent gap: `Call.issuer()` required
 non-null, but a `PRE_AGREED` transition firing with no designated IGL now
 legitimately issues a call with no live IGL to attribute it to — `Call` now
 accepts a null `issuer` for exactly that case, a pure widening of its contract
-since no production code or existing test read `Call.issuer()`.
+since no production code or existing test read `Call.issuer()`. `issuer()` still
+has no consumer anywhere in the codebase today; migrating it from a nullable
+`PlayerId` to `Optional<PlayerId>` (matching this package's own convention —
+`GameplanSlot`/`TeammateStatus` both use `Optional` for absence) is owed as a
+small, separately-scoped follow-up whenever the first real reader of `issuer()`
+is added.
+
+**Call delivery is synchronized, not per-recipient-staggered:** `Call` carries a
+single `deliveryTick`, applied to every one of its recipients in the same
+`deliverPendingCalls` pass once `now >= deliveryTick` — there is no window in
+which two recipients of the *same* call are running different phases from each
+other. The design spec originally described a "recipient-effective" delivery
+where two recipients' individual deliveries could straddle a few ticks apart;
+that specific staggered-timing property was never implemented (single global
+`deliveryTick`, not per-recipient ticks) and no task in this slice's plan
+scheduled building it — it's real future design/feature work, deliberately
+deferred and out of scope for P6, not a defect. The spec has been corrected to
+describe the shipped synchronized behavior. Two related code paths in
+`deliverPendingCalls` — the delivery-tick-based expiry check and the
+per-recipient revision-supersession check — are correct as written for that
+future case but are currently unreachable: synchronized delivery plus a
+monotonically increasing per-side revision counter means neither branch's
+guarded condition can occur under anything this slice ships.
 
 Reference the plan file:
 `docs/superpowers/plans/2026-09-18-block-i-p6-phase-graph-conditional-calls.md`.

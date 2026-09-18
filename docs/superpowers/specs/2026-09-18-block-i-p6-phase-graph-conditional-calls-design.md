@@ -251,10 +251,21 @@ issued globally" — tracked per-recipient, not globally), if the call hasn't ex
 (`now <= expiryTick`) and the target phase is still resolvable, apply it: call the
 new `TacticalAi.applyGameplanZoneCall(recipient, targetPhase.definition()
 .slots().get(theirSlotIndex).zoneObjective())` (and the utility-objective
-equivalent) for *that one player only* — this is the "recipient-effective" property:
-two players on the same call can be running different phases for the few ticks
-their individual deliveries straddle, exactly as §7.1 requires ("change that
-recipient's role/goal constraints only on delivery"). An expired or
+equivalent) for *that one player only* — this is the "recipient-effective"
+property: each recipient's role/goal constraints only change on delivery, not
+speculatively before it, exactly as §7.1 requires. **As shipped, this delivery is
+synchronized, not staggered:** a `Call` carries a single `deliveryTick`, applied to
+every one of its recipients on that same tick (`deliverPendingCalls` walks
+`call.recipients()` in one pass, once `deliveryTick <= now`) — so there is no window
+in which two recipients of the *same* call are running different phases from each
+other. Genuine per-recipient-staggered delivery (distinct delivery ticks for
+different recipients of one call, so two teammates' deliveries could straddle a
+few ticks apart) is real future design/feature work, deliberately deferred and out
+of scope for this slice — not a defect in what's built here. (The per-recipient
+revision-supersession check and the delivery-tick-based expiry check below are both
+correct as written for that future case, but are currently inert: with synchronized
+single-tick delivery and a monotonically increasing per-side revision counter,
+neither branch can be reached by anything this slice ships.) An expired or
 impossible-to-resolve call invokes a defined local fallback: the recipient keeps
 their current effective phase unchanged (a safe, already-modeled state — no crash,
 no undefined intermediate).

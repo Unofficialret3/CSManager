@@ -78,8 +78,8 @@ public record Combatant(
     }
 
     /**
-     * Creates a combatant at full health with no flash penalty — the common case for a
-     * fresh, unwounded, unflashed fight.
+     * Creates a combatant at full health with no flash penalty and not currently
+     * designated IGL — the common case for a fresh, unwounded, unflashed fight.
      *
      * @param attributes    this combatant's skill attributes
      * @param weapon        this combatant's weapon
@@ -95,8 +95,9 @@ public record Combatant(
     }
 
     /**
-     * Creates a combatant with no flash penalty — the common case outside a trade
-     * (roadmap C4), which is the only place a nonzero {@code health} matters today.
+     * Creates a combatant with no flash penalty and not currently designated IGL — the
+     * common case outside a trade (roadmap C4), which is the only place a nonzero
+     * {@code health} matters today.
      *
      * @param attributes    this combatant's skill attributes
      * @param weapon        this combatant's weapon

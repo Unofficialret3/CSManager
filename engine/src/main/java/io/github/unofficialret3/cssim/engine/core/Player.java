@@ -30,10 +30,10 @@ public final class Player {
 
     /**
      * Creates a player, alive, at whatever position its {@link Mover} starts at, with a
-     * neutral {@link Disposition} (roadmap F5) — a convenience for callers that don't
-     * care about personality-level bias: most engine tests, {@code PlaceholderAi}
-     * fixtures, and every {@code Roster}-loaded player until Block K generates real
-     * dispositions.
+     * neutral {@link Disposition} (roadmap F5) and not currently designated IGL — a
+     * convenience for callers that don't care about personality-level bias: most engine
+     * tests, {@code PlaceholderAi} fixtures, and every {@code Roster}-loaded player
+     * until Block K generates real dispositions.
      *
      * @param id         this player's identifier
      * @param side       this player's team side

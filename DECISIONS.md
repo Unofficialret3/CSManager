@@ -4286,5 +4286,5 @@ depends on the other's completion.
 
 **Verification:** the full project suite (`engine`, `batch`, `viewer`,
 `tools`) passes after this slice, `engine` alone at 589 tests — unchanged
-from immediately before this slice, since Task 6 added no new tests of its
+from immediately before this task, since Task 6 added no new tests of its
 own, only this decisions-log entry.

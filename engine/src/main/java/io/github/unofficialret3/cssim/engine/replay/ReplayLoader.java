@@ -44,7 +44,12 @@ public final class ReplayLoader {
     }
 
     /**
-     * A reconstructed replay, ready to drive a fresh round-aware {@code Engine}.
+     * A reconstructed replay: everything needed to replay a round through a fresh
+     * round-aware {@code Engine}, except the initial {@code MatchStart} step, which is
+     * not part of the recorded journal and must be resolved out-of-band by the caller
+     * first — {@code engine.advanceToNextDecisionPoint()} then {@code
+     * engine.submit(new Acknowledge())} — before replaying this record's {@code
+     * journal} entries (see {@code ReplayRoundTripTest} for the established pattern).
      *
      * @param roundSetup the reconstructed round input
      * @param seed       the match seed
@@ -70,7 +75,9 @@ public final class ReplayLoader {
      *
      * @param json      the replay JSON text
      * @param map       the map this replay must be for
-     * @param weapons   the weapon catalog to resolve {@code weaponId} against
+     * @param weapons   the weapon catalog to resolve {@code weaponId} against, and
+     *                  whose {@code revision} must match the replay's recorded
+     *                  {@code weaponRevision}
      * @param roles     the role catalog to resolve each role name against, and
      *                  whose {@code revision} must match the replay's recorded
      *                  {@code roleCatalogRevision}
@@ -82,9 +89,9 @@ public final class ReplayLoader {
      *                                  schemaVersion}, a {@code mapId} not matching
      *                                  {@code map.mapId()}, an unresolvable {@code
      *                                  weaponId} or role name, a {@code
-     *                                  roleCatalogRevision}/{@code aiWeightsRevision}
-     *                                  mismatch, or an unrecognized {@code Decision}
-     *                                  type
+     *                                  weaponRevision}/{@code roleCatalogRevision}/
+     *                                  {@code aiWeightsRevision} mismatch, or an
+     *                                  unrecognized {@code Decision} type
      */
     public static LoadedReplay load(String json, GridMap map, WeaponCatalog weapons,
             RoleCatalog roles, AiWeights aiWeights) {
@@ -103,6 +110,11 @@ public final class ReplayLoader {
             throw new IllegalArgumentException("replay mapId " + mapId + " does not match loaded map " + map.mapId());
         }
         WeaponDefinition weapon = weapons.require(string(root, "weaponId"));
+        String weaponRevision = string(root, "weaponRevision");
+        if (!weaponRevision.equals(weapons.revision())) {
+            throw new IllegalArgumentException("replay weaponRevision " + weaponRevision
+                    + " does not match the supplied WeaponCatalog's revision " + weapons.revision());
+        }
         String roleCatalogRevision = string(root, "roleCatalogRevision");
         if (!roleCatalogRevision.equals(roles.revision())) {
             throw new IllegalArgumentException("replay roleCatalogRevision " + roleCatalogRevision
@@ -113,7 +125,7 @@ public final class ReplayLoader {
             throw new IllegalArgumentException("replay aiWeightsRevision " + aiWeightsRevision
                     + " does not match the supplied AiWeights' revision " + aiWeights.revision());
         }
-        long seed = (long) number(root, "seed");
+        long seed = Long.parseLong(string(root, "seed"));
 
         List<RoundSetup.PlayerSetup> players = players(array(root.get("players"), "players"));
         Map<PlayerId, RoleAssignment> roleAssignments =
@@ -130,6 +142,17 @@ public final class ReplayLoader {
      * Reads the file, then delegates to {@link #load(String, GridMap, WeaponCatalog,
      * RoleCatalog, AiWeights)}.
      *
+     * @param file      the replay JSON file to read
+     * @param map       the map this replay must be for
+     * @param weapons   the weapon catalog to resolve {@code weaponId} against, and
+     *                  whose {@code revision} must match the replay's recorded
+     *                  {@code weaponRevision}
+     * @param roles     the role catalog to resolve each role name against, and
+     *                  whose {@code revision} must match the replay's recorded
+     *                  {@code roleCatalogRevision}
+     * @param aiWeights the ai weights whose {@code revision} must match the
+     *                  replay's recorded {@code aiWeightsRevision}
+     * @return the reconstructed setup, seed, and journal
      * @throws UncheckedIOException if the file cannot be read
      */
     public static LoadedReplay load(Path file, GridMap map, WeaponCatalog weapons,
@@ -148,7 +171,7 @@ public final class ReplayLoader {
         List<RoundSetup.PlayerSetup> result = new ArrayList<>();
         for (Object value : playersArray) {
             Map<?, ?> playerObject = object(value, "players[]");
-            PlayerId id = new PlayerId((int) number(playerObject, "id"));
+            PlayerId id = new PlayerId(integer(playerObject, "id"));
             Side side = side(string(playerObject, "side"));
             Position spawn = new Position(number(playerObject, "spawnX"), number(playerObject, "spawnY"));
             Attributes attributes = attributes(object(playerObject.get("attributes"), "players[].attributes"));
@@ -178,7 +201,7 @@ public final class ReplayLoader {
         Map<PlayerId, RoleAssignment> result = new LinkedHashMap<>();
         for (Object value : array) {
             Map<?, ?> entry = object(value, "roleAssignments[]");
-            PlayerId playerId = new PlayerId((int) number(entry, "playerId"));
+            PlayerId playerId = new PlayerId(integer(entry, "playerId"));
             var role = roles.require(string(entry, "role"));
             Optional<ZoneId> zone = entry.containsKey("zone")
                     ? Optional.of(new ZoneId(string(entry, "zone")))
@@ -192,7 +215,7 @@ public final class ReplayLoader {
         Map<PlayerId, ZoneId> result = new LinkedHashMap<>();
         for (Object value : array) {
             Map<?, ?> entry = object(value, "zoneObjectives[]");
-            result.put(new PlayerId((int) number(entry, "playerId")), new ZoneId(string(entry, "zone")));
+            result.put(new PlayerId(integer(entry, "playerId")), new ZoneId(string(entry, "zone")));
         }
         return result;
     }
@@ -201,7 +224,7 @@ public final class ReplayLoader {
         List<AcceptedInput> result = new ArrayList<>();
         for (Object value : array) {
             Map<?, ?> entry = object(value, "journal[]");
-            int roundIndex = (int) number(entry, "roundIndex");
+            int roundIndex = integer(entry, "roundIndex");
             Side side = side(string(entry, "side"));
             Decision decision = decision(object(entry.get("decision"), "journal[].decision"));
             result.add(new AcceptedInput(roundIndex, side, decision));

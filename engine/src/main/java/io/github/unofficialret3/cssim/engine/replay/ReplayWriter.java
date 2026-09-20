@@ -1,5 +1,6 @@
 package io.github.unofficialret3.cssim.engine.replay;
 
+import io.github.unofficialret3.cssim.engine.ai.RoleAssignment;
 import io.github.unofficialret3.cssim.engine.core.AcceptedInput;
 import io.github.unofficialret3.cssim.engine.core.Acknowledge;
 import io.github.unofficialret3.cssim.engine.core.Attributes;
@@ -18,6 +19,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,24 +51,32 @@ public final class ReplayWriter {
      *                            against, for staleness detection on reload
      * @param aiWeightsRevision   the live {@code AiWeights} this round was built
      *                            against, for staleness detection on reload
+     * @param weaponRevision      the live {@code WeaponCatalog} this round's weapon was
+     *                            resolved against, for staleness detection on reload
      * @return the encoded replay
-     * @throws NullPointerException if any argument, or any element of {@code
-     *                              journal}, is null
+     * @throws NullPointerException     if any argument, or any element of {@code
+     *                                  journal}, is null
+     * @throws IllegalArgumentException if {@code journal} contains a {@code Decision}
+     *                                  that isn't {@code Acknowledge} or {@code
+     *                                  GameplanChoice} (a future-proofing check against
+     *                                  {@code Decision}'s sealed {@code permits} clause)
      */
     public static String write(RoundSetup roundSetup, long seed, List<AcceptedInput> journal,
-            String roleCatalogRevision, String aiWeightsRevision) {
+            String roleCatalogRevision, String aiWeightsRevision, String weaponRevision) {
         Objects.requireNonNull(roundSetup, "roundSetup");
         Objects.requireNonNull(journal, "journal");
         Objects.requireNonNull(roleCatalogRevision, "roleCatalogRevision");
         Objects.requireNonNull(aiWeightsRevision, "aiWeightsRevision");
+        Objects.requireNonNull(weaponRevision, "weaponRevision");
 
         Map<String, Object> root = new LinkedHashMap<>();
         root.put("schemaVersion", SCHEMA_VERSION);
-        root.put("seed", seed);
+        root.put("seed", Long.toString(seed));
         root.put("mapId", roundSetup.map().mapId().value());
         root.put("weaponId", roundSetup.weapon().id());
         root.put("roleCatalogRevision", roleCatalogRevision);
         root.put("aiWeightsRevision", aiWeightsRevision);
+        root.put("weaponRevision", weaponRevision);
         root.put("players", players(roundSetup));
         root.put("roleAssignments", roleAssignments(roundSetup));
         root.put("gameplanZoneObjectives", zoneObjectives(roundSetup.gameplanZoneObjectives()));
@@ -75,14 +85,26 @@ public final class ReplayWriter {
     }
 
     /**
-     * Writes {@link #write(RoundSetup, long, List, String, String)}'s output to a file.
+     * Writes {@link #write(RoundSetup, long, List, String, String, String)}'s output to
+     * a file.
      *
+     * @param file                the file to write the encoded replay to
+     * @param roundSetup          this round's construction input
+     * @param seed                the match seed
+     * @param journal             the committed decisions, in commit order (typically
+     *                            {@code engine.journal()})
+     * @param roleCatalogRevision the live {@code RoleCatalog} this round was built
+     *                            against, for staleness detection on reload
+     * @param aiWeightsRevision   the live {@code AiWeights} this round was built
+     *                            against, for staleness detection on reload
+     * @param weaponRevision      the live {@code WeaponCatalog} this round's weapon was
+     *                            resolved against, for staleness detection on reload
      * @throws UncheckedIOException if the file cannot be written
      */
     public static void write(Path file, RoundSetup roundSetup, long seed, List<AcceptedInput> journal,
-            String roleCatalogRevision, String aiWeightsRevision) {
+            String roleCatalogRevision, String aiWeightsRevision, String weaponRevision) {
         Objects.requireNonNull(file, "file");
-        String json = write(roundSetup, seed, journal, roleCatalogRevision, aiWeightsRevision);
+        String json = write(roundSetup, seed, journal, roleCatalogRevision, aiWeightsRevision, weaponRevision);
         try {
             Files.writeString(file, json);
         } catch (IOException error) {
@@ -129,24 +151,28 @@ public final class ReplayWriter {
     }
 
     private static List<Object> roleAssignments(RoundSetup roundSetup) {
+        List<Map.Entry<PlayerId, RoleAssignment>> sorted =
+                new ArrayList<>(roundSetup.roleAssignments().entrySet());
+        sorted.sort(Comparator.comparingInt(entry -> entry.getKey().value()));
+
         List<Object> result = new ArrayList<>();
-        for (RoundSetup.PlayerSetup player : roundSetup.players()) {
-            var assignment = roundSetup.roleAssignments().get(player.id());
-            if (assignment == null) {
-                continue;
-            }
-            Map<String, Object> entry = new LinkedHashMap<>();
-            entry.put("playerId", player.id().value());
-            entry.put("role", assignment.role().name());
-            assignment.zone().ifPresent(zone -> entry.put("zone", zone.value()));
-            result.add(entry);
+        for (var entry : sorted) {
+            var assignment = entry.getValue();
+            Map<String, Object> encoded = new LinkedHashMap<>();
+            encoded.put("playerId", entry.getKey().value());
+            encoded.put("role", assignment.role().name());
+            assignment.zone().ifPresent(zone -> encoded.put("zone", zone.value()));
+            result.add(encoded);
         }
         return result;
     }
 
     private static List<Object> zoneObjectives(Map<PlayerId, ZoneId> objectives) {
+        List<Map.Entry<PlayerId, ZoneId>> sorted = new ArrayList<>(objectives.entrySet());
+        sorted.sort(Comparator.comparingInt(entry -> entry.getKey().value()));
+
         List<Object> result = new ArrayList<>();
-        for (Map.Entry<PlayerId, ZoneId> entry : objectives.entrySet()) {
+        for (Map.Entry<PlayerId, ZoneId> entry : sorted) {
             Map<String, Object> encoded = new LinkedHashMap<>();
             encoded.put("playerId", entry.getKey().value());
             encoded.put("zone", entry.getValue().value());

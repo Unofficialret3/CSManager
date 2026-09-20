@@ -2,6 +2,7 @@ package io.github.unofficialret3.cssim.engine.replay;
 
 import io.github.unofficialret3.cssim.engine.ai.AiWeights;
 import io.github.unofficialret3.cssim.engine.ai.AiWeightsLoader;
+import io.github.unofficialret3.cssim.engine.ai.RoleAssignment;
 import io.github.unofficialret3.cssim.engine.ai.RoleCatalog;
 import io.github.unofficialret3.cssim.engine.ai.RoleCatalogLoader;
 import io.github.unofficialret3.cssim.engine.combat.WeaponCatalog;
@@ -52,16 +53,35 @@ class ReplayRoundTripTest {
     }
 
     private static RoundSetup.PlayerSetup player(int id, Side side, GridMap map, String spawnZone, int index) {
+        return player(id, side, map, spawnZone, index, Disposition.NEUTRAL);
+    }
+
+    private static RoundSetup.PlayerSetup player(
+            int id, Side side, GridMap map, String spawnZone, int index, Disposition disposition) {
         var cells = map.walkableCellsInZone(new ZoneId(spawnZone));
         Position spawn = map.cellCenter(cells.get(index % cells.size()));
-        return new RoundSetup.PlayerSetup(new PlayerId(id), side, spawn, Attributes.AVERAGE, Disposition.NEUTRAL, false);
+        return new RoundSetup.PlayerSetup(new PlayerId(id), side, spawn, Attributes.AVERAGE, disposition, false);
     }
 
     private static RoundSetup roundSetup(GridMap map) {
         List<RoundSetup.PlayerSetup> players = new ArrayList<>();
-        for (int i = 1; i <= 5; i++) players.add(player(i, Side.T, map, "T_SPAWN", i - 1));
+        // Player 1 gets a non-neutral disposition, so this fixture proves that
+        // per-round content beyond the AVERAGE/NEUTRAL defaults survives the round
+        // trip, not just the trivial empty case.
+        Disposition aggressiveIndependent = new Disposition(0.6, -0.4, 0.2);
+        players.add(player(1, Side.T, map, "T_SPAWN", 0, aggressiveIndependent));
+        for (int i = 2; i <= 5; i++) players.add(player(i, Side.T, map, "T_SPAWN", i - 1));
         for (int i = 6; i <= 10; i++) players.add(player(i, Side.CT, map, "CT_SPAWN", i - 6));
-        return new RoundSetup(map, weapons().weapons().get(0), players, Map.of(), aiWeights(), Map.of());
+
+        // A non-empty role assignment (pinned to a real zone on this map) and a
+        // non-empty gameplan zone objective, so both fields carry real content through
+        // the round trip rather than an empty map.
+        Map<PlayerId, RoleAssignment> roleAssignments =
+                Map.of(new PlayerId(1), RoleAssignment.pinnedTo(roles().require("Anchor"), new ZoneId("A_SITE")));
+        Map<PlayerId, ZoneId> gameplanZoneObjectives = Map.of(new PlayerId(3), new ZoneId("B_SITE"));
+
+        return new RoundSetup(map, weapons().weapons().get(0), players, roleAssignments, aiWeights(),
+                gameplanZoneObjectives);
     }
 
     @Test
@@ -86,7 +106,8 @@ class ReplayRoundTripTest {
 
         // Persist to a real file.
         Path replayFile = dir.resolve("replay.json");
-        ReplayWriter.write(replayFile, setup, seed, liveJournal, roles().revision(), aiWeights().revision());
+        ReplayWriter.write(replayFile, setup, seed, liveJournal, roles().revision(), aiWeights().revision(),
+                weapons().revision());
 
         // Reload against freshly, independently loaded catalogs (not the same in-memory
         // objects the live round used) - proving the round-trip goes through content

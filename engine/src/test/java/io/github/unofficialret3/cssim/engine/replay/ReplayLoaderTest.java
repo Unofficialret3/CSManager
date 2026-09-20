@@ -29,7 +29,6 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReplayLoaderTest {
 
@@ -83,7 +82,7 @@ class ReplayLoaderTest {
     void roundTripsRoundSetupSeedAndJournal() {
         GridMap map = arena01();
         RoundSetup original = roundSetup(map);
-        String json = ReplayWriter.write(original, 42L, journal(), "roles-rev", "weights-rev");
+        String json = ReplayWriter.write(original, 42L, journal(), "roles-rev", "weights-rev", "wcat-rev");
 
         ReplayLoader.LoadedReplay loaded = ReplayLoader.load(json, map, weaponCatalog(), roleCatalog(), aiWeights());
 
@@ -96,7 +95,7 @@ class ReplayLoaderTest {
     @Test
     void roleAssignmentsRoundTripCorrectly() {
         GridMap map = arena01();
-        String json = ReplayWriter.write(roundSetup(map), 1L, journal(), "roles-rev", "weights-rev");
+        String json = ReplayWriter.write(roundSetup(map), 1L, journal(), "roles-rev", "weights-rev", "wcat-rev");
 
         ReplayLoader.LoadedReplay loaded = ReplayLoader.load(json, map, weaponCatalog(), roleCatalog(), aiWeights());
 
@@ -111,7 +110,7 @@ class ReplayLoaderTest {
     @Test
     void rejectsAnUnsupportedSchemaVersion() {
         GridMap map = arena01();
-        String json = ReplayWriter.write(roundSetup(map), 1L, journal(), "roles-rev", "weights-rev")
+        String json = ReplayWriter.write(roundSetup(map), 1L, journal(), "roles-rev", "weights-rev", "wcat-rev")
                 .replaceFirst("\"schemaVersion\":1", "\"schemaVersion\":2");
 
         assertThrows(IllegalArgumentException.class,
@@ -121,7 +120,7 @@ class ReplayLoaderTest {
     @Test
     void rejectsAMismatchedMapId() {
         GridMap map = arena01();
-        String json = ReplayWriter.write(roundSetup(map), 1L, journal(), "roles-rev", "weights-rev")
+        String json = ReplayWriter.write(roundSetup(map), 1L, journal(), "roles-rev", "weights-rev", "wcat-rev")
                 .replaceFirst("\"mapId\":\"arena_01\"", "\"mapId\":\"some_other_map\"");
 
         assertThrows(IllegalArgumentException.class,
@@ -131,7 +130,7 @@ class ReplayLoaderTest {
     @Test
     void rejectsAnUnresolvableWeaponId() {
         GridMap map = arena01();
-        String json = ReplayWriter.write(roundSetup(map), 1L, journal(), "roles-rev", "weights-rev")
+        String json = ReplayWriter.write(roundSetup(map), 1L, journal(), "roles-rev", "weights-rev", "wcat-rev")
                 .replaceFirst("\"weaponId\":\"test_weapon\"", "\"weaponId\":\"no_such_weapon\"");
 
         assertThrows(IllegalArgumentException.class,
@@ -141,7 +140,7 @@ class ReplayLoaderTest {
     @Test
     void rejectsAMismatchedRoleCatalogRevision() {
         GridMap map = arena01();
-        String json = ReplayWriter.write(roundSetup(map), 1L, journal(), "wrong-roles-rev", "weights-rev");
+        String json = ReplayWriter.write(roundSetup(map), 1L, journal(), "wrong-roles-rev", "weights-rev", "wcat-rev");
 
         assertThrows(IllegalArgumentException.class,
                 () -> ReplayLoader.load(json, map, weaponCatalog(), roleCatalog(), aiWeights()));
@@ -150,7 +149,16 @@ class ReplayLoaderTest {
     @Test
     void rejectsAMismatchedAiWeightsRevision() {
         GridMap map = arena01();
-        String json = ReplayWriter.write(roundSetup(map), 1L, journal(), "roles-rev", "wrong-weights-rev");
+        String json = ReplayWriter.write(roundSetup(map), 1L, journal(), "roles-rev", "wrong-weights-rev", "wcat-rev");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> ReplayLoader.load(json, map, weaponCatalog(), roleCatalog(), aiWeights()));
+    }
+
+    @Test
+    void rejectsAMismatchedWeaponRevision() {
+        GridMap map = arena01();
+        String json = ReplayWriter.write(roundSetup(map), 1L, journal(), "roles-rev", "weights-rev", "wrong-wcat-rev");
 
         assertThrows(IllegalArgumentException.class,
                 () -> ReplayLoader.load(json, map, weaponCatalog(), roleCatalog(), aiWeights()));
@@ -159,7 +167,7 @@ class ReplayLoaderTest {
     @Test
     void rejectsAnUnknownDecisionType() {
         GridMap map = arena01();
-        String json = ReplayWriter.write(roundSetup(map), 1L, journal(), "roles-rev", "weights-rev")
+        String json = ReplayWriter.write(roundSetup(map), 1L, journal(), "roles-rev", "weights-rev", "wcat-rev")
                 .replaceFirst("\"type\":\"Acknowledge\"", "\"type\":\"SomethingElse\"");
 
         assertThrows(IllegalArgumentException.class,
@@ -170,7 +178,7 @@ class ReplayLoaderTest {
     void rejectsAnUnresolvableRoleName() {
         GridMap map = arena01();
         RoleCatalog missingAnchor = new RoleCatalog("roles-rev", Map.of("Support", new Role("Support", List.of())));
-        String json = ReplayWriter.write(roundSetup(map), 1L, journal(), "roles-rev", "weights-rev");
+        String json = ReplayWriter.write(roundSetup(map), 1L, journal(), "roles-rev", "weights-rev", "wcat-rev");
 
         assertThrows(IllegalArgumentException.class,
                 () -> ReplayLoader.load(json, map, weaponCatalog(), missingAnchor, aiWeights()));

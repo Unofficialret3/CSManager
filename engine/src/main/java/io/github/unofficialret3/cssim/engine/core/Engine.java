@@ -232,16 +232,21 @@ public final class Engine {
      * I, P2). Both sides must submit before the round begins; a buffered decision is
      * inert — no RNG consumed, no journal entry, no round assembled — until then. Once
      * both are in, they commit in stable {@link Side#T}-then-{@link Side#CT} order
-     * regardless of submission arrival order, the round is assembled via {@link
-     * StandardRound#assemble(RoundSetup, Engine)} (reusing this engine's own RNG), and
-     * the engine transitions to {@link MatchPhase#RUNNING}.
+     * regardless of submission arrival order, and the round is assembled via {@link
+     * StandardRound#assemble(RoundSetup, Engine)} (reusing this engine's own RNG) — not
+     * from the constructor-time {@code roundSetup} field verbatim, but from a derived
+     * setup carrying the committed decisions' merged gameplan zone objectives (roadmap
+     * I, P8b; see {@link #withCommittedGameplanChoices()}) — and the engine transitions
+     * to {@link MatchPhase#RUNNING}.
      *
      * @param side     which team is responding
      * @param decision that team's decision
-     * @throws NullPointerException  if {@code side} or {@code decision} is null
-     * @throws IllegalStateException if this engine is not round-aware, no {@link
-     *                                RoundStart} is currently pending, or {@code side}
-     *                                already submitted a decision for it
+     * @throws NullPointerException     if {@code side} or {@code decision} is null
+     * @throws IllegalStateException    if this engine is not round-aware, no {@link
+     *                                   RoundStart} is currently pending, or {@code side}
+     *                                   already submitted a decision for it
+     * @throws IllegalArgumentException if a {@code GameplanChoice} names a player who
+     *                                   is not on {@code side}
      */
     public void submit(Side side, Decision decision) {
         Objects.requireNonNull(side, "side");
@@ -304,18 +309,27 @@ public final class Engine {
 
     /** Builds the effective RoundSetup this barrier's committed decisions produce
      *  (roadmap I, P8b): a side that submitted a GameplanChoice contributes exactly
-     *  that map for its own players (already validated to contain only that side's
-     *  PlayerIds, see validateGameplanChoiceSide); a side that acknowledged
-     *  contributes exactly its slice of the original roundSetup's
-     *  gameplanZoneObjectives, unchanged — so an all-Acknowledge round (every pre-P8b
-     *  production caller) produces a content-identical merged map to what roundSetup
-     *  already carried, preserving full backward compatibility. */
+     *  that map for its own players — full-replace, not an overlay: a player of a
+     *  GameplanChoice-submitting side who isn't individually named in it gets NO
+     *  objective, never a fall-back to the original roundSetup's (now-discarded)
+     *  entry for them (already validated to contain only that side's PlayerIds, see
+     *  validateGameplanChoiceSide); a side that acknowledged contributes exactly its
+     *  slice of the original roundSetup's gameplanZoneObjectives, unchanged — so an
+     *  all-Acknowledge round (every pre-P8b production caller) produces a content-
+     *  identical merged map to what roundSetup already carried, preserving full
+     *  backward compatibility. */
     private RoundSetup withCommittedGameplanChoices() {
         Map<PlayerId, ZoneId> merged = new LinkedHashMap<>();
         for (RoundSetup.PlayerSetup player : roundSetup.players()) {
             Decision decision = bufferedRoundDecisions.get(player.side());
-            if (decision instanceof GameplanChoice choice && choice.zoneObjectives().containsKey(player.id())) {
-                merged.put(player.id(), choice.zoneObjectives().get(player.id()));
+            if (decision instanceof GameplanChoice choice) {
+                if (choice.zoneObjectives().containsKey(player.id())) {
+                    merged.put(player.id(), choice.zoneObjectives().get(player.id()));
+                }
+                // else: this player's side submitted a GameplanChoice that doesn't name
+                // them — full-replace semantics: no objective for them, never a fall-back
+                // to the original roundSetup's (now-discarded) entry. Matches RoundSetup's
+                // own established "need not cover every player" convention.
             } else if (roundSetup.gameplanZoneObjectives().containsKey(player.id())) {
                 merged.put(player.id(), roundSetup.gameplanZoneObjectives().get(player.id()));
             }

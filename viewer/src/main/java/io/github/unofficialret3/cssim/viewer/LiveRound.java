@@ -1,22 +1,34 @@
 package io.github.unofficialret3.cssim.viewer;
 
+import io.github.unofficialret3.cssim.batch.Roster;
 import io.github.unofficialret3.cssim.batch.Scenario;
 import io.github.unofficialret3.cssim.engine.core.*;
+import io.github.unofficialret3.cssim.engine.igl.Recommendation;
+import io.github.unofficialret3.cssim.engine.igl.RoundStartRecommender;
 import io.github.unofficialret3.cssim.engine.map.*;
 import io.github.unofficialret3.cssim.engine.perception.EnemyBelief;
+import io.github.unofficialret3.cssim.engine.tactics.GameplanDefinition;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /** Viewer-owned live session; package-private so UI state never becomes engine policy. */
 final class LiveRound {
     private final Scenario scenario;
     private final Engine engine;
-    private final RoundState round;
-    private final RoundDriver ai;
-    private final RoundSimulator simulator;
+    private RoundState round;
+    private RoundDriver ai;
+    private RoundSimulator simulator;
     private final List<SightBlocker> blockers;
     private final boolean lab;
+    private PreparedRoundStart preparedRoundStart;
+
+    /** RoundStart recommendations computed during construction, pending {@link #resume}
+     *  (roadmap I, P8d) - present only when at least one side has a real pending
+     *  decision; a side absent from {@code recommendations} gets a bare Acknowledge. */
+    record PreparedRoundStart(Map<Side, Recommendation> recommendations) { }
 
     /** Internal session factory follows the batch runner's spawn and command policy. */
     LiveRound(Scenario scenario, long seed) { this(scenario, seed, "Standard round"); }
@@ -52,15 +64,76 @@ final class LiveRound {
             var setup = scenario.toRoundSetup();
             engine = new Engine(setup, seed);
             engine.submit(new DummyController().decide(engine.advanceToNextDecisionPoint()));
-            var roundStart = engine.advanceToNextDecisionPoint();
-            var controller = new DummyController();
-            engine.submit(Side.T, controller.decide(roundStart));
-            engine.submit(Side.CT, controller.decide(roundStart));
-            round = engine.round();
-            ai = engine.driver();
+            engine.advanceToNextDecisionPoint(); // opens the RoundStart barrier; resume() submits both sides' decisions
             blockers = List.of(new StaticSightBlocker(scenario.map()));
-            simulator = engine.simulator();
+            Map<Side, Recommendation> recommendations = computeRecommendations(setup);
+            if (recommendations.isEmpty()) {
+                resume(Map.of(Side.T, new Acknowledge(), Side.CT, new Acknowledge()));
+            } else {
+                preparedRoundStart = new PreparedRoundStart(recommendations);
+            }
         }
+    }
+
+    /** Internal per-side recommendation computation (roadmap I, P8d): reuses {@code
+     *  Scenario#toRoundSetup(Rng)}'s own two gating checks - a non-blank designated IGL
+     *  and at least one candidate compatible with (side, this scenario's map) - driving
+     *  {@link RoundStartRecommender} through the real RoundStart barrier instead of that
+     *  method's pre-Engine bypass. A side that fails either check contributes nothing. */
+    private Map<Side, Recommendation> computeRecommendations(RoundSetup setup) {
+        Map<Side, RoundStartRecommender.SideInput> perSide = new EnumMap<>(Side.class);
+        for (Side side : List.of(Side.T, Side.CT)) {
+            Roster roster = rosterFor(side);
+            if (roster.iglName().isBlank()) continue;
+            List<GameplanDefinition> candidates = scenario.candidatePlans().stream()
+                    .filter(p -> p.side() == side && p.mapId().equals(scenario.map().mapId()))
+                    .toList();
+            if (candidates.isEmpty()) continue;
+            var iglMember = roster.players().stream()
+                    .filter(member -> member.name().equals(roster.iglName())).findFirst()
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Roster " + roster.name() + "'s iglName " + roster.iglName() + " matches no member"));
+            List<PlayerId> orderedPlayers = setup.players().stream()
+                    .filter(player -> player.side() == side).map(RoundSetup.PlayerSetup::id).toList();
+            perSide.put(side, new RoundStartRecommender.SideInput(iglMember.iglProfile(),
+                    iglMember.attributes().leadership(), candidates, orderedPlayers));
+        }
+        return perSide.isEmpty() ? Map.of() : RoundStartRecommender.recommend(perSide, engine.state().rng());
+    }
+
+    /** Internal roster lookup follows Scenario's own team-A/side pairing. */
+    private Roster rosterFor(Side side) {
+        return side == scenario.aSide() ? scenario.a() : scenario.b();
+    }
+
+    /** Internal non-lab session access: present only when a real recommendation is
+     *  waiting on at least one side; always empty for a lab session or once {@link
+     *  #resume} has run. */
+    Optional<PreparedRoundStart> preparedRoundStart() {
+        return Optional.ofNullable(preparedRoundStart);
+    }
+
+    /**
+     * Submits each side's RoundStart decision and finishes constructing this session
+     * (roadmap I, P8d). Called automatically by the constructor when nothing needs
+     * deciding; a caller resumes explicitly only when {@link #preparedRoundStart()} was
+     * present.
+     *
+     * @param decisions one {@link Decision} per {@link Side}, keyed by {@code Side.T}
+     *                   and {@code Side.CT}
+     * @throws IllegalStateException if this session's RoundStart barrier is already
+     *                                resolved
+     */
+    void resume(Map<Side, Decision> decisions) {
+        if (round != null) {
+            throw new IllegalStateException("RoundStart decisions already resolved for this session");
+        }
+        engine.submit(Side.T, decisions.get(Side.T));
+        engine.submit(Side.CT, decisions.get(Side.CT));
+        round = engine.round();
+        ai = engine.driver();
+        simulator = engine.simulator();
+        preparedRoundStart = null;
     }
 
     /** Internal combat snapshot keeps the viewer independent of scheduler implementation. */

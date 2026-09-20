@@ -101,8 +101,9 @@ public final class Inputs {
     /** Bundled role source retains rule content with OS-independent line endings for fingerprints. */
     static String roleSource() { return ROLE_SOURCE; }
 
-    /** Package-local catalog serves validation and fresh per-round assignments. */
-    static io.github.unofficialret3.cssim.engine.ai.RoleCatalog roles() { return ROLES; }
+    /** Bundled role catalog, shared with any module that needs the same rules without
+     *  loading a second, possibly-divergent copy (roadmap I, P8d's viewer consumer). */
+    public static io.github.unofficialret3.cssim.engine.ai.RoleCatalog roles() { return ROLES; }
 
     /** Optional disposition preserves legacy roster defaults. */
     private static Disposition disposition(Map<?, ?> member) {

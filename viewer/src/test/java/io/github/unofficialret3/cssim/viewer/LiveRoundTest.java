@@ -4,6 +4,18 @@ import io.github.unofficialret3.cssim.batch.*;
 import io.github.unofficialret3.cssim.engine.ai.AiWeights;
 import io.github.unofficialret3.cssim.engine.core.*;
 import io.github.unofficialret3.cssim.engine.core.Disposition;
+import io.github.unofficialret3.cssim.engine.igl.CandidateScore;
+import io.github.unofficialret3.cssim.engine.igl.IglProfile;
+import io.github.unofficialret3.cssim.engine.map.GridMap;
+import io.github.unofficialret3.cssim.engine.map.ZoneId;
+import io.github.unofficialret3.cssim.engine.tactics.GameplanAssignment;
+import io.github.unofficialret3.cssim.engine.tactics.GameplanDefinition;
+import io.github.unofficialret3.cssim.engine.tactics.GameplanSlot;
+import io.github.unofficialret3.cssim.engine.tactics.TacticArchetype;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -171,6 +183,105 @@ class LiveRoundTest {
             }
         }
         assertTrue(helpedBeforeDeath, () -> support.events().events().toString());
+    }
+
+    private static Roster designatedIglRoster(String iglName, IglProfile profile, double leadership) {
+        var igl = new Roster.Member(iglName, new Attributes(50, 50, 50, 50, 50, 50, 50, 50, leadership),
+                Disposition.NEUTRAL, "", "", profile);
+        var members = new java.util.ArrayList<Roster.Member>();
+        members.add(igl);
+        for (int i = 2; i <= 5; i++) members.add(new Roster.Member("p" + i, Attributes.AVERAGE));
+        return new Roster("Team A", members, iglName);
+    }
+
+    private static GameplanDefinition fiveSlotPlan(String id, GridMap map, Side side, String zone, TacticArchetype tag) {
+        List<GameplanSlot> slots = new java.util.ArrayList<>();
+        for (int i = 0; i < 5; i++) slots.add(new GameplanSlot("", new ZoneId(zone), Optional.empty()));
+        return new GameplanDefinition(id, "rev-1", map.mapId(), side, id, Set.of(tag), slots);
+    }
+
+    /** Block I P8d: the default bundled rosters have no designated IGL, so construction
+     *  must fully resolve itself with zero pending decision - every other test in this
+     *  file relies on exactly this behavior and must keep working unchanged. */
+    @Test
+    void nonLabRoundWithNoDesignatedIglHasNoPendingRoundStartDecision() {
+        var scenario = new Scenario(Inputs.roster("", true), Inputs.roster("", false),
+                Inputs.map("arena_01"), Inputs.weapons(""), "ak_47", Side.T);
+        var live = new LiveRound(scenario, 41);
+
+        assertTrue(live.preparedRoundStart().isEmpty());
+        assertFalse(live.round().isOver());
+    }
+
+    /** Lab sessions never go through the RoundStart barrier at all. */
+    @Test
+    void labRoundNeverHasAPendingRoundStartDecision() {
+        var scenario = new Scenario(Inputs.roster("", true), Inputs.roster("", false),
+                Inputs.map("combat_lab"), Inputs.weapons(""), "glock_18", Side.T);
+        var live = new LiveRound(scenario, 42, "Peek & retreat");
+
+        assertTrue(live.preparedRoundStart().isEmpty());
+    }
+
+    /** A designated IGL with a compatible candidate exposes a real pending
+     *  recommendation instead of silently auto-resolving. */
+    @Test
+    void nonLabRoundWithADesignatedIglAndCandidatesExposesAPendingRecommendation() {
+        GridMap map = Inputs.map("arena_01");
+        GameplanDefinition midPush = fiveSlotPlan("mid-push", map, Side.T, "MID", TacticArchetype.RUSH);
+        var a = designatedIglRoster("igl", new IglProfile(List.of(TacticArchetype.RUSH), 0.5, 0.5), 90);
+        var scenario = new Scenario(a, Inputs.roster("", false), map, Inputs.weapons(""), "ak_47", Side.T,
+                Inputs.aiWeights(""), List.of(midPush));
+
+        var live = new LiveRound(scenario, 41);
+
+        var prepared = live.preparedRoundStart();
+        assertTrue(prepared.isPresent());
+        assertTrue(prepared.get().recommendations().containsKey(Side.T));
+        assertFalse(prepared.get().recommendations().containsKey(Side.CT));
+        assertEquals(midPush, prepared.get().recommendations().get(Side.T).selected());
+    }
+
+    /** Resuming with the recommended choice reaches a real, playable, finishable round. */
+    @Test
+    void resumeWithTheRecommendedChoiceReachesAPlayableRound() {
+        GridMap map = Inputs.map("arena_01");
+        GameplanDefinition midPush = fiveSlotPlan("mid-push", map, Side.T, "MID", TacticArchetype.RUSH);
+        var a = designatedIglRoster("igl", new IglProfile(List.of(TacticArchetype.RUSH), 0.5, 0.5), 90);
+        var scenario = new Scenario(a, Inputs.roster("", false), map, Inputs.weapons(""), "ak_47", Side.T,
+                Inputs.aiWeights(""), List.of(midPush));
+        var live = new LiveRound(scenario, 41);
+        var recommendation = live.preparedRoundStart().orElseThrow().recommendations().get(Side.T);
+        var choice = new GameplanChoice(recommendation.assignment().zoneObjectivesByPlayer());
+
+        live.resume(Map.of(Side.T, choice, Side.CT, new Acknowledge()));
+
+        assertTrue(live.preparedRoundStart().isEmpty());
+        live.finish();
+        assertTrue(live.round().isOver());
+    }
+
+    /** A caller can override the recommendation with any other compatible candidate. */
+    @Test
+    void resumeCanOverrideWithADifferentCandidateThanTheRecommendation() {
+        GridMap map = Inputs.map("arena_01");
+        GameplanDefinition midPush = fiveSlotPlan("mid-push", map, Side.T, "MID", TacticArchetype.RUSH);
+        GameplanDefinition siteA = fiveSlotPlan("site-a", map, Side.T, "A_SITE", TacticArchetype.DEFAULT);
+        var a = designatedIglRoster("igl", new IglProfile(List.of(TacticArchetype.RUSH), 0.5, 0.5), 90);
+        var scenario = new Scenario(a, Inputs.roster("", false), map, Inputs.weapons(""), "ak_47", Side.T,
+                Inputs.aiWeights(""), List.of(midPush, siteA));
+        var live = new LiveRound(scenario, 41);
+        var recommendation = live.preparedRoundStart().orElseThrow().recommendations().get(Side.T);
+        var overridePlan = recommendation.candidateScores().stream().map(CandidateScore::plan)
+                .filter(plan -> !plan.equals(recommendation.selected())).findFirst().orElseThrow();
+        var overrideAssignment = new GameplanAssignment(overridePlan, recommendation.assignment().playerBySlot());
+        var choice = new GameplanChoice(overrideAssignment.zoneObjectivesByPlayer());
+
+        live.resume(Map.of(Side.T, choice, Side.CT, new Acknowledge()));
+
+        assertTrue(live.preparedRoundStart().isEmpty());
+        live.finish();
+        assertTrue(live.round().isOver());
     }
 
 }

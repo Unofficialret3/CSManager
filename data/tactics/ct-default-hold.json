@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "ct-default-hold",
+  "revision": "p8a-v1",
+  "mapId": "arena_01",
+  "side": "CT",
+  "displayName": "Default Hold",
+  "tags": ["DEFAULT", "SLOW_TEMPO"],
+  "slots": [
+    {"role": "Anchor", "zoneObjective": "A_SITE"},
+    {"role": "Support", "zoneObjective": "A_SITE"},
+    {"zoneObjective": "MID"},
+    {"role": "Anchor", "zoneObjective": "B_SITE"},
+    {"role": "Lurker", "zoneObjective": "B_SITE"}
+  ]
+}

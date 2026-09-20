@@ -8,11 +8,20 @@ application {
     applicationDefaultJvmArgs = listOf("--enable-native-access=javafx.graphics")
 }
 
+// Same convention as batch/build.gradle.kts and engine/build.gradle.kts: Gradle's
+// default JavaExec/application working directory is this project directory, not the
+// repo root, so ViewerApp resolves its optional gameplan-tactics directory (roadmap I,
+// P8d) through this property rather than a bare relative path.
+tasks.named<JavaExec>("run") {
+    systemProperty("cssim.dataDir", rootProject.layout.projectDirectory.dir("data").asFile.absolutePath)
+}
+
 // Explicit opt-in: this check opens a real window and is not part of headless CI.
 tasks.register<JavaExec>("desktopSmokeCheck") {
     dependsOn(tasks.testClasses)
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass.set("io.github.unofficialret3.cssim.viewer.ViewerSmokeCheck")
+    systemProperty("cssim.dataDir", rootProject.layout.projectDirectory.dir("data").asFile.absolutePath)
     if (project.hasProperty("viewerSnapshot")) args(project.property("viewerSnapshot").toString())
     if (project.hasProperty("viewerSnapshot2")) args(project.property("viewerSnapshot2").toString())
     jvmArgs("--enable-native-access=ALL-UNNAMED")

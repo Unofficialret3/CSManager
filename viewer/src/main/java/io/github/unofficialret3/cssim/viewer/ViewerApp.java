@@ -22,9 +22,22 @@ import javafx.scene.shape.ArcType;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
+import io.github.unofficialret3.cssim.engine.igl.CandidateScore;
+import io.github.unofficialret3.cssim.engine.igl.Recommendation;
+import io.github.unofficialret3.cssim.engine.igl.ReasonCode;
+import io.github.unofficialret3.cssim.engine.map.GridMap;
+import io.github.unofficialret3.cssim.engine.tactics.GameplanAssignment;
+import io.github.unofficialret3.cssim.engine.tactics.GameplanCatalog;
+import io.github.unofficialret3.cssim.engine.tactics.GameplanDefinition;
+import javafx.scene.text.Text;
+
+import java.nio.file.Path;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /** Live round debugger with ground-truth rosters, geometry and ordered events. */
 public final class ViewerApp extends Application {
@@ -119,9 +132,11 @@ public final class ViewerApp extends Application {
      */
     @Override
     public void start(Stage stage) {
+        var initialMap = Inputs.map("arena_01");
         scenario = new Scenario(Inputs.roster("", true), Inputs.roster("", false),
-                Inputs.map("arena_01"), Inputs.weapons(""), "ak_47", Side.T);
+                initialMap, Inputs.weapons(""), "ak_47", Side.T, Inputs.aiWeights(""), loadCandidatePlans(initialMap));
         demo = new LiveRound(scenario, seed, activeMode);
+        resolveRoundStartIfNeeded(stage);
         var step = new Button("Step");
         var reset = new Button("Reset");
         var speed = new Slider(.25, 8, 1);
@@ -156,6 +171,7 @@ public final class ViewerApp extends Application {
             playback.stop();
             play.setText("Play");
             demo = new LiveRound(scenario, seed, activeMode);
+            resolveRoundStartIfNeeded(stage);
             eventCursor = 0;
             shots.clear();
             nades.clear();
@@ -225,13 +241,16 @@ public final class ViewerApp extends Application {
             try {
                 long nextSeed = Long.parseLong(seedInput.getText().trim());
                 String nextMode = mode.getValue();
-                var next = new Scenario(scenario.a(), scenario.b(), mapInput.getValue().load(),
-                        scenario.weapons(), weaponInput.getValue().id(), scenario.aSide());
+                var nextMap = mapInput.getValue().load();
+                var next = new Scenario(scenario.a(), scenario.b(), nextMap,
+                        scenario.weapons(), weaponInput.getValue().id(), scenario.aSide(),
+                        scenario.aiWeights(), loadCandidatePlans(nextMap));
                 var session = new LiveRound(next, nextSeed, nextMode);
                 activeMode = nextMode;
                 scenario = next;
                 seed = nextSeed;
                 demo = session;
+                resolveRoundStartIfNeeded(stage);
                 eventCursor = 0;
                 shots.clear();
                 nades.clear();
@@ -309,6 +328,88 @@ public final class ViewerApp extends Application {
         configureMap();
         render();
         stage.show();
+    }
+
+    /** Internal optional content (roadmap I, P8d): gameplan JSON is dev-authored
+     *  filesystem input, not a bundled resource, so a missing/unreadable tactics
+     *  directory leaves the viewer fully usable, just without round-start
+     *  recommendations - identical in spirit to a roster with no designated IGL. */
+    private static List<GameplanDefinition> loadCandidatePlans(GridMap map) {
+        String configured = System.getProperty("cssim.dataDir");
+        Path tacticsDir = (configured == null ? Path.of("data") : Path.of(configured)).resolve("tactics");
+        List<GameplanDefinition> result = new java.util.ArrayList<>();
+        for (Side side : List.of(Side.T, Side.CT)) {
+            try {
+                result.addAll(GameplanCatalog.load(tacticsDir, map, side, Inputs.roles()::contains));
+            } catch (java.io.UncheckedIOException missingDirectory) {
+                // no tactics directory available at this location; this side gets no candidates
+            }
+        }
+        return result;
+    }
+
+    /** Internal RoundStart pause (roadmap I, P8d/§10): shows one decision dialog per
+     *  side that has a real recommendation pending, then resumes construction. A no-op
+     *  for a lab session or a non-lab session where no side has a pending decision
+     *  (LiveRound auto-resumes itself with bare Acknowledge in that case). */
+    private void resolveRoundStartIfNeeded(Stage owner) {
+        var prepared = demo.preparedRoundStart();
+        if (prepared.isEmpty()) return;
+        Map<Side, Decision> decisions = new EnumMap<>(Side.class);
+        for (Side side : List.of(Side.T, Side.CT)) {
+            Recommendation recommendation = prepared.get().recommendations().get(side);
+            decisions.put(side, recommendation == null ? new Acknowledge() : showDecisionDialog(owner, side, recommendation));
+        }
+        demo.resume(decisions);
+    }
+
+    /** Internal blocking gameplan choice: a pre-selected recommendation the human can
+     *  override with any other compatible candidate before the round starts. */
+    private GameplanChoice showDecisionDialog(Stage owner, Side side, Recommendation recommendation) {
+        var dialog = new Dialog<Void>();
+        dialog.initOwner(owner);
+        dialog.setTitle(side + " round start");
+        dialog.setHeaderText("Choose a gameplan for " + side);
+        dialog.getDialogPane().setId("round-start-dialog-" + side.name().toLowerCase(Locale.ROOT));
+
+        var group = new ToggleGroup();
+        var cards = new VBox(8);
+        for (CandidateScore candidate : recommendation.candidateScores()) {
+            var plan = candidate.plan();
+            var button = new RadioButton(plan.displayName() + " ("
+                    + plan.tags().stream().map(Enum::name).sorted().collect(Collectors.joining(", ")) + ")");
+            button.setId("round-start-candidate-" + plan.id());
+            button.setToggleGroup(group);
+            button.setUserData(plan);
+            if (plan.equals(recommendation.selected())) button.setSelected(true);
+            cards.getChildren().add(button);
+        }
+        var reasoning = new Text(describeReasons(recommendation.reasons()));
+        reasoning.setWrappingWidth(360);
+        dialog.getDialogPane().setContent(new VBox(12, cards, reasoning));
+
+        var continueButton = new ButtonType("Continue", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().add(continueButton);
+        dialog.getDialogPane().lookupButton(continueButton).setId("round-start-continue-" + side.name().toLowerCase(Locale.ROOT));
+
+        dialog.showAndWait();
+        var selectedToggle = group.getSelectedToggle();
+        var chosenPlan = selectedToggle == null ? recommendation.selected() : (GameplanDefinition) selectedToggle.getUserData();
+        var chosenAssignment = new GameplanAssignment(chosenPlan, recommendation.assignment().playerBySlot());
+        return new GameplanChoice(chosenAssignment.zoneObjectivesByPlayer());
+    }
+
+    /** Internal reason-code prose (roadmap I, §10's "restricted situation information")
+     *  - a caller renders text from Recommendation.reasons(), never inventing knowledge
+     *  the evaluator didn't have. */
+    private static String describeReasons(List<ReasonCode> reasons) {
+        if (reasons.isEmpty()) return "No additional context for this recommendation.";
+        Map<ReasonCode, String> prose = Map.of(
+                ReasonCode.PREFERRED_STYLE, "Matches the IGL's preferred playstyle.",
+                ReasonCode.RISK_ALIGNED, "Aligns with the IGL's risk tolerance.",
+                ReasonCode.NOISE_INFLUENCED_SELECTION, "Leadership-driven uncertainty affected this pick.",
+                ReasonCode.LOW_LEADERSHIP, "Low Leadership widens this IGL's margin for error.");
+        return reasons.stream().map(prose::get).collect(Collectors.joining(" "));
     }
 
     private double cellSize = CELL;

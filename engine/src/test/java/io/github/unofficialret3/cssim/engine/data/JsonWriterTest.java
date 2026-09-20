@@ -71,4 +71,20 @@ class JsonWriterTest {
     void rejectsAnUnsupportedValueType() {
         assertThrows(IllegalArgumentException.class, () -> JsonWriter.write(new Object()));
     }
+
+    @Test
+    void writesAndReparsesNegativeZeroLosslessly() {
+        String json = JsonWriter.write(-0.0);
+        Object reparsed = JsonParser.parse(json);
+        // Use bit-pattern comparison, not assertEquals(-0.0, ...) which ignores sign bit
+        assertEquals(Double.doubleToLongBits(-0.0), Double.doubleToLongBits((double) reparsed));
+    }
+
+    @Test
+    void writesAndReparsesLargeNumbersInScientificNotationLosslessly() {
+        double largeValue = 1e15;
+        Object reparsed = JsonParser.parse(JsonWriter.write(largeValue));
+        // Use bit-pattern comparison to ensure exact bit-identity
+        assertEquals(Double.doubleToLongBits(largeValue), Double.doubleToLongBits((double) reparsed));
+    }
 }

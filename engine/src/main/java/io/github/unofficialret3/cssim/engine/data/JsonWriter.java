@@ -115,7 +115,7 @@ public final class JsonWriter {
         if (!Double.isFinite(value)) {
             throw new IllegalArgumentException("cannot encode a non-finite number: " + value);
         }
-        if (value == Math.rint(value) && !Double.isInfinite(value) && Math.abs(value) < 1e15) {
+        if (value == Math.rint(value) && Double.doubleToRawLongBits(value) != 0x8000000000000000L && Math.abs(value) < 1e15) {
             out.append((long) value);
         } else {
             out.append(value);

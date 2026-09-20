@@ -1,7 +1,10 @@
 package io.github.unofficialret3.cssim.engine.core;
 
+import io.github.unofficialret3.cssim.engine.map.ZoneId;
+
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -252,6 +255,9 @@ public final class Engine {
         if (bufferedRoundDecisions.containsKey(side)) {
             throw new IllegalStateException(side + " already submitted a decision for this RoundStart");
         }
+        if (decision instanceof GameplanChoice choice) {
+            validateGameplanChoiceSide(side, choice);
+        }
         bufferedRoundDecisions.put(side, decision);
         if (bufferedRoundDecisions.size() < Side.values().length) {
             return;
@@ -262,7 +268,7 @@ public final class Engine {
         // could in principle throw, and we don't want a partial commit to leave the engine
         // stuck in MatchPhase.RUNNING with activeSimulator == null (which would NPE on the
         // next advanceOneTick() instead of surfacing the real failure).
-        StandardRound.Assembly assembly = StandardRound.assemble(roundSetup, this);
+        StandardRound.Assembly assembly = StandardRound.assemble(withCommittedGameplanChoices(), this);
         RoundDriver driver = driverFactory.apply(assembly, this);
         RoundSimulator simulator = new RoundSimulator(this, assembly.round(), assembly.map(),
                 List.of(new io.github.unofficialret3.cssim.engine.map.StaticSightBlocker(assembly.map())),
@@ -279,6 +285,43 @@ public final class Engine {
         activeSimulator = simulator;
         phase = Phase.RESOLVED;
         roundPhase = MatchPhase.RUNNING;
+    }
+
+    /** Rejects a {@link GameplanChoice} naming a player who isn't on {@code side} —
+     *  a caller bug, checked before the choice is buffered so a rejected side remains
+     *  free to resubmit (roadmap I, P8b). */
+    private void validateGameplanChoiceSide(Side side, GameplanChoice choice) {
+        for (PlayerId playerId : choice.zoneObjectives().keySet()) {
+            boolean onSide = roundSetup.players().stream()
+                    .anyMatch(player -> player.id().equals(playerId) && player.side() == side);
+            if (!onSide) {
+                throw new IllegalArgumentException(
+                        side + "'s GameplanChoice contains a zone objective for " + playerId
+                                + ", who is not on that side");
+            }
+        }
+    }
+
+    /** Builds the effective RoundSetup this barrier's committed decisions produce
+     *  (roadmap I, P8b): a side that submitted a GameplanChoice contributes exactly
+     *  that map for its own players (already validated to contain only that side's
+     *  PlayerIds, see validateGameplanChoiceSide); a side that acknowledged
+     *  contributes exactly its slice of the original roundSetup's
+     *  gameplanZoneObjectives, unchanged — so an all-Acknowledge round (every pre-P8b
+     *  production caller) produces a content-identical merged map to what roundSetup
+     *  already carried, preserving full backward compatibility. */
+    private RoundSetup withCommittedGameplanChoices() {
+        Map<PlayerId, ZoneId> merged = new LinkedHashMap<>();
+        for (RoundSetup.PlayerSetup player : roundSetup.players()) {
+            Decision decision = bufferedRoundDecisions.get(player.side());
+            if (decision instanceof GameplanChoice choice && choice.zoneObjectives().containsKey(player.id())) {
+                merged.put(player.id(), choice.zoneObjectives().get(player.id()));
+            } else if (roundSetup.gameplanZoneObjectives().containsKey(player.id())) {
+                merged.put(player.id(), roundSetup.gameplanZoneObjectives().get(player.id()));
+            }
+        }
+        return new RoundSetup(roundSetup.map(), roundSetup.weapon(), roundSetup.players(),
+                roundSetup.roleAssignments(), roundSetup.aiWeights(), merged);
     }
 
     /**

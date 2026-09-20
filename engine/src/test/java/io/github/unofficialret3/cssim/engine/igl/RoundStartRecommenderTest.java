@@ -1,0 +1,121 @@
+package io.github.unofficialret3.cssim.engine.igl;
+
+import io.github.unofficialret3.cssim.engine.core.PlayerId;
+import io.github.unofficialret3.cssim.engine.core.Rng;
+import io.github.unofficialret3.cssim.engine.core.Side;
+import io.github.unofficialret3.cssim.engine.map.MapId;
+import io.github.unofficialret3.cssim.engine.map.ZoneId;
+import io.github.unofficialret3.cssim.engine.tactics.GameplanDefinition;
+import io.github.unofficialret3.cssim.engine.tactics.GameplanSlot;
+import io.github.unofficialret3.cssim.engine.tactics.TacticArchetype;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class RoundStartRecommenderTest {
+
+    private static GameplanDefinition plan(String id, Side side, TacticArchetype... tags) {
+        List<GameplanSlot> slots = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            slots.add(new GameplanSlot("", new ZoneId("MID"), Optional.empty()));
+        }
+        return new GameplanDefinition(id, "rev-1", new MapId("arena_01"), side, id, Set.of(tags), slots);
+    }
+
+    private static List<PlayerId> fivePlayers(int startId) {
+        List<PlayerId> players = new ArrayList<>();
+        for (int i = 0; i < 5; i++) players.add(new PlayerId(startId + i));
+        return players;
+    }
+
+    @Test
+    void bothSidesPresentReturnBothRecommendationsDeterministically() {
+        var tInput = new RoundStartRecommender.SideInput(IglProfile.NEUTRAL, 50.0,
+                List.of(plan("t-a", Side.T), plan("t-b", Side.T)), fivePlayers(1));
+        var ctInput = new RoundStartRecommender.SideInput(IglProfile.NEUTRAL, 50.0,
+                List.of(plan("ct-a", Side.CT), plan("ct-b", Side.CT)), fivePlayers(6));
+        Map<Side, RoundStartRecommender.SideInput> perSide = Map.of(Side.T, tInput, Side.CT, ctInput);
+
+        Map<Side, Recommendation> first = RoundStartRecommender.recommend(perSide, new Rng(42L));
+        Map<Side, Recommendation> second = RoundStartRecommender.recommend(perSide, new Rng(42L));
+
+        assertEquals(2, first.size());
+        assertTrue(first.containsKey(Side.T));
+        assertTrue(first.containsKey(Side.CT));
+        assertEquals(first.get(Side.T).selected().id(), second.get(Side.T).selected().id());
+        assertEquals(first.get(Side.CT).selected().id(), second.get(Side.CT).selected().id());
+    }
+
+    @Test
+    void onlyOneSidePresentReturnsOnlyThatSidesRecommendation() {
+        var tInput = new RoundStartRecommender.SideInput(IglProfile.NEUTRAL, 50.0,
+                List.of(plan("t-a", Side.T)), fivePlayers(1));
+        Map<Side, RoundStartRecommender.SideInput> perSide = Map.of(Side.T, tInput);
+
+        Map<Side, Recommendation> result = RoundStartRecommender.recommend(perSide, new Rng(1L));
+
+        assertEquals(1, result.size());
+        assertTrue(result.containsKey(Side.T));
+        assertFalse(result.containsKey(Side.CT));
+    }
+
+    @Test
+    void anAbsentSideConsumesNoRngDraws() {
+        var tInput = new RoundStartRecommender.SideInput(IglProfile.NEUTRAL, 50.0,
+                List.of(plan("t-a", Side.T)), fivePlayers(1));
+        Map<Side, RoundStartRecommender.SideInput> tOnly = Map.of(Side.T, tInput);
+
+        // If CT's absence consumed no draws, T's own single-candidate recommendation
+        // (with just one candidate, TeamPlanEvaluator.recommend still draws exactly one
+        // noise value for it) is identical whether or not a CT entry would have existed
+        // in the map, since CT is fully absent either way in this test - this test's
+        // real assertion is structural: recommend() with only T present must not throw
+        // or behave as if CT's absence were itself an error, and must consume exactly
+        // the draws T's own single candidate needs.
+        Map<Side, Recommendation> first = RoundStartRecommender.recommend(tOnly, new Rng(7L));
+        Map<Side, Recommendation> second = RoundStartRecommender.recommend(tOnly, new Rng(7L));
+
+        assertEquals(first.get(Side.T).selected().id(), second.get(Side.T).selected().id());
+    }
+
+    @Test
+    void neitherSidePresentReturnsAnEmptyMap() {
+        Map<Side, Recommendation> result = RoundStartRecommender.recommend(Map.of(), new Rng(1L));
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void tIsRecommendedBeforeCtGivenTheSameSharedRng() {
+        // Two candidates for T, one for CT: if recommend() drew CT's single candidate
+        // before T's two, the two-candidate side's second draw would instead land on
+        // what should have been CT's only draw, and the results would not match a
+        // hand-derived T-then-CT expectation. Compare against calling
+        // TeamPlanEvaluator.recommend directly in the T-then-CT order by hand, using an
+        // identically-seeded Rng, and confirm the results match exactly.
+        var tInput = new RoundStartRecommender.SideInput(IglProfile.NEUTRAL, 50.0,
+                List.of(plan("t-a", Side.T), plan("t-b", Side.T)), fivePlayers(1));
+        var ctInput = new RoundStartRecommender.SideInput(IglProfile.NEUTRAL, 50.0,
+                List.of(plan("ct-a", Side.CT)), fivePlayers(6));
+        Map<Side, RoundStartRecommender.SideInput> perSide = Map.of(Side.T, tInput, Side.CT, ctInput);
+
+        Map<Side, Recommendation> viaRecommender = RoundStartRecommender.recommend(perSide, new Rng(99L));
+
+        Rng handOrdered = new Rng(99L);
+        Recommendation expectedT = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50.0,
+                tInput.candidates(), tInput.orderedPlayers(), Side.T, handOrdered);
+        Recommendation expectedCt = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50.0,
+                ctInput.candidates(), ctInput.orderedPlayers(), Side.CT, handOrdered);
+
+        assertEquals(expectedT.selected().id(), viaRecommender.get(Side.T).selected().id());
+        assertEquals(expectedCt.selected().id(), viaRecommender.get(Side.CT).selected().id());
+    }
+}

@@ -69,21 +69,27 @@ class RoundStartRecommenderTest {
 
     @Test
     void anAbsentSideConsumesNoRngDraws() {
+        // T gets exactly 2 candidates, so TeamPlanEvaluator.recommend consumes exactly
+        // 2 draws for it. If CT's absence silently consumed a phantom draw anywhere in
+        // recommend(), the shared Rng's cursor would land one draw further ahead than
+        // a hand-ordered "T alone" call against an identically-seeded Rng - so the
+        // very next draw taken from each afterward would diverge. Drawing one more
+        // value from each and asserting they match proves zero draws were consumed
+        // for the absent side, not just same-seed determinism.
         var tInput = new RoundStartRecommender.SideInput(IglProfile.NEUTRAL, 50.0,
-                List.of(plan("t-a", Side.T)), fivePlayers(1));
+                List.of(plan("t-a", Side.T), plan("t-b", Side.T)), fivePlayers(1));
         Map<Side, RoundStartRecommender.SideInput> tOnly = Map.of(Side.T, tInput);
 
-        // If CT's absence consumed no draws, T's own single-candidate recommendation
-        // (with just one candidate, TeamPlanEvaluator.recommend still draws exactly one
-        // noise value for it) is identical whether or not a CT entry would have existed
-        // in the map, since CT is fully absent either way in this test - this test's
-        // real assertion is structural: recommend() with only T present must not throw
-        // or behave as if CT's absence were itself an error, and must consume exactly
-        // the draws T's own single candidate needs.
-        Map<Side, Recommendation> first = RoundStartRecommender.recommend(tOnly, new Rng(7L));
-        Map<Side, Recommendation> second = RoundStartRecommender.recommend(tOnly, new Rng(7L));
+        Rng viaRecommenderRng = new Rng(7L);
+        RoundStartRecommender.recommend(tOnly, viaRecommenderRng);
+        double nextDrawViaRecommender = viaRecommenderRng.nextDouble();
 
-        assertEquals(first.get(Side.T).selected().id(), second.get(Side.T).selected().id());
+        Rng directRng = new Rng(7L);
+        TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50.0, tInput.candidates(), tInput.orderedPlayers(),
+                Side.T, directRng);
+        double nextDrawDirect = directRng.nextDouble();
+
+        assertEquals(nextDrawDirect, nextDrawViaRecommender);
     }
 
     @Test

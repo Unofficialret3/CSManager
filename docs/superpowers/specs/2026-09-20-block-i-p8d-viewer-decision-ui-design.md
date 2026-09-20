@@ -27,14 +27,23 @@ explicitly rather than claim full verification.
 - Packaging/distribution bundling of gameplan JSON as classpath resources
   (mirroring how `/maps/index.txt` already bundles maps). `GameplanCatalog.load`
   reads a filesystem `Path`; today's production code has **no established
-  convention** for resolving a `data/` subdirectory path at all (confirmed
-  by grounding — zero `Path.of("data"...)` references anywhere in
-  `batch`/`tools`/`viewer` main sources; only tests use the `cssim.dataDir`
-  system property). This slice resolves the gameplan directory as
-  `Path.of("data", "tactics")`, working-directory-relative — correct for
-  running the viewer from the repo root, exactly how every example in this
-  whole session has operated, but not yet suitable for an installed
-  distribution. Flagged explicitly as a follow-up, not silently assumed.
+  runtime convention** for resolving a `data/` subdirectory at all — the
+  existing `cssim.dataDir` system property (confirmed via grounding: set by
+  `batch/build.gradle.kts:tasks.test` and `engine/build.gradle.kts`'s
+  equivalent) is **test-only**, letting suites round-trip against real
+  bundled files "without depending on the test task's working directory."
+  This slice reuses that exact property name at runtime too: `ViewerApp`
+  resolves the tactics directory via `System.getProperty("cssim.dataDir")`
+  (falling back to a working-directory-relative `"data"` for a plain `java
+  -jar`/IDE run outside Gradle), and `viewer/build.gradle.kts` gains the
+  same `systemProperty("cssim.dataDir", ...)` line already used elsewhere,
+  applied additionally to its `run`/`desktopSmokeCheck`/`batchRun` JavaExec
+  tasks — because Gradle's default `JavaExec`/`application` working
+  directory is the *project* directory (`viewer/`), not the repo root, so a
+  bare relative `Path.of("data", "tactics")` would silently miss the real
+  directory under every standard way of launching this app. Bundling
+  gameplan JSON into resources for a true installed distribution (matching
+  `maps`/`weapons`/`roles`) is deferred, not silently assumed away.
 - "Optional auto-accept for subsequent round starts" (§10). `Engine`'s own
   documentation confirms P2 handles exactly one round per `Engine`
   instance — `RUNNING` collapses straight to `FINISHED`, never reopening
@@ -117,6 +126,38 @@ explicitly rather than claim full verification.
   `test`. This slice's new UI elements get `setId(...)` values so a smoke
   check can find them, following this exact established pattern.
 
+## 1a. Correction found while writing the plan: `Scenario` already carries `candidatePlans`
+
+`batch.Scenario` (record field `candidatePlans: List<GameplanDefinition>`, already
+public, already population-ready since an earlier slice) is the intended home for
+compatible-gameplan discovery — not something `LiveRound` should load itself.
+`Scenario.toRoundSetup(Rng)` (an existing, pre-P8d method, unused by `viewer` today)
+already implements the *exact* per-side gating this slice needs — non-blank
+`Roster.iglName()`, at least one candidate matching `(side, mapId)` — via
+`TeamPlanEvaluator.recommend`, baking the result straight into `RoundSetup` at
+construction time. P8d cannot reuse that method directly (it bakes the choice in
+*before* the engine exists, with no barrier and no override path), but `LiveRound`'s
+new `computeRecommendations` reproduces the same two gating checks using only
+`Scenario`'s public surface (`a()`/`b()`/`candidatePlans()`/`map()`/`aSide()`), this
+time driving `RoundStartRecommender` (P8b) through the real `RoundStart` barrier
+instead. Revised division of responsibility:
+
+- **`ViewerApp`** loads `List<GameplanDefinition>` once per `Scenario` construction
+  (`start()` and the `load` handler — `reset` reuses the existing `scenario` field
+  unchanged, so it never needs to reload) via `GameplanCatalog.load(tacticsDirectory,
+  map, side, Inputs.roles()::contains)`, called once per `Side`, concatenated into one
+  list, and passed to `Scenario`'s full 8-arg constructor. A missing/unreadable
+  tactics directory (the common case for anyone not running from a repo checkout with
+  `data/tactics` present) is caught and treated as "no candidates" — the viewer must
+  still start, just without round-start recommendations, exactly as it does today for
+  a roster with no designated IGL.
+- **`LiveRound.prepare()`** (the constructor) filters `scenario.candidatePlans()` per
+  side and calls `RoundStartRecommender.recommend`, using the match's own `Rng`
+  (`engine.state().rng()`) — never a second instance.
+- **`batch.Inputs.roles()`** needs to become `public` (currently package-private) so
+  `viewer` can build the same `Predicate<String> roleExists` `batch` already uses
+  internally, without instantiating a second, possibly-divergent `RoleCatalog`.
+
 ## 2. `LiveRound`'s prepare/resume split
 
 ```java
@@ -161,8 +202,9 @@ side with no compatible candidates or no real designated IGL — mirrors
 `iglName` and ≥1 compatible plan get a recommendation" convention exactly):
 
 ```java
-List<GameplanDefinition> candidates = GameplanCatalog.load(
-        Path.of("data", "tactics"), map, side, roleCatalog::contains);
+List<GameplanDefinition> candidates = scenario.candidatePlans().stream()
+        .filter(p -> p.side() == side && p.mapId().equals(scenario.map().mapId()))
+        .toList();
 if (!candidates.isEmpty() && !roster.iglName().isBlank()) {
     var iglMember = roster.players().stream()
             .filter(member -> member.name().equals(roster.iglName())).findFirst();

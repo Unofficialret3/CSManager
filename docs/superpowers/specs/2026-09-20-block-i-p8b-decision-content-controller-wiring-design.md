@@ -175,11 +175,15 @@ private RoundSetup withCommittedGameplanChoices() {
 }
 ```
 
-`submit`'s own body gains, right after the `bufferedRoundDecisions.put(side,
-decision)` line and the size-check early return, a validation block for a
-freshly-submitted `GameplanChoice` (rejecting any `PlayerId` not on the
-submitting side — a caller bug, not a normal case), and its post-barrier
-commit swaps `StandardRound.assemble(roundSetup, this)` for
+`submit`'s own body gains, right after the existing "already submitted"
+check and **before** `bufferedRoundDecisions.put(side, decision)`, a
+validation block for a freshly-submitted `GameplanChoice` (rejecting any
+`PlayerId` not on the submitting side — a caller bug, not a normal case).
+Validating before buffering matters: a rejected choice must never enter
+`bufferedRoundDecisions`, or the submitting side would be permanently
+locked out by the existing "already submitted" check on every subsequent
+attempt, with no way to resubmit correctly. Its post-barrier commit swaps
+`StandardRound.assemble(roundSetup, this)` for
 `StandardRound.assemble(withCommittedGameplanChoices(), this)`. The journal
 still records exactly the *submitted* `Decision` objects
 (`bufferedRoundDecisions.get(committed)`), unchanged — replay stays "seed +

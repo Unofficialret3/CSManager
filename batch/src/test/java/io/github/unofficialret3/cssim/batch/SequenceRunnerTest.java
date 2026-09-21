@@ -142,6 +142,27 @@ class SequenceRunnerTest {
         assertThrows(IllegalArgumentException.class, () -> SequenceRunner.run(scenario, starting, 1, 1L));
     }
 
+    /** Roadmap I, P10 (adversarial): makes a documented hazard visible rather than
+     *  leaving it an unverified claim. `run`'s own Javadoc says a resuming caller must
+     *  advance {@code seed} by at least the prior call's {@code roundCount}; this test
+     *  confirms what actually happens when a caller doesn't - the exact same round
+     *  replays and folds in as a second, independent-looking observation. Flagged by
+     *  P9b's final review as the one real seed-related hazard (distinct from the
+     *  correlation concern that review measured and cleared). */
+    @Test
+    void overlappingSeedRangesReplayIdenticalRoundsAndDoubleCountTheSameObservation() {
+        Scenario scenario = scenarioWithCtObservingIgl();
+        var starting = SiteCommitmentTendency.initial(Side.T, scenario.map().mapId());
+
+        var first = SequenceRunner.run(scenario, starting, 1, 31L);
+        var overlapping = SequenceRunner.run(scenario, first.finalTendency(), 1, 31L);
+
+        assertEquals(first.rounds().get(0).observedSite(), overlapping.rounds().get(0).observedSite(),
+                "replaying the identical seed against the identical scenario must reproduce the identical observation");
+        assertEquals(2, overlapping.finalTendency().opportunities(),
+                "the replayed round is folded in as a second observation - opportunities double-counts one underlying round");
+    }
+
     /** Roadmap I, P10: the real end-to-end closing proof - accumulated learning from
      *  real simulated rounds (via known-hit seeds, same as this file's other tests),
      *  scored against the two real committed CT arena_01 fixtures (ct-default-hold,

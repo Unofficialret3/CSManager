@@ -131,10 +131,12 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
         text.append(weapons.revision()).append('\n').append(weapons.require(weaponId)).append('\n');
         text.append(map.mapId()).append(':').append(map.cellSize()).append(':').append(map.width()).append(':').append(map.height()).append('\n');
         for (int y = 0; y < map.height(); y++) for (int x = 0; x < map.width(); x++) text.append(map.cellAt(x,y)).append('\n');
-        // candidatePlans is deliberately NOT hashed: no production caller of
-        // toRoundSetup(Rng) exists yet (see that method's own Javadoc), so no
-        // scenario's simulated behavior currently depends on it. Add it here if
-        // and when a production caller starts using toRoundSetup(Rng).
+        // candidatePlans is deliberately NOT hashed: batch's own callers never
+        // populate it, so fingerprint() (used only by batch reporting) is
+        // unaffected today. viewer.LiveRound does derive real simulated
+        // behavior from candidatePlans (roadmap I, P8d, via
+        // RoundStartRecommender) - if a batch caller ever starts populating
+        // candidatePlans too, hash it here.
         try {
             return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
                     .digest(text.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));

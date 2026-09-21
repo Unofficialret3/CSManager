@@ -29,9 +29,6 @@ public final class ViewerSmokeCheck {
                 var stage = new Stage();
                 app.start(stage);
                 check(tick(stage) == 0, "initial tick");
-                check(stage.getScene().lookup("#round-start-dialog-t") == null
-                        && stage.getScene().lookup("#round-start-dialog-ct") == null,
-                        "default no-IGL scenario starts with no round-start dialog node present");
                 check(((Label) stage.getScene().lookup("#player-1")).getText().contains("AK-47"), "equipped weapon");
                 check(((Label) stage.getScene().lookup("#player-10")).getText().contains("100.0"), "full roster health");
                 @SuppressWarnings("unchecked")

@@ -607,6 +607,16 @@ live stepping, fast-forward and replay. Viewing suggestions repeatedly has no ef
 Human acceptance equals AI acceptance; an override changes only the accepted plan
 and its legitimate downstream consequences. The UI cannot select an unavailable plan.
 
+**Known limitation (P8d, flagged 2026-09-21):** `RoundStartRecommender`/`TeamPlanEvaluator`
+draw from the match's single `Rng` during `LiveRound` construction, before the
+`RoundStart` barrier resolves. The replay contract above has no step that re-consumes
+those recommendation-computation draws, so a viewer session that shows a real
+recommendation is not yet replay-reproducible under it. This is latent, not broken —
+nothing today writes a replay from a viewer session — but resolve it (e.g. recording
+the draw count, deriving recommendation noise from a separate stream, or having Engine
+compute recommendations at the barrier) before P9 or any later slice wires live-viewer
+sessions to replay persistence.
+
 ## 11. I9 — Opponent tendencies across rounds
 
 ### 11.1 A separate memory model

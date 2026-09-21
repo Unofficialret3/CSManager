@@ -332,8 +332,9 @@ public final class ViewerApp extends Application {
 
     /** Internal optional content (roadmap I, P8d): gameplan JSON is dev-authored
      *  filesystem input, not a bundled resource, so a missing/unreadable tactics
-     *  directory leaves the viewer fully usable, just without round-start
-     *  recommendations - identical in spirit to a roster with no designated IGL. */
+     *  directory or an invalid hand-authored file leaves the viewer fully usable,
+     *  just without round-start recommendations for that side - identical in spirit
+     *  to a roster with no designated IGL. */
     private static List<GameplanDefinition> loadCandidatePlans(GridMap map) {
         String configured = System.getProperty("cssim.dataDir");
         Path tacticsDir = (configured == null ? Path.of("data") : Path.of(configured)).resolve("tactics");
@@ -341,8 +342,8 @@ public final class ViewerApp extends Application {
         for (Side side : List.of(Side.T, Side.CT)) {
             try {
                 result.addAll(GameplanCatalog.load(tacticsDir, map, side, Inputs.roles()::contains));
-            } catch (java.io.UncheckedIOException missingDirectory) {
-                // no tactics directory available at this location; this side gets no candidates
+            } catch (java.io.UncheckedIOException | IllegalArgumentException missingOrInvalid) {
+                System.err.println("Skipping tactics candidates for " + side + ": " + missingOrInvalid.getMessage());
             }
         }
         return result;
@@ -366,7 +367,7 @@ public final class ViewerApp extends Application {
     /** Internal blocking gameplan choice: a pre-selected recommendation the human can
      *  override with any other compatible candidate before the round starts. */
     private GameplanChoice showDecisionDialog(Stage owner, Side side, Recommendation recommendation) {
-        var dialog = new Dialog<Void>();
+        var dialog = new Dialog<ButtonType>();
         dialog.initOwner(owner);
         dialog.setTitle(side + " round start");
         dialog.setHeaderText("Choose a gameplan for " + side);

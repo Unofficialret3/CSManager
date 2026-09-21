@@ -22,20 +22,24 @@ class SequenceRunnerTest {
         var members = new java.util.ArrayList<Roster.Member>();
         members.add(igl);
         for (int i = 2; i <= 5; i++) members.add(new Roster.Member("p" + i, Attributes.AVERAGE));
-        return new Roster("Team A", members, iglName);
+        return new Roster("Team B", members, iglName);
     }
 
-    private static Scenario scenarioWithObservingSideT() {
+    /** Only Side.T can ever produce a BombPlanted observation (RoundState.startPlant
+     *  requires a T planter), so the designated IGL doing the tracking must be on
+     *  Side.CT - team A stays the bundled default (no IGL, plays T), team B is the
+     *  observing IGL's roster (plays CT). */
+    private static Scenario scenarioWithCtObservingIgl() {
         GridMap map = Inputs.map("arena_01");
-        Roster a = designatedIglRoster("igl", 0.6);
-        Roster b = Inputs.roster("", false);
+        Roster a = Inputs.roster("", true);
+        Roster b = designatedIglRoster("igl", 0.6);
         return new Scenario(a, b, map, Inputs.weapons(""), "ak_47", Side.T);
     }
 
     @Test
     void runsTheRequestedNumberOfRoundsInOrder() {
-        Scenario scenario = scenarioWithObservingSideT();
-        var starting = SiteCommitmentTendency.initial(Side.CT, scenario.map().mapId());
+        Scenario scenario = scenarioWithCtObservingIgl();
+        var starting = SiteCommitmentTendency.initial(Side.T, scenario.map().mapId());
 
         var report = SequenceRunner.run(scenario, starting, 3, 100L);
 
@@ -49,12 +53,15 @@ class SequenceRunnerTest {
 
     @Test
     void tendencyOnlyChangesOnRoundsWithAnObservedSite() {
-        Scenario scenario = scenarioWithObservingSideT();
-        var starting = SiteCommitmentTendency.initial(Side.CT, scenario.map().mapId());
+        Scenario scenario = scenarioWithCtObservingIgl();
+        var starting = SiteCommitmentTendency.initial(Side.T, scenario.map().mapId());
 
-        // Seed 31 (round index 1 of this call) is a known-reproducible hit: it
-        // produces a real BombPlanted(A_SITE) observation against this exact
-        // scenario, guaranteeing the "present" branch below is actually exercised.
+        // Seed 31 (round index 1 of this call) is a known-reproducible hit against the
+        // scenarioWithCtObservingIgl fixture exactly as written above (team A's bundled
+        // default attributes and team B's all-50/AVERAGE attributes both included) - it
+        // produces a real BombPlanted(A_SITE) observation, guaranteeing the "present"
+        // branch below is actually exercised. Re-run the search if this fixture, or
+        // engine combat/AI, changes.
         var report = SequenceRunner.run(scenario, starting, 2, 30L);
 
         SiteCommitmentTendency previous = starting;
@@ -73,14 +80,15 @@ class SequenceRunnerTest {
 
     @Test
     void resumingASequenceContinuesRoundIndexingWithoutThrowing() {
-        Scenario scenario = scenarioWithObservingSideT();
-        var starting = SiteCommitmentTendency.initial(Side.CT, scenario.map().mapId());
+        Scenario scenario = scenarioWithCtObservingIgl();
+        var starting = SiteCommitmentTendency.initial(Side.T, scenario.map().mapId());
 
-        // Seeds 31 and 104 are known-reproducible: round 0 of a fresh SequenceRunner.run
-        // call against this exact scenario (bundled default rosters, arena_01, ak_47,
-        // Side.T observing, DummyController both sides) produces a real
-        // BombPlanted(A_SITE) - found via a one-time seed search, same convention as
-        // ViewerSmokeCheck's own "seed 374 is a known, reproducible timeline" comment.
+        // Seeds 31 and 104 are known-reproducible against the scenarioWithCtObservingIgl
+        // fixture exactly as written above: round 0 of a fresh SequenceRunner.run call
+        // using either seed produces a real BombPlanted(A_SITE) - found via a one-time
+        // seed search, same convention as ViewerSmokeCheck's own "seed 374 is a known,
+        // reproducible timeline" comment. Re-run the search if this fixture, or engine
+        // combat/AI, changes.
         var first = SequenceRunner.run(scenario, starting, 1, 31L);
         assertTrue(first.rounds().get(0).observedSite().isPresent(), "seed 31 must produce a real observation");
         assertEquals(0, first.finalTendency().lastUpdatedRound());
@@ -93,8 +101,8 @@ class SequenceRunnerTest {
 
     @Test
     void rejectsRoundCountBelowOne() {
-        Scenario scenario = scenarioWithObservingSideT();
-        var starting = SiteCommitmentTendency.initial(Side.CT, scenario.map().mapId());
+        Scenario scenario = scenarioWithCtObservingIgl();
+        var starting = SiteCommitmentTendency.initial(Side.T, scenario.map().mapId());
 
         assertThrows(IllegalArgumentException.class, () -> SequenceRunner.run(scenario, starting, 0, 1L));
     }
@@ -104,15 +112,25 @@ class SequenceRunnerTest {
         GridMap map = Inputs.map("arena_01");
         Scenario scenario = new Scenario(Inputs.roster("", true), Inputs.roster("", false), map,
                 Inputs.weapons(""), "ak_47", Side.T);
-        var starting = SiteCommitmentTendency.initial(Side.CT, map.mapId());
+        var starting = SiteCommitmentTendency.initial(Side.T, map.mapId());
 
         assertThrows(IllegalArgumentException.class, () -> SequenceRunner.run(scenario, starting, 1, 1L));
     }
 
     @Test
     void rejectsAMismatchedMap() {
-        Scenario scenario = scenarioWithObservingSideT();
-        var starting = SiteCommitmentTendency.initial(Side.CT, new MapId("control_01"));
+        Scenario scenario = scenarioWithCtObservingIgl();
+        var starting = SiteCommitmentTendency.initial(Side.T, new MapId("control_01"));
+
+        assertThrows(IllegalArgumentException.class, () -> SequenceRunner.run(scenario, starting, 1, 1L));
+    }
+
+    /** Only Side.T can ever plant (RoundState.startPlant requires a T planter), so a
+     *  tendency claiming to observe Side.CT can never be filled from real rounds. */
+    @Test
+    void rejectsAnObservedSideOtherThanT() {
+        Scenario scenario = scenarioWithCtObservingIgl();
+        var starting = SiteCommitmentTendency.initial(Side.CT, scenario.map().mapId());
 
         assertThrows(IllegalArgumentException.class, () -> SequenceRunner.run(scenario, starting, 1, 1L));
     }

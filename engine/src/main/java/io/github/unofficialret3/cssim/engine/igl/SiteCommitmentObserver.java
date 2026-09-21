@@ -13,7 +13,9 @@ import java.util.Optional;
  * P9/§11.1) - the one unambiguous public fact available. A round with no {@link
  * BombPlanted} event produced no observable commitment; this returns empty rather than
  * guessing from partial information, matching {@code SiteCommitmentTracker}'s own
- * "no-opportunity round, no call to observe" convention.
+ * "no-opportunity round, no call to observe" convention. The returned {@link ZoneId},
+ * when present, is always one of {@code StandardRound}'s two hardcoded bomb sites -
+ * {@link SiteCommitmentTracker#observe} rejects anything else.
  */
 public final class SiteCommitmentObserver {
 

@@ -8,8 +8,10 @@ import java.util.Objects;
  * Folds observed rounds into a {@link SiteCommitmentTendency} (roadmap I, P9/§11.2).
  * Stateless by design, matching {@link TeamPlanEvaluator}'s shape in this same package
  * (final class, private constructor, all-static methods) - so its reads are provably
- * pure. A later slice (P9b) adds the stateful container that owns a collection of
- * these tendencies across a sequence; this class has no container half itself.
+ * pure. {@code batch.SequenceRunner} (roadmap I, P9b) drives a sequence of rounds and
+ * folds each observation through this class, but keeps no stateful container of its
+ * own either - a caller threads one {@link SiteCommitmentTendency} through
+ * successive {@link #observe} calls directly.
  */
 public final class SiteCommitmentTracker {
 

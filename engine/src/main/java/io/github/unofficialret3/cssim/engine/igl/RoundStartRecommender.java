@@ -37,9 +37,13 @@ public final class RoundStartRecommender {
      *                             exact order RNG is consumed (never re-sorted) —
      *                             typically {@code GameplanCatalog.load(...)}'s output
      * @param orderedPlayers       this side's five players, slot order
+     * @param opponentTendency      the opponent's learned site-commitment tendency,
+     *                              if any - see {@link TeamPlanEvaluator#recommend}
+     *                              for how it's used and validated
      */
     public record SideInput(IglProfile designatedIglProfile, double leadership,
-            List<GameplanDefinition> candidates, List<PlayerId> orderedPlayers) {
+            List<GameplanDefinition> candidates, List<PlayerId> orderedPlayers,
+            Optional<SiteCommitmentTendency> opponentTendency) {
 
         /**
          * Validates a side input.
@@ -51,6 +55,7 @@ public final class RoundStartRecommender {
             Objects.requireNonNull(designatedIglProfile, "designatedIglProfile");
             candidates = List.copyOf(Objects.requireNonNull(candidates, "candidates"));
             orderedPlayers = List.copyOf(Objects.requireNonNull(orderedPlayers, "orderedPlayers"));
+            Objects.requireNonNull(opponentTendency, "opponentTendency");
         }
     }
 
@@ -78,7 +83,7 @@ public final class RoundStartRecommender {
                 continue;
             }
             results.put(side, TeamPlanEvaluator.recommend(input.designatedIglProfile(), input.leadership(),
-                    input.candidates(), input.orderedPlayers(), side, rng, Optional.empty()));
+                    input.candidates(), input.orderedPlayers(), side, rng, input.opponentTendency()));
         }
         return results;
     }

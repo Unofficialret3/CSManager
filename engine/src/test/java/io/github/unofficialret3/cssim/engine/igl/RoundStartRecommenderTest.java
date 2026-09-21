@@ -39,9 +39,9 @@ class RoundStartRecommenderTest {
     @Test
     void bothSidesPresentReturnBothRecommendationsDeterministically() {
         var tInput = new RoundStartRecommender.SideInput(IglProfile.NEUTRAL, 50.0,
-                List.of(plan("t-a", Side.T), plan("t-b", Side.T)), fivePlayers(1));
+                List.of(plan("t-a", Side.T), plan("t-b", Side.T)), fivePlayers(1), Optional.empty());
         var ctInput = new RoundStartRecommender.SideInput(IglProfile.NEUTRAL, 50.0,
-                List.of(plan("ct-a", Side.CT), plan("ct-b", Side.CT)), fivePlayers(6));
+                List.of(plan("ct-a", Side.CT), plan("ct-b", Side.CT)), fivePlayers(6), Optional.empty());
         Map<Side, RoundStartRecommender.SideInput> perSide = Map.of(Side.T, tInput, Side.CT, ctInput);
 
         Map<Side, Recommendation> first = RoundStartRecommender.recommend(perSide, new Rng(42L));
@@ -57,7 +57,7 @@ class RoundStartRecommenderTest {
     @Test
     void onlyOneSidePresentReturnsOnlyThatSidesRecommendation() {
         var tInput = new RoundStartRecommender.SideInput(IglProfile.NEUTRAL, 50.0,
-                List.of(plan("t-a", Side.T)), fivePlayers(1));
+                List.of(plan("t-a", Side.T)), fivePlayers(1), Optional.empty());
         Map<Side, RoundStartRecommender.SideInput> perSide = Map.of(Side.T, tInput);
 
         Map<Side, Recommendation> result = RoundStartRecommender.recommend(perSide, new Rng(1L));
@@ -77,7 +77,7 @@ class RoundStartRecommenderTest {
         // value from each and asserting they match proves zero draws were consumed
         // for the absent side, not just same-seed determinism.
         var tInput = new RoundStartRecommender.SideInput(IglProfile.NEUTRAL, 50.0,
-                List.of(plan("t-a", Side.T), plan("t-b", Side.T)), fivePlayers(1));
+                List.of(plan("t-a", Side.T), plan("t-b", Side.T)), fivePlayers(1), Optional.empty());
         Map<Side, RoundStartRecommender.SideInput> tOnly = Map.of(Side.T, tInput);
 
         Rng viaRecommenderRng = new Rng(7L);
@@ -108,9 +108,9 @@ class RoundStartRecommenderTest {
         // TeamPlanEvaluator.recommend directly in the T-then-CT order by hand, using an
         // identically-seeded Rng, and confirm the results match exactly.
         var tInput = new RoundStartRecommender.SideInput(IglProfile.NEUTRAL, 50.0,
-                List.of(plan("t-a", Side.T), plan("t-b", Side.T)), fivePlayers(1));
+                List.of(plan("t-a", Side.T), plan("t-b", Side.T)), fivePlayers(1), Optional.empty());
         var ctInput = new RoundStartRecommender.SideInput(IglProfile.NEUTRAL, 50.0,
-                List.of(plan("ct-a", Side.CT)), fivePlayers(6));
+                List.of(plan("ct-a", Side.CT)), fivePlayers(6), Optional.empty());
         Map<Side, RoundStartRecommender.SideInput> perSide = Map.of(Side.T, tInput, Side.CT, ctInput);
 
         Map<Side, Recommendation> viaRecommender = RoundStartRecommender.recommend(perSide, new Rng(99L));
@@ -123,5 +123,27 @@ class RoundStartRecommenderTest {
 
         assertEquals(expectedT.selected().id(), viaRecommender.get(Side.T).selected().id());
         assertEquals(expectedCt.selected().id(), viaRecommender.get(Side.CT).selected().id());
+    }
+
+    @Test
+    void anOpponentTendencyPassedThroughSideInputReachesTheRecommendation() {
+        MapId map = new MapId("arena_01");
+        var midPush = new GameplanDefinition("mid-push", "rev-1", map, Side.CT,
+                "Mid Push", java.util.Set.of(TacticArchetype.DEFAULT),
+                java.util.List.of(
+                        new GameplanSlot("", new ZoneId("A_SITE"), java.util.Optional.empty()),
+                        new GameplanSlot("", new ZoneId("A_SITE"), java.util.Optional.empty()),
+                        new GameplanSlot("", new ZoneId("A_SITE"), java.util.Optional.empty()),
+                        new GameplanSlot("", new ZoneId("A_SITE"), java.util.Optional.empty()),
+                        new GameplanSlot("", new ZoneId("A_SITE"), java.util.Optional.empty())));
+        var tendency = new SiteCommitmentTendency(Side.T, map, 20, 0.95, 5);
+        var input = new RoundStartRecommender.SideInput(IglProfile.NEUTRAL, 50,
+                List.of(midPush), List.of(new PlayerId(6), new PlayerId(7), new PlayerId(8), new PlayerId(9), new PlayerId(10)),
+                java.util.Optional.of(tendency));
+
+        var result = RoundStartRecommender.recommend(java.util.Map.of(Side.CT, input), new Rng(1L));
+
+        assertTrue(result.get(Side.CT).candidateScores().get(0).estimatedTacticalValue() > 0,
+                "the tendency passed through SideInput must reach TeamPlanEvaluator.recommend and produce a real (nonzero) contribution");
     }
 }

@@ -233,7 +233,8 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
                     .orElseThrow(() -> new IllegalStateException(
                             "Roster " + roster.name() + "'s iglName " + roster.iglName() + " matches no member"));
             Recommendation recommendation = TeamPlanEvaluator.recommend(iglMember.iglProfile(),
-                    iglMember.attributes().leadership(), compatiblePlans, orderedPlayerIds, side, rng);
+                    iglMember.attributes().leadership(), compatiblePlans, orderedPlayerIds, side, rng,
+                    java.util.Optional.empty());
             gameplanZoneObjectives.putAll(recommendation.assignment().zoneObjectivesByPlayer());
         }
         return new RoundSetup(map, weapons.require(weaponId), built.players(), built.roleAssignments(), aiWeights, gameplanZoneObjectives);

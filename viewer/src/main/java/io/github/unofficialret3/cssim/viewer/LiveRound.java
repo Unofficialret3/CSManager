@@ -96,7 +96,7 @@ final class LiveRound {
             List<PlayerId> orderedPlayers = setup.players().stream()
                     .filter(player -> player.side() == side).map(RoundSetup.PlayerSetup::id).toList();
             perSide.put(side, new RoundStartRecommender.SideInput(iglMember.iglProfile(),
-                    iglMember.attributes().leadership(), candidates, orderedPlayers));
+                    iglMember.attributes().leadership(), candidates, orderedPlayers, java.util.Optional.empty()));
         }
         return perSide.isEmpty() ? Map.of() : RoundStartRecommender.recommend(perSide, engine.state().rng());
     }

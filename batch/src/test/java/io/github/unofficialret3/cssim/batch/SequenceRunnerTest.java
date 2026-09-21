@@ -52,7 +52,10 @@ class SequenceRunnerTest {
         Scenario scenario = scenarioWithObservingSideT();
         var starting = SiteCommitmentTendency.initial(Side.CT, scenario.map().mapId());
 
-        var report = SequenceRunner.run(scenario, starting, 5, 200L);
+        // Seed 31 (round index 1 of this call) is a known-reproducible hit: it
+        // produces a real BombPlanted(A_SITE) observation against this exact
+        // scenario, guaranteeing the "present" branch below is actually exercised.
+        var report = SequenceRunner.run(scenario, starting, 2, 30L);
 
         SiteCommitmentTendency previous = starting;
         for (var round : report.rounds()) {
@@ -73,11 +76,19 @@ class SequenceRunnerTest {
         Scenario scenario = scenarioWithObservingSideT();
         var starting = SiteCommitmentTendency.initial(Side.CT, scenario.map().mapId());
 
-        var first = SequenceRunner.run(scenario, starting, 4, 300L);
-        var second = SequenceRunner.run(scenario, first.finalTendency(), 4, 400L);
+        // Seeds 31 and 104 are known-reproducible: round 0 of a fresh SequenceRunner.run
+        // call against this exact scenario (bundled default rosters, arena_01, ak_47,
+        // Side.T observing, DummyController both sides) produces a real
+        // BombPlanted(A_SITE) - found via a one-time seed search, same convention as
+        // ViewerSmokeCheck's own "seed 374 is a known, reproducible timeline" comment.
+        var first = SequenceRunner.run(scenario, starting, 1, 31L);
+        assertTrue(first.rounds().get(0).observedSite().isPresent(), "seed 31 must produce a real observation");
+        assertEquals(0, first.finalTendency().lastUpdatedRound());
 
-        assertEquals(4, second.rounds().size());
-        assertTrue(second.finalTendency().lastUpdatedRound() >= first.finalTendency().lastUpdatedRound());
+        var second = SequenceRunner.run(scenario, first.finalTendency(), 1, 104L);
+        assertTrue(second.rounds().get(0).observedSite().isPresent(), "seed 104 must produce a real observation");
+        assertEquals(1, second.finalTendency().lastUpdatedRound(),
+                "round index must continue from the prior run's lastUpdatedRound, not reset to this run's own loop-local index");
     }
 
     @Test

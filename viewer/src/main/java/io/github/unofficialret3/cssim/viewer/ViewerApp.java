@@ -173,7 +173,6 @@ public final class ViewerApp extends Application {
         reset.setOnAction(event -> {
             playback.stop();
             play.setText("Play");
-            sessionTendency = Optional.empty();
             demo = new LiveRound(scenario, seed, activeMode);
             resolveRoundStartIfNeeded(stage);
             eventCursor = 0;

@@ -42,7 +42,11 @@ final class LiveRound {
 
     /** Internal session continuation (roadmap I, P9d): {@code sessionTendency} carries
      *  a prior round's learned opponent read into this one's CT recommendation, or is
-     *  empty for a session's first round (or any round with nothing carried forward). */
+     *  empty for a session's first round (or any round with nothing carried forward).
+     *  A present tendency whose {@code observedSide()} is {@code Side.CT}, or whose
+     *  {@code map()} doesn't match this scenario's map, throws {@code
+     *  IllegalArgumentException} from inside {@code TeamPlanEvaluator.recommend} during
+     *  construction - this constructor does not pre-validate either condition itself. */
     LiveRound(Scenario scenario, long seed, String mode, Optional<SiteCommitmentTendency> sessionTendency) {
         this.lab = !mode.equals("Standard round");
         boolean support = mode.equals("Support swing");

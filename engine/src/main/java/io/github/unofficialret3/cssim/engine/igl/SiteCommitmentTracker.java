@@ -6,13 +6,15 @@ import java.util.Objects;
 
 /**
  * Folds observed rounds into a {@link SiteCommitmentTendency} (roadmap I, P9/§11.2).
- * Stateless: mirrors {@code BeliefState}'s split between dumb data ({@code
- * EnemyBelief}) and the static computation that derives behavior from it.
+ * Stateless by design, matching {@link TeamPlanEvaluator}'s shape in this same package
+ * (final class, private constructor, all-static methods) - so its reads are provably
+ * pure. A later slice (P9b) adds the stateful container that owns a collection of
+ * these tendencies across a sequence; this class has no container half itself.
  */
 public final class SiteCommitmentTracker {
 
-    private static final ZoneId A_SITE = new ZoneId("A_SITE");
-    private static final ZoneId B_SITE = new ZoneId("B_SITE");
+    public static final ZoneId A_SITE = new ZoneId("A_SITE");
+    public static final ZoneId B_SITE = new ZoneId("B_SITE");
 
     private SiteCommitmentTracker() {
     }

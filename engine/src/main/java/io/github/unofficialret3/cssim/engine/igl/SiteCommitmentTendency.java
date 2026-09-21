@@ -32,11 +32,12 @@ public record SiteCommitmentTendency(Side observedSide, MapId map, int opportuni
         double aSiteEstimate, int lastUpdatedRound) {
 
     /** How many observed rounds a tendency's {@link #opportunities} can report at
-     *  most - a chosen constant (not derived from the roadmap document), fixed across
-     *  every tendency regardless of that tendency's own adaptability so two players'
-     *  learning speed stays comparable (roadmap I, §11.2's "keep window size fixed
-     *  across profile comparisons"). Roughly one half's worth of rounds: long enough
-     *  to support an opinion, short enough that a real change stays recoverable. */
+     *  most - a chosen constant (not derived from the roadmap document), reflecting
+     *  roughly one half's worth of rounds: long enough to support an opinion, short
+     *  enough to stay a meaningful "how much recent evidence" signal. This bounds only
+     *  the reported counter - it does not enter {@link SiteCommitmentTracker#observe}'s
+     *  update formula, whose own exponential decay is what keeps old evidence from
+     *  permanently dominating a changed opponent (roadmap I, §11.2). */
     public static final int EVIDENCE_WINDOW = 20;
 
     /** An unobserved tendency assumes no site lean - a chosen constant, matching

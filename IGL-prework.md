@@ -809,6 +809,24 @@ Exit criterion: coordinated utility and IGL style/quality have measured conseque
 under restricted information. Full professional-distribution acceptance stays open
 where map, effect, armor or economy capabilities still prevent a defensible comparison.
 
+**Status note (2026-09-21): §13.4's checklist as written above (rerun the complete
+G/H5 protocol, repeat Consistency 50→90, full encounter-diagnostic reruns) was
+explicitly NOT executed in the P0-P9 implementation session. That checklist is a
+standalone statistical/calibration campaign against `data/calibration/2026-09-16-utility/PROTOCOL.md`
+- millions of simulated rounds via `tools/refstats`, a genuine one-shot promote/
+don't-promote weight decision - not a coding task, and the session's own P10 slice
+was scoped down to what is (agreed explicitly with the user rather than assumed):
+adding a second real committed CT arena_01 fixture (`ct-stack-a`, alongside the
+existing balanced `ct-default-hold`) so I9's tendency-driven scoring has at least
+one real, non-degenerate candidate to demonstrate against; three tests proving that
+real simulated rounds, real accumulated learning and real committed fixture data
+compose correctly together (`TeamPlanEvaluatorTest.realCommittedCtFixturesScoreCorrectlyAgainstARealisticTendency`,
+`SequenceRunnerTest.realAccumulatedLearningProducesARealPositiveScoreForTheRealLeaningFixture`,
+and an adversarial test for `SequenceRunner`'s documented overlapping-seed-range
+hazard). The full G/H5 rerun above, and every item in §13.5's table below, remain
+genuinely open - do not read this slice's completion as satisfying §13.4's exit
+criterion in full.**
+
 ### 13.5 After I — explicit follow-up and capability gates
 
 | Open work | When / prerequisite | Required evidence before claiming completion |

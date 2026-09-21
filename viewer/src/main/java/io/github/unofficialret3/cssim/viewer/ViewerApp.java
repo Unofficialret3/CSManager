@@ -24,6 +24,7 @@ import javafx.util.Duration;
 
 import io.github.unofficialret3.cssim.engine.igl.CandidateScore;
 import io.github.unofficialret3.cssim.engine.igl.Recommendation;
+import io.github.unofficialret3.cssim.engine.igl.SiteCommitmentTendency;
 import io.github.unofficialret3.cssim.engine.igl.ReasonCode;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.tactics.GameplanAssignment;
@@ -37,12 +38,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /** Live round debugger with ground-truth rosters, geometry and ordered events. */
 public final class ViewerApp extends Application {
     private static final double CELL = 28;
     private LiveRound demo;
+    private Optional<SiteCommitmentTendency> sessionTendency = Optional.empty();
     private Scenario scenario;
     private long seed = 42;
     private final Button play = new Button("Play");
@@ -170,6 +173,7 @@ public final class ViewerApp extends Application {
         reset.setOnAction(event -> {
             playback.stop();
             play.setText("Play");
+            sessionTendency = Optional.empty();
             demo = new LiveRound(scenario, seed, activeMode);
             resolveRoundStartIfNeeded(stage);
             eventCursor = 0;
@@ -245,6 +249,7 @@ public final class ViewerApp extends Application {
                 var next = new Scenario(scenario.a(), scenario.b(), nextMap,
                         scenario.weapons(), weaponInput.getValue().id(), scenario.aSide(),
                         scenario.aiWeights(), loadCandidatePlans(nextMap));
+                sessionTendency = Optional.empty();
                 var session = new LiveRound(next, nextSeed, nextMode);
                 activeMode = nextMode;
                 scenario = next;
@@ -261,7 +266,24 @@ public final class ViewerApp extends Application {
                 new Alert(Alert.AlertType.ERROR, error.getMessage(), ButtonType.OK).showAndWait();
             }
         });
-        var controls = new FlowPane(12, 8, play, step, reset, new Label("Speed"), speed, speedLabel, tick);
+        var nextRound = new Button("Next round");
+        nextRound.setId("next-round");
+        nextRound.setOnAction(event -> {
+            if (demo.round() == null || !demo.round().isOver()) return;
+            playback.stop();
+            play.setText("Play");
+            sessionTendency = demo.nextSessionTendency();
+            seed = seed + 1;
+            seedInput.setText(Long.toString(seed));
+            demo = new LiveRound(scenario, seed, activeMode, sessionTendency);
+            resolveRoundStartIfNeeded(stage);
+            eventCursor = 0;
+            shots.clear();
+            nades.clear();
+            log.clear();
+            render();
+        });
+        var controls = new FlowPane(12, 8, play, step, reset, nextRound, new Label("Speed"), speed, speedLabel, tick);
         var setup = new FlowPane(12, 8, mode, new Label("Map"), mapInput, importMap, new Label("Weapon"), weaponInput, new Label("Seed"), seedInput, load);
         showCombat.setSelected(true);
         showCombat.setOnAction(event -> render());
@@ -556,7 +578,9 @@ public final class ViewerApp extends Application {
         status.setText(demo.map().mapId().value() + " · Seed " + seed + " · CT "
                 + demo.round().livingPlayers(Side.CT).size() + " alive / T " + demo.round().livingPlayers(Side.T).size()
                 + " alive · " + (demo.round().isOver() ? demo.round().outcome().toString() : "Round in progress")
-                + " · Bomb: " + bombStatus());
+                + " · Bomb: " + bombStatus()
+                + sessionTendency.map(t -> String.format(Locale.ROOT, " · CT read: A_SITE %.0f%% (%d observed)",
+                        t.aSiteEstimate() * 100, t.opportunities())).orElse(""));
         for (int id = 0; id < 10; id++) {
             var player = demo.player(id);
             rosterLabels[id].setText(String.format(Locale.ROOT, "p%d · %s%s%nIn hand: %s%nHP: %.1f / 100%n%s",

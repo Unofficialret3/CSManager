@@ -6,6 +6,7 @@ import io.github.unofficialret3.cssim.engine.core.*;
 import io.github.unofficialret3.cssim.engine.core.Disposition;
 import io.github.unofficialret3.cssim.engine.igl.CandidateScore;
 import io.github.unofficialret3.cssim.engine.igl.IglProfile;
+import io.github.unofficialret3.cssim.engine.igl.SiteCommitmentTendency;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
 import io.github.unofficialret3.cssim.engine.tactics.GameplanAssignment;
@@ -282,6 +283,108 @@ class LiveRoundTest {
         assertTrue(live.preparedRoundStart().isEmpty());
         live.finish();
         assertTrue(live.round().isOver());
+    }
+
+    @Test
+    void nextSessionTendencyIsEmptyForALabSession() {
+        var scenario = new Scenario(Inputs.roster("", true), Inputs.roster("", false),
+                Inputs.map("combat_lab"), Inputs.weapons(""), "glock_18", Side.T);
+        var live = new LiveRound(scenario, 42, "Peek & retreat");
+
+        assertTrue(live.nextSessionTendency().isEmpty());
+    }
+
+    @Test
+    void nextSessionTendencyIsEmptyWhenCtHasNoDesignatedIgl() {
+        var scenario = new Scenario(Inputs.roster("", true), Inputs.roster("", false),
+                Inputs.map("arena_01"), Inputs.weapons(""), "ak_47", Side.T);
+        var live = new LiveRound(scenario, 41);
+        live.finish();
+
+        assertTrue(live.nextSessionTendency().isEmpty());
+    }
+
+    @Test
+    void nextSessionTendencyStartsFreshAndFoldsARealObservation() {
+        GridMap map = Inputs.map("arena_01");
+        var b = designatedIglRoster("igl", new IglProfile(List.of(), 0.0, 0.6), 50);
+        var scenario = new Scenario(Inputs.roster("", true), b, map, Inputs.weapons(""), "ak_47", Side.T);
+        // Seed 31 is a known-reproducible hit against this exact fixture shape
+        // (bundled default T roster, an all-50/leadership-50/adaptability-0.6 CT IGL
+        // roster, arena_01, ak_47, DummyController both sides): it produces a real
+        // BombPlanted(A_SITE) - found via the same seed search this session already
+        // used for P9b's SequenceRunnerTest (seeds 31/104/150/... all hit this
+        // fixture shape identically regardless of which side carries the IglProfile).
+        var live = new LiveRound(scenario, 31);
+        live.finish();
+
+        var next = live.nextSessionTendency();
+
+        assertTrue(next.isPresent());
+        assertEquals(Side.T, next.get().observedSide());
+        assertEquals(map.mapId(), next.get().map());
+        assertEquals(1, next.get().opportunities(), "seed 31 must produce exactly one real observation");
+        assertNotEquals(SiteCommitmentTendency.NEUTRAL_PRIOR, next.get().aSiteEstimate(),
+                "a real observation must move the estimate away from the neutral prior");
+    }
+
+    @Test
+    void nextSessionTendencyLeavesTheTendencyUnchangedWhenTheRoundProducedNoObservation() {
+        GridMap map = Inputs.map("arena_01");
+        var b = designatedIglRoster("igl", new IglProfile(List.of(), 0.0, 0.6), 50);
+        var scenario = new Scenario(Inputs.roster("", true), b, map, Inputs.weapons(""), "ak_47", Side.T);
+        var startingTendency = SiteCommitmentTendency.initial(Side.T, map.mapId());
+        // Seed 41 is a known-reproducible miss against this exact fixture shape - no
+        // BombPlanted occurs, confirmed via the same seed search referenced above.
+        var live = new LiveRound(scenario, 41, "Standard round", Optional.of(startingTendency));
+        live.finish();
+
+        assertEquals(startingTendency, live.nextSessionTendency().orElseThrow(),
+                "a round with no observation must return the starting tendency completely unchanged");
+    }
+
+    @Test
+    void aSessionCarriedTendencyReachesARealRecommendationWithANonzeroTacticalValue() {
+        GridMap map = Inputs.map("arena_01");
+        var midPush = fiveSlotPlan("mid-push", map, Side.CT, "A_SITE", TacticArchetype.DEFAULT);
+        var b = designatedIglRoster("igl", new IglProfile(List.of(), 0.0, 0.6), 50);
+        var scenario = new Scenario(Inputs.roster("", true), b, map, Inputs.weapons(""), "ak_47", Side.T,
+                Inputs.aiWeights(""), List.of(midPush));
+        var strongTendency = new SiteCommitmentTendency(Side.T, map.mapId(), 20, 0.95, 5);
+        var live = new LiveRound(scenario, 41, "Standard round", Optional.of(strongTendency));
+
+        var prepared = live.preparedRoundStart();
+        assertTrue(prepared.isPresent());
+        var ctRecommendation = prepared.get().recommendations().get(Side.CT);
+        assertTrue(ctRecommendation != null && !ctRecommendation.candidateScores().isEmpty());
+        assertTrue(ctRecommendation.candidateScores().get(0).estimatedTacticalValue() != 0.0,
+                "a strong session-carried tendency must reach a real, nonzero contribution in the recommendation");
+    }
+
+    @Test
+    void chainingTwoLiveRoundsWithACarriedTendencyNeverThrows() {
+        GridMap map = Inputs.map("arena_01");
+        var b = designatedIglRoster("igl", new IglProfile(List.of(), 0.0, 0.6), 50);
+        var scenario = new Scenario(Inputs.roster("", true), b, map, Inputs.weapons(""), "ak_47", Side.T);
+        var first = new LiveRound(scenario, 41);
+        first.finish();
+        var carried = first.nextSessionTendency();
+
+        var second = new LiveRound(scenario, 42, "Standard round", carried);
+        second.finish();
+
+        assertTrue(second.round().isOver());
+    }
+
+    @Test
+    void existingConstructorOverloadsStillProduceASessionWithNoCarriedTendency() {
+        var scenario = new Scenario(Inputs.roster("", true), Inputs.roster("", false),
+                Inputs.map("arena_01"), Inputs.weapons(""), "ak_47", Side.T);
+        var live = new LiveRound(scenario, 41);
+
+        assertTrue(live.preparedRoundStart().isEmpty());
+        live.finish();
+        assertTrue(live.nextSessionTendency().isEmpty());
     }
 
 }

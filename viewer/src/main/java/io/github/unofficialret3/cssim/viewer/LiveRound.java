@@ -5,6 +5,9 @@ import io.github.unofficialret3.cssim.batch.Scenario;
 import io.github.unofficialret3.cssim.engine.core.*;
 import io.github.unofficialret3.cssim.engine.igl.Recommendation;
 import io.github.unofficialret3.cssim.engine.igl.RoundStartRecommender;
+import io.github.unofficialret3.cssim.engine.igl.SiteCommitmentObserver;
+import io.github.unofficialret3.cssim.engine.igl.SiteCommitmentTendency;
+import io.github.unofficialret3.cssim.engine.igl.SiteCommitmentTracker;
 import io.github.unofficialret3.cssim.engine.map.*;
 import io.github.unofficialret3.cssim.engine.perception.EnemyBelief;
 import io.github.unofficialret3.cssim.engine.tactics.GameplanDefinition;
@@ -23,6 +26,7 @@ final class LiveRound {
     private RoundSimulator simulator;
     private final List<SightBlocker> blockers;
     private final boolean lab;
+    private final Optional<SiteCommitmentTendency> sessionTendency;
     private PreparedRoundStart preparedRoundStart;
 
     /** RoundStart recommendations computed during construction, pending {@link #resume}
@@ -31,13 +35,19 @@ final class LiveRound {
     record PreparedRoundStart(Map<Side, Recommendation> recommendations) { }
 
     /** Internal session factory follows the batch runner's spawn and command policy. */
-    LiveRound(Scenario scenario, long seed) { this(scenario, seed, "Standard round"); }
+    LiveRound(Scenario scenario, long seed) { this(scenario, seed, "Standard round", Optional.empty()); }
 
     /** Internal optional combat demonstration; simulation rules remain shared. */
-    LiveRound(Scenario scenario, long seed, String mode) {
+    LiveRound(Scenario scenario, long seed, String mode) { this(scenario, seed, mode, Optional.empty()); }
+
+    /** Internal session continuation (roadmap I, P9d): {@code sessionTendency} carries
+     *  a prior round's learned opponent read into this one's CT recommendation, or is
+     *  empty for a session's first round (or any round with nothing carried forward). */
+    LiveRound(Scenario scenario, long seed, String mode, Optional<SiteCommitmentTendency> sessionTendency) {
         this.lab = !mode.equals("Standard round");
         boolean support = mode.equals("Support swing");
         this.scenario = scenario;
+        this.sessionTendency = sessionTendency;
         var map = scenario.map();
 
         if (lab) {
@@ -75,11 +85,15 @@ final class LiveRound {
         }
     }
 
-    /** Internal per-side recommendation computation (roadmap I, P8d): reuses {@code
-     *  Scenario#toRoundSetup(Rng)}'s own two gating checks - a non-blank designated IGL
-     *  and at least one candidate compatible with (side, this scenario's map) - driving
-     *  {@link RoundStartRecommender} through the real RoundStart barrier instead of that
-     *  method's pre-Engine bypass. A side that fails either check contributes nothing. */
+    /** Internal per-side recommendation computation (roadmap I, P8d/P9c): reuses
+     *  {@code Scenario#toRoundSetup(Rng)}'s own two gating checks - a non-blank
+     *  designated IGL and at least one candidate compatible with (side, this
+     *  scenario's map) - driving {@link RoundStartRecommender} through the real
+     *  RoundStart barrier. CT's {@code SideInput} carries {@link #sessionTendency};
+     *  T's never does - a tendency can only ever validly describe {@code Side.T}'s
+     *  own commitment (roadmap I, P9b/P9c), so it is only ever valid input for a
+     *  {@code Side.CT} call. A side that fails either gating check contributes
+     *  nothing. */
     private Map<Side, Recommendation> computeRecommendations(RoundSetup setup) {
         Map<Side, RoundStartRecommender.SideInput> perSide = new EnumMap<>(Side.class);
         for (Side side : List.of(Side.T, Side.CT)) {
@@ -89,14 +103,12 @@ final class LiveRound {
                     .filter(p -> p.side() == side && p.mapId().equals(scenario.map().mapId()))
                     .toList();
             if (candidates.isEmpty()) continue;
-            var iglMember = roster.players().stream()
-                    .filter(member -> member.name().equals(roster.iglName())).findFirst()
-                    .orElseThrow(() -> new IllegalStateException(
-                            "Roster " + roster.name() + "'s iglName " + roster.iglName() + " matches no member"));
+            var iglMember = resolveDesignatedIgl(roster);
             List<PlayerId> orderedPlayers = setup.players().stream()
                     .filter(player -> player.side() == side).map(RoundSetup.PlayerSetup::id).toList();
+            Optional<SiteCommitmentTendency> tendencyForThisSide = side == Side.CT ? sessionTendency : Optional.empty();
             perSide.put(side, new RoundStartRecommender.SideInput(iglMember.iglProfile(),
-                    iglMember.attributes().leadership(), candidates, orderedPlayers, java.util.Optional.empty()));
+                    iglMember.attributes().leadership(), candidates, orderedPlayers, tendencyForThisSide));
         }
         return perSide.isEmpty() ? Map.of() : RoundStartRecommender.recommend(perSide, engine.state().rng());
     }
@@ -104,6 +116,36 @@ final class LiveRound {
     /** Internal roster lookup follows Scenario's own team-A/side pairing. */
     private Roster rosterFor(Side side) {
         return side == scenario.aSide() ? scenario.a() : scenario.b();
+    }
+
+    /** Internal designated-IGL lookup, shared by {@link #computeRecommendations} and
+     *  {@link #nextSessionTendency} so this file states the "iglName matches no
+     *  member is a data bug" invariant exactly once. */
+    private static Roster.Member resolveDesignatedIgl(Roster roster) {
+        return roster.players().stream()
+                .filter(member -> member.name().equals(roster.iglName())).findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Roster " + roster.name() + "'s iglName " + roster.iglName() + " matches no member"));
+    }
+
+    /** Internal tendency continuation (roadmap I, P9d): folds this round's own
+     *  observed outcome into {@link #sessionTendency} for the next round in the same
+     *  viewer session, starting a fresh tendency if none was carried in yet. Returns
+     *  empty when CT has no designated IGL (nothing to track) or this is a lab
+     *  session (no real rounds to observe). Only meaningful once this round has
+     *  actually finished - callers step/finish first. */
+    Optional<SiteCommitmentTendency> nextSessionTendency() {
+        if (lab) return Optional.empty();
+        Roster ctRoster = rosterFor(Side.CT);
+        if (ctRoster.iglName().isBlank()) return Optional.empty();
+        SiteCommitmentTendency base = sessionTendency.orElseGet(
+                () -> SiteCommitmentTendency.initial(Side.T, scenario.map().mapId()));
+        Optional<ZoneId> observedSite = SiteCommitmentObserver.deriveObservedSite(events());
+        if (observedSite.isEmpty()) return Optional.of(base);
+        var iglMember = resolveDesignatedIgl(ctRoster);
+        double adaptability = iglMember.iglProfile().adaptability();
+        return Optional.of(SiteCommitmentTracker.observe(base, observedSite.get(), adaptability,
+                base.lastUpdatedRound() + 1));
     }
 
     /** Internal non-lab session access: present only when a real recommendation is

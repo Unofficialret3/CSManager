@@ -2,15 +2,22 @@ package io.github.unofficialret3.cssim.batch;
 
 import io.github.unofficialret3.cssim.engine.core.Attributes;
 import io.github.unofficialret3.cssim.engine.core.Disposition;
+import io.github.unofficialret3.cssim.engine.core.PlayerId;
+import io.github.unofficialret3.cssim.engine.core.Rng;
 import io.github.unofficialret3.cssim.engine.core.Side;
 import io.github.unofficialret3.cssim.engine.igl.IglProfile;
 import io.github.unofficialret3.cssim.engine.igl.SiteCommitmentTendency;
 import io.github.unofficialret3.cssim.engine.igl.SiteCommitmentTracker;
+import io.github.unofficialret3.cssim.engine.igl.TeamPlanEvaluator;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.MapId;
+import io.github.unofficialret3.cssim.engine.tactics.GameplanDefinition;
+import io.github.unofficialret3.cssim.engine.tactics.GameplanLoader;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -133,5 +140,46 @@ class SequenceRunnerTest {
         var starting = SiteCommitmentTendency.initial(Side.CT, scenario.map().mapId());
 
         assertThrows(IllegalArgumentException.class, () -> SequenceRunner.run(scenario, starting, 1, 1L));
+    }
+
+    /** Roadmap I, P10: the real end-to-end closing proof - accumulated learning from
+     *  real simulated rounds (via known-hit seeds, same as this file's other tests),
+     *  scored against the two real committed CT arena_01 fixtures (ct-default-hold,
+     *  neutral; ct-stack-a, added in this same slice with a genuine A_SITE lean).
+     *  Neither half alone was provable against real data before this slice. */
+    @Test
+    void realAccumulatedLearningProducesARealPositiveScoreForTheRealLeaningFixture() {
+        Scenario scenario = scenarioWithCtObservingIgl();
+        var starting = SiteCommitmentTendency.initial(Side.T, scenario.map().mapId());
+
+        // Seeds 31, 104 and 150 are known-reproducible A_SITE hits against this exact
+        // fixture (same seed search this file's other tests already document).
+        var report = SequenceRunner.run(scenario, starting, 1, 31L);
+        report = SequenceRunner.run(scenario, report.finalTendency(), 1, 104L);
+        report = SequenceRunner.run(scenario, report.finalTendency(), 1, 150L);
+        var learned = report.finalTendency();
+        assertTrue(learned.opportunities() > 0, "real simulated rounds must have produced at least one observation");
+        assertNotEquals(SiteCommitmentTendency.NEUTRAL_PRIOR, learned.aSiteEstimate(),
+                "real observations must move the estimate away from the neutral prior");
+
+        GridMap map = scenario.map();
+        Path tacticsDir = Path.of(System.getProperty("cssim.dataDir")).resolve("tactics");
+        GameplanDefinition ctDefaultHold = GameplanLoader.load(tacticsDir.resolve("ct-default-hold.json"), map, Inputs.roles()::contains);
+        GameplanDefinition ctStackA = GameplanLoader.load(tacticsDir.resolve("ct-stack-a.json"), map, Inputs.roles()::contains);
+        List<PlayerId> ctPlayers = List.of(new PlayerId(6), new PlayerId(7), new PlayerId(8), new PlayerId(9), new PlayerId(10));
+
+        var recommendation = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50,
+                List.of(ctDefaultHold, ctStackA), ctPlayers, Side.CT, new Rng(1L), Optional.of(learned));
+
+        double ctDefaultHoldValue = 0;
+        double ctStackAValue = 0;
+        for (var score : recommendation.candidateScores()) {
+            if (score.plan().id().equals("ct-default-hold")) ctDefaultHoldValue = score.estimatedTacticalValue();
+            if (score.plan().id().equals("ct-stack-a")) ctStackAValue = score.estimatedTacticalValue();
+        }
+        assertEquals(0.0, ctDefaultHoldValue, "the balanced real fixture must stay exactly neutral");
+        assertTrue(ctStackAValue > 0.0,
+                "real accumulated learning (all observed hits were A_SITE) must produce a real, positive score "
+                        + "for the real fixture with a genuine A_SITE lean");
     }
 }

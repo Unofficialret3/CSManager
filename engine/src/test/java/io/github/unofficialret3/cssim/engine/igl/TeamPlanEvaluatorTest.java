@@ -1,19 +1,25 @@
 package io.github.unofficialret3.cssim.engine.igl;
 
+import io.github.unofficialret3.cssim.engine.ai.RoleCatalogLoader;
 import io.github.unofficialret3.cssim.engine.core.PlayerId;
 import io.github.unofficialret3.cssim.engine.core.Rng;
 import io.github.unofficialret3.cssim.engine.core.Side;
+import io.github.unofficialret3.cssim.engine.map.GridMap;
+import io.github.unofficialret3.cssim.engine.map.GridMapLoader;
 import io.github.unofficialret3.cssim.engine.map.MapId;
 import io.github.unofficialret3.cssim.engine.tactics.GameplanDefinition;
+import io.github.unofficialret3.cssim.engine.tactics.GameplanLoader;
 import io.github.unofficialret3.cssim.engine.tactics.GameplanSlot;
 import io.github.unofficialret3.cssim.engine.tactics.TacticArchetype;
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -27,8 +33,51 @@ class TeamPlanEvaluatorTest {
         return new GameplanDefinition(id, "rev-1", new MapId("arena_01"), side, id, Set.of(tags), slots);
     }
 
+    private static Path dataDir() {
+        return Path.of(System.getProperty("cssim.dataDir"));
+    }
+
+    private static GridMap arena01() {
+        return GridMapLoader.load(dataDir().resolve("maps/arena_01.json"));
+    }
+
+    private static Predicate<String> roleExists() {
+        var catalog = RoleCatalogLoader.load(dataDir().resolve("roles.json"));
+        return catalog::contains;
+    }
+
     private static List<PlayerId> fivePlayers() {
         return List.of(new PlayerId(1), new PlayerId(2), new PlayerId(3), new PlayerId(4), new PlayerId(5));
+    }
+
+    /** Roadmap I, P10: closes the observability gap P9d's final review flagged - every
+     *  P9c test up to this point scored only inline-constructed candidates. This test
+     *  loads the two real, committed CT arena_01 fixtures and proves the tendency-
+     *  driven score is a real function of real data, not just of test-only fixtures:
+     *  ct-default-hold's balanced 2 A_SITE/2 B_SITE split stays exactly neutral no
+     *  matter what's been learned, while ct-stack-a (added in this same slice
+     *  specifically because no prior real fixture had a genuine site lean) scores
+     *  clearly positive against a strong A_SITE-leaning tendency. */
+    @Test
+    void realCommittedCtFixturesScoreCorrectlyAgainstARealisticTendency() {
+        GridMap map = arena01();
+        GameplanDefinition ctDefaultHold = GameplanLoader.load(dataDir().resolve("tactics/ct-default-hold.json"), map, roleExists());
+        GameplanDefinition ctStackA = GameplanLoader.load(dataDir().resolve("tactics/ct-stack-a.json"), map, roleExists());
+        var tendency = new SiteCommitmentTendency(Side.T, map.mapId(), 20, 0.9, 5);
+
+        var recommendation = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50,
+                List.of(ctDefaultHold, ctStackA), fivePlayers(), Side.CT, new Rng(1L), Optional.of(tendency));
+
+        double ctDefaultHoldValue = 0;
+        double ctStackAValue = 0;
+        for (var score : recommendation.candidateScores()) {
+            if (score.plan().id().equals("ct-default-hold")) ctDefaultHoldValue = score.estimatedTacticalValue();
+            if (score.plan().id().equals("ct-stack-a")) ctStackAValue = score.estimatedTacticalValue();
+        }
+        assertEquals(0.0, ctDefaultHoldValue,
+                "ct-default-hold's balanced site split must stay exactly neutral regardless of the tendency");
+        assertTrue(ctStackAValue > 0.5,
+                "ct-stack-a's genuine A_SITE lean must produce a clearly positive score against a strong A_SITE-leaning tendency");
     }
 
     @Test

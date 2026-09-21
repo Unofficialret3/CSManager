@@ -222,7 +222,12 @@ class GameplanCatalogTest {
 
         assertEquals(List.of("measured-default-t", "mid-push-t"),
                 tResults.stream().map(GameplanDefinition::id).toList());
-        assertEquals(List.of("ct-default-hold"), ctResults.stream().map(GameplanDefinition::id).toList());
+        // ct-stack-a (roadmap I, P10) is a real committed fixture with a genuine
+        // A_SITE-leaning candidateSiteLean, added so TeamPlanEvaluator's tendency-
+        // driven scoring (P9c) has at least one non-degenerate real candidate to
+        // score - ct-default-hold's 2 A_SITE/2 B_SITE split scores 0.0 regardless
+        // of any tendency.
+        assertEquals(List.of("ct-default-hold", "ct-stack-a"), ctResults.stream().map(GameplanDefinition::id).toList());
     }
 
     @Test

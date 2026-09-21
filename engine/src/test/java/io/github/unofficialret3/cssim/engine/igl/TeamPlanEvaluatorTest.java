@@ -34,7 +34,7 @@ class TeamPlanEvaluatorTest {
     @Test
     void rejectsEmptyCandidates() {
         assertThrows(IllegalArgumentException.class, () -> TeamPlanEvaluator.recommend(
-                IglProfile.NEUTRAL, 50, List.of(), fivePlayers(), Side.T, new Rng(1L)));
+                IglProfile.NEUTRAL, 50, List.of(), fivePlayers(), Side.T, new Rng(1L), Optional.empty()));
     }
 
     @Test
@@ -42,7 +42,7 @@ class TeamPlanEvaluatorTest {
         GameplanDefinition ctPlan = plan("ct-plan", Side.CT, TacticArchetype.DEFAULT);
 
         assertThrows(IllegalArgumentException.class, () -> TeamPlanEvaluator.recommend(
-                IglProfile.NEUTRAL, 50, List.of(ctPlan), fivePlayers(), Side.T, new Rng(1L)));
+                IglProfile.NEUTRAL, 50, List.of(ctPlan), fivePlayers(), Side.T, new Rng(1L), Optional.empty()));
     }
 
     @Test
@@ -52,8 +52,8 @@ class TeamPlanEvaluatorTest {
         List<GameplanDefinition> candidates = List.of(planA, planB);
         IglProfile profile = new IglProfile(List.of(TacticArchetype.RUSH), 0.0, 0.0);
 
-        var first = TeamPlanEvaluator.recommend(profile, 30, candidates, fivePlayers(), Side.T, new Rng(42L));
-        var second = TeamPlanEvaluator.recommend(profile, 30, candidates, fivePlayers(), Side.T, new Rng(42L));
+        var first = TeamPlanEvaluator.recommend(profile, 30, candidates, fivePlayers(), Side.T, new Rng(42L), Optional.empty());
+        var second = TeamPlanEvaluator.recommend(profile, 30, candidates, fivePlayers(), Side.T, new Rng(42L), Optional.empty());
 
         assertEquals(first.selected(), second.selected());
         assertEquals(first.candidateScores(), second.candidateScores());
@@ -81,11 +81,11 @@ class TeamPlanEvaluatorTest {
             // own sequencing and TeamPlanEvaluator's RNG-consumption order are
             // untouched.
             long mixedSeed = seed * 2654435761L;
-            if (TeamPlanEvaluator.recommend(profile, 100, candidates, players, Side.T, new Rng(mixedSeed))
+            if (TeamPlanEvaluator.recommend(profile, 100, candidates, players, Side.T, new Rng(mixedSeed), Optional.empty())
                     .selected().equals(planA)) {
                 highLeadershipCorrect++;
             }
-            if (TeamPlanEvaluator.recommend(profile, 10, candidates, players, Side.T, new Rng(mixedSeed))
+            if (TeamPlanEvaluator.recommend(profile, 10, candidates, players, Side.T, new Rng(mixedSeed), Optional.empty())
                     .selected().equals(planA)) {
                 lowLeadershipCorrect++;
             }
@@ -107,8 +107,8 @@ class TeamPlanEvaluatorTest {
         IglProfile prefersSlow = new IglProfile(List.of(TacticArchetype.SLOW_TEMPO), 0.0, 0.0);
         List<PlayerId> players = fivePlayers();
 
-        var rushPick = TeamPlanEvaluator.recommend(prefersRush, 100, candidates, players, Side.T, new Rng(1L));
-        var slowPick = TeamPlanEvaluator.recommend(prefersSlow, 100, candidates, players, Side.T, new Rng(1L));
+        var rushPick = TeamPlanEvaluator.recommend(prefersRush, 100, candidates, players, Side.T, new Rng(1L), Optional.empty());
+        var slowPick = TeamPlanEvaluator.recommend(prefersSlow, 100, candidates, players, Side.T, new Rng(1L), Optional.empty());
 
         assertEquals(planA, rushPick.selected());
         assertEquals(planB, slowPick.selected());
@@ -120,7 +120,7 @@ class TeamPlanEvaluatorTest {
         GameplanDefinition planB = plan("slow-plan", Side.T, TacticArchetype.SLOW_TEMPO);
         IglProfile prefersRush = new IglProfile(List.of(TacticArchetype.RUSH), 0.0, 0.0);
 
-        var recommendation = TeamPlanEvaluator.recommend(prefersRush, 100, List.of(planA, planB), fivePlayers(), Side.T, new Rng(1L));
+        var recommendation = TeamPlanEvaluator.recommend(prefersRush, 100, List.of(planA, planB), fivePlayers(), Side.T, new Rng(1L), Optional.empty());
 
         assertTrue(recommendation.reasons().contains(ReasonCode.PREFERRED_STYLE));
     }
@@ -129,8 +129,8 @@ class TeamPlanEvaluatorTest {
     void reasonsIncludeLowLeadershipBelowFiftyOnly() {
         GameplanDefinition planA = plan("rush-plan", Side.T, TacticArchetype.RUSH);
 
-        var low = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 30, List.of(planA), fivePlayers(), Side.T, new Rng(1L));
-        var high = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 70, List.of(planA), fivePlayers(), Side.T, new Rng(1L));
+        var low = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 30, List.of(planA), fivePlayers(), Side.T, new Rng(1L), Optional.empty());
+        var high = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 70, List.of(planA), fivePlayers(), Side.T, new Rng(1L), Optional.empty());
 
         assertTrue(low.reasons().contains(ReasonCode.LOW_LEADERSHIP));
         assertFalse(high.reasons().contains(ReasonCode.LOW_LEADERSHIP));
@@ -142,7 +142,7 @@ class TeamPlanEvaluatorTest {
         GameplanDefinition planB = plan("slow-plan", Side.T, TacticArchetype.SLOW_TEMPO);
         IglProfile prefersRush = new IglProfile(List.of(TacticArchetype.RUSH), 0.0, 0.0);
 
-        var recommendation = TeamPlanEvaluator.recommend(prefersRush, 100, List.of(planA, planB), fivePlayers(), Side.T, new Rng(1L));
+        var recommendation = TeamPlanEvaluator.recommend(prefersRush, 100, List.of(planA, planB), fivePlayers(), Side.T, new Rng(1L), Optional.empty());
 
         assertEquals(2, recommendation.candidateScores().size());
         assertTrue(recommendation.candidateScores().get(0).totalScore()
@@ -154,7 +154,7 @@ class TeamPlanEvaluatorTest {
         GameplanDefinition planA = plan("rush-plan", Side.T, TacticArchetype.RUSH);
         List<PlayerId> players = fivePlayers();
 
-        var recommendation = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50, List.of(planA), players, Side.T, new Rng(1L));
+        var recommendation = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50, List.of(planA), players, Side.T, new Rng(1L), Optional.empty());
 
         assertEquals(players, recommendation.assignment().playerBySlot());
         assertEquals(planA, recommendation.assignment().plan());
@@ -169,7 +169,7 @@ class TeamPlanEvaluatorTest {
 
         boolean sawNoiseInfluenced = false;
         for (int seed = 0; seed < 500; seed++) {
-            var recommendation = TeamPlanEvaluator.recommend(profile, 10, List.of(planA, planB), players, Side.T, new Rng(seed * 2654435761L));
+            var recommendation = TeamPlanEvaluator.recommend(profile, 10, List.of(planA, planB), players, Side.T, new Rng(seed * 2654435761L), Optional.empty());
             if (recommendation.reasons().contains(ReasonCode.NOISE_INFLUENCED_SELECTION)) {
                 sawNoiseInfluenced = true;
                 break;
@@ -186,7 +186,7 @@ class TeamPlanEvaluatorTest {
         List<PlayerId> players = fivePlayers();
 
         for (int seed = 0; seed < 50; seed++) {
-            var recommendation = TeamPlanEvaluator.recommend(profile, 100, List.of(planA, planB), players, Side.T, new Rng(seed));
+            var recommendation = TeamPlanEvaluator.recommend(profile, 100, List.of(planA, planB), players, Side.T, new Rng(seed), Optional.empty());
             assertFalse(recommendation.reasons().contains(ReasonCode.NOISE_INFLUENCED_SELECTION));
         }
     }
@@ -197,7 +197,7 @@ class TeamPlanEvaluatorTest {
         GameplanDefinition planB = plan("slow-plan", Side.T, TacticArchetype.SLOW_TEMPO);
         IglProfile riskSeekingNoStylePref = new IglProfile(List.of(), 1.0, 0.0);
 
-        var recommendation = TeamPlanEvaluator.recommend(riskSeekingNoStylePref, 100, List.of(planA, planB), fivePlayers(), Side.T, new Rng(1L));
+        var recommendation = TeamPlanEvaluator.recommend(riskSeekingNoStylePref, 100, List.of(planA, planB), fivePlayers(), Side.T, new Rng(1L), Optional.empty());
 
         assertEquals(planA, recommendation.selected());
         assertTrue(recommendation.reasons().contains(ReasonCode.RISK_ALIGNED));
@@ -209,7 +209,7 @@ class TeamPlanEvaluatorTest {
         GameplanDefinition planB = plan("slow-plan", Side.T, TacticArchetype.SLOW_TEMPO);
         IglProfile prefersRush = new IglProfile(List.of(TacticArchetype.RUSH), 0.0, 0.0);
 
-        var recommendation = TeamPlanEvaluator.recommend(prefersRush, 100, List.of(planA, planB), fivePlayers(), Side.T, new Rng(1L));
+        var recommendation = TeamPlanEvaluator.recommend(prefersRush, 100, List.of(planA, planB), fivePlayers(), Side.T, new Rng(1L), Optional.empty());
 
         assertEquals(planA, recommendation.selected());
         assertFalse(recommendation.reasons().contains(ReasonCode.RISK_ALIGNED));
@@ -223,9 +223,105 @@ class TeamPlanEvaluatorTest {
         List<GameplanDefinition> candidatesSnapshot = List.copyOf(candidates);
         List<PlayerId> playersSnapshot = List.copyOf(players);
 
-        TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50, candidates, players, Side.T, new Rng(1L));
+        TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50, candidates, players, Side.T, new Rng(1L), Optional.empty());
 
         assertEquals(candidatesSnapshot, candidates);
         assertEquals(playersSnapshot, players);
+    }
+
+    private static GameplanDefinition fiveSlotPlanForSide(String id, MapId map, Side side, String zone) {
+        List<GameplanSlot> slots = new java.util.ArrayList<>();
+        for (int i = 0; i < 5; i++) slots.add(new GameplanSlot("", new ZoneId(zone), java.util.Optional.empty()));
+        return new GameplanDefinition(id, "rev-1", map, side, id, java.util.Set.of(TacticArchetype.DEFAULT), slots);
+    }
+
+    @Test
+    void anEmptyOpponentTendencyLeavesEstimatedTacticalValueAtZero() {
+        MapId map = new MapId("arena_01");
+        GameplanDefinition candidate = fiveSlotPlanForSide("a-anchor", map, Side.CT, "A_SITE");
+        var recommendation = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50,
+                List.of(candidate), List.of(new PlayerId(1), new PlayerId(2), new PlayerId(3), new PlayerId(4), new PlayerId(5)),
+                Side.CT, new Rng(1L), java.util.Optional.empty());
+
+        assertEquals(0.0, recommendation.candidateScores().get(0).estimatedTacticalValue());
+    }
+
+    @Test
+    void aStrongOpponentASiteLeanProducesAPositiveValueForAnASiteAnchoringCandidate() {
+        MapId map = new MapId("arena_01");
+        GameplanDefinition anchorsA = fiveSlotPlanForSide("a-anchor", map, Side.CT, "A_SITE");
+        var tendency = new SiteCommitmentTendency(Side.T, map, 20, 0.9, 5);
+
+        var recommendation = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50,
+                List.of(anchorsA), List.of(new PlayerId(1), new PlayerId(2), new PlayerId(3), new PlayerId(4), new PlayerId(5)),
+                Side.CT, new Rng(1L), java.util.Optional.of(tendency));
+
+        assertTrue(recommendation.candidateScores().get(0).estimatedTacticalValue() > 0);
+    }
+
+    @Test
+    void theSameOpponentLeanProducesANegativeValueForABSiteAnchoringCandidate() {
+        MapId map = new MapId("arena_01");
+        GameplanDefinition anchorsB = fiveSlotPlanForSide("b-anchor", map, Side.CT, "B_SITE");
+        var tendency = new SiteCommitmentTendency(Side.T, map, 20, 0.9, 5);
+
+        var recommendation = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50,
+                List.of(anchorsB), List.of(new PlayerId(1), new PlayerId(2), new PlayerId(3), new PlayerId(4), new PlayerId(5)),
+                Side.CT, new Rng(1L), java.util.Optional.of(tendency));
+
+        assertTrue(recommendation.candidateScores().get(0).estimatedTacticalValue() < 0);
+    }
+
+    @Test
+    void lowerSupportProducesASmallerMagnitudeThanHigherSupport() {
+        MapId map = new MapId("arena_01");
+        GameplanDefinition anchorsA = fiveSlotPlanForSide("a-anchor", map, Side.CT, "A_SITE");
+        var lowSupport = new SiteCommitmentTendency(Side.T, map, 2, 0.9, 1);
+        var highSupport = new SiteCommitmentTendency(Side.T, map, 18, 0.9, 17);
+
+        var lowResult = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50,
+                List.of(anchorsA), List.of(new PlayerId(1), new PlayerId(2), new PlayerId(3), new PlayerId(4), new PlayerId(5)),
+                Side.CT, new Rng(1L), java.util.Optional.of(lowSupport));
+        var highResult = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50,
+                List.of(anchorsA), List.of(new PlayerId(1), new PlayerId(2), new PlayerId(3), new PlayerId(4), new PlayerId(5)),
+                Side.CT, new Rng(1L), java.util.Optional.of(highSupport));
+
+        assertTrue(lowResult.candidateScores().get(0).estimatedTacticalValue()
+                < highResult.candidateScores().get(0).estimatedTacticalValue());
+    }
+
+    @Test
+    void aCandidateWithNoSiteTargetingSlotsGetsZeroRegardlessOfTendency() {
+        MapId map = new MapId("arena_01");
+        GameplanDefinition midOnly = fiveSlotPlanForSide("mid-only", map, Side.CT, "MID");
+        var tendency = new SiteCommitmentTendency(Side.T, map, 20, 0.9, 5);
+
+        var recommendation = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50,
+                List.of(midOnly), List.of(new PlayerId(1), new PlayerId(2), new PlayerId(3), new PlayerId(4), new PlayerId(5)),
+                Side.CT, new Rng(1L), java.util.Optional.of(tendency));
+
+        assertEquals(0.0, recommendation.candidateScores().get(0).estimatedTacticalValue());
+    }
+
+    @Test
+    void rejectsATendencyThatObservesTheSideBeingScored() {
+        MapId map = new MapId("arena_01");
+        GameplanDefinition candidate = fiveSlotPlanForSide("a-anchor", map, Side.T, "A_SITE");
+        var tendency = new SiteCommitmentTendency(Side.T, map, 20, 0.9, 5);
+
+        assertThrows(IllegalArgumentException.class, () -> TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50,
+                List.of(candidate), List.of(new PlayerId(1), new PlayerId(2), new PlayerId(3), new PlayerId(4), new PlayerId(5)),
+                Side.T, new Rng(1L), java.util.Optional.of(tendency)));
+    }
+
+    @Test
+    void rejectsATendencyFromADifferentMap() {
+        MapId map = new MapId("arena_01");
+        GameplanDefinition candidate = fiveSlotPlanForSide("a-anchor", map, Side.CT, "A_SITE");
+        var tendency = new SiteCommitmentTendency(Side.T, new MapId("control_01"), 20, 0.9, 5);
+
+        assertThrows(IllegalArgumentException.class, () -> TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50,
+                List.of(candidate), List.of(new PlayerId(1), new PlayerId(2), new PlayerId(3), new PlayerId(4), new PlayerId(5)),
+                Side.CT, new Rng(1L), java.util.Optional.of(tendency)));
     }
 }

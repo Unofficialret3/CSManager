@@ -86,7 +86,7 @@ class RoundStartRecommenderTest {
 
         Rng directRng = new Rng(7L);
         TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50.0, tInput.candidates(), tInput.orderedPlayers(),
-                Side.T, directRng);
+                Side.T, directRng, Optional.empty());
         double nextDrawDirect = directRng.nextDouble();
 
         assertEquals(nextDrawDirect, nextDrawViaRecommender);
@@ -117,9 +117,9 @@ class RoundStartRecommenderTest {
 
         Rng handOrdered = new Rng(99L);
         Recommendation expectedT = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50.0,
-                tInput.candidates(), tInput.orderedPlayers(), Side.T, handOrdered);
+                tInput.candidates(), tInput.orderedPlayers(), Side.T, handOrdered, Optional.empty());
         Recommendation expectedCt = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50.0,
-                ctInput.candidates(), ctInput.orderedPlayers(), Side.CT, handOrdered);
+                ctInput.candidates(), ctInput.orderedPlayers(), Side.CT, handOrdered, Optional.empty());
 
         assertEquals(expectedT.selected().id(), viaRecommender.get(Side.T).selected().id());
         assertEquals(expectedCt.selected().id(), viaRecommender.get(Side.CT).selected().id());

@@ -5,12 +5,14 @@ import io.github.unofficialret3.cssim.engine.core.Rng;
 import io.github.unofficialret3.cssim.engine.core.Side;
 import io.github.unofficialret3.cssim.engine.tactics.GameplanAssignment;
 import io.github.unofficialret3.cssim.engine.tactics.GameplanDefinition;
+import io.github.unofficialret3.cssim.engine.tactics.GameplanSlot;
 import io.github.unofficialret3.cssim.engine.tactics.TacticArchetype;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Roadmap I6's recommendation evaluator: scores every compatible {@link
@@ -48,6 +50,11 @@ public final class TeamPlanEvaluator {
      *                             positionally
      * @param side                 the side this recommendation is for
      * @param rng                  the caller's RNG instance for this draw
+     * @param opponentTendency    the opponent's learned site-commitment tendency, if
+     *                             any - contributes a real {@code estimatedTacticalValue}
+     *                             only when present; must describe the opponent, not
+     *                             {@code side} itself, and must match the candidates'
+     *                             map
      * @return the recommendation: selected plan, its fixed-binding assignment, every
      *         candidate's score breakdown (sorted best-first), and reason codes
      * @throws NullPointerException     if any argument is null
@@ -58,9 +65,14 @@ public final class TeamPlanEvaluator {
      *                                  selected plan's slot count (via {@link
      *                                  GameplanAssignment}), or if {@code leadership}
      *                                  is non-finite or outside [0, 100]
+     *                                  , if {@code opponentTendency} is present and
+     *                                  its {@code observedSide()} equals {@code side},
+     *                                  or if its {@code map()} does not equal {@code
+     *                                  candidates.get(0).mapId()}
      */
     public static Recommendation recommend(IglProfile designatedIglProfile, double leadership,
-            List<GameplanDefinition> candidates, List<PlayerId> orderedPlayers, Side side, Rng rng) {
+            List<GameplanDefinition> candidates, List<PlayerId> orderedPlayers, Side side, Rng rng,
+            Optional<SiteCommitmentTendency> opponentTendency) {
         Objects.requireNonNull(designatedIglProfile, "designatedIglProfile");
         Objects.requireNonNull(candidates, "candidates");
         Objects.requireNonNull(orderedPlayers, "orderedPlayers");
@@ -78,11 +90,22 @@ public final class TeamPlanEvaluator {
                         "candidate " + candidate.id() + " is for " + candidate.side() + ", expected " + side);
             }
         }
+        if (opponentTendency.isPresent()) {
+            SiteCommitmentTendency tendency = opponentTendency.get();
+            if (tendency.observedSide() == side) {
+                throw new IllegalArgumentException("opponentTendency observes " + side
+                        + " - it must describe the opponent, not the side being scored");
+            }
+            if (!tendency.map().equals(candidates.get(0).mapId())) {
+                throw new IllegalArgumentException("opponentTendency's map " + tendency.map()
+                        + " does not match candidates' map " + candidates.get(0).mapId());
+            }
+        }
 
         List<CandidateScore> scores = new ArrayList<>(candidates.size());
         for (GameplanDefinition candidate : candidates) {
             double styleAffinity = styleAffinity(candidate, designatedIglProfile);
-            double estimatedTacticalValue = 0.0;
+            double estimatedTacticalValue = opponentTendency.map(tendency -> tacticalValue(candidate, tendency)).orElse(0.0);
             double estimatedRiskMismatch = Math.abs(impliedRisk(candidate) - designatedIglProfile.riskTolerance());
             double noise = (2 * rng.nextDouble() - 1) * NOISE_MAGNITUDE * (1 - leadership / 100.0);
             double totalScore = styleAffinity + (estimatedTacticalValue + noise) - estimatedRiskMismatch;
@@ -131,6 +154,34 @@ public final class TeamPlanEvaluator {
             }
         }
         return count == 0 ? 0.0 : total / count;
+    }
+
+    /** {@code signedLean * candidateSiteLean(candidate) * support} (roadmap I,
+     *  P9/§11): a centered opponent site-lean, times how strongly {@code candidate}
+     *  anchors that same site, times a confidence scale from how much evidence backs
+     *  the tendency - see the design spec's §1 worked example. */
+    private static double tacticalValue(GameplanDefinition candidate, SiteCommitmentTendency tendency) {
+        double signedLean = 2 * tendency.aSiteEstimate() - 1;
+        double support = Math.min(1.0, tendency.opportunities() / (double) SiteCommitmentTendency.EVIDENCE_WINDOW);
+        return signedLean * candidateSiteLean(candidate) * support;
+    }
+
+    /** How strongly a candidate's slots anchor A_SITE versus B_SITE, {@code [-1, 1]} -
+     *  {@code 0.0} for a candidate with no site-targeting slots at all (e.g. every
+     *  slot targets MID). Slots targeting neither site are excluded from both the
+     *  numerator and denominator. */
+    private static double candidateSiteLean(GameplanDefinition candidate) {
+        int aCount = 0;
+        int bCount = 0;
+        for (GameplanSlot slot : candidate.slots()) {
+            if (slot.zoneObjective().equals(SiteCommitmentTracker.A_SITE)) {
+                aCount++;
+            } else if (slot.zoneObjective().equals(SiteCommitmentTracker.B_SITE)) {
+                bCount++;
+            }
+        }
+        int total = aCount + bCount;
+        return total == 0 ? 0.0 : (aCount - bCount) / (double) total;
     }
 
     /** Unsourced placeholder risk lean per tag, pending Block D6/G3 calibration — an

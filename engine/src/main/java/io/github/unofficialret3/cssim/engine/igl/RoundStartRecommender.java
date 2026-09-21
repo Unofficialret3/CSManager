@@ -9,6 +9,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Generates each side's {@link Recommendation} exactly once per {@code RoundStart}
@@ -77,7 +78,7 @@ public final class RoundStartRecommender {
                 continue;
             }
             results.put(side, TeamPlanEvaluator.recommend(input.designatedIglProfile(), input.leadership(),
-                    input.candidates(), input.orderedPlayers(), side, rng));
+                    input.candidates(), input.orderedPlayers(), side, rng, Optional.empty()));
         }
         return results;
     }

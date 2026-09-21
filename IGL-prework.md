@@ -302,15 +302,26 @@ An unimplemented economy predicate must not be treated as false.
 
 ### 4.4 During I — P3 utility intent and capability validation
 
-- [ ] Define typed utility objectives using kind, tactical zone/purpose and assigned
+- [x] Define typed utility objectives using kind, tactical zone/purpose and assigned
   participant. Keep exact landing cells and opportunity evaluation in `UtilityPlanner`;
-  do not introduce authored watch areas or scripted throw coordinates.
-- [ ] Distinguish a requested throw, a feasible local opportunity, an executed throw
+  do not introduce authored watch areas or scripted throw coordinates. Done:
+  `engine.tactics.UtilityObjective(UtilityKind kind, ZoneId zone)` carries no landing
+  cell; `engine.ai.UtilityPlanner.plan()` does the bounded geometry search itself.
+- [x] Distinguish a requested throw, a feasible local opportunity, an executed throw
   and an observed effect. A plan request is neither enemy evidence nor proof of success.
-- [ ] Validate supported kinds, side/map zones and participant capability. Missing
+  Done as four distinct types: `UtilityObjective` (requested), `UtilityPlanner.Plan`
+  (feasible opportunity), the `UtilityThrown` event (executed), `UtilityActive`/
+  `PlayerBlinded` events (observed effect).
+- [x] Validate supported kinds, side/map zones and participant capability. Missing
   inventory or no feasible local target must have a bounded fallback, not an endless wait.
-- [ ] Keep single-phase P3 useful without synchronization; add release/readiness gates
-  in P6. Do not enable `UTILITY_HEAVY` solely by giving a plan that tag.
+  Done: `GameplanLoader` rejects an unsupported kind (including `MOLOTOV`) at load
+  time; `UtilityPlanner.plan` returns a zero-value `Plan` rather than blocking when
+  nothing is feasible (no dedicated "doesn't hang" test exists, but the AI is a
+  per-tick scorer with no waiting state to hang in).
+- [x] Keep single-phase P3 useful without synchronization; add release/readiness gates
+  in P6. Do not enable `UTILITY_HEAVY` solely by giving a plan that tag. Done:
+  `TacticArchetype.UTILITY_HEAVY` has exactly one reference in `engine/main`
+  (`TeamPlanEvaluator`'s risk-scoring weight) - nothing else branches on it.
 
 Exit check: a fixed plan can request useful smoke/flash behavior through the existing
 local scorer while no-plan behavior retains the post-repair baseline. Unavailable
@@ -483,19 +494,45 @@ before implementing it; do not accidentally create an omniscient dead commander.
 
 ### 7.4 During I — P6 utility coordination and observed evidence
 
-- [ ] Add timestamped, recipient-effective readiness for designated throwers and
+- [x] Add timestamped, recipient-effective readiness for designated throwers and
   entry players. Release conditions must distinguish throw execution, smoke bloom
-  and flash detonation; issuing a call alone cannot release the group.
+  and flash detonation; issuing a call alone cannot release the group. Done:
+  `ReadinessStage` is exactly `CALLED, THROWN, BLOOMED_OR_DETONATED`;
+  `UtilityReadiness(thrower, stage, tick)` carries the timestamp;
+  `GameplanPhaseExecutor.advanceUtilityReadiness()` drives the transitions. Tested
+  in `GameplanPhaseExecutorUtilityReadinessTest`.
 - [ ] Define what recipients know about planned/executed friendly utility. Extend the
   current round-local reservations through that contract; do not consult future
-  actions or an omniscient enemy utility-event stream.
+  actions or an omniscient enemy utility-event stream. **Status (2026-09-21,
+  documentation audit): partially implemented, differently framed.** Readiness
+  gates transitions correctly (a call alone can't release the group - the
+  functional requirement above), but `UtilityReadiness` lives inside
+  `GameplanPhaseExecutor`'s private state, not exposed via `RestrictedRoundView` as
+  an explicit per-recipient knowledge fact the way `TeammateReady`/`TeammateStatus`
+  expose positioning knowledge. Left unchecked: the "recipients query this as
+  typed knowledge" framing specifically is not built.
 - [ ] Expire or supersede planned reservations on delivered call changes, death,
   lost inventory or failed opportunity. An already thrown grenade continues its
-  physical lifecycle; cancelling a call cannot cancel its flight/effect.
+  physical lifecycle; cancelling a call cannot cancel its flight/effect. **Status
+  (2026-09-21): partially implemented.** Readiness freezing on death is real and
+  tested. The separate, pre-Block-I `TacticalAi.utilityReservations` mechanism
+  (teammate throw-overlap avoidance) expires only by elapsed time
+  (`untilTick() &lt;= now`) - no expiry on call change or lost inventory was found.
+  Left unchecked: this specific trigger set is not fully wired.
 - [ ] Give every coordination wait a deadline and a degraded fallback. Handle late
   recipients, a dead thrower, failed throws and a teammate who disobeys the call.
+  **Status (2026-09-21): the mechanism is real** (`ElapsedRoundTicksAtLeast` is a
+  timeout `CallPredicate`; `TransitionKind.PRE_AGREED` transitions keep evaluating
+  after the designated IGL dies, unlike `CALLER_ISSUED`; `Fallback` is a real
+  degraded action) **but not exhaustively verified against every individual
+  coordination wait site** - left unchecked pending that fuller audit, not because
+  the capability is missing.
 - [ ] Represent observed enemy utility commitment as sourced, dated evidence under
   the restricted view. Unobserved utility is unknown; no report does not prove a site empty.
+  **Genuinely open (confirmed 2026-09-21, not stale tracking): no enemy-utility-
+  commitment belief type exists anywhere in `engine.perception` -
+  `BeliefState.java` explicitly states utility scoring is "not a belief-state
+  concern." This is a real capability gap in Block I, not documentation debt.**
 
 Exit checks: hidden enemy utility mutations cannot change a call given identical
 permitted observations; late delivery cannot act early; failed readiness cannot
@@ -539,15 +576,33 @@ A call supplies objectives and priorities, not a second movement controller.
 
 **During I — P4 utility integration:**
 
-- [ ] Feed only the latest received utility intent into the existing role/adherence
+- [x] Feed only the latest received utility intent into the existing role/adherence
   mechanism. Add no second obedience roll and no direct bypass to `throwFlash`/`throwSmoke`.
+  Done: `TacticalAi.applyGameplanUtilityCall(playerId, Optional<UtilityObjective>)`
+  sets/clears a preference consumed by the existing scoring pipeline, never calling
+  `throwFlash`/`throwSmoke` directly. Tested in
+  `TacticalAiGameplanCallMutationTest.applyGameplanUtilityCallSetsAndClearsAnEntry`.
 - [ ] Preserve local opportunity, friendly-exposure, inventory and overlap costs.
   A utility-focused call can change priorities; it cannot manufacture enemy certainty
-  or turn unsupported spending into a guaranteed throw.
+  or turn unsupported spending into a guaranteed throw. **Status (2026-09-21): the
+  "can't manufacture certainty" half is directly confirmed** -
+  `UtilityPlanner.REQUEST_ZONE_BONUS_MULTIPLIER`'s own Javadoc states it multiplies
+  "an already-positive local opportunity; it can never turn a zero-opportunity
+  target positive." **Friendly-exposure/overlap cost preservation specifically was
+  not independently reverified in this pass** - left unchecked pending that.
 - [ ] Treat received readiness/teammate intent as an explicit input to local planning,
   replacing the current movement-only proxy where justified. Retain a no-plan default.
+  **Not reverified in this pass** (2026-09-21) - left unchecked, no evidence found
+  either way.
 - [ ] Trace declined, delayed, infeasible and disobeyed requests separately. Test good
   and poor utility calls across Discipline levels; compliance is not identical to winning.
+  **Status (2026-09-21): likely a real, narrow gap.** General call-disobedience
+  machinery exists and is tested for zone/role calls (`ForbidRule`,
+  `ForbidElsewhereRule`, `EffectiveDisciplineTest`), but no utility-specific typed
+  trace distinguishing *why* a utility call wasn't followed was found -
+  `applyGameplanUtilityCall` just silently sets or doesn't set a preference, with
+  no distinguishing outcome event, and no test names reference utility-specific
+  disobedience.
 
 Measure adherence opportunities, compliance and deviations by reason. Higher Discipline
 should increase adherence under matched conditions; it need not increase win rate when

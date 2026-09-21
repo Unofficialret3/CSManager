@@ -1774,7 +1774,18 @@ ist im neuen Endpunkt nicht mehr zu sehen, dessen Intervall umfasst aber null.
 ausgewertet; [Bericht und Grenzen](data/calibration/2026-09-17-local-utility/REPORT.md).
 Die Vor-I-Checkliste ist abgeschlossen; `IGL-prework.md` ordnet die offenen
 Utility-Aufgaben direkt P3 (§4.4), P4 (§8), P6 (§7.4), P10 (§13.4) und nach I
-(§13.5) zu. Nächster Implementierungsschritt ist I-P0/P1.
+(§13.5) zu.
+
+**Stand (2026-09-21):** P0 bis P9 (I1-I9, inklusive aller vier P9-Teilschritte
+für I9's Gegnertendenz-Modell) sind implementiert, review-geprüft und gemergt.
+P10 wurde bewusst auf den codierbaren Teil verkleinert (mit dem Nutzer
+abgestimmt, nicht eigenmächtig entschieden) - `IGL-prework.md` §13.4 trägt eine
+eigene Statusnotiz dazu. Die vollständige G/H5-Neumessung aus §13.4 sowie jeder
+Eintrag in §13.5s "Nach I"-Tabelle bleiben offen. Eine Dokumentationsprüfung
+(2026-09-21) hat außerdem einen echten, bisher unimplementierten Block-I-Lücke
+bestätigt: `IGL-prework.md` §7.4 (P6) verlangt, gegnerisches Utility-Commitment
+als datierte Evidenz unter der eingeschränkten Sicht zu repräsentieren - dafür
+existiert in `engine.perception` bislang kein Belief-Typ.
 
 | # | Aufgabe | Wer |
 |---|---|---|

@@ -129,7 +129,7 @@ def main():
         shutil.copyfile(path, candidates/(path.parent.name.removeprefix('training-arena_01-')+'.json'))
     for name in ('zero-flash-score.json', 'a-50.json', 'a-90.json'):
         shutil.copyfile(args.run/'consistency-probe'/name, inputs/name)
-    text = ['# H5 utility and timing diagnostics', '',
+    text = ['# Utility and timing diagnostics', '',
             'Raw event facts from the confirmation seeds. Each row includes 10 players per round. '
             'Flash exposures can overlap; exposure counts do not measure distinct flashes, assists or effective blind uptime.', '',
             '| Map / arm | Flashes / round | Smoke / round | Enemy exposures / round | Friendly + self / round | Flash p50 / p90 (s) |',
@@ -155,8 +155,8 @@ def main():
              'so its relative pressure/team-support weighting is tested. No grenade effect constants are fitted '
              'from aggregate win rate or unvalidated demo exposure estimates.', '',
              'The inventory is fixed at one smoke and two flashes per player. Molotov has no AI caller; '
-             'hazard-aware routing, H1b’s legacy Trade expectation, armor/economy, coordinated IGL calls '
-             'and official-map geometry retain their own scope. Remaining realism gaps are not resolved '
+             'hazard-aware routing, H1b’s legacy Trade expectation, armor/economy '
+             'and official-map geometry retain their own scope. Coordinated IGL calls are deliberately disabled in these controls and evaluated separately. Remaining realism gaps are not resolved '
              'by this measurement pass.', '',
              f"Replay check: {evidence['reproducibility']['equal_event_hash_pairs']:,} matching all-80 event hashes across {evidence['reproducibility']['scenarios']} map/side scenarios.", '']
     text += ['## Exploratory Consistency diagnostic', '', probe['interpretation'], '',
@@ -165,10 +165,11 @@ def main():
     for arm in probe['arms']:
         a, b = arm['points']; e = arm['endpoint']
         text.append(f"| {arm['arm']} | {a['wins']}/{a['n']} | {b['wins']}/{b['n']} | {100*e['change']:+.2f} [{100*e['ci95'][0]:+.2f}, {100*e['ci95'][1]:+.2f}] |")
-    text += ['', 'Seeds 800042–800541 are separate from fitting/confirmation. All other skills are 80. '
+    source = probe['arms'][0]['points'][0]['source']
+    text += ['', f"Seeds {source['firstSeed']}–{source['firstSeed']+source['rounds']-1} are separate from fitting/confirmation. All other skills are 80. "
              'The experiment changes the flash score on both teams; it tests the skill effect within each policy, '
-             'not a policy advantage for one team. The default-policy inversion reverses under this ablation, '
-             'supporting a utility-policy problem rather than justification to weaken the Consistency attribute. '
+             'not a policy advantage for one team. Interpret the current endpoint intervals above; '
+             'an inversion in a historical run is not assumed to recur. '
              'Throw counts and overlapping blind exposures are retained in `consistency-probe.json`. '
              'Do not promote this ablation: suppressing throws does not implement useful utility timing.', '']
     (args.out/'UTILITY.md').write_text('\n'.join(text))

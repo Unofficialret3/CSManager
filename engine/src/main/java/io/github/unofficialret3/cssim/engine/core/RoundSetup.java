@@ -36,13 +36,9 @@ import java.util.Objects;
  * @param roleAssignments this round's role assignments, keyed by player (roadmap F6);
  *                        need not cover every player
  * @param aiWeights       per-action, per-consideration scoring weights (roadmap F2)
- * @param gameplanZoneObjectives a bound player's fixed gameplan zone objective
- *                        (roadmap I, P5), flattened from whatever {@code
- *                        engine.tactics.GameplanAssignment} produced it — a {@code
- *                        Map<PlayerId, ZoneId>}, deliberately not the typed
- *                        assignment itself, since {@code engine.core} must never
- *                        import {@code engine.tactics} (that package already imports
- *                        {@code engine.core}); need not cover every player
+ * @param tactics immutable selection and phase execution configuration
+ * @param gameplanZoneObjectives legacy fixed zone objectives, which need not cover
+ *                        every player; executable plans live in {@code tactics}
  */
 public record RoundSetup(
         GridMap map,
@@ -50,7 +46,21 @@ public record RoundSetup(
         List<PlayerSetup> players,
         Map<PlayerId, RoleAssignment> roleAssignments,
         AiWeights aiWeights,
-        Map<PlayerId, ZoneId> gameplanZoneObjectives) {
+        Map<PlayerId, ZoneId> gameplanZoneObjectives,
+        io.github.unofficialret3.cssim.engine.tactics.RoundTactics tactics) {
+
+    /** Compatibility constructor without automatic tactics.
+     * @param map map
+     * @param weapon shared weapon
+     * @param players players
+     * @param roleAssignments roles
+     * @param aiWeights weights
+ * @param gameplanZoneObjectives fixed objectives
+     */
+    public RoundSetup(GridMap map, WeaponDefinition weapon, List<PlayerSetup> players,
+            Map<PlayerId, RoleAssignment> roleAssignments, AiWeights aiWeights, Map<PlayerId, ZoneId> gameplanZoneObjectives) {
+        this(map, weapon, players, roleAssignments, aiWeights, gameplanZoneObjectives, io.github.unofficialret3.cssim.engine.tactics.RoundTactics.NONE);
+    }
 
     /**
      * Creates a round setup with no gameplan zone objectives (roadmap I, P0-P4
@@ -77,6 +87,7 @@ public record RoundSetup(
      *                                   entries
      */
     public RoundSetup {
+        Objects.requireNonNull(tactics, "tactics");
         Objects.requireNonNull(map, "map");
         Objects.requireNonNull(weapon, "weapon");
         Objects.requireNonNull(aiWeights, "aiWeights");

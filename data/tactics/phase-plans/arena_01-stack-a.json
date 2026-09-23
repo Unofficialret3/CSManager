@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 2,
+  "id": "stack-a",
+  "revision": "pre-j-1",
+  "mapId": "arena_01",
+  "side": "CT",
+  "displayName": "stack-a",
+  "startPhaseId": "hold",
+  "phases": [
+    {
+      "id": "hold",
+      "definition": {
+        "schemaVersion": 1,
+        "id": "stack-a",
+        "revision": "pre-j-1",
+        "mapId": "arena_01",
+        "side": "CT",
+        "displayName": "stack-a",
+        "tags": [
+          "DEFAULT"
+        ],
+        "slots": [
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          }
+        ]
+      },
+      "transitions": []
+    }
+  ]
+}

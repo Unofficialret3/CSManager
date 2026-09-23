@@ -35,7 +35,7 @@ import java.util.Objects;
  */
 public final class ReplayWriter {
 
-    private static final int SCHEMA_VERSION = 1;
+    private static final int SCHEMA_VERSION = 2;
 
     private ReplayWriter() {
     }
@@ -71,6 +71,9 @@ public final class ReplayWriter {
 
         Map<String, Object> root = new LinkedHashMap<>();
         root.put("schemaVersion", SCHEMA_VERSION);
+        root.put("contentHash", RoundContent.hash(roundSetup));
+        root.put("policy", "I-v1-executable-tactics");
+        root.put("tactics", io.github.unofficialret3.cssim.engine.tactics.TacticsJson.encode(roundSetup.tactics()));
         root.put("seed", Long.toString(seed));
         root.put("mapId", roundSetup.map().mapId().value());
         root.put("weaponId", roundSetup.weapon().id());
@@ -200,6 +203,7 @@ public final class ReplayWriter {
             encoded.put("type", "Acknowledge");
         } else if (decision instanceof GameplanChoice choice) {
             encoded.put("type", "GameplanChoice");
+            encoded.put("planId", choice.planId());
             encoded.put("zoneObjectives", zoneObjectives(choice.zoneObjectives()));
         } else {
             throw new IllegalArgumentException("unsupported Decision type: " + decision.getClass());

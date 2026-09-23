@@ -1,0 +1,23 @@
+{
+  "checks": [
+    {
+      "map": "arena_01",
+      "pairs": 40,
+      "firstSeed": 6005000,
+      "eventHashesIdentical": true
+    },
+    {
+      "map": "control_01",
+      "pairs": 40,
+      "firstSeed": 6005000,
+      "eventHashesIdentical": true
+    },
+    {
+      "map": "data/maps/Map1.json",
+      "pairs": 40,
+      "firstSeed": 6005000,
+      "eventHashesIdentical": true
+    }
+  ],
+  "comparison": "Frozen control serial vs final IGL runtime parallel; no-plan bundled rosters"
+}

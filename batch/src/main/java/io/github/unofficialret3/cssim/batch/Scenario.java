@@ -29,9 +29,25 @@ import java.util.Optional;
  * @param weaponId shared C5 weapon for every player
  * @param aSide side held by team A for every sample
  * @param aiWeights immutable scoring weights for this scenario
- * @param candidatePlans gameplans a designated IGL may be recommended (roadmap I, P5)
+ * @param planGraphs executable phase graphs
+     * @param candidatePlans gameplans a designated IGL may be recommended (roadmap I, P5)
  */
-public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, String weaponId, Side aSide, AiWeights aiWeights, List<GameplanDefinition> candidatePlans) {
+public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, String weaponId, Side aSide, AiWeights aiWeights, List<GameplanDefinition> candidatePlans, List<io.github.unofficialret3.cssim.engine.tactics.GameplanPlan> planGraphs) {
+    /** Creates a scenario from historical single-phase candidates.
+     * @param a first roster
+     * @param b second roster
+     * @param map map
+     * @param weapons catalog
+     * @param weaponId weapon
+     * @param aSide first team's side
+     * @param aiWeights weights
+     * @param candidatePlans single-phase candidates
+     */
+    public Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, String weaponId, Side aSide,
+            AiWeights aiWeights, List<GameplanDefinition> candidatePlans) {
+        this(a,b,map,weapons,weaponId,aSide,aiWeights,candidatePlans,List.of());
+    }
+
     /**
      * Creates a scenario using bundled weights.
      * @param a team A
@@ -71,6 +87,7 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
      * @param weaponId shared weapon ID
      * @param aSide team A side
      * @param aiWeights scenario scoring weights
+     * @param planGraphs executable phase graphs
      * @param candidatePlans gameplans a designated IGL may be recommended (roadmap
      *                       I, P5); need not cover every side - {@link
      *                       #toRoundSetup(Rng)} filters to compatible ones
@@ -88,6 +105,7 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
             if (List.of("Anchor", "Entry", "MapControl").contains(member.role()) && member.zone().isBlank())
                 throw new IllegalArgumentException("Role requires a zone: " + member.role());
         }
+        planGraphs = List.copyOf(planGraphs);
         weapons.require(weaponId);
         candidatePlans = List.copyOf(Objects.requireNonNull(candidatePlans, "candidatePlans"));
         if (zoneCells(map, "T_SPAWN").size() < 5 || zoneCells(map, "CT_SPAWN").size() < 5
@@ -106,7 +124,7 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
      */
     public Scenario varying(Skill skill, double value) {
         var members = a.players().stream().map(member -> new Roster.Member(member.name(), skill.replace(member.attributes(), value), member.disposition(), member.role(), member.zone(), member.iglProfile())).toList();
-        return new Scenario(new Roster(a.name(), members, a.iglName()), b, map, weapons, weaponId, aSide, aiWeights, candidatePlans);
+        return new Scenario(new Roster(a.name(), members, a.iglName()), b, map, weapons, weaponId, aSide, aiWeights, candidatePlans, planGraphs);
     }
 
     /**
@@ -120,7 +138,7 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
     // — keep them in sync by hand if those constants ever change, or this fingerprint
     // stops detecting scenarios that actually simulate differently.
     public String fingerprint() {
-        StringBuilder text = new StringBuilder("H5-v3-local-utility;utility=belief-geometry-resource-value;inventory=1-smoke-2-flash;molotov-ai=false;commands=T-first-CT-second;speed=200;combat=ongoing;target=retain-nearest-visible;fire-order=time-player-id;expectation=belief;movement=actual;facing=geometry-belief-intent-coverage;decision=scored-considerations-with-noise-hysteresis-disposition-and-roles;commit=30-ticks;armor=false;spawn=spread-row-major;rules=1150,32,100,400\n");
+        StringBuilder text = new StringBuilder("I-v1-executable-tactics;utility=belief-geometry-resource-value;inventory=1-smoke-2-flash;molotov-ai=false;commands=T-first-CT-second;speed=200;combat=ongoing;target=retain-nearest-visible;fire-order=time-player-id;expectation=belief;movement=actual;facing=geometry-belief-intent-coverage;decision=scored-considerations-with-noise-hysteresis-disposition-and-roles;commit=30-ticks;armor=false;spawn=spread-row-major;rules=1150,32,100,400\n");
         text.append(aiWeights.revision()).append('\n');
         // Map.copyOf iteration is randomized between JVMs; hash keys in sorted order.
         new java.util.TreeMap<>(aiWeights.weightsByAction()).forEach((action, weights) -> {
@@ -131,12 +149,8 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
         text.append(weapons.revision()).append('\n').append(weapons.require(weaponId)).append('\n');
         text.append(map.mapId()).append(':').append(map.cellSize()).append(':').append(map.width()).append(':').append(map.height()).append('\n');
         for (int y = 0; y < map.height(); y++) for (int x = 0; x < map.width(); x++) text.append(map.cellAt(x,y)).append('\n');
-        // candidatePlans is deliberately NOT hashed: batch's own callers never
-        // populate it, so fingerprint() (used only by batch reporting) is
-        // unaffected today. viewer.LiveRound does derive real simulated
-        // behavior from candidatePlans (roadmap I, P8d, via
-        // RoundStartRecommender) - if a batch caller ever starts populating
-        // candidatePlans too, hash it here.
+        text.append(io.github.unofficialret3.cssim.engine.data.JsonWriter.write(
+                io.github.unofficialret3.cssim.engine.tactics.TacticsJson.encode(tactics(Optional.empty())))).append('\n');
         try {
             return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
                     .digest(text.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
@@ -170,7 +184,7 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
                 teamIds.add(id);
                 var position = cells.get(slot * (cells.size() - 1) / 4);
                 players.add(new RoundSetup.PlayerSetup(id, side, map.cellCenter(position),
-                        member.attributes(), member.disposition()));
+                        member.attributes(), member.disposition(), member.name().equals(roster.iglName())));
                 if (!member.role().isBlank()) {
                     roleAssignments.put(id, new RoleAssignment(catalog.require(member.role()),
                             member.zone().isBlank() ? Optional.empty() : Optional.of(new ZoneId(member.zone()))));
@@ -193,7 +207,7 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
      */
     public RoundSetup toRoundSetup() {
         BuiltPlayers built = buildPlayers();
-        return new RoundSetup(map, weapons.require(weaponId), built.players(), built.roleAssignments(), aiWeights);
+        return new RoundSetup(map, weapons.require(weaponId), built.players(), built.roleAssignments(), aiWeights, Map.of(), tactics(Optional.empty()));
     }
 
     /**
@@ -205,6 +219,9 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
      * consumer (roadmap I, P5). A side with no designation, or no compatible
      * candidates, contributes nothing, identical to {@link #toRoundSetup()}.
      *
+     * @deprecated Legacy flattened-objective helper for historical tests. Production
+     *             consumers must use {@link #toRoundSetup()} and Engine's RoundStart
+     *             barrier, which retains full graphs and journals recommendation draws.
      * @param rng the caller's RNG instance, consumed by {@link
      *            TeamPlanEvaluator#recommend} once per compatible candidate, per
      *            designated side, in {@link #candidatePlans}' filtered order
@@ -212,6 +229,7 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
      *         from every side's recommendation, if any
      * @throws NullPointerException if {@code rng} is null
      */
+    @Deprecated
     public RoundSetup toRoundSetup(Rng rng) {
         Objects.requireNonNull(rng, "rng");
         BuiltPlayers built = buildPlayers();
@@ -238,6 +256,26 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
             gameplanZoneObjectives.putAll(recommendation.assignment().zoneObjectivesByPlayer());
         }
         return new RoundSetup(map, weapons.require(weaponId), built.players(), built.roleAssignments(), aiWeights, gameplanZoneObjectives);
+    }
+
+    /** Creates shared tactics inputs with permitted carried opponent memory.
+     * @param tendency observed T commitment, if any
+     * @return immutable engine configuration
+     */
+    public io.github.unofficialret3.cssim.engine.tactics.RoundTactics tactics(Optional<io.github.unofficialret3.cssim.engine.igl.SiteCommitmentTendency> tendency) {
+        var plans = new ArrayList<io.github.unofficialret3.cssim.engine.tactics.GameplanPlan>();
+        for (var definition : candidatePlans) if (definition.mapId().equals(map.mapId()))
+            plans.add(io.github.unofficialret3.cssim.engine.tactics.RoundTactics.single(definition));
+        plans.addAll(planGraphs);
+        var profiles = new java.util.EnumMap<Side, io.github.unofficialret3.cssim.engine.igl.IglProfile>(Side.class);
+        for (int team=0; team<2; team++) {
+            var roster=team==0 ? a : b;
+            Side side=team==0 ? aSide : (aSide==Side.T ? Side.CT : Side.T);
+            if (!roster.iglName().isBlank()) profiles.put(side,roster.players().stream()
+                    .filter(m -> m.name().equals(roster.iglName())).findFirst().orElseThrow().iglProfile());
+        }
+        return plans.isEmpty() ? io.github.unofficialret3.cssim.engine.tactics.RoundTactics.NONE
+                : new io.github.unofficialret3.cssim.engine.tactics.RoundTactics(plans,profiles,tendency,Inputs.roles());
     }
 
     /** Thin wrapper kept for this class's own call sites - the real scan is {@code GridMap.walkableCellsInZone}, shared with the map editor's completeness check. */

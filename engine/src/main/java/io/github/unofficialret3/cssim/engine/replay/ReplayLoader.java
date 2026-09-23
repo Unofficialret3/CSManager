@@ -38,7 +38,7 @@ import java.util.Optional;
  */
 public final class ReplayLoader {
 
-    private static final int SCHEMA_VERSION = 1;
+    private static final int SCHEMA_VERSION = 2;
 
     private ReplayLoader() {
     }
@@ -105,6 +105,7 @@ public final class ReplayLoader {
         if (integer(root, "schemaVersion") != SCHEMA_VERSION) {
             throw new IllegalArgumentException("unsupported replay schemaVersion; expected " + SCHEMA_VERSION);
         }
+        if (!string(root,"policy").equals("I-v1-executable-tactics")) throw new IllegalArgumentException("Incompatible replay policy");
         MapId mapId = new MapId(string(root, "mapId"));
         if (!mapId.equals(map.mapId())) {
             throw new IllegalArgumentException("replay mapId " + mapId + " does not match loaded map " + map.mapId());
@@ -134,7 +135,8 @@ public final class ReplayLoader {
                 zoneObjectives(array(root.get("gameplanZoneObjectives"), "gameplanZoneObjectives"));
         List<AcceptedInput> journal = journal(array(root.get("journal"), "journal"));
 
-        RoundSetup roundSetup = new RoundSetup(map, weapon, players, roleAssignments, aiWeights, gameplanZoneObjectives);
+        RoundSetup roundSetup = new RoundSetup(map, weapon, players, roleAssignments, aiWeights, gameplanZoneObjectives, io.github.unofficialret3.cssim.engine.tactics.TacticsJson.decode(root.get("tactics"),map,roles));
+        if (!RoundContent.hash(roundSetup).equals(string(root,"contentHash"))) throw new IllegalArgumentException("Replay content differs from the recorded snapshot");
         return new LoadedReplay(roundSetup, seed, journal);
     }
 
@@ -237,7 +239,7 @@ public final class ReplayLoader {
         return switch (type) {
             case "Acknowledge" -> new Acknowledge();
             case "GameplanChoice" -> new GameplanChoice(
-                    zoneObjectives(array(decisionObject.get("zoneObjectives"), "decision.zoneObjectives")));
+                    zoneObjectives(array(decisionObject.get("zoneObjectives"), "decision.zoneObjectives")), string(decisionObject,"planId"));
             default -> throw new IllegalArgumentException("unknown Decision type: " + type);
         };
     }

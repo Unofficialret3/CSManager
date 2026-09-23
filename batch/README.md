@@ -288,8 +288,8 @@ For example, extend one existing player's object with:
 "zone": "A_SITE"
 ```
 
-These inputs use existing F5/F6 behavior. They do not model IGL calls, utility or
-purchases. A Discipline sweep preserves all other skills and role/disposition inputs;
+These fields configure existing F5/F6 roles and dispositions. IGL selection uses
+the designation/profile/tactics inputs below; inventory is fixed and purchases await J. A Discipline sweep preserves all other skills and role/disposition inputs;
 a sweep of another skill preserves Discipline. Higher role adherence can hurt when
 the fixed assignment is poor.
 
@@ -313,3 +313,32 @@ kill sub-tick times are additional diagnostics. Blank measurements mean unobserv
 not zero. A Trade commitment does not prove intent toward a particular death.
 See [the encounter report](../data/calibration/2026-09-15-encounters/REPORT.md) for
 a complete command, provenance and representative seeds.
+
+## Executable IGL plans
+
+Roster `iglName` designates the actual player who pays the IGL cost. Each member may
+carry `iglProfile` and `attributes.leadership`. Add `--tactics data/tactics` to
+load compatible single-phase definitions and schema-2 graphs recursively. Both sides
+use Engine's cached recommendations by default; graphs retain roles, utility requests
+and conditional transitions. No designation or no compatible candidate retains the
+explicit no-plan behavior. This differs from the viewer, whose default rosters now
+have adaptable designated callers.
+
+Graph files under `data/tactics/phase-plans/` show the schema. Deliberately poor-call
+fixtures live separately under `data/tactic-experiments/` and are loaded only by
+explicit experiments. `utilityReady` waits
+for the designated slot's actual current-request effect. Any teammate/utility wait
+must also have a pre-agreed elapsed timeout to a terminal fallback. A call is a local
+priority, not a guaranteed throw. `enemyUtility` reads only dated visible evidence.
+Malformed matching content is rejected; it is not silently ignored.
+
+Event exports additionally write `tactics.csv` (tick, side, player, reason, detail).
+The original five neutral tables keep their contract. Tactic failure rows count
+individual action reviews; they must not be interpreted as independent requests.
+Replay schema 2 stores complete tactic content and accepted identities, checks actual
+content hashes and reproduces recommendation RNG consumption even after overrides.
+
+`SequenceRunner` carries observed site tendencies into subsequent actual CT choices.
+It is a dependent fixed-loadout experiment using seed+i, not J's match lifecycle.
+For the frozen pre-J matrix, use `python3 -m tools.refstats.pre_j_igl --out NEW_DIR`;
+then reduce with `python3 -m tools.refstats.pre_j_igl_report --run NEW_DIR --out REPORT_DIR`.

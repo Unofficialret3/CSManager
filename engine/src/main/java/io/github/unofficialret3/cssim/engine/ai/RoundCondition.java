@@ -31,6 +31,6 @@ public interface RoundCondition {
      * @return a condition that holds exactly when this one doesn't
      */
     default RoundCondition negate() {
-        return (ctx, assignment) -> !holds(ctx, assignment);
+        return new NegatedCondition(this);
     }
 }

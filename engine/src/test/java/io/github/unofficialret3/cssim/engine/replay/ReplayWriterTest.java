@@ -80,7 +80,7 @@ class ReplayWriterTest {
         Object parsed = JsonParser.parse(json);
         assertTrue(parsed instanceof Map<?, ?>);
         Map<?, ?> root = (Map<?, ?>) parsed;
-        assertEquals(1.0, root.get("schemaVersion"));
+        assertEquals(2.0, root.get("schemaVersion"));
         assertEquals("42", root.get("seed"));
         assertEquals("arena_01", root.get("mapId"));
         assertEquals("test_weapon", root.get("weaponId"));

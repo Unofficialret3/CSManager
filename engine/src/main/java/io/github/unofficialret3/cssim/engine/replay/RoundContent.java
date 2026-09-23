@@ -1,0 +1,56 @@
+package io.github.unofficialret3.cssim.engine.replay;
+
+import io.github.unofficialret3.cssim.engine.core.RoundSetup;
+import io.github.unofficialret3.cssim.engine.ai.*;
+import io.github.unofficialret3.cssim.engine.data.JsonWriter;
+import io.github.unofficialret3.cssim.engine.tactics.TacticsJson;
+import java.nio.charset.StandardCharsets;
+import java.security.*;
+import java.util.*;
+
+/** Content identity for replay: revisions alone do not detect edits under an unchanged name. */
+public final class RoundContent {
+    private RoundContent() { }
+    /** Hashes all supplied round content in canonical order.
+     * @param setup immutable inputs
+     * @return SHA-256 digest
+     * @throws NullPointerException for null setup
+     * @throws IllegalArgumentException for a custom role rule/condition without canonical representation
+     */
+    public static String hash(RoundSetup setup) {
+        var text=new StringBuilder("I-v1-executable-tactics\n");
+        var map=setup.map();
+        text.append(map.mapId()).append(':').append(map.cellSize()).append(':').append(map.width()).append(':').append(map.height()).append('\n');
+        for(int y=0;y<map.height();y++) for(int x=0;x<map.width();x++) text.append(map.cellAt(x,y)).append('\n');
+        text.append(setup.weapon()).append('\n').append(setup.players()).append('\n');
+        setup.roleAssignments().entrySet().stream().sorted(Comparator.comparingInt(e -> e.getKey().value())).forEach(e -> text.append(e.getKey()).append(':').append(role(e.getValue().role())).append(e.getValue().zone()).append('\n'));
+        setup.gameplanZoneObjectives().entrySet().stream().sorted(Comparator.comparingInt(e -> e.getKey().value())).forEach(e -> text.append(e).append('\n'));
+        new TreeMap<>(setup.aiWeights().weightsByAction()).forEach((action,weights) -> text.append(action).append(new TreeMap<>(weights)).append('\n'));
+        text.append(JsonWriter.write(TacticsJson.encode(setup.tactics()))).append('\n');
+        if(!setup.tactics().plans().isEmpty()) new TreeMap<>(setup.tactics().roles().rolesByName()).forEach((name,value) -> text.append(name).append(role(value)));
+        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.toString().getBytes(StandardCharsets.UTF_8))); }
+        catch(NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+    /** Records cannot serialize anonymous predicates by object identity. */
+    private static String role(Role role) {
+        var text=new StringBuilder(role.name());
+        for(var rule:role.rules()) text.append('|').append(rule(rule));
+        return text.toString();
+    }
+    /** Known rule records have scalar content except conditional wrappers. */
+    private static String rule(RoleRule rule) {
+        if(rule instanceof ConditionalRule c) return "if("+condition(c.condition())+"):"+rule(c.rule());
+        if(rule instanceof ForbidRule || rule instanceof ForbidElsewhereRule || rule instanceof PreferActionRule
+                || rule instanceof PreferZoneRule || rule instanceof PreferBelievedEnemyZoneRule || rule instanceof InjectZoneCandidateRule) return rule.toString();
+        throw new IllegalArgumentException("Replay cannot identify custom role rule: "+rule.getClass().getName());
+    }
+    /** Encodes supported condition structure, never identity-based Object.toString. */
+    private static String condition(RoundCondition condition) {
+        if(condition instanceof NegatedCondition n) return "not("+condition(n.condition())+")";
+        if(condition instanceof AlreadyEngaged) return "alreadyEngaged";
+        if(condition instanceof BombPlantedElsewhere) return "bombPlantedElsewhere";
+        if(condition instanceof TeammatesNearby t) return t.toString();
+        throw new IllegalArgumentException("Replay cannot identify custom role condition: "+condition.getClass().getName());
+    }
+
+}

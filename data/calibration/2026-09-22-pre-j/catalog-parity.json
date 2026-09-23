@@ -1,0 +1,20 @@
+{
+  "checks": [
+    {
+      "map": "arena_01",
+      "pairs": 95,
+      "identical": true
+    },
+    {
+      "map": "control_01",
+      "pairs": 95,
+      "identical": true
+    },
+    {
+      "map": "data/maps/Map1.json",
+      "pairs": 95,
+      "identical": true
+    }
+  ],
+  "scope": "Final workspace catalog layout and runtime vs frozen final IGL run, first five seeds in every arm"
+}

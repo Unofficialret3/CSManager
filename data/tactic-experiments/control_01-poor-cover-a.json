@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 2,
+  "id": "poor-cover-a",
+  "revision": "2",
+  "mapId": "control_01",
+  "side": "CT",
+  "displayName": "Unsupported flash rotation",
+  "startPhaseId": "cover",
+  "phases": [
+    {
+      "id": "cover",
+      "definition": {
+        "schemaVersion": 1,
+        "id": "poor-cover-a",
+        "revision": "pre-j-1",
+        "mapId": "control_01",
+        "side": "CT",
+        "displayName": "poor-cover-a",
+        "tags": [
+          "DEFAULT"
+        ],
+        "slots": [
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "B_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "B_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "B_SITE",
+            "utilityObjective": {
+              "kind": "FLASH",
+              "zone": "T_SPAWN"
+            }
+          },
+          {
+            "role": "",
+            "zoneObjective": "B_SITE"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "target": "rotate",
+          "kind": "PRE_AGREED",
+          "when": {
+            "type": "utilityReady",
+            "slot": 3
+          }
+        },
+        {
+          "target": "fallback",
+          "kind": "PRE_AGREED",
+          "when": {
+            "type": "elapsed",
+            "ticks": 200
+          }
+        }
+      ]
+    },
+    {
+      "id": "rotate",
+      "definition": {
+        "schemaVersion": 1,
+        "id": "stack-a",
+        "revision": "pre-j-1",
+        "mapId": "control_01",
+        "side": "CT",
+        "displayName": "stack-a",
+        "tags": [
+          "DEFAULT"
+        ],
+        "slots": [
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          }
+        ]
+      },
+      "transitions": []
+    },
+    {
+      "id": "fallback",
+      "definition": {
+        "schemaVersion": 1,
+        "id": "stack-a",
+        "revision": "pre-j-1",
+        "mapId": "control_01",
+        "side": "CT",
+        "displayName": "stack-a",
+        "tags": [
+          "DEFAULT"
+        ],
+        "slots": [
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          }
+        ]
+      },
+      "transitions": []
+    }
+  ]
+}

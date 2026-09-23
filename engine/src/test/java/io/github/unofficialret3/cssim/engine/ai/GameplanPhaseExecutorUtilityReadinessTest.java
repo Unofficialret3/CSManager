@@ -70,7 +70,7 @@ class GameplanPhaseExecutorUtilityReadinessTest {
     }
 
     @Test
-    void readinessAdvancesFromCalledToThrownToBloomedWhileAlive() {
+    void timeCannotInventAThrowAndAirborneSmokeSurvivesThrowerDeath() {
         GridMap map = arena01();
         List<Player> players = tenPlayers(map);
         var tactical = new TacticalAi(map, players, new ZoneId("A_SITE"), new ZoneId("B_SITE"), weights(), new Rng(1L));
@@ -90,25 +90,8 @@ class GameplanPhaseExecutorUtilityReadinessTest {
         var simulator = newSimulator(round, map, tactical, executor);
         executor.attachSimulator(simulator);
 
-        // Force an immediate CALLED entry by issuing/delivering a call directly at
-        // tick 0, bypassing the MIN_PHASE_DURATION_TICKS floor this test isn't
-        // exercising - simplest way in is one real tick to prime everything, then
-        // read back the readiness state as it advances over subsequent ticks.
-        //
-        // Drive through the simulator, not executor.advanceOneTick(round) directly -
-        // only RoundSimulator.advanceOneTick() ever bumps the engine's tick clock
-        // (via Engine#advanceInternalTick()), and GameplanPhaseExecutor reads that
-        // same clock (simulator.currentTick()) for "now". Calling the driver's own
-        // advanceOneTick in a bare loop would leave "now" frozen at 0 forever.
-        for (int tick = 0; tick < 1; tick++) {
-            simulator.advanceOneTick();
-        }
-
-        // Manually seed a CALLED entry the way a real delivered call would, since this
-        // test's plan's own transition never fires (by design, to isolate readiness
-        // progression from phase-transition timing).
-        executor.seedUtilityReadinessForTesting(new PlayerId(1));
-
+        // Initial attachment registers the real plan request. Only simulator ticks
+        // advance the physical lifecycle and the executor's shared clock.
         for (int tick = 0; tick < 5; tick++) {
             simulator.advanceOneTick();
         }
@@ -117,12 +100,39 @@ class GameplanPhaseExecutorUtilityReadinessTest {
         for (int tick = 0; tick < 10; tick++) {
             simulator.advanceOneTick();
         }
+        assertEquals(ReadinessStage.CALLED, executor.utilityReadinessForTesting(new PlayerId(1)).orElseThrow().stage(), "time alone must never invent a throw");
+        simulator.throwSmoke(new PlayerId(1), map.walkableCellsInZone(new ZoneId("MID")).getFirst());
+        simulator.advanceOneTick();
         assertEquals(ReadinessStage.THROWN, executor.utilityReadinessForTesting(new PlayerId(1)).orElseThrow().stage());
+        round.applyDamage(new PlayerId(1), 1000); // already airborne smoke still blooms
 
-        for (int tick = 0; tick < 20; tick++) {
+
+        for (int tick = 0; tick < 80; tick++) {
             simulator.advanceOneTick();
         }
         assertEquals(ReadinessStage.BLOOMED_OR_DETONATED, executor.utilityReadinessForTesting(new PlayerId(1)).orElseThrow().stage());
+        for(int tick=0;tick<io.github.unofficialret3.cssim.engine.utility.SmokeCloud.ACTIVE_TICKS+10;tick++) simulator.advanceOneTick();
+        assertEquals(ReadinessStage.EXPIRED,executor.utilityReadinessForTesting(new PlayerId(1)).orElseThrow().stage());
+    }
+
+    @Test
+    void aPreviousThrowAtTheSameTickCannotSatisfyANewRequest() {
+        var map=arena01();var players=tenPlayers(map);
+        var tactical=new TacticalAi(map,players,new ZoneId("A_SITE"),new ZoneId("B_SITE"),weights(),new Rng(1L));
+        var plan=RoundTactics.single(definitionWithUtility(map));
+        var noOp=new RoundDriver() {
+            @Override public void advanceOneTick(RoundState round) { }
+            @Override public double facingDegrees(PlayerId player) { return 0; }
+        };
+        var ids=players.stream().filter(p -> p.side()==Side.T).map(Player::id).toList();
+        var executor=new GameplanPhaseExecutor(noOp,tactical,Map.of(Side.T,plan),Map.of(Side.T,ids),
+                Map.of(Side.T,ids.getFirst()),map,players);
+        var simulator=newSimulator(freshRound(map,players),map,tactical,executor);
+        simulator.throwSmoke(ids.getFirst(),map.walkableCellsInZone(new ZoneId("MID")).getFirst());
+        executor.attachSimulator(simulator); // a later request, but still tick zero
+        for(int tick=0;tick<80;tick++) simulator.advanceOneTick();
+        assertTrue(simulator.friendlyUtility(Side.T).getFirst().effectTick()>=0);
+        assertEquals(ReadinessStage.CALLED,executor.utilityReadinessForTesting(ids.getFirst()).orElseThrow().stage());
     }
 
     @Test
@@ -148,7 +158,7 @@ class GameplanPhaseExecutorUtilityReadinessTest {
         // See the sibling test above for why this drives through the simulator rather
         // than calling executor.advanceOneTick(round) directly.
         simulator.advanceOneTick();
-        executor.seedUtilityReadinessForTesting(new PlayerId(1));
+
 
         round.applyDamage(new PlayerId(1), 1000);
         for (int tick = 0; tick < 40; tick++) {

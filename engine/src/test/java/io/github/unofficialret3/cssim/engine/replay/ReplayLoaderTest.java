@@ -111,7 +111,7 @@ class ReplayLoaderTest {
     void rejectsAnUnsupportedSchemaVersion() {
         GridMap map = arena01();
         String json = ReplayWriter.write(roundSetup(map), 1L, journal(), "roles-rev", "weights-rev", "wcat-rev")
-                .replaceFirst("\"schemaVersion\":1", "\"schemaVersion\":2");
+                .replaceFirst("\"schemaVersion\":2", "\"schemaVersion\":99");
 
         assertThrows(IllegalArgumentException.class,
                 () -> ReplayLoader.load(json, map, weaponCatalog(), roleCatalog(), aiWeights()));

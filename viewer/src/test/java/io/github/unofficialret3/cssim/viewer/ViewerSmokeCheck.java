@@ -25,7 +25,7 @@ public final class ViewerSmokeCheck {
         });
         Platform.startup(() -> {
             try {
-                var app = new ViewerApp();
+                var app = new ViewerApp(false);
                 var stage = new Stage();
                 app.start(stage);
                 check(tick(stage) == 0, "initial tick");

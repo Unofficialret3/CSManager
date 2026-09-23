@@ -32,12 +32,14 @@ def main():
     parser.add_argument('--roles',type=Path,required=True)
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--h5', action='store_true', help='Label the post-utility rerun and its remaining gates')
+    parser.add_argument('--pre-j', action='store_true', help='Label the repeated no-plan control after executable tactics integration')
     args=parser.parse_args()
+    if args.pre_j: args.h5 = True
     args.out.mkdir(parents=True,exist_ok=False)
     reference=json.loads(args.reference.read_text())
     if args.h5:
         reference['gates']['T3'] = 'N/A (gated): J armor/economy and full matches absent; H utility alone does not open this gate'
-        reference['gateReview'] = 'H5 updates the simulation capability label only; audited reference measurements and intervals are unchanged.'
+        reference['gateReview'] = 'This rerun updates the simulation capability label only; audited reference measurements and intervals are unchanged.'
     results=json.loads((args.weights/'results.json').read_text())
     confirmation=json.loads((args.confirmation/'results.json').read_text())
     selection=json.loads((args.weights/'selection.json').read_text())
@@ -82,7 +84,7 @@ def main():
         sweep_seed = next(csv.DictReader(stream))['seed']
     training = next(r for r in results if r['phase'] == 'training')
     validation = next(r for r in results if r['phase'] == 'validation')
-    text=['# '+('H5 post-utility calibration — 2026-09-16' if args.h5 else 'F7 / G calibration evidence — 2026-09-15'),'',
+    text=['# '+('Pre-J no-plan calibration control — 2026-09-22' if args.pre_j else 'H5 post-utility calibration — 2026-09-16' if args.h5 else 'F7 / G calibration evidence — 2026-09-15'),'',
           'Independent rounds, not full matches. These measurements use eight implemented attributes; Composure awaits J.', '',
           '## G1: complete win-rate curves','',
           f"All five A players vary one attribute; all other attributes and B stay at 80. Same {sweep_n:,} seeds ({sweep_seed}–{int(sweep_seed)+sweep_n-1}) at every point. "
@@ -112,9 +114,10 @@ def main():
             if not positive+negative:
                 unresolved_skills.append(skill)
         text += ['', ('No resolved endpoint for: '+', '.join(unresolved_skills)+'. Investigate the mechanic or add a targeted fixture before interpreting this as no effect.'
-                      if unresolved_skills else 'All eight implemented attributes have a resolved effect in at least one fixture. No attribute is removed and no new attribute mechanic is required by this pass.'), '',
-                 'The Arena T Consistency inversion is investigated separately in `UTILITY.md`; the flash-score ablation supports a policy interaction. '
-                 'Negative Discipline effects can reflect adherence to a poor assignment. Composure and Leadership remain outside these eight implemented attributes.', '']
+                      if unresolved_skills else 'All eight measured attributes have a resolved effect in at least one fixture. Negative endpoints remain diagnostic findings; they do not justify deleting an attribute or reversing its mechanic. No attribute or coefficient is changed in this measurement pass.'), '',
+                 ('The Consistency/utility follow-up is recorded separately; the historical H5 inversion is not assumed to recur in this rerun. Leadership is measured separately with active tactics; these eight-axis curves deliberately have no designated IGL. '
+                  if args.pre_j else 'The Arena T Consistency inversion is investigated separately in `UTILITY.md`; the flash-score ablation supports a policy interaction. ') +
+                 'Negative Discipline effects can reflect adherence to a poor assignment. Composure awaits J.', '']
     text+=['## F7: bounded weight experiment','',
            f"{len(selection['trainingLoss'])} predeclared candidates, {training['n']:,} training seeds starting at {training['seed']}, then the best mean loss on {validation['n']:,} untouched seeds starting at {validation['seed']}. "
            'Loss averages squared residuals for KAST, survival, traded-death rate and multi-kill rate, scaled by max(cluster-CI half-width, 0.05). '
@@ -146,7 +149,7 @@ def main():
            'No missed-shot target, role intention, communication quality or player attribute is inferred from demo state. '
            'Level-A combat fitting remains unavailable under the existing contract: flash/recoil/penetration, target assignment and health-capping need controlled extraction. '
            'Head-hit observations already parked at Q are not promoted. Combat coefficients, the fixed aim movement ladder and the professional attribute anchor remain unchanged.','',
-           ('Smoke/flash AI is enabled with a fixed inventory; Molotov AI and hazard-aware routes remain deferred. Armor/economy/full matches, tactical calls, walking/stealth and official-map geometry remain separate capabilities. ' if args.h5 else
+           ('These controls use fixed inventory and deliberately disable tactical calls; active IGL results are separate. Molotov AI, hazard-aware routes, armor/economy/full matches, walking/stealth and official-map geometry remain separate capabilities. ' if args.pre_j else 'Smoke/flash AI is enabled with a fixed inventory; Molotov AI and hazard-aware routes remain deferred. Armor/economy/full matches, tactical calls, walking/stealth and official-map geometry remain separate capabilities. ' if args.h5 else
             'Utility, armor/economy/full matches, tactical calls, walking/stealth and official-map geometry remain separate capabilities. ') +
            'The exposed gaps require follow-up calibration; this report does not certify full professional realism.','']
     (args.out/'REPORT.md').write_text('\n'.join(text))

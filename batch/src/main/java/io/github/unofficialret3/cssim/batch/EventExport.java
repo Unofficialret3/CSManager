@@ -78,9 +78,10 @@ public final class EventExport implements RoundEventSink, AutoCloseable {
     private final BufferedWriter players;
     /** Batch-only raw utility diagnostics; never supplies decisions back to the engine. */
     private final BufferedWriter utility;
+    private final BufferedWriter tactics;
 
     private EventExport(Path directory, Scenario scenario, BufferedWriter rounds, BufferedWriter kills,
-                        BufferedWriter damages, BufferedWriter players, BufferedWriter utility) {
+                        BufferedWriter damages, BufferedWriter players, BufferedWriter utility, BufferedWriter tactics) {
         this.directory = directory;
         this.scenario = scenario;
         this.scenarioHash = scenario.fingerprint();
@@ -89,6 +90,7 @@ public final class EventExport implements RoundEventSink, AutoCloseable {
         this.damages = damages;
         this.players = players;
         this.utility = utility;
+        this.tactics = tactics;
     }
 
     /**
@@ -118,7 +120,8 @@ public final class EventExport implements RoundEventSink, AutoCloseable {
             opened.add(writer(absolute, "damages.csv", DAMAGES_HEADER));
             opened.add(writer(absolute, "players.csv", PLAYERS_HEADER));
             opened.add(writer(absolute, "utility.csv", "round_id,tick,t_s,event_index,event,kind,thrower_id,victim_id,target_x,target_y,zone,active_ticks,full_blind_ticks,fade_ticks"));
-            EventExport export = new EventExport(absolute, scenario, opened.get(0), opened.get(1), opened.get(2), opened.get(3), opened.get(4));
+            opened.add(writer(absolute, "tactics.csv", "round_id,tick,side,player_id,reason,detail"));
+            EventExport export = new EventExport(absolute, scenario, opened.get(0), opened.get(1), opened.get(2), opened.get(3), opened.get(4), opened.get(5));
             writer(absolute, "shots.csv", SHOTS_HEADER).close();
             Files.writeString(absolute.resolve("source.json"), export.provenance(firstSeed, count), StandardCharsets.UTF_8);
             return export;
@@ -136,7 +139,7 @@ public final class EventExport implements RoundEventSink, AutoCloseable {
      * @return rounds, kills, damages, players, shots, utility diagnostics and the provenance sidecar
      */
     public List<Path> paths() {
-        return List.of("rounds.csv", "kills.csv", "damages.csv", "players.csv", "shots.csv", "utility.csv", "source.json")
+        return List.of("rounds.csv", "kills.csv", "damages.csv", "players.csv", "shots.csv", "utility.csv", "tactics.csv", "source.json")
                 .stream().map(directory::resolve).toList();
     }
 
@@ -177,6 +180,7 @@ public final class EventExport implements RoundEventSink, AutoCloseable {
                         eventIndex, "BLINDED", "FLASH", blind.thrower().value(), blind.victim().value(), "", "", "", "", blind.fullBlindTicks(), blind.fadeTicks())));
                 // The H4 AI never throws fire; fail rather than silently publish incomplete deaths/ADR.
                 case FireDamage ignored -> throw new IllegalArgumentException("Fire damage export is not supported");
+                case io.github.unofficialret3.cssim.engine.core.TacticEvent t -> tactics.write(Csv.row(List.of(index,t.tickIndex(),t.side(),t.player()==null ? "" : t.player().value(),t.kind(),t.detail())));
                 case FireKill ignored -> throw new IllegalArgumentException("Fire kill export is not supported");
             }
             eventIndex++;
@@ -199,7 +203,7 @@ public final class EventExport implements RoundEventSink, AutoCloseable {
     @Override
     public void close() throws IOException {
         IOException failure = null;
-        for (BufferedWriter writer : List.of(rounds, kills, damages, players, utility)) {
+        for (BufferedWriter writer : List.of(rounds, kills, damages, players, utility, tactics)) {
             try {
                 writer.close();
             } catch (IOException error) {

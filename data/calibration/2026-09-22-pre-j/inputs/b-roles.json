@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "name": "Team B",
+  "players": [
+    {
+      "name": "B1",
+      "attributes": {
+        "aim": 80,
+        "rifling": 80,
+        "awping": 80,
+        "reaction": 80,
+        "gameSense": 80,
+        "consistency": 80,
+        "communication": 80,
+        "discipline": 80
+      },
+      "role": "Support",
+      "disposition": {
+        "aggression": 0.7,
+        "independence": 0.5,
+        "utilityFocus": 0.5
+      }
+    },
+    {
+      "name": "B2",
+      "attributes": {
+        "aim": 80,
+        "rifling": 80,
+        "awping": 80,
+        "reaction": 80,
+        "gameSense": 80,
+        "consistency": 80,
+        "communication": 80,
+        "discipline": 80
+      },
+      "role": "Support",
+      "disposition": {
+        "aggression": 0.7,
+        "independence": 0.5,
+        "utilityFocus": 0.5
+      }
+    },
+    {
+      "name": "B3",
+      "attributes": {
+        "aim": 80,
+        "rifling": 80,
+        "awping": 80,
+        "reaction": 80,
+        "gameSense": 80,
+        "consistency": 80,
+        "communication": 80,
+        "discipline": 80
+      },
+      "role": "Support",
+      "disposition": {
+        "aggression": 0.7,
+        "independence": 0.5,
+        "utilityFocus": 0.5
+      }
+    },
+    {
+      "name": "B4",
+      "attributes": {
+        "aim": 80,
+        "rifling": 80,
+        "awping": 80,
+        "reaction": 80,
+        "gameSense": 80,
+        "consistency": 80,
+        "communication": 80,
+        "discipline": 80
+      },
+      "role": "Support",
+      "disposition": {
+        "aggression": 0.7,
+        "independence": 0.5,
+        "utilityFocus": 0.5
+      }
+    },
+    {
+      "name": "B5",
+      "attributes": {
+        "aim": 80,
+        "rifling": 80,
+        "awping": 80,
+        "reaction": 80,
+        "gameSense": 80,
+        "consistency": 80,
+        "communication": 80,
+        "discipline": 80
+      },
+      "role": "Support",
+      "disposition": {
+        "aggression": 0.7,
+        "independence": 0.5,
+        "utilityFocus": 0.5
+      }
+    }
+  ]
+}

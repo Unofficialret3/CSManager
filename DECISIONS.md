@@ -4288,3 +4288,62 @@ depends on the other's completion.
 `tools`) passes after this slice, `engine` alone at 589 tests — unchanged
 from immediately before this task, since Task 6 added no new tests of its
 own, only this decisions-log entry.
+
+---
+
+## 2026-09-22 — Executable tactics belong to the shared round contract
+
+**Decision:** RoundSetup carries immutable RoundTactics; Engine consumes its existing
+RNG for cached T/CT recommendations at RoundStart. Accepted plan IDs retain complete
+phase graphs, initial utility requests and authored roles. Engine installs the phase
+executor around its normal facing/diagnostic driver. Batch, viewer and replay all
+use this path. Acknowledge accepts the cached suggestion where one exists.
+
+**Rationale:** Flattening decisions to zones lost utility and conditional phases,
+and consumer-owned recommendations consumed RNG outside replay. The old rule against
+core importing tactics was a package convention, not the enforced module boundary.
+We deliberately relax it; engine remains pure Java with no project dependencies.
+Replay schema 2 embeds tactic content and checks canonical hashes of map, weapon,
+weights, roles and players. Old replay schemas fail explicitly rather than silently
+replaying with different policy. No frames or secondary RNG are introduced.
+
+**Utility:** Current received requests are matched to actual own-team throw IDs,
+kind and landing zone. Bloom/detonation comes from the physical simulator, including
+flashes with zero victims. Time alone cannot create readiness. Superseded intent
+cannot erase airborne effects. Directly seen enemy throws create dated SIGHT evidence
+about the thrower's observed zone, never the hidden intended landing position.
+Absence of a fresh observation yields UNKNOWN. Readiness waits need a terminal
+pre-agreed timeout. The existing 50-tick phase floor and 5-tick delivery delay remain
+unsourced placeholders; short flash windows can therefore be missed by a poorly
+staged plan. This is exposed rather than cured with invented readiness.
+
+**Local calls:** A received utility request uses the existing Discipline-scaled role
+preference machinery with a provisional +0.35 kind preference. It does not bypass
+positive local opportunity, inventory, friendly-exposure or overlap costs, and it
+adds no independent obedience roll. Diagnostics distinguish infeasible/no inventory,
+rule-declined, and delayed choices; delayed does not imply disobedience. Delivered
+zone goals count as friendly movement intent for local utility costs.
+
+**Scope:** SequenceRunner remains an experimental seed+i sequence of dependent,
+fixed-loadout rounds. Its learned site tendency now actually changes subsequent CT
+selection. J must supply match-owned RNG and clock, economy, side swaps and match
+replay; this integration does not claim those capabilities.
+
+**Follow-up, 2026-09-23:** The real A→B learning experiment exposed a competing-action
+bypass: Plant preparation always approached the nearest site. Plant now uses its
+latest received destination, including staging until a later site call, and cannot
+plant at another site encountered en route. Choosing Plant is still the existing
+local AI decision; this adds no forced selection or extra obedience draw. No-plan
+nearest-site behavior is unchanged and matches the frozen calibration control on
+120 paired checks. Earlier active-plan measurements are retained as pre-correction
+diagnostics; final acceptance uses new seed ranges after the correction.
+
+## 2026-09-23 — Accept the pre-J foundation, retain calibration limits
+
+The full repeated G/H5 protocol and fresh final active-IGL/learning experiments are
+complete; [acceptance](data/calibration/2026-09-22-pre-j/ACCEPTANCE.md) states the
+measured scope. J can start. This does not close G3 professional-distribution
+acceptance or §13.5's fire/effect-fitting/full-match gates. Preserve the baseline
+weights: the selected training candidate failed held-out validation and independent
+confirmation. Adverse Consistency/Communication/Discipline contexts and failed
+Map1 plans remain reported. Do not tune combat or reverse an attribute to erase them.

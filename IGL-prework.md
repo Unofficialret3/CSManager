@@ -494,50 +494,35 @@ before implementing it; do not accidentally create an omniscient dead commander.
 
 ### 7.4 During I — P6 utility coordination and observed evidence
 
-- [x] Add timestamped, recipient-effective readiness for designated throwers and
-  entry players. Release conditions must distinguish throw execution, smoke bloom
-  and flash detonation; issuing a call alone cannot release the group. Done:
-  `ReadinessStage` is exactly `CALLED, THROWN, BLOOMED_OR_DETONATED`;
-  `UtilityReadiness(thrower, stage, tick)` carries the timestamp;
-  `GameplanPhaseExecutor.advanceUtilityReadiness()` drives the transitions. Tested
-  in `GameplanPhaseExecutorUtilityReadinessTest`.
-- [ ] Define what recipients know about planned/executed friendly utility. Extend the
-  current round-local reservations through that contract; do not consult future
-  actions or an omniscient enemy utility-event stream. **Status (2026-09-21,
-  documentation audit): partially implemented, differently framed.** Readiness
-  gates transitions correctly (a call alone can't release the group - the
-  functional requirement above), but `UtilityReadiness` lives inside
-  `GameplanPhaseExecutor`'s private state, not exposed via `RestrictedRoundView` as
-  an explicit per-recipient knowledge fact the way `TeammateReady`/`TeammateStatus`
-  expose positioning knowledge. Left unchecked: the "recipients query this as
-  typed knowledge" framing specifically is not built.
-- [ ] Expire or supersede planned reservations on delivered call changes, death,
-  lost inventory or failed opportunity. An already thrown grenade continues its
-  physical lifecycle; cancelling a call cannot cancel its flight/effect. **Status
-  (2026-09-21): partially implemented.** Readiness freezing on death is real and
-  tested. The separate, pre-Block-I `TacticalAi.utilityReservations` mechanism
-  (teammate throw-overlap avoidance) expires only by elapsed time
-  (`untilTick() &lt;= now`) - no expiry on call change or lost inventory was found.
-  Left unchecked: this specific trigger set is not fully wired.
-- [ ] Give every coordination wait a deadline and a degraded fallback. Handle late
-  recipients, a dead thrower, failed throws and a teammate who disobeys the call.
-  **Status (2026-09-21): the mechanism is real** (`ElapsedRoundTicksAtLeast` is a
-  timeout `CallPredicate`; `TransitionKind.PRE_AGREED` transitions keep evaluating
-  after the designated IGL dies, unlike `CALLER_ISSUED`; `Fallback` is a real
-  degraded action) **but not exhaustively verified against every individual
-  coordination wait site** - left unchecked pending that fuller audit, not because
-  the capability is missing.
-- [ ] Represent observed enemy utility commitment as sourced, dated evidence under
-  the restricted view. Unobserved utility is unknown; no report does not prove a site empty.
-  **Genuinely open (confirmed 2026-09-21, not stale tracking): no enemy-utility-
-  commitment belief type exists anywhere in `engine.perception` -
-  `BeliefState.java` explicitly states utility scoring is "not a belief-state
-  concern." This is a real capability gap in Block I, not documentation debt.**
+**Updated 2026-09-22:** the pre-J audit found that the earlier timer-based readiness
+implementation did not observe throws and had no release predicate. The following
+supersedes the 2026-09-21 partial-completion notes.
 
-Exit checks: hidden enemy utility mutations cannot change a call given identical
-permitted observations; late delivery cannot act early; failed readiness cannot
-deadlock an execute; shared reservations reduce redundant throws without granting
-perfect future teammate knowledge. Use the chosen IGL/death policy consistently.
+- [x] Readiness distinguishes received intent, actual throw, bloom/detonation and
+  expired effect. `UtilityProgress` carries stable physical throw identity and
+  timestamps; `UtilityEffectReady` reads the current request's readiness through
+  `RestrictedRoundView`. Issuing a call or waiting alone never releases a group.
+- [x] Own-team execution is explicit knowledge. The executor snapshots physical
+  own-team progress at the start of its tick; local planning also receives delivered
+  zone intent. It does not read future actions or enemy ground-truth utility history.
+- [x] Delivered calls replace pending intent. Dead players cancel local unexecuted
+  intent; failed/infeasible/no-inventory requests cannot become ready. Already thrown
+  grenades retain their physical lifecycle and overlap reservation. An expired effect
+  cannot satisfy a later request; same-tick old throws are excluded by identity.
+- [x] Every configured teammate/utility readiness wait requires an unconditional
+  pre-agreed elapsed-time transition to a terminal fallback, in both JSON and
+  programmatic production inputs. A dead caller cannot issue new live calls;
+  pre-agreed deadlines still work. Mechanism tests cover successful AI smoke release
+  and an unusable request reaching its deadline.
+- [x] `EnemyUtilityBelief` stores direct SIGHT evidence with observed thrower zone,
+  kind, identity and tick. Hidden landing targets are not exposed. Unseen/stale
+  evidence evaluates UNKNOWN, never evidence of an empty site. Tests cover a wall,
+  changed hidden landing target, and no-victim flash detonation.
+
+The 50-tick phase floor and 5-tick call delay remain provisional. A badly timed flash
+request may expire before release; this is a real failure, not silently extended
+readiness. Physical mechanism tests do not certify arbitrary authored plans: the
+natural-map behavioral measurements remain part of §13.4.
 
 ## 8. I7 — Discipline and local autonomy
 
@@ -574,35 +559,22 @@ Received plan revisions may trigger a tactical review, but repeated reads of the
 revision must not reset commitment every tick. Preserve soft destination spacing.
 A call supplies objectives and priorities, not a second movement controller.
 
-**During I — P4 utility integration:**
+**During I — P4 utility integration (updated 2026-09-22):**
 
-- [x] Feed only the latest received utility intent into the existing role/adherence
-  mechanism. Add no second obedience roll and no direct bypass to `throwFlash`/`throwSmoke`.
-  Done: `TacticalAi.applyGameplanUtilityCall(playerId, Optional<UtilityObjective>)`
-  sets/clears a preference consumed by the existing scoring pipeline, never calling
-  `throwFlash`/`throwSmoke` directly. Tested in
-  `TacticalAiGameplanCallMutationTest.applyGameplanUtilityCallSetsAndClearsAnEntry`.
-- [ ] Preserve local opportunity, friendly-exposure, inventory and overlap costs.
-  A utility-focused call can change priorities; it cannot manufacture enemy certainty
-  or turn unsupported spending into a guaranteed throw. **Status (2026-09-21): the
-  "can't manufacture certainty" half is directly confirmed** -
-  `UtilityPlanner.REQUEST_ZONE_BONUS_MULTIPLIER`'s own Javadoc states it multiplies
-  "an already-positive local opportunity; it can never turn a zero-opportunity
-  target positive." **Friendly-exposure/overlap cost preservation specifically was
-  not independently reverified in this pass** - left unchecked pending that.
-- [ ] Treat received readiness/teammate intent as an explicit input to local planning,
-  replacing the current movement-only proxy where justified. Retain a no-plan default.
-  **Not reverified in this pass** (2026-09-21) - left unchecked, no evidence found
-  either way.
-- [ ] Trace declined, delayed, infeasible and disobeyed requests separately. Test good
-  and poor utility calls across Discipline levels; compliance is not identical to winning.
-  **Status (2026-09-21): likely a real, narrow gap.** General call-disobedience
-  machinery exists and is tested for zone/role calls (`ForbidRule`,
-  `ForbidElsewhereRule`, `EffectiveDisciplineTest`), but no utility-specific typed
-  trace distinguishing *why* a utility call wasn't followed was found -
-  `applyGameplanUtilityCall` just silently sets or doesn't set a preference, with
-  no distinguishing outcome event, and no test names reference utility-specific
-  disobedience.
+- [x] Latest received utility intent uses existing Discipline-scaled preference
+  rules (+0.35 provisional kind preference), with no second obedience roll or direct
+  throw bypass. Replacing intent removes its previous preference rule.
+- [x] Local opportunity, friendly-exposure, inventory and physical overlap costs
+  remain in the existing utility planner. A requested zone only boosts positive
+  opportunity. Neither a call nor an elapsed timer can manufacture a throw.
+- [x] Delivered zone goals supplement current movement as explicit own-team intent
+  in local utility costs. No-plan rounds keep their original movement-only path.
+- [x] Typed TacticEvent diagnostics distinguish no inventory, infeasible, rule-
+  declined and delayed requests, plus actual throw/effect and call delivery. Delayed
+  means another action won the existing competition, not a guessed disobedience
+  event. Exported counts are decision-review events, not unique requests.
+- [x] Final held-out useful/poor-call comparisons across Discipline and Consistency
+  are complete: [acceptance and limits](data/calibration/2026-09-22-pre-j/ACCEPTANCE.md).
 
 Measure adherence opportunities, compliance and deviations by reason. Higher Discipline
 should increase adherence under matched conditions; it need not increase win rate when
@@ -842,45 +814,43 @@ acceptance remains open until its own evidence supports closure.
 
 ### 13.4 During I — P10 utility and calibration acceptance
 
-- [ ] Preserve `H5-v3-local-utility` as the pre-I baseline. Structural P0/P1 changes
-  require default event parity; subsequent behavior changes need new fingerprints.
-- [ ] Rerun the complete [G/H5 protocol](data/calibration/2026-09-16-utility/PROTOCOL.md):
-  all attribute/side/map curves, role probes, bounded weight selection, separate
-  validation and three-map confirmation. Declare fresh seed ranges before tuning;
-  reuse the audited D6 cohort without pretending utility effects were fitted from it.
-- [ ] Repeat Consistency 50→90 under the final utility policy and both useful/poor
-  call fixtures. The pre-I endpoint +5.0 pp [−0.66, +10.66] remains unresolved; neither
-  delete the attribute nor reverse its mechanic to fit one fixture.
-- [ ] Compare utility count/timing, enemy versus friendly/self exposure, redundant
-  throws, readiness failures and execute release timing. Distinguish raw overlapping
-  blind events from unique effects, assists and effective blind uptime.
-- [ ] Rerun encounter diagnostics and shared opening/first-damage/trade-delay
-  distributions, including 2/3/5-second sensitivity. First damage is not first sight;
-  a matching five-second trade rate does not imply a matching delay distribution.
-- [ ] Keep spatial timing out of the weight-selection loss and retain J-gated metrics.
-  Record non-improvements as well as improvements in BALANCE, decisions and roadmap.
+**Completed 2026-09-23 for the executable I foundation.** The user authorized the
+full pre-J work after the integration audit. Implementation was planned and
+critically reviewed before edits; the measured planting-destination bypass was
+separately reviewed and corrected before a fresh final acceptance run.
 
-Exit criterion: coordinated utility and IGL style/quality have measured consequences
-under restricted information. Full professional-distribution acceptance stays open
-where map, effect, armor or economy capabilities still prevent a defensible comparison.
+- [x] Preserve the pre-I H5/local-utility evidence and introduce the executable-I
+  policy/content fingerprints. The corrected no-plan runtime matches the frozen
+  control in 120 three-map event-hash pairs; equivalent all-80 G inputs match in
+  another 40,000 pairs.
+- [x] Repeat the complete G/H5 protocol: 32 attribute/side/map curves, two role
+  probes, ten candidates, separate validation and three-map confirmation on fresh
+  declared ranges. Re-audit the existing 96-round / 12-match D6 cohort.
+- [x] Repeat Consistency 50→90 with final useful/unsupported utility requests and
+  retain adverse or unresolved effects. No attribute mechanic is reversed to fit
+  a fixture; the no-plan Arena-CT Consistency endpoint remains negative.
+- [x] Compare actual utility count/timing, enemy/friendly/self blind events,
+  effect-triggered releases, timeouts and a descriptive same-zone repeat proxy.
+  The proxy is not proven redundant spending; raw exposures are not assists or
+  effective blind uptime. Higher Discipline increases control-map releases, not
+  universal wins.
+- [x] Repeat encounter diagnostics and shared opening/first-damage/trade-delay
+  distributions, with 2/3/5-second trade sensitivity. Visibility is distinct from
+  damage and kills; a rate match alone does not establish timing-shape parity.
+- [x] Exclude spatial timing and J-gated metrics from fitting. Retain every losing
+  candidate and the no-promotion decision in BALANCE, decisions and roadmap.
+- [x] Measure style, Leadership quality, fixed-plan personal cost and actual
+  observation-driven learning. Sequence intervals use independent sequences,
+  not pooled dependent rounds. The corrected experiment produces actual A→B
+  plants and shifts CT selections accordingly.
 
-**Status note (2026-09-21): §13.4's checklist as written above (rerun the complete
-G/H5 protocol, repeat Consistency 50→90, full encounter-diagnostic reruns) was
-explicitly NOT executed in the P0-P9 implementation session. That checklist is a
-standalone statistical/calibration campaign against `data/calibration/2026-09-16-utility/PROTOCOL.md`
-- millions of simulated rounds via `tools/refstats`, a genuine one-shot promote/
-don't-promote weight decision - not a coding task, and the session's own P10 slice
-was scoped down to what is (agreed explicitly with the user rather than assumed):
-adding a second real committed CT arena_01 fixture (`ct-stack-a`, alongside the
-existing balanced `ct-default-hold`) so I9's tendency-driven scoring has at least
-one real, non-degenerate candidate to demonstrate against; three tests proving that
-real simulated rounds, real accumulated learning and real committed fixture data
-compose correctly together (`TeamPlanEvaluatorTest.realCommittedCtFixturesScoreCorrectlyAgainstARealisticTendency`,
-`SequenceRunnerTest.realAccumulatedLearningProducesARealPositiveScoreForTheRealLeaningFixture`,
-and an adversarial test for `SequenceRunner`'s documented overlapping-seed-range
-hazard). The full G/H5 rerun above, and every item in §13.5's table below, remain
-genuinely open - do not read this slice's completion as satisfying §13.4's exit
-criterion in full.**
+[Acceptance review](data/calibration/2026-09-22-pre-j/ACCEPTANCE.md),
+[protocol](data/calibration/2026-09-22-pre-j/PROTOCOL.md),
+[implementation plan and amendments](docs/pre-j-completion-plan.md).
+J implementation can start; full professional-distribution acceptance is still
+open. Map1 does not establish a Leadership win benefit or useful utility release
+for these fixtures. The 2026-09-21 coding-only P10 status is superseded by this
+measurement pass; §13.5 remains open on its stated prerequisites.
 
 ### 13.5 After I — explicit follow-up and capability gates
 

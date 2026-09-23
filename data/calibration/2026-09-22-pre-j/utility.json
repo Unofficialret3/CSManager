@@ -1,0 +1,891 @@
+{
+  "reference": {
+    "rounds": 96,
+    "deaths": 637,
+    "first_enemy_damage_seconds": {
+      "n": 96,
+      "mean": 24.871419270833332,
+      "p10": 7.796875,
+      "p50": 16.375,
+      "p90": 61.109375,
+      "min": 6.984375,
+      "max": 78.8125
+    },
+    "opening_seconds": {
+      "n": 96,
+      "mean": 40.485026041666664,
+      "p10": 14.15625,
+      "p50": 35.75,
+      "p90": 74.875,
+      "min": 7.5,
+      "max": 89.21875
+    },
+    "traded_death_delay_seconds": {
+      "n": 139,
+      "mean": 1.8895008992805755,
+      "p10": 0.421875,
+      "p50": 1.515625,
+      "p90": 4.28125,
+      "min": 0.03125,
+      "max": 4.984375
+    },
+    "trade_rates": {
+      "2": 0.13657770800627944,
+      "3": 0.16797488226059654,
+      "5": 0.21821036106750394
+    }
+  },
+  "simulations": [
+    {
+      "map": "arena_01",
+      "candidate": "baseline",
+      "source": {
+        "schemaVersion": 1,
+        "source": "sim",
+        "scenarioHash": "4bfec92779e34cdbddde4cbd9e602bc9e8c44d919b03a68a324eb1c142fc0372",
+        "map": "arena_01",
+        "weaponRevision": "cs2-community-2026-07-20-v1",
+        "weaponId": "ak_47",
+        "teamA": "Team A",
+        "teamB": "Team B",
+        "aSide": "T",
+        "firstSeed": 4200000,
+        "rounds": 2000,
+        "engineTickMs": 100,
+        "utilityPolicy": "H1-H4: one smoke and two flashes per player; no AI molotov; utility.csv contains raw exposures, not flash assists",
+        "note": "Raw engine events only. Empty cells mean not applicable, never zero. Derived metrics are computed by tools/refstats, not by this exporter."
+      },
+      "timings": {
+        "rounds": 2000,
+        "deaths": 14681,
+        "first_enemy_damage_seconds": {
+          "n": 2000,
+          "mean": 0.6006000000000122,
+          "p10": 0.5,
+          "p50": 0.6,
+          "p90": 0.9,
+          "min": 0.3,
+          "max": 1.7
+        },
+        "opening_seconds": {
+          "n": 2000,
+          "mean": 0.7469000000000175,
+          "p10": 0.7,
+          "p50": 0.7,
+          "p90": 1.0,
+          "min": 0.5,
+          "max": 1.8
+        },
+        "traded_death_delay_seconds": {
+          "n": 6889,
+          "mean": 1.3555813615909502,
+          "p10": 0.19999999999999973,
+          "p50": 1.2000000000000002,
+          "p90": 3.0,
+          "min": 0.0,
+          "max": 5.0
+        },
+        "trade_rates": {
+          "2": 0.35372249846740683,
+          "3": 0.4247667052653089,
+          "5": 0.469245964171378
+        }
+      },
+      "utility": {
+        "rounds": 2000,
+        "counts": {
+          "flash_throws": 2573,
+          "CT_flash_throws": 1992,
+          "enemy_exposures": 3616,
+          "self_exposures": 679,
+          "T_flash_throws": 581,
+          "friendly_exposures": 729,
+          "smoke_throws": 259,
+          "CT_smoke_throws": 213,
+          "smoke_activations": 112,
+          "T_smoke_throws": 46
+        },
+        "per_round": {
+          "flash_throws": 1.2865,
+          "CT_flash_throws": 0.996,
+          "enemy_exposures": 1.808,
+          "self_exposures": 0.3395,
+          "T_flash_throws": 0.2905,
+          "friendly_exposures": 0.3645,
+          "smoke_throws": 0.1295,
+          "CT_smoke_throws": 0.1065,
+          "smoke_activations": 0.056,
+          "T_smoke_throws": 0.023
+        },
+        "throw_seconds": {
+          "FLASH": {
+            "n": 2573,
+            "mean": 1.3974349008938909,
+            "p10": 0.6,
+            "p50": 1.0,
+            "p90": 2.3,
+            "min": 0.1,
+            "max": 11.8
+          },
+          "SMOKE": {
+            "n": 259,
+            "mean": 2.649420849420851,
+            "p10": 1.4,
+            "p50": 2.8,
+            "p90": 3.8,
+            "min": 0.9,
+            "max": 5.3
+          }
+        },
+        "full_blind_seconds_per_exposure": {
+          "n": 5024,
+          "mean": 3.7417993630572632,
+          "p10": 3.0,
+          "p50": 3.7,
+          "p90": 4.800000000000001,
+          "min": 2.4000000000000004,
+          "max": 4.9
+        },
+        "fade_seconds_per_exposure": {
+          "n": 5024,
+          "mean": 2.241102707006286,
+          "p10": 1.8,
+          "p50": 2.2,
+          "p90": 2.9000000000000004,
+          "min": 1.4000000000000001,
+          "max": 3.0
+        },
+        "note": "Exposures can overlap; these are neither distinct flashes nor effective blind uptime. No flash-assist attribution."
+      },
+      "input_hashes": {
+        "damages.csv": "88dfd8c92d405e88222f8da13defac29f405ba1a430b815a413d312d4cc67923",
+        "kills.csv": "9cf730ca4de588ff02835c0bfdc3025bae64427212e62dd86ac9ef33f57c87bc",
+        "players.csv": "6635dfa750dc0e5f6966575e446601c37fe263212e22ed220657d480e404679c",
+        "rounds.csv": "1a121ac4a2cf3427e4419b2965c317f13185e0d82af3d5b6caa25b73efcaa9b7",
+        "shots.csv": "885ce28316509db9048c681bfe02bded2187b8a5109efcba9a552afcb333ff4b",
+        "source.json": "06784dc254e740b0fad77bbb499d7b3842e423c159c823a4b9d35d655d55d9c5",
+        "tactics.csv": "d1032fdec454fa095684f959cd666a736069bacaa8b1514fa73c5d3631fbe1db",
+        "utility.csv": "b28285569e6c11a154917107ef23f09d48a583b78b743439535298351a18e44c"
+      }
+    },
+    {
+      "map": "control_01",
+      "candidate": "baseline",
+      "source": {
+        "schemaVersion": 1,
+        "source": "sim",
+        "scenarioHash": "c80ef55edde5c0772478d38d85eb521ace7a3bed9c8ee8fb41fe72f47d323506",
+        "map": "control_01",
+        "weaponRevision": "cs2-community-2026-07-20-v1",
+        "weaponId": "ak_47",
+        "teamA": "Team A",
+        "teamB": "Team B",
+        "aSide": "T",
+        "firstSeed": 4200000,
+        "rounds": 2000,
+        "engineTickMs": 100,
+        "utilityPolicy": "H1-H4: one smoke and two flashes per player; no AI molotov; utility.csv contains raw exposures, not flash assists",
+        "note": "Raw engine events only. Empty cells mean not applicable, never zero. Derived metrics are computed by tools/refstats, not by this exporter."
+      },
+      "timings": {
+        "rounds": 2000,
+        "deaths": 13805,
+        "first_enemy_damage_seconds": {
+          "n": 2000,
+          "mean": 1.354500000000003,
+          "p10": 0.9,
+          "p50": 0.9,
+          "p90": 2.5,
+          "min": 0.9,
+          "max": 7.2
+        },
+        "opening_seconds": {
+          "n": 2000,
+          "mean": 2.011199999999973,
+          "p10": 1.0,
+          "p50": 2.5,
+          "p90": 2.7,
+          "min": 0.9,
+          "max": 7.3
+        },
+        "traded_death_delay_seconds": {
+          "n": 5018,
+          "mean": 1.3331008369868529,
+          "p10": 0.09999999999999964,
+          "p50": 0.40000000000000036,
+          "p90": 4.1,
+          "min": 0.0,
+          "max": 5.000000000000002
+        },
+        "trade_rates": {
+          "2": 0.26012314378848245,
+          "3": 0.2840999637812387,
+          "5": 0.3634914885910902
+        }
+      },
+      "utility": {
+        "rounds": 2000,
+        "counts": {
+          "flash_throws": 1886,
+          "CT_flash_throws": 1148,
+          "smoke_throws": 84,
+          "T_smoke_throws": 78,
+          "T_flash_throws": 738,
+          "enemy_exposures": 1589,
+          "self_exposures": 160,
+          "friendly_exposures": 353,
+          "smoke_activations": 44,
+          "CT_smoke_throws": 6
+        },
+        "per_round": {
+          "flash_throws": 0.943,
+          "CT_flash_throws": 0.574,
+          "smoke_throws": 0.042,
+          "T_smoke_throws": 0.039,
+          "T_flash_throws": 0.369,
+          "enemy_exposures": 0.7945,
+          "self_exposures": 0.08,
+          "friendly_exposures": 0.1765,
+          "smoke_activations": 0.022,
+          "CT_smoke_throws": 0.003
+        },
+        "throw_seconds": {
+          "FLASH": {
+            "n": 1886,
+            "mean": 3.112142099681859,
+            "p10": 0.8,
+            "p50": 2.4,
+            "p90": 6.6,
+            "min": 0.8,
+            "max": 34.1
+          },
+          "SMOKE": {
+            "n": 84,
+            "mean": 6.447619047619045,
+            "p10": 3.2,
+            "p50": 3.9,
+            "p90": 8.3,
+            "min": 2.6,
+            "max": 28.0
+          }
+        },
+        "full_blind_seconds_per_exposure": {
+          "n": 2102,
+          "mean": 4.202235965746875,
+          "p10": 3.7,
+          "p50": 4.3,
+          "p90": 4.6000000000000005,
+          "min": 1.8,
+          "max": 5.0
+        },
+        "fade_seconds_per_exposure": {
+          "n": 2102,
+          "mean": 2.5216460513795664,
+          "p10": 2.2,
+          "p50": 2.6,
+          "p90": 2.8000000000000003,
+          "min": 1.1,
+          "max": 3.0
+        },
+        "note": "Exposures can overlap; these are neither distinct flashes nor effective blind uptime. No flash-assist attribution."
+      },
+      "input_hashes": {
+        "damages.csv": "e3f8ecf7f61ef458f330f8d0c2208f8880c0266f2c24ce6ab0ad19d639d73845",
+        "kills.csv": "08039919bc340e2129c17e11df77ab46acf6b7d84fef3f421982bc95feb80fdd",
+        "players.csv": "6635dfa750dc0e5f6966575e446601c37fe263212e22ed220657d480e404679c",
+        "rounds.csv": "194f9b18bfb7ceb09c275e3053366ad4d61ac39fc362e95f9f12ff443500b4ef",
+        "shots.csv": "885ce28316509db9048c681bfe02bded2187b8a5109efcba9a552afcb333ff4b",
+        "source.json": "0c903efc1653fac06f51a95da34557ad600b1c5d34d7f236771ada644af5f433",
+        "tactics.csv": "d1032fdec454fa095684f959cd666a736069bacaa8b1514fa73c5d3631fbe1db",
+        "utility.csv": "62c922ea7c2f308c8e6742172a62465c670af28797afa63c7addb9c59eec4bf5"
+      }
+    },
+    {
+      "map": "data/maps/Map1.json",
+      "candidate": "baseline",
+      "source": {
+        "schemaVersion": 1,
+        "source": "sim",
+        "scenarioHash": "ea575d7c38032e151e676c4e446e5e54a0c7c9a2d048662be524ac2e3bfd32e6",
+        "map": "untitled",
+        "weaponRevision": "cs2-community-2026-07-20-v1",
+        "weaponId": "ak_47",
+        "teamA": "Team A",
+        "teamB": "Team B",
+        "aSide": "T",
+        "firstSeed": 4200000,
+        "rounds": 2000,
+        "engineTickMs": 100,
+        "utilityPolicy": "H1-H4: one smoke and two flashes per player; no AI molotov; utility.csv contains raw exposures, not flash assists",
+        "note": "Raw engine events only. Empty cells mean not applicable, never zero. Derived metrics are computed by tools/refstats, not by this exporter."
+      },
+      "timings": {
+        "rounds": 2000,
+        "deaths": 12804,
+        "first_enemy_damage_seconds": {
+          "n": 2000,
+          "mean": 17.141899999999964,
+          "p10": 15.5,
+          "p50": 16.3,
+          "p90": 18.6,
+          "min": 15.4,
+          "max": 38.8
+        },
+        "opening_seconds": {
+          "n": 2000,
+          "mean": 17.30484999999967,
+          "p10": 15.6,
+          "p50": 16.4,
+          "p90": 18.7,
+          "min": 15.4,
+          "max": 38.9
+        },
+        "traded_death_delay_seconds": {
+          "n": 2710,
+          "mean": 0.8198523985239858,
+          "p10": 0.09999999999999787,
+          "p50": 0.40000000000000213,
+          "p90": 2.1000000000000014,
+          "min": 0.0,
+          "max": 5.0
+        },
+        "trade_rates": {
+          "2": 0.18712902218056857,
+          "3": 0.2020462355513902,
+          "5": 0.21165260855982507
+        }
+      },
+      "utility": {
+        "rounds": 2000,
+        "counts": {
+          "smoke_throws": 275,
+          "T_smoke_throws": 229,
+          "smoke_activations": 266,
+          "flash_throws": 679,
+          "T_flash_throws": 519,
+          "enemy_exposures": 369,
+          "CT_flash_throws": 160,
+          "self_exposures": 183,
+          "CT_smoke_throws": 46,
+          "friendly_exposures": 25
+        },
+        "per_round": {
+          "smoke_throws": 0.1375,
+          "T_smoke_throws": 0.1145,
+          "smoke_activations": 0.133,
+          "flash_throws": 0.3395,
+          "T_flash_throws": 0.2595,
+          "enemy_exposures": 0.1845,
+          "CT_flash_throws": 0.08,
+          "self_exposures": 0.0915,
+          "CT_smoke_throws": 0.023,
+          "friendly_exposures": 0.0125
+        },
+        "throw_seconds": {
+          "SMOKE": {
+            "n": 275,
+            "mean": 29.301818181818195,
+            "p10": 21.4,
+            "p50": 25.4,
+            "p90": 42.4,
+            "min": 17.3,
+            "max": 108.7
+          },
+          "FLASH": {
+            "n": 679,
+            "mean": 28.759204712812934,
+            "p10": 19.5,
+            "p50": 22.8,
+            "p90": 42.9,
+            "min": 17.3,
+            "max": 76.0
+          }
+        },
+        "full_blind_seconds_per_exposure": {
+          "n": 577,
+          "mean": 4.604332755632586,
+          "p10": 4.0,
+          "p50": 4.800000000000001,
+          "p90": 5.0,
+          "min": 1.9000000000000001,
+          "max": 5.0
+        },
+        "fade_seconds_per_exposure": {
+          "n": 577,
+          "mean": 2.7608318890814596,
+          "p10": 2.4000000000000004,
+          "p50": 2.9000000000000004,
+          "p90": 3.0,
+          "min": 1.2000000000000002,
+          "max": 3.0
+        },
+        "note": "Exposures can overlap; these are neither distinct flashes nor effective blind uptime. No flash-assist attribution."
+      },
+      "input_hashes": {
+        "damages.csv": "5ed2d862efe503f99ffec50abcf3197de498b1da64c96da7c8ad71e71fb3b2a1",
+        "kills.csv": "c9f816ec989294a510dec6d97053ab9a2c9306c66a4f1820dd57d256f46de242",
+        "players.csv": "6635dfa750dc0e5f6966575e446601c37fe263212e22ed220657d480e404679c",
+        "rounds.csv": "97d7e4f24974bcfad86a20478094c54ce9f9e46e5051a4e662220a5842dc8051",
+        "shots.csv": "885ce28316509db9048c681bfe02bded2187b8a5109efcba9a552afcb333ff4b",
+        "source.json": "f1664c61c63ab2a00ee15655c3c66324409158e49f0f66dd4fcd4a46442f88de",
+        "tactics.csv": "d1032fdec454fa095684f959cd666a736069bacaa8b1514fa73c5d3631fbe1db",
+        "utility.csv": "7db14a82ad391cb626deda430772b362055357cb40956979403f3e69ede33683"
+      }
+    },
+    {
+      "map": "arena_01",
+      "candidate": "trade-belief-low",
+      "source": {
+        "schemaVersion": 1,
+        "source": "sim",
+        "scenarioHash": "3685161408ad9585fcaddfbff0123586891aa5537d3c0b38f99b2a07341adbe0",
+        "map": "arena_01",
+        "weaponRevision": "cs2-community-2026-07-20-v1",
+        "weaponId": "ak_47",
+        "teamA": "Team A",
+        "teamB": "Team B",
+        "aSide": "T",
+        "firstSeed": 4200000,
+        "rounds": 2000,
+        "engineTickMs": 100,
+        "utilityPolicy": "H1-H4: one smoke and two flashes per player; no AI molotov; utility.csv contains raw exposures, not flash assists",
+        "note": "Raw engine events only. Empty cells mean not applicable, never zero. Derived metrics are computed by tools/refstats, not by this exporter."
+      },
+      "timings": {
+        "rounds": 2000,
+        "deaths": 14626,
+        "first_enemy_damage_seconds": {
+          "n": 2000,
+          "mean": 0.6006000000000122,
+          "p10": 0.5,
+          "p50": 0.6,
+          "p90": 0.9,
+          "min": 0.3,
+          "max": 1.7
+        },
+        "opening_seconds": {
+          "n": 2000,
+          "mean": 0.7469000000000175,
+          "p10": 0.7,
+          "p50": 0.7,
+          "p90": 1.0,
+          "min": 0.5,
+          "max": 1.8
+        },
+        "traded_death_delay_seconds": {
+          "n": 6701,
+          "mean": 1.2781823608416696,
+          "p10": 0.10000000000000009,
+          "p50": 1.1999999999999997,
+          "p90": 2.9000000000000004,
+          "min": 0.0,
+          "max": 5.0
+        },
+        "trade_rates": {
+          "2": 0.3644878982633666,
+          "3": 0.42000546971147273,
+          "5": 0.45815670723369345
+        }
+      },
+      "utility": {
+        "rounds": 2000,
+        "counts": {
+          "flash_throws": 2471,
+          "CT_flash_throws": 1967,
+          "enemy_exposures": 3477,
+          "self_exposures": 689,
+          "smoke_throws": 248,
+          "CT_smoke_throws": 204,
+          "smoke_activations": 147,
+          "T_flash_throws": 504,
+          "friendly_exposures": 465,
+          "T_smoke_throws": 44
+        },
+        "per_round": {
+          "flash_throws": 1.2355,
+          "CT_flash_throws": 0.9835,
+          "enemy_exposures": 1.7385,
+          "self_exposures": 0.3445,
+          "smoke_throws": 0.124,
+          "CT_smoke_throws": 0.102,
+          "smoke_activations": 0.0735,
+          "T_flash_throws": 0.252,
+          "friendly_exposures": 0.2325,
+          "T_smoke_throws": 0.022
+        },
+        "throw_seconds": {
+          "FLASH": {
+            "n": 2471,
+            "mean": 1.2250910562525172,
+            "p10": 0.6,
+            "p50": 0.9,
+            "p90": 2.2,
+            "min": 0.1,
+            "max": 12.7
+          },
+          "SMOKE": {
+            "n": 248,
+            "mean": 2.114112903225808,
+            "p10": 1.0,
+            "p50": 2.0,
+            "p90": 3.6,
+            "min": 0.8,
+            "max": 5.3
+          }
+        },
+        "full_blind_seconds_per_exposure": {
+          "n": 4631,
+          "mean": 3.6504858561864797,
+          "p10": 3.0,
+          "p50": 3.4000000000000004,
+          "p90": 4.800000000000001,
+          "min": 2.4000000000000004,
+          "max": 4.9
+        },
+        "fade_seconds_per_exposure": {
+          "n": 4631,
+          "mean": 2.1891600086374328,
+          "p10": 1.8,
+          "p50": 2.0,
+          "p90": 2.9000000000000004,
+          "min": 1.4000000000000001,
+          "max": 3.0
+        },
+        "note": "Exposures can overlap; these are neither distinct flashes nor effective blind uptime. No flash-assist attribution."
+      },
+      "input_hashes": {
+        "damages.csv": "425b1c12e2dcf15162a65ea58f9cb0175a2dd38b8313716d0fc6de3497e8d74e",
+        "kills.csv": "51458fd8dcd6fa7164638ddb32511e16fea1fd524e7aaa6f46425756796bc261",
+        "players.csv": "6635dfa750dc0e5f6966575e446601c37fe263212e22ed220657d480e404679c",
+        "rounds.csv": "61ab3fb4fd0ab558d964f7b829767122efed426e24c325503ba68a62480e8845",
+        "shots.csv": "885ce28316509db9048c681bfe02bded2187b8a5109efcba9a552afcb333ff4b",
+        "source.json": "f5b37d1dc23777e9b429a8f7253608a31a0e92ede2799d1ecff843717262ae6d",
+        "tactics.csv": "d1032fdec454fa095684f959cd666a736069bacaa8b1514fa73c5d3631fbe1db",
+        "utility.csv": "6a39ae974e3ed1bfecd384924ad9b6bea4e76e3e6836d09b9546bed016426f13"
+      }
+    },
+    {
+      "map": "control_01",
+      "candidate": "trade-belief-low",
+      "source": {
+        "schemaVersion": 1,
+        "source": "sim",
+        "scenarioHash": "9baa78d7af9bf5afcc322daae1d76ae2723c2afba97c943eb72cac2798fe341b",
+        "map": "control_01",
+        "weaponRevision": "cs2-community-2026-07-20-v1",
+        "weaponId": "ak_47",
+        "teamA": "Team A",
+        "teamB": "Team B",
+        "aSide": "T",
+        "firstSeed": 4200000,
+        "rounds": 2000,
+        "engineTickMs": 100,
+        "utilityPolicy": "H1-H4: one smoke and two flashes per player; no AI molotov; utility.csv contains raw exposures, not flash assists",
+        "note": "Raw engine events only. Empty cells mean not applicable, never zero. Derived metrics are computed by tools/refstats, not by this exporter."
+      },
+      "timings": {
+        "rounds": 2000,
+        "deaths": 13875,
+        "first_enemy_damage_seconds": {
+          "n": 2000,
+          "mean": 1.354500000000003,
+          "p10": 0.9,
+          "p50": 0.9,
+          "p90": 2.5,
+          "min": 0.9,
+          "max": 7.2
+        },
+        "opening_seconds": {
+          "n": 2000,
+          "mean": 2.011199999999973,
+          "p10": 1.0,
+          "p50": 2.5,
+          "p90": 2.7,
+          "min": 0.9,
+          "max": 7.3
+        },
+        "traded_death_delay_seconds": {
+          "n": 5098,
+          "mean": 1.2876225970969026,
+          "p10": 0.09999999999999964,
+          "p50": 0.3999999999999999,
+          "p90": 4.1,
+          "min": 0.0,
+          "max": 5.000000000000002
+        },
+        "trade_rates": {
+          "2": 0.26947747747747747,
+          "3": 0.2908828828828829,
+          "5": 0.36742342342342343
+        }
+      },
+      "utility": {
+        "rounds": 2000,
+        "counts": {
+          "flash_throws": 1905,
+          "CT_flash_throws": 1136,
+          "smoke_throws": 87,
+          "T_smoke_throws": 79,
+          "T_flash_throws": 769,
+          "friendly_exposures": 378,
+          "smoke_activations": 64,
+          "enemy_exposures": 1554,
+          "self_exposures": 205,
+          "CT_smoke_throws": 8
+        },
+        "per_round": {
+          "flash_throws": 0.9525,
+          "CT_flash_throws": 0.568,
+          "smoke_throws": 0.0435,
+          "T_smoke_throws": 0.0395,
+          "T_flash_throws": 0.3845,
+          "friendly_exposures": 0.189,
+          "smoke_activations": 0.032,
+          "enemy_exposures": 0.777,
+          "self_exposures": 0.1025,
+          "CT_smoke_throws": 0.004
+        },
+        "throw_seconds": {
+          "FLASH": {
+            "n": 1905,
+            "mean": 3.342782152230959,
+            "p10": 0.8,
+            "p50": 2.4,
+            "p90": 6.8,
+            "min": 0.8,
+            "max": 44.5
+          },
+          "SMOKE": {
+            "n": 87,
+            "mean": 7.194252873563214,
+            "p10": 3.1,
+            "p50": 6.8,
+            "p90": 11.4,
+            "min": 2.6,
+            "max": 28.0
+          }
+        },
+        "full_blind_seconds_per_exposure": {
+          "n": 2137,
+          "mean": 4.1547028544688684,
+          "p10": 3.2,
+          "p50": 4.3,
+          "p90": 4.6000000000000005,
+          "min": 1.8,
+          "max": 5.0
+        },
+        "fade_seconds_per_exposure": {
+          "n": 2137,
+          "mean": 2.493823116518414,
+          "p10": 1.9000000000000001,
+          "p50": 2.6,
+          "p90": 2.7,
+          "min": 1.1,
+          "max": 3.0
+        },
+        "note": "Exposures can overlap; these are neither distinct flashes nor effective blind uptime. No flash-assist attribution."
+      },
+      "input_hashes": {
+        "damages.csv": "eb77159b80f315b8f62f59b6c64afc8b8c67ffcfd9cbc0c97a4d05c79317ed41",
+        "kills.csv": "f4605c0c1083f9958d171b328880bce0816233f4058c273e23e5885ca3708cb1",
+        "players.csv": "6635dfa750dc0e5f6966575e446601c37fe263212e22ed220657d480e404679c",
+        "rounds.csv": "0e8d47531d44847ae2fc91aeb21e8f3ea4da6c35233b450abc84bd6ee7f35a75",
+        "shots.csv": "885ce28316509db9048c681bfe02bded2187b8a5109efcba9a552afcb333ff4b",
+        "source.json": "1e13bbb0d2827601531c9591a942269e39adb923e8ea97ae5f63f9795a0b7bce",
+        "tactics.csv": "d1032fdec454fa095684f959cd666a736069bacaa8b1514fa73c5d3631fbe1db",
+        "utility.csv": "d01960eb1b438b6388282f8b181f44b29cff3b42ca4eaac518a5bf7d8388f620"
+      }
+    },
+    {
+      "map": "data/maps/Map1.json",
+      "candidate": "trade-belief-low",
+      "source": {
+        "schemaVersion": 1,
+        "source": "sim",
+        "scenarioHash": "f02b6fc14115c31d1b52a45485005fb31e6256df55738b16f00f15bb1964deaa",
+        "map": "untitled",
+        "weaponRevision": "cs2-community-2026-07-20-v1",
+        "weaponId": "ak_47",
+        "teamA": "Team A",
+        "teamB": "Team B",
+        "aSide": "T",
+        "firstSeed": 4200000,
+        "rounds": 2000,
+        "engineTickMs": 100,
+        "utilityPolicy": "H1-H4: one smoke and two flashes per player; no AI molotov; utility.csv contains raw exposures, not flash assists",
+        "note": "Raw engine events only. Empty cells mean not applicable, never zero. Derived metrics are computed by tools/refstats, not by this exporter."
+      },
+      "timings": {
+        "rounds": 2000,
+        "deaths": 12534,
+        "first_enemy_damage_seconds": {
+          "n": 2000,
+          "mean": 17.141899999999964,
+          "p10": 15.5,
+          "p50": 16.3,
+          "p90": 18.6,
+          "min": 15.4,
+          "max": 38.8
+        },
+        "opening_seconds": {
+          "n": 2000,
+          "mean": 17.30484999999967,
+          "p10": 15.6,
+          "p50": 16.4,
+          "p90": 18.7,
+          "min": 15.4,
+          "max": 38.9
+        },
+        "traded_death_delay_seconds": {
+          "n": 2695,
+          "mean": 0.8240445269016705,
+          "p10": 0.09999999999999964,
+          "p50": 0.40000000000000213,
+          "p90": 2.1000000000000014,
+          "min": 0.0,
+          "max": 5.0
+        },
+        "trade_rates": {
+          "2": 0.18996329982447743,
+          "3": 0.20472315302377533,
+          "5": 0.21501515876815064
+        }
+      },
+      "utility": {
+        "rounds": 2000,
+        "counts": {
+          "smoke_throws": 261,
+          "T_smoke_throws": 218,
+          "smoke_activations": 253,
+          "flash_throws": 659,
+          "CT_flash_throws": 136,
+          "T_flash_throws": 523,
+          "enemy_exposures": 367,
+          "self_exposures": 208,
+          "CT_smoke_throws": 43,
+          "friendly_exposures": 21
+        },
+        "per_round": {
+          "smoke_throws": 0.1305,
+          "T_smoke_throws": 0.109,
+          "smoke_activations": 0.1265,
+          "flash_throws": 0.3295,
+          "CT_flash_throws": 0.068,
+          "T_flash_throws": 0.2615,
+          "enemy_exposures": 0.1835,
+          "self_exposures": 0.104,
+          "CT_smoke_throws": 0.0215,
+          "friendly_exposures": 0.0105
+        },
+        "throw_seconds": {
+          "SMOKE": {
+            "n": 261,
+            "mean": 28.68620689655173,
+            "p10": 21.2,
+            "p50": 24.4,
+            "p90": 40.7,
+            "min": 17.3,
+            "max": 71.3
+          },
+          "FLASH": {
+            "n": 659,
+            "mean": 28.414112291350484,
+            "p10": 19.4,
+            "p50": 22.7,
+            "p90": 42.8,
+            "min": 17.3,
+            "max": 98.2
+          }
+        },
+        "full_blind_seconds_per_exposure": {
+          "n": 596,
+          "mean": 4.614597315436245,
+          "p10": 4.0,
+          "p50": 4.800000000000001,
+          "p90": 5.0,
+          "min": 2.0,
+          "max": 5.0
+        },
+        "fade_seconds_per_exposure": {
+          "n": 596,
+          "mean": 2.7676174496644355,
+          "p10": 2.4000000000000004,
+          "p50": 2.9000000000000004,
+          "p90": 3.0,
+          "min": 1.2000000000000002,
+          "max": 3.0
+        },
+        "note": "Exposures can overlap; these are neither distinct flashes nor effective blind uptime. No flash-assist attribution."
+      },
+      "input_hashes": {
+        "damages.csv": "08e72ebb63bf94a6f21a4c41fec5cd72a120171f98deb7576b1234c4fe48aff2",
+        "kills.csv": "f9a92ef16e40e7a1f8f0fb6ebe0f338880141ed83fc7feb86f81ffd732d08187",
+        "players.csv": "6635dfa750dc0e5f6966575e446601c37fe263212e22ed220657d480e404679c",
+        "rounds.csv": "446c1aa5910e4281521ac1ab3da7cc33bf9763156b764d158a8dfbf9537ed993",
+        "shots.csv": "885ce28316509db9048c681bfe02bded2187b8a5109efcba9a552afcb333ff4b",
+        "source.json": "b97d45d922cef6a8c1c778d8d0568402a92effa959e30f4648f208ec80d41d02",
+        "tactics.csv": "d1032fdec454fa095684f959cd666a736069bacaa8b1514fa73c5d3631fbe1db",
+        "utility.csv": "6ebf4bab39ac62bfd6f11f00a9ab4ecf040b61dae010d38dacd34cbbff894ee9"
+      }
+    }
+  ],
+  "reproducibility": {
+    "equal_event_hash_pairs": 40000,
+    "scenarios": 4
+  },
+  "source_revision": "6affadeb83e98b9475ce6a12f7961af949ef6618",
+  "working_tree_changes": " DECISIONS.md                                       |  40 +++++++\n IGL-prework.md                                     | 118 ++++++++-------------\n batch/README.md                                    |  27 +++++\n .../unofficialret3/cssim/batch/EventExport.java    |  12 ++-\n .../io/github/unofficialret3/cssim/batch/Main.java |  10 +-\n .../cssim/batch/RoundLogFormatter.java             |   1 +\n .../unofficialret3/cssim/batch/Scenario.java       |  62 ++++++++---\n .../unofficialret3/cssim/batch/SequenceRunner.java |   9 +-\n .../unofficialret3/cssim/batch/Statistics.java     |   1 +\n .../cssim/batch/SequenceRunnerTest.java            |  11 ++\n .../cssim/engine/ai/GameplanPhaseExecutor.java     | 117 ++++++++++++--------\n .../cssim/engine/ai/RoundCondition.java            |   2 +-\n .../unofficialret3/cssim/engine/ai/TacticalAi.java |  64 ++++++++++-\n .../unofficialret3/cssim/engine/core/Engine.java   |  52 ++++++++-\n .../unofficialret3/cssim/engine/core/Event.java    |   2 +-\n .../cssim/engine/core/GameplanChoice.java          |  30 ++++--\n .../cssim/engine/core/RoundSetup.java              |  27 +++--\n .../cssim/engine/core/RoundSimulator.java          |  44 +++++++-\n .../cssim/engine/perception/BeliefState.java       |  13 +++\n .../cssim/engine/replay/ReplayLoader.java          |   8 +-\n .../cssim/engine/replay/ReplayWriter.java          |   6 +-\n .../cssim/engine/tactics/CallPredicate.java        |   2 +-\n .../cssim/engine/tactics/ReadinessStage.java       |   7 +-\n .../cssim/engine/tactics/RestrictedRoundView.java  |  18 +++-\n .../GameplanPhaseExecutorUtilityReadinessTest.java |  32 ++----\n .../cssim/engine/replay/ReplayLoaderTest.java      |   2 +-\n .../cssim/engine/replay/ReplayWriterTest.java      |   2 +-\n roadmap.md                                         |  26 +++--\n tools/refstats/calibration_consistency_probe.py    |   3 +-\n tools/refstats/calibration_report.py               |  13 ++-\n tools/refstats/calibration_sweeps.py               |   3 +-\n tools/refstats/calibration_utility_report.py       |  13 +--\n tools/refstats/calibration_weights.py              |  12 ++-\n viewer/build.gradle.kts                            |   9 ++\n .../unofficialret3/cssim/viewer/ArenaDemo.java     |   1 +\n .../unofficialret3/cssim/viewer/LiveRound.java     |  30 +-----\n .../unofficialret3/cssim/viewer/ViewerApp.java     |  59 ++++++-----\n .../unofficialret3/cssim/viewer/LiveRoundTest.java |  15 +++\n .../cssim/viewer/ViewerSmokeCheck.java             |   2 +-\n 39 files changed, 632 insertions(+), 273 deletions(-)\n",
+  "analysis_source_hashes": {
+    "tools/refstats/__init__.py": "629b7952a3701bf7512f93d1008c48bc67529497a4025e7195ca4d7d54a012c7",
+    "tools/refstats/archive_demos.py": "2f206d4d6b1da5db93706cb3e8b207fcf6f141447892055f85b523d202f7b44a",
+    "tools/refstats/archive_reader.py": "c97d926382cdc4eb81a82d4fe7f07a976d652d105808265401ecc72d27915864",
+    "tools/refstats/calibration_confirmation.py": "4ae6b2a2bb21ac111a1bfe409dd8eb7af024d7c6219769bd113ff78c3bd7394a",
+    "tools/refstats/calibration_consistency_probe.py": "a887d5b5889b2d59feec9f47a4ee399ca752620a575dafefe5bcad823ccd69dd",
+    "tools/refstats/calibration_reference.py": "478a1851583a4e74c9d8fe5878b0e9a108372a29252c3c80479c1c9595008db3",
+    "tools/refstats/calibration_report.py": "1ff9beb3be92b78e19e26bf160f0216fbc1fe9e14ad938a40b92693e0b3bb89b",
+    "tools/refstats/calibration_sweeps.py": "0811cf52b73d23aff30e7e89344c774c45ee6567bd2dfe6983085a6951e843a3",
+    "tools/refstats/calibration_utility_report.py": "2cc77b3ddf628c4a933f828cc50b5f4df0362acea3c58f665135280279ee8007",
+    "tools/refstats/calibration_weights.py": "d7e39a42d4aa1d2b8199f9c7ea6a2c85b4a0278f2a8591e1a552d3be5ba19c41",
+    "tools/refstats/cohort.py": "2eaee922f6e469395cfdb0792949d836774ec2410a59650cb54ad9bb5eba070e",
+    "tools/refstats/encounter_report.py": "f2db0e64216ac0615c29a6dcacb8cce0dde654bd7475aca567b6dfdf4ae754db",
+    "tools/refstats/extract_demos.py": "6ba10611885c449b0b6f1f0ccb54cd43275336617cc0bcd4e4ff801c22323ca5",
+    "tools/refstats/extract_sim.py": "1bd5fa747972fc0d7f252cde248f4756f92e0c8c2b0d471be0aef71e410816a9",
+    "tools/refstats/metrics.py": "addd59a25489ce0a520d951e9866e0170d2e9f6b45c51b891ae1dff068170bae",
+    "tools/refstats/pre_j_igl.py": "9cf8094787e40b24d7d9b0ff31c17c2c7715dc2c36f0f36a15cf3bd94ba206ea",
+    "tools/refstats/pre_j_igl_report.py": "25f5a648d55d27616b7ec9ee13c9f8394c096e33295d4a163556bb956a2192a8",
+    "tools/refstats/run_manifest.py": "40d839b9e4ed776eb3f731bc38bc2d0f44b83e77e5a2b8223faac2e76a4e11d8",
+    "tools/refstats/targets.py": "0007fa04369554ab0d3a85054d02ebb4432fc92485bc4d7694ca2bc362e7a428",
+    "tools/refstats/test_archive.py": "8b4d8946e8a99560db0b7aa6c6b1bc1866437b6b8fa53b25cf3b933d6b12cca7",
+    "tools/refstats/test_calibration.py": "b927df954e8c7cafdb7fb2a448b30c28f488c14023f674dad287babf63ce9b32",
+    "tools/refstats/test_cohort.py": "b7b9e968774a22cc4f4f878ff252084ccf03c7c0b9c3720d6b2a34211399f35c",
+    "tools/refstats/test_demo_adapter.py": "fd49c4b7e16ecc2b3b03c14ffd55c3db5a0416c801829a1196332f39d0d3c1ac",
+    "tools/refstats/test_encounter.py": "6b3dd3bdd3d25f70231e3d179f1c6803f0a17ddcd96289c552b55ddaf618897a",
+    "tools/refstats/test_golden.py": "ee1807e4ccef6a18d950490148490b525c5d08ff5f65c2e10068aaa62bb486df",
+    "tools/refstats/test_manifest.py": "7c97806fa27a528d80c91b76b7bb2c9a4f58d33c5dfa7f0360dcfb785f3760ed",
+    "tools/refstats/test_metrics.py": "49e5451e85bc2ade52b7469e71584dc9a5102c26240bc340db007823ab4ed7c1",
+    "tools/refstats/test_pre_j_igl.py": "26d0972e511ac87e831a8fa471b77f0dd48d2e1f3e0cacbfb32145ea617e2351",
+    "tools/refstats/test_targets.py": "96c5ec121b21a382ebe49da21681e747954e37588df71095ba1525b3f1a4905d",
+    "tools/refstats/test_utility_diagnostics.py": "cf1c9fb897bcd443039da2114e53f00115811feca1794b4d784cffed884463d3",
+    "tools/refstats/utility_diagnostics.py": "25852d83bd2937c4dc8a1dcc4c164524a5ed15faea43df6d0d44436aea0498c3",
+    "tools/refstats/utility_policy_check.py": "7d3d565445bce0b48f65f7e69c89c707de3b635946d907068eb4ff2231331d45"
+  },
+  "workspace_inputs_at_report_time": {
+    "data/ai_weights.json": "0f2b4d464e9f2a594b3885dfdac0a02b0dd668b8703dfa5c7fdc73c347f2af8a",
+    "data/roles.json": "0259c038eae13d33172b558156a0e8e8d7e7522e35a7f304adf46f93e894eec7",
+    "data/maps/Map1.json": "6fa5b4bb66d4d9176276835a3e7801e34553ddc41f9281d1702ee393455c277e"
+  },
+  "frozen_configuration_hashes": {
+    "ai_weights.json": "0f2b4d464e9f2a594b3885dfdac0a02b0dd668b8703dfa5c7fdc73c347f2af8a",
+    "roles.json": "0259c038eae13d33172b558156a0e8e8d7e7522e35a7f304adf46f93e894eec7"
+  },
+  "frozen_runtimes": {
+    "generated/pre-j-calibration/confirmation/runtime/lib/batch-0.1.0.jar": "3dff5d9e3c3707ca472254631a72eb99954b2e44984ef63d05b775b3d12d7db4",
+    "generated/pre-j-calibration/confirmation/runtime/lib/engine-0.1.0.jar": "34ab4671041fae9d181995489215d965cf5b859ba38cfb1d4d6e9628c6b66878",
+    "generated/pre-j-calibration/roles/runtime/lib/batch-0.1.0.jar": "3dff5d9e3c3707ca472254631a72eb99954b2e44984ef63d05b775b3d12d7db4",
+    "generated/pre-j-calibration/roles/runtime/lib/engine-0.1.0.jar": "34ab4671041fae9d181995489215d965cf5b859ba38cfb1d4d6e9628c6b66878",
+    "generated/pre-j-calibration/sweeps/runtime/lib/batch-0.1.0.jar": "3dff5d9e3c3707ca472254631a72eb99954b2e44984ef63d05b775b3d12d7db4",
+    "generated/pre-j-calibration/sweeps/runtime/lib/engine-0.1.0.jar": "34ab4671041fae9d181995489215d965cf5b859ba38cfb1d4d6e9628c6b66878",
+    "generated/pre-j-calibration/weight-trials/runtime/lib/batch-0.1.0.jar": "3dff5d9e3c3707ca472254631a72eb99954b2e44984ef63d05b775b3d12d7db4",
+    "generated/pre-j-calibration/weight-trials/runtime/lib/engine-0.1.0.jar": "34ab4671041fae9d181995489215d965cf5b859ba38cfb1d4d6e9628c6b66878"
+  }
+}

@@ -278,6 +278,8 @@ public final class TacticalAi implements RoundDriver {
     private final Map<PlayerId, RoleAssignment> roleAssignments;
     // Lookup-only: iteration order is not guaranteed stable, do not rely on it.
     private final Map<PlayerId, UtilityObjective> gameplanUtilityObjectives;
+    private final Map<PlayerId, RoleRule> utilityCallRules = new LinkedHashMap<>();
+    private final Map<PlayerId, ZoneId> receivedZoneGoals = new LinkedHashMap<>();
     private final Map<PlayerId, Execution> executions = new LinkedHashMap<>();
     private final Map<PlayerId, Double> facing = new LinkedHashMap<>();
     private final Map<PlayerId, Position> lastPosition = new LinkedHashMap<>();
@@ -409,6 +411,10 @@ public final class TacticalAi implements RoundDriver {
             smokesRemaining.put(player.id(), SMOKES_PER_ROUND);
             flashesRemaining.put(player.id(), FLASHES_PER_ROUND);
         }
+        for (Player player : ordered) {
+            var goal=this.gameplanUtilityObjectives.get(player.id());
+            if(goal!=null) applyGameplanUtilityCall(player.id(),Optional.of(goal));
+        }
     }
 
     /**
@@ -462,12 +468,26 @@ public final class TacticalAi implements RoundDriver {
     void applyGameplanZoneCall(PlayerId player, ZoneId newZone) {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(newZone, "newZone");
+        receivedZoneGoals.put(player,newZone);
         Side side = players.stream().filter(p -> p.id().equals(player)).findFirst().map(Player::side)
                 .orElseThrow(() -> new IllegalArgumentException(player + " is not in this round's player list"));
         String actionName = side == Side.T ? "Push" : "Hold";
         RoleAssignment existing = roleAssignments.get(player);
         Role baseRole = existing != null ? existing.role() : new Role("GameplanCall", List.of());
         roleAssignments.put(player, new RoleAssignment(withCallMechanicRules(baseRole, actionName), Optional.of(newZone)));
+        Execution exec=executions.get(player); if(exec!=null) exec.action=null;
+    }
+
+    /** Applies a received authored role and zone through the same call rules.
+     * @param player recipient
+     * @param slot received slot
+     * @param catalog validated role content
+     * @throws IllegalArgumentException for an unknown role/player
+     */
+    public void applyGameplanSlot(PlayerId player, io.github.unofficialret3.cssim.engine.tactics.GameplanSlot slot, RoleCatalog catalog) {
+        if(!slot.role().isBlank()) roleAssignments.put(player,RoleAssignment.pinnedTo(catalog.require(slot.role()),slot.zoneObjective()));
+        applyGameplanZoneCall(player,slot.zoneObjective());
+        applyGameplanUtilityCall(player,slot.utilityObjective());
     }
 
     /**
@@ -480,9 +500,21 @@ public final class TacticalAi implements RoundDriver {
      *                     clear it
      * @throws NullPointerException if either argument is null
      */
-    void applyGameplanUtilityCall(PlayerId player, Optional<UtilityObjective> newObjective) {
+    public void applyGameplanUtilityCall(PlayerId player, Optional<UtilityObjective> newObjective) {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(newObjective, "newObjective");
+        var assignment=roleAssignments.get(player);
+        var rules=new ArrayList<RoleRule>(assignment==null ? List.of() : assignment.role().rules());
+        var oldRule=utilityCallRules.remove(player);
+        if(oldRule!=null) rules.removeIf(r -> r==oldRule);
+        newObjective.ifPresent(goal -> {
+            RoleRule rule=new PreferActionRule(goal.kind()==UtilityKind.SMOKE ? "ThrowSmoke" : "ThrowFlash",0.35);
+            utilityCallRules.put(player,rule); rules.add(rule);
+        });
+        if(assignment!=null || !rules.isEmpty()) roleAssignments.put(player,new RoleAssignment(
+                new Role(assignment==null ? "UtilityCall" : assignment.role().name(),rules),assignment==null ? Optional.empty() : assignment.zone()));
+        Execution exec=executions.get(player);
+        if(exec!=null) exec.action=null;
         if (newObjective.isPresent()) {
             gameplanUtilityObjectives.put(player, newObjective.get());
         } else {
@@ -571,6 +603,10 @@ public final class TacticalAi implements RoundDriver {
         lastBombStateClass = bombState.getClass();
 
         for (Player player : ordered) {
+            if (!player.alive() && gameplanUtilityObjectives.containsKey(player.id())) {
+                simulator.recordTactic(player.side(),player.id(),io.github.unofficialret3.cssim.engine.core.TacticEvent.Kind.REQUEST_CANCELLED,"thrower dead");
+                applyGameplanUtilityCall(player.id(),Optional.empty());
+            }
             if (!player.alive() || round.isImmobilized(player.id())) {
                 // Real CS allows neither moving nor shooting while planting/defusing, and
                 // neither can be voluntarily cancelled - there's nothing to decide or do
@@ -605,6 +641,7 @@ public final class TacticalAi implements RoundDriver {
     private TacticalAction chooseAction(Player player, RoundState round, PlayerId bombFetcher, int now, TacticalAction committed) {
         List<TacticalAction> candidates = candidatesFor(player, round, bombFetcher, now);
         RoleAssignment assignment = roleAssignments.get(player.id());
+        List<TacticalAction> beforeRules = List.copyOf(candidates);
         if (assignment != null) {
             TacticalContext ctx = new TacticalContext(player, round, map, simulator, now);
             for (RoleRule rule : assignment.role().rules()) {
@@ -632,7 +669,28 @@ public final class TacticalAi implements RoundDriver {
         if (best instanceof Reposition) {
             lastRepositionTick.put(player.id(), now);
         }
+        traceUtilityDecision(player, beforeRules, candidates, best);
         return relabelIfSwitchingSites(player, best);
+    }
+
+    /** Diagnostics inspect the existing decision; they never draw an extra obedience roll. */
+    private void traceUtilityDecision(Player player, List<TacticalAction> eligible, List<TacticalAction> legal, TacticalAction best) {
+        var goal=gameplanUtilityObjectives.get(player.id());
+        if(goal==null || simulator==null) return;
+        var requested=eligible.stream().filter(a -> matchesUtility(a,goal)).findFirst();
+        io.github.unofficialret3.cssim.engine.core.TacticEvent.Kind reason;
+        int inventory=goal.kind()==UtilityKind.SMOKE ? smokesRemaining.get(player.id()) : flashesRemaining.get(player.id());
+        if(inventory<=0) reason=io.github.unofficialret3.cssim.engine.core.TacticEvent.Kind.UTILITY_NO_INVENTORY;
+        else if(requested.isEmpty() || utilityValues.getOrDefault(requested.get(),0.0)<=0) reason=io.github.unofficialret3.cssim.engine.core.TacticEvent.Kind.UTILITY_INFEASIBLE;
+        else if(!legal.contains(requested.get())) reason=io.github.unofficialret3.cssim.engine.core.TacticEvent.Kind.UTILITY_DECLINED;
+        else if(!matchesUtility(best,goal)) reason=io.github.unofficialret3.cssim.engine.core.TacticEvent.Kind.UTILITY_DELAYED;
+        else return; // physical execution is recorded by RoundSimulator and readiness
+        simulator.recordTactic(player.side(),player.id(),reason,goal.toString());
+    }
+    /** A matching request names both grenade kind and actual candidate zone. */
+    private static boolean matchesUtility(TacticalAction action, UtilityObjective goal) {
+        return action instanceof ThrowSmoke s && goal.kind()==UtilityKind.SMOKE && s.zone().equals(goal.zone())
+                || action instanceof ThrowFlash f && goal.kind()==UtilityKind.FLASH && f.zone().equals(goal.zone());
     }
 
     /**
@@ -759,6 +817,7 @@ public final class TacticalAi implements RoundDriver {
                         .map(Player::id).orElse(player.id()));
         List<TacticalAction> candidates = candidatesFor(player, round, player.id(), 0);
         RoleAssignment assignment = roleAssignments.get(player.id());
+        List<TacticalAction> beforeRules = List.copyOf(candidates);
         if (assignment != null) {
             TacticalContext ctx = new TacticalContext(player, round, map, simulator, 0);
             for (RoleRule rule : assignment.role().rules()) {
@@ -804,7 +863,8 @@ public final class TacticalAi implements RoundDriver {
         for (Player other : ordered) {
             if (other.side() == player.side()) {
                 if (other.alive()) allies.add(new UtilityPlanner.Ally(other.mover().position(),
-                        simulator.facingDegreesOf(other.id()), other.mover().isMoving()));
+                        simulator.facingDegreesOf(other.id()), other.mover().isMoving()
+                                || receivedZoneGoals.containsKey(other.id()) && !receivedZoneGoals.get(other.id()).equals(Perception.zoneOf(map,other))));
             } else {
                 // Only public identity/side and this player's belief: no enemy position, facing or path.
                 beliefs.beliefAbout(other.id()).ifPresent(belief -> {
@@ -1099,7 +1159,17 @@ public final class TacticalAi implements RoundDriver {
         }
     }
 
+    /** A received staging/site goal also governs planting preparation, without forcing action selection. */
     private void pursuePlant(Player player, RoundState round, boolean force) {
+        ZoneId received = receivedZoneGoals.get(player.id());
+        if (received != null) {
+            ZoneId current = Perception.zoneOf(map, player);
+            if (!received.equals(current)) {
+                if (force || !player.mover().isMoving()) pathTo(player, nearestCellInZone(player, received));
+                return; // passing another site must not bypass the received destination
+            }
+            if (!received.equals(siteA) && !received.equals(siteB)) return; // staged, awaiting a later call
+        }
         if (force || !player.mover().isMoving()) {
             ZoneId zone = Perception.zoneOf(map, player);
             boolean onSite = zone != null && (zone.equals(siteA) || zone.equals(siteB));

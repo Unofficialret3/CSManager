@@ -480,3 +480,60 @@ to hide those shifts. Full protocol repetition belongs at I P10 and after J.
 passed. All 5,000 final parallel-summary rounds agree with their serial exports on
 seed, winner, duration ticks and scenario hash. Raw exposures can overlap and do not
 measure flash assists or effective blind uptime.
+
+## 2026-09-23 — Complete pre-J integration and repeat G/H5/I measurements
+
+The audit found that several implemented I mechanisms were absent from production:
+roster IGL flags were dropped, accepted plans lost phases/utility, recommendations
+were outside replay, readiness used guessed timers, and sequence memory never
+changed actual calls. The corrected shared Engine path preserves all of them.
+The learning experiment additionally exposed Plant's nearest-site route bypass;
+Plant preparation now follows received staging/site goals. No-plan behavior stays
+identical in 120 paired three-map checks against the frozen calibration runtime.
+
+The plan and critical review precede the changes; the planting correction has its
+own recorded review and fresh final seeds. The first active-plan measurements and
+unsuccessful smoke pilots are retained, not rewritten as successes.
+
+| Final paired experiment | Measured change [pointwise 95% CI] |
+|---|---|
+| Slow − fast duration | Arena +16.84 s [16.00, 17.68]; control +20.08 s [19.25, 20.92]; Map1 +54.02 s [53.65, 54.40] |
+| Leadership 90 − 50, correct defensive choice | About +32 pp on all three maps |
+| Leadership 90 − 50, CT wins | Arena +13.0 pp [10.82, 15.18]; control +29.9 pp [27.05, 32.75]; Map1 unresolved/saturated |
+| Designated − undesignated T caller, fixed plans | Damage: arena −0.46 [−0.74, −0.18]; control −2.02 [−2.76, −1.28]; Map1 −1.97 [−3.02, −0.91] |
+| Useful − unsupported flash request, control, Consistency 90 | Actual effect-triggered release +84.6 pp [82.36, 86.84]; win difference unresolved |
+| Discipline 90 − 50, control | Release +29.9 pp [26.69, 33.11]; win difference unresolved |
+| Adaptation 0.8 − 0 after actual A→B plants | Later B selection +34.17 pp [30.74, 37.59], 100 independent paired sequences |
+
+All 32 G curves (576,000 runs), two role probes (90,000), ten weight candidates,
+separate validation/three-map confirmation, the Consistency ablation and encounter
+rerun are complete. Active IGL final acceptance adds 47,500 rounds and 4,800 sequence
+rounds. Style fixtures do not establish paired plant-time means where one/both arms
+never plant; Map1's slow plan is a measured failure. Map1's utility fixture does not
+release. Utility counts/overlap proxies are not flash assists or effective uptime.
+
+**Retain existing weights.** `trade-belief-low` minimized training loss but failed
+held-out directional validation. Its confirmation loss change was arena −0.6487
+[−1.3075, +0.0101], control +0.1489 [−0.0799, +0.3776], Map1 +0.0051
+[−0.0495, +0.0598]. No combat coefficient, attribute formula or grenade effect
+constant is adjusted to make the reports pass. The only provisional call preference
+introduced is the documented +0.35 existing Discipline-scaled utility-kind preference;
+it is not fitted to professional telemetry.
+
+Retain adverse findings: no-plan Arena-CT Consistency −6.0 pp [−8.79, −3.21] and
+Communication −4.3 pp [−7.06, −1.54]. Better adherence/less randomness is not a
+universal win bonus under these geometries/policies. The T Consistency ablation
+remains exploratory; it is not promoted as a utility fix. G3 professional distribution
+acceptance remains open, especially early contact and trade behavior. After J adds
+armor/economy and match lifecycle, repeat capability-appropriate calibration.
+
+J implementation can begin on the tested I foundation. Explicit fire/Molotov,
+hazard-routing, controlled effect-fitting and full-match gates remain in
+`IGL-prework.md` §13.5. Verification: 787 Java tests, 41 Python tests passed plus one
+optional skip, all three Javadocs, and configured/legacy desktop smoke checks.
+
+[Acceptance and remaining limits](data/calibration/2026-09-22-pre-j/ACCEPTANCE.md),
+[complete protocol](data/calibration/2026-09-22-pre-j/PROTOCOL.md),
+[all G/H5 curves and candidates](data/calibration/2026-09-22-pre-j/REPORT.md),
+[active IGL](data/calibration/2026-09-22-pre-j/IGL.md),
+[learning](data/calibration/2026-09-22-pre-j/LEARNING.md).

@@ -78,6 +78,7 @@ final class ArenaDemo {
                 case UtilityActive ignored -> { }
                 case PlayerBlinded ignored -> { }
                 case FireDamage ignored -> { }
+                case io.github.unofficialret3.cssim.engine.core.TacticEvent ignored -> { }
                 case FireKill ignored -> { }
             }
         }

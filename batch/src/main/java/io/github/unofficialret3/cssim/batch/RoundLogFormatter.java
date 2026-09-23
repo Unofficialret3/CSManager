@@ -78,6 +78,7 @@ public final class RoundLogFormatter {
                     blinded.fullBlindTicks() * Engine.TICK_MS / 1000.0, blinded.fadeTicks() * Engine.TICK_MS / 1000.0);
             case FireDamage fire -> String.format(Locale.ROOT, "%.1fs: p%d burns p%d for %.2f",
                     seconds(fire.tickIndex()), fire.thrower().value(), fire.victim().value(), fire.amount());
+            case io.github.unofficialret3.cssim.engine.core.TacticEvent t -> String.format(Locale.ROOT, "%.1fs: %s %s %s", t.tickIndex() * 0.1, t.side(), t.kind(), t.detail());
             case FireKill fireKill -> String.format(Locale.ROOT, "%.1fs: p%d burns p%d to death",
                     seconds(fireKill.tickIndex()), fireKill.thrower().value(), fireKill.victim().value());
         };

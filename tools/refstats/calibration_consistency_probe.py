@@ -10,6 +10,7 @@ def main():
     """Keep both arms, fresh paired seeds, inputs and exact replay commands."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', type=Path, required=True)
+    parser.add_argument('--seed', type=int, default=800042)
     args = parser.parse_args()
     root = args.run/'consistency-probe'
     root.mkdir(exist_ok=False)
@@ -29,7 +30,7 @@ def main():
             output.mkdir()
             executable = args.run/'sweeps/runtime/bin'/('batch.bat' if os.name == 'nt' else 'batch')
             command = [str(executable), '--a', str(path), '--b', str(args.run/'sweeps/b.json'),
-                       '--map', 'arena_01', '--n', '500', '--seed', '800042',
+                       '--map', 'arena_01', '--n', '500', '--seed', str(args.seed),
                        '--events-out', str(output/'events'), '--out', str(output/'rounds.csv')]
             if arm != 'baseline':
                 command += ['--ai-weights', str(root/'zero-flash-score.json')]

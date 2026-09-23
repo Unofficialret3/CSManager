@@ -253,3 +253,26 @@ different pairs; post-kill exposure is only measured on subsequent ticks.
 See [the Map1 investigation](../../data/calibration/2026-09-15-encounters/REPORT.md)
 for commands and measurement limits. These diagnostics explain simulator behavior;
 they do not infer human intent or reaction times from demos.
+
+## Pre-J executable IGL acceptance
+
+The [2026-09-22/23 review](../../data/calibration/2026-09-22-pre-j/ACCEPTANCE.md)
+repeats G/H5 as an explicit no-plan control and separately measures configured IGLs.
+`calibration_sweeps` and `calibration_weights` accept `--runtime` for an immutable
+installDist copy; weight training, validation and confirmation have separate seed
+options. `calibration_report --pre-j` labels this scope without reusing old H5
+conclusions. The utility supplement reads actual current probe seeds.
+
+`python3 -m tools.refstats.pre_j_igl --out NEW_RUN` freezes runtime plus external
+maps/tactics and runs the declared 47,500-round matrix. The default final seed base
+is 5,500,000; `--seed-base` is explicit for a new campaign. Reduce with
+`pre_j_igl_report --run NEW_RUN --out REPORT_DIR`. Missing timings stay missing;
+paired comparisons verify seeds and only use observed pairs for conditional timing.
+
+For learning, run the frozen `IglLearningAcceptance` class with `OUT_CSV 100 5800000`
+from a directory containing the frozen `data/maps` and `data/tactics` trees.
+`pre_j_learning_report --run RUN --out REPORT_DIR` requires its runtime/input
+`manifest.json`, complete histories, and disjoint sequence seeds. It computes
+uncertainty across independent sequence replicates, not their dependent rounds.
+See the [protocol](../../data/calibration/2026-09-22-pre-j/PROTOCOL.md) for complete
+ranges, held-out rules, retained unsuccessful runs and reproduction commands.

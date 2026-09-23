@@ -6,26 +6,36 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * A team's chosen gameplan, flattened to per-player zone objectives (roadmap I,
- * P8b) — deliberately not a typed {@code GameplanAssignment}: {@code engine.core}
- * must never import {@code engine.tactics}, so the caller (outside {@code
- * engine.core}) flattens via {@code GameplanAssignment#zoneObjectivesByPlayer()}
- * before constructing this. Need not cover every player on the submitting side,
- * matching {@link RoundSetup#gameplanZoneObjectives()}'s own "need not cover every
- * player" contract — {@link Engine#submit(Side, Decision)} validates every key
- * belongs to the submitting side, nothing more.
+ * A team's chosen executable plan identity, or legacy fixed per-player objectives.
+ * Engine resolves identities against the round's validated library before accepting
+ * input. Fixed objectives need not cover every player on the submitting side.
  *
+ * @param planId full graph identity, or blank for legacy fixed zones
  * @param zoneObjectives this side's chosen per-player zone objectives
  */
-public record GameplanChoice(Map<PlayerId, ZoneId> zoneObjectives) implements Decision {
+public record GameplanChoice(Map<PlayerId, ZoneId> zoneObjectives, String planId) implements Decision {
+
+    /** Chooses a complete graph from the validated round library.
+     * @param planId candidate identity
+     * @return complete plan selection
+     */
+    public static GameplanChoice select(String planId) { return new GameplanChoice(Map.of(), planId); }
+
+    /** Compatibility choice containing fixed zones only.
+     * @param zoneObjectives explicit player objectives
+     */
+    public GameplanChoice(Map<PlayerId, ZoneId> zoneObjectives) { this(zoneObjectives, ""); }
 
     /**
      * Validates and defensively copies a gameplan choice.
      *
      * @throws NullPointerException if {@code zoneObjectives}, or any of its keys or
-     *                              values, is null
+     *                              values, or planId is null
+     * @throws IllegalArgumentException if both plan identity and explicit zones are supplied
      */
     public GameplanChoice {
+        Objects.requireNonNull(planId, "planId");
+        if (!planId.isBlank() && !zoneObjectives.isEmpty()) throw new IllegalArgumentException("Choose a plan or fixed zones, not both");
         Objects.requireNonNull(zoneObjectives, "zoneObjectives");
         for (Map.Entry<PlayerId, ZoneId> entry : zoneObjectives.entrySet()) {
             Objects.requireNonNull(entry.getKey(), "zoneObjectives key");

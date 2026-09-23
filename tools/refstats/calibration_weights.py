@@ -35,8 +35,12 @@ def main():
     parser.add_argument('--rosters',type=Path,required=True)
     parser.add_argument('--n',type=int,default=500)
     parser.add_argument('--candidate', choices=list(H5_CANDIDATES))
+    parser.add_argument('--training-seed', type=int, default=42)
+    parser.add_argument('--validation-seed', type=int, default=100042)
+    parser.add_argument('--confirmation-seed', type=int, default=200042)
     parser.add_argument('--h5', action='store_true', help='Include the predeclared smoke weight trials')
     parser.add_argument('--maps', nargs='+', default=['arena_01','control_01'])
+    parser.add_argument('--runtime', type=Path, default=Path('batch/build/install/batch'))
     args = parser.parse_args()
     candidates = H5_CANDIDATES if args.h5 else CANDIDATES
     if args.candidate and args.candidate not in candidates:
@@ -46,7 +50,7 @@ def main():
     weights = json.loads(Path('data/ai_weights.json').read_text())
     # Freeze the runtime: installDist may be rebuilt while a long experiment is running.
     runtime = args.out/'runtime'
-    shutil.copytree('batch/build/install/batch', runtime)
+    shutil.copytree(args.runtime, runtime)
     executable = (runtime/'bin'/('batch.bat' if os.name == 'nt' else 'batch')).resolve()
     all_results = []
 
@@ -78,16 +82,16 @@ def main():
     if args.candidate:
         for name in dict.fromkeys(['baseline', args.candidate]):
             for map_id in maps:
-                run(name, map_id, 'confirmation', 200042)
+                run(name, map_id, 'confirmation', args.confirmation_seed)
         return
     for name in candidates:
         for map_id in maps:
-            run(name,map_id,'training',42)
+            run(name,map_id,'training',args.training_seed)
     mean = {name: sum(r['loss'] for r in all_results if r['candidate']==name)/len(maps) for name in candidates}
     selected = min(mean,key=mean.get)
     for name in dict.fromkeys(['baseline',selected]):
         for map_id in maps:
-            run(name,map_id,'validation',100042)
+            run(name,map_id,'validation',args.validation_seed)
     verdict = dict(selected=selected,trainingLoss=mean,
                    policy='Only T1 loss; no fit to opening time, ADR, side win rate, plants or duration. A candidate must improve held-out loss on both maps to advance to independent confirmation.',
                    passedDirectionalValidation=selected!='baseline' and all(next(r['loss'] for r in all_results if r['phase']=='validation' and r['map']==m and r['candidate']==selected) < next(r['loss'] for r in all_results if r['phase']=='validation' and r['map']==m and r['candidate']=='baseline') for m in maps))

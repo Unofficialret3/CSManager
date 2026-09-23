@@ -37,6 +37,11 @@ public final class Main {
             Scenario scenario = new Scenario(Inputs.roster(options.getOrDefault("a", ""), true), Inputs.roster(options.getOrDefault("b", ""), false),
                     Inputs.map(options.getOrDefault("map", "arena_01")), Inputs.weapons(options.getOrDefault("weapons", "")), options.getOrDefault("weapon", "ak_47"),
                     Side.valueOf(options.getOrDefault("a-side", "T").toUpperCase(Locale.ROOT)), Inputs.aiWeights(options.getOrDefault("ai-weights", "")));
+            if (options.containsKey("tactics")) {
+                var graphs=io.github.unofficialret3.cssim.engine.tactics.TacticsJson.load(Path.of(options.get("tactics")),scenario.map(),Inputs.roles());
+                scenario = new Scenario(scenario.a(),scenario.b(),scenario.map(),scenario.weapons(),scenario.weaponId(),scenario.aSide(),scenario.aiWeights(),List.of(),graphs);
+                scenario.toRoundSetup().tactics().validate(scenario.toRoundSetup());
+            }
             int count = Integer.parseInt(options.getOrDefault("n", "10"));
             long seed = Long.parseLong(options.getOrDefault("seed", "42"));
             boolean parallel = !options.containsKey("serial");
@@ -51,7 +56,7 @@ public final class Main {
                 out.println("Encounter audit: " + audit);
             } else if (options.containsKey("compare-a")) {
                 var variant = new Scenario(Inputs.roster(options.get("compare-a"),true),scenario.b(),scenario.map(),
-                        scenario.weapons(),scenario.weaponId(),scenario.aSide(),scenario.aiWeights());
+                        scenario.weapons(),scenario.weaponId(),scenario.aSide(),scenario.aiWeights(),scenario.candidatePlans(),scenario.planGraphs());
                 var comparison = BatchRunner.compare(scenario,variant,count,seed,parallel);
                 out.println("Baseline\n" + describe(comparison.baseline()));
                 out.println("Variant\n" + describe(comparison.variant()));
@@ -113,7 +118,7 @@ public final class Main {
 
     private static Map<String,String> parse(String[] args) {
         List<String> flags = List.of("help", "serial", "parallel", "demo");
-        List<String> values = List.of("a", "b", "map", "weapons", "weapon", "n", "seed", "out", "a-side", "compare-a", "sweep", "from", "to", "step", "events-out", "ai-weights", "audit-out");
+        List<String> values = List.of("a", "b", "map", "weapons", "weapon", "n", "seed", "out", "a-side", "compare-a", "sweep", "from", "to", "step", "events-out", "ai-weights", "audit-out", "tactics");
         Map<String,String> options = new LinkedHashMap<>();
         for (int i = 0; i < args.length; i++) {
             if (!args[i].startsWith("--")) throw new IllegalArgumentException("Expected option, got " + args[i]);
@@ -145,6 +150,7 @@ public final class Main {
                          --n rounds per batch/point (1–100000, default 10), --seed first seed (default 42)
                          --serial | --parallel (default parallel), --out raw CSV (default batch-results.csv)
                          --ai-weights JSON path (default bundled scoring weights)
+                         --tactics DIR (recursive compatible graph library; roster iglName enables selection)
                 Sweep:   --sweep AIM|RIFLING|AWPING|REACTION|GAME_SENSE|CONSISTENCY|COMMUNICATION|DISCIPLINE
                          --from 50 --to 90 --step 5 (team A only; same seeds per point)
                 Compare: --compare-a variantA.json (same seeds; --n pairs, 2*n rounds; paired CSV at --out)

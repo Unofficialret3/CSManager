@@ -192,6 +192,17 @@ class SequenceRunnerTest {
         var recommendation = TeamPlanEvaluator.recommend(IglProfile.NEUTRAL, 50,
                 List.of(ctDefaultHold, ctStackA), ctPlayers, Side.CT, new Rng(1L), Optional.of(learned));
 
+        // Feed that learned state through the actual next-round barrier, not merely
+        // the evaluator. Leadership 100 isolates the feedback from selection noise.
+        var members = scenario.b().players().stream().map(p -> new Roster.Member(p.name(),
+                new Attributes(50,50,50,50,50,50,50,50,100),p.disposition(),p.role(),p.zone(),p.iglProfile())).toList();
+        var configured = new Scenario(scenario.a(),new Roster(scenario.b().name(),members,scenario.b().iglName()),
+                map,scenario.weapons(),scenario.weaponId(),scenario.aSide(),scenario.aiWeights(),List.of(ctDefaultHold,ctStackA));
+        var cold = SequenceRunner.run(configured,starting,1,2100100L);
+        var warm = SequenceRunner.run(configured,learned,1,2100100L);
+        assertEquals(Optional.of("ct-default-hold"),cold.rounds().getFirst().selectedCtPlan());
+        assertEquals(Optional.of("ct-stack-a"),warm.rounds().getFirst().selectedCtPlan());
+
         double ctDefaultHoldValue = 0;
         double ctStackAValue = 0;
         for (var score : recommendation.candidateScores()) {

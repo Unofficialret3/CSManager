@@ -7,6 +7,7 @@ import io.github.unofficialret3.cssim.engine.utility.MolotovFire;
 import io.github.unofficialret3.cssim.engine.utility.SmokeCloud;
 import io.github.unofficialret3.cssim.batch.Inputs;
 import io.github.unofficialret3.cssim.batch.Scenario;
+import io.github.unofficialret3.cssim.batch.Roster;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Application;
@@ -27,8 +28,6 @@ import io.github.unofficialret3.cssim.engine.igl.Recommendation;
 import io.github.unofficialret3.cssim.engine.igl.SiteCommitmentTendency;
 import io.github.unofficialret3.cssim.engine.igl.ReasonCode;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
-import io.github.unofficialret3.cssim.engine.tactics.GameplanAssignment;
-import io.github.unofficialret3.cssim.engine.tactics.GameplanCatalog;
 import io.github.unofficialret3.cssim.engine.tactics.GameplanDefinition;
 import javafx.scene.text.Text;
 
@@ -118,7 +117,13 @@ public final class ViewerApp extends Application {
     private Timeline playback;
 
     /** Creates the application instance used by the JavaFX launcher. */
-    public ViewerApp() { }
+    public ViewerApp() { this(true); }
+
+    /** Historical rendering fixtures deliberately run without tactics; normal launch enables them. */
+    ViewerApp(boolean tacticsEnabled) { this.tacticsEnabled = tacticsEnabled; }
+
+    private final boolean tacticsEnabled;
+    private final CheckBox acceptRecommendations = new CheckBox("Auto-accept IGL suggestions");
 
     /**
      * Launches the viewer, paused at tick zero.
@@ -135,9 +140,13 @@ public final class ViewerApp extends Application {
      */
     @Override
     public void start(Stage stage) {
+        // JavaFX dialog ownership reads the owner's scene, even before its first show.
+        stage.setScene(new Scene(new VBox(new Label("Preparing round…"))));
+        acceptRecommendations.setId("auto-accept-igl");
         var initialMap = Inputs.map("arena_01");
-        scenario = new Scenario(Inputs.roster("", true), Inputs.roster("", false),
-                initialMap, Inputs.weapons(""), "ak_47", Side.T, Inputs.aiWeights(""), loadCandidatePlans(initialMap));
+        scenario = new Scenario(tacticsEnabled ? viewerRoster(true) : Inputs.roster("",true),
+                tacticsEnabled ? viewerRoster(false) : Inputs.roster("",false),
+                initialMap, Inputs.weapons(""), "ak_47", Side.T, Inputs.aiWeights(""), List.of(), loadCandidatePlans(initialMap));
         demo = new LiveRound(scenario, seed, activeMode);
         resolveRoundStartIfNeeded(stage);
         var step = new Button("Step");
@@ -247,7 +256,7 @@ public final class ViewerApp extends Application {
                 var nextMap = mapInput.getValue().load();
                 var next = new Scenario(scenario.a(), scenario.b(), nextMap,
                         scenario.weapons(), weaponInput.getValue().id(), scenario.aSide(),
-                        scenario.aiWeights(), loadCandidatePlans(nextMap));
+                        scenario.aiWeights(), List.of(), loadCandidatePlans(nextMap));
                 sessionTendency = Optional.empty();
                 var session = new LiveRound(next, nextSeed, nextMode);
                 activeMode = nextMode;
@@ -282,7 +291,7 @@ public final class ViewerApp extends Application {
             log.clear();
             render();
         });
-        var controls = new FlowPane(12, 8, play, step, reset, nextRound, new Label("Speed"), speed, speedLabel, tick);
+        var controls = new FlowPane(12, 8, play, step, reset, nextRound, new Label("Speed"), speed, speedLabel, tick, acceptRecommendations);
         var setup = new FlowPane(12, 8, mode, new Label("Map"), mapInput, importMap, new Label("Weapon"), weaponInput, new Label("Seed"), seedInput, load);
         showCombat.setSelected(true);
         showCombat.setOnAction(event -> render());
@@ -351,23 +360,21 @@ public final class ViewerApp extends Application {
         stage.show();
     }
 
-    /** Internal optional content (roadmap I, P8d): gameplan JSON is dev-authored
-     *  filesystem input, not a bundled resource, so a missing/unreadable tactics
-     *  directory or an invalid hand-authored file leaves the viewer fully usable,
-     *  just without round-start recommendations for that side - identical in spirit
-     *  to a roster with no designated IGL. */
-    private static List<GameplanDefinition> loadCandidatePlans(GridMap map) {
-        String configured = System.getProperty("cssim.dataDir");
-        Path tacticsDir = (configured == null ? Path.of("data") : Path.of(configured)).resolve("tactics");
-        List<GameplanDefinition> result = new java.util.ArrayList<>();
-        for (Side side : List.of(Side.T, Side.CT)) {
-            try {
-                result.addAll(GameplanCatalog.load(tacticsDir, map, side, Inputs.roles()::contains));
-            } catch (java.io.UncheckedIOException | IllegalArgumentException missingOrInvalid) {
-                System.err.println("Skipping tactics candidates for " + side + ": " + missingOrInvalid.getMessage());
-            }
-        }
-        return result;
+    /** Viewer defaults carry a caller who can adapt to observed site commitments. */
+    private static Roster viewerRoster(boolean teamA) {
+        var roster=Inputs.roster("",teamA);
+        var members=new java.util.ArrayList<>(roster.players());
+        var first=members.getFirst();
+        members.set(0,new Roster.Member(first.name(),first.attributes(),first.disposition(),first.role(),first.zone(),
+                new io.github.unofficialret3.cssim.engine.igl.IglProfile(List.of(),0,0.5)));
+        return new Roster(roster.name(),members,first.name());
+    }
+
+    /** Invalid authored content is reported rather than silently disabling tactics. */
+    private List<io.github.unofficialret3.cssim.engine.tactics.GameplanPlan> loadCandidatePlans(GridMap map) {
+        if (!tacticsEnabled) return List.of();
+        Path directory=Path.of(System.getProperty("cssim.dataDir", "data"), "tactics");
+        return io.github.unofficialret3.cssim.engine.tactics.TacticsJson.load(directory,map,Inputs.roles());
     }
 
     /** Internal RoundStart pause (roadmap I, P8d/§10): shows one decision dialog per
@@ -380,7 +387,7 @@ public final class ViewerApp extends Application {
         Map<Side, Decision> decisions = new EnumMap<>(Side.class);
         for (Side side : List.of(Side.T, Side.CT)) {
             Recommendation recommendation = prepared.get().recommendations().get(side);
-            decisions.put(side, recommendation == null ? new Acknowledge() : showDecisionDialog(owner, side, recommendation));
+            decisions.put(side, recommendation == null || acceptRecommendations.isSelected() ? new Acknowledge() : showDecisionDialog(owner, side, recommendation));
         }
         demo.resume(decisions);
     }
@@ -417,8 +424,7 @@ public final class ViewerApp extends Application {
         dialog.showAndWait();
         var selectedToggle = group.getSelectedToggle();
         var chosenPlan = selectedToggle == null ? recommendation.selected() : (GameplanDefinition) selectedToggle.getUserData();
-        var chosenAssignment = new GameplanAssignment(chosenPlan, recommendation.assignment().playerBySlot());
-        return new GameplanChoice(chosenAssignment.zoneObjectivesByPlayer());
+        return GameplanChoice.select(chosenPlan.id());
     }
 
     /** Internal reason-code prose (roadmap I, §10's "restricted situation information")
@@ -842,6 +848,7 @@ public final class ViewerApp extends Application {
             case PlayerBlinded p -> p.tickIndex();
             case FireDamage f -> f.tickIndex();
             case FireKill f -> f.tickIndex();
+            case io.github.unofficialret3.cssim.engine.core.TacticEvent t -> t.tickIndex();
             default -> demo.tick();
         }) * .1);
         // Damage/Kill immediately follow their firing activity in the ordered stream.

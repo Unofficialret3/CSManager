@@ -22,6 +22,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Headless integration coverage for live stepping and batch parity. */
 class LiveRoundTest {
+    @Test
+    void configuredSuggestionsAndPhaseGraphsMatchBatchWhenAccepted() throws Exception {
+        var map=Inputs.map("arena_01");
+        var a=Inputs.roster("",true);var b=Inputs.roster("",false);
+        a=new Roster(a.name(),a.players(),a.players().getFirst().name());
+        b=new Roster(b.name(),b.players(),b.players().getFirst().name());
+        var graphs=io.github.unofficialret3.cssim.engine.tactics.TacticsJson.load(
+                java.nio.file.Path.of(System.getProperty("cssim.dataDir","../data"),"tactics/phase-plans"),map,Inputs.roles());
+        var scenario=new Scenario(a,b,map,Inputs.weapons(""),"ak_47",Side.T,Inputs.aiWeights(""),List.of(),graphs);
+        var live=new LiveRound(scenario,42);
+        assertTrue(live.preparedRoundStart().isPresent());
+        live.resume(Map.of(Side.T,new Acknowledge(),Side.CT,new Acknowledge()));live.finish();
+        BatchRunner.runWithEvents(scenario,1,42,(index,seed,events) -> assertEquals(events.contentHash(),live.events().contentHash()));
+    }
+
     /** Prevents UI cadence or duplicated completion events from changing a replay. */
     @Test
     void liveRoundsMatchBatchAndKeepCompleteRosters() throws Exception {

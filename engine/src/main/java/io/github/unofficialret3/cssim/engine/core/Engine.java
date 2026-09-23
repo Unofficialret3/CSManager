@@ -1,6 +1,10 @@
 package io.github.unofficialret3.cssim.engine.core;
 
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
+import io.github.unofficialret3.cssim.engine.tactics.*;
+import io.github.unofficialret3.cssim.engine.igl.Recommendation;
+import io.github.unofficialret3.cssim.engine.ai.GameplanPhaseExecutor;
+import io.github.unofficialret3.cssim.engine.ai.RoleAssignment;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -60,6 +64,8 @@ public final class Engine {
     private StandardRound.Assembly activeAssembly;
     private RoundSimulator activeSimulator;
     private RoundDriver activeDriver;
+    private Map<Side, Recommendation> recommendations = Map.of();
+    private final Map<Side, GameplanPlan> selectedPlans = new LinkedHashMap<>();
 
     /**
      * Creates a new match. Constructs the match's single {@link MatchState} (and,
@@ -107,6 +113,7 @@ public final class Engine {
         Objects.requireNonNull(roundSetup, "roundSetup");
         Objects.requireNonNull(driverFactory, "driverFactory");
         this.state = new MatchState(new MatchSetup(roundSetup.map().mapId()), seed);
+        roundSetup.tactics().validate(roundSetup);
         this.roundSetup = roundSetup;
         this.driverFactory = driverFactory;
         this.roundPhase = MatchPhase.CREATED;
@@ -198,6 +205,7 @@ public final class Engine {
         if (roundSetup != null && roundPhase == MatchPhase.CREATED) {
             roundPhase = MatchPhase.AWAITING_ROUND_DECISIONS;
             phase = Phase.AWAITING_SUBMIT;
+            recommendations = roundSetup.tactics().recommend(roundSetup, state.rng());
             pendingDecisionPoint = new RoundStart(0);
             return pendingDecisionPoint;
         }
@@ -260,6 +268,7 @@ public final class Engine {
         if (bufferedRoundDecisions.containsKey(side)) {
             throw new IllegalStateException(side + " already submitted a decision for this RoundStart");
         }
+        if (decision instanceof Acknowledge && recommendations.containsKey(side)) decision = GameplanChoice.select(recommendations.get(side).selected().id());
         if (decision instanceof GameplanChoice choice) {
             validateGameplanChoiceSide(side, choice);
         }
@@ -275,13 +284,34 @@ public final class Engine {
         // next advanceOneTick() instead of surfacing the real failure).
         StandardRound.Assembly assembly = StandardRound.assemble(withCommittedGameplanChoices(), this);
         RoundDriver driver = driverFactory.apply(assembly, this);
+        GameplanPhaseExecutor phases = null;
+        if (!selectedPlans.isEmpty()) {
+            Map<Side, List<PlayerId>> ordered = new LinkedHashMap<>();
+            Map<Side, PlayerId> igls = new LinkedHashMap<>();
+            for (Side team : List.of(Side.T, Side.CT)) {
+                ordered.put(team, roundSetup.players().stream().filter(p -> p.side()==team).map(RoundSetup.PlayerSetup::id).toList());
+                roundSetup.players().stream().filter(p -> p.side()==team && p.isDesignatedIgl()).findFirst().ifPresent(p -> igls.put(team,p.id()));
+            }
+            for (var entry : selectedPlans.entrySet()) {
+                var assignment = new GameplanAssignment(RoundTactics.initial(entry.getValue()), ordered.get(entry.getKey()));
+                assignment.utilityObjectivesByPlayer().forEach((id, goal) -> assembly.tactical().applyGameplanUtilityCall(id, java.util.Optional.of(goal)));
+            }
+            phases = new GameplanPhaseExecutor(driver, assembly.tactical(), selectedPlans, ordered, igls, assembly.map(), assembly.round().players(), roundSetup.tactics().roles());
+            driver = phases;
+        }
         RoundSimulator simulator = new RoundSimulator(this, assembly.round(), assembly.map(),
                 List.of(new io.github.unofficialret3.cssim.engine.map.StaticSightBlocker(assembly.map())),
                 assembly.weapon(), driver);
+        if (phases != null) phases.attachSimulator(simulator);
         assembly.look().attachSimulator(simulator);
         assembly.tactical().attachSimulator(simulator);
 
         for (Side committed : List.of(Side.T, Side.CT)) {
+            if (selectedPlans.containsKey(committed)) {
+                var recommendation=recommendations.get(committed);
+                simulator.recordTactic(committed,null,TacticEvent.Kind.SELECTED,selectedPlans.get(committed).id()
+                        + (recommendation==null ? " override" : " suggested="+recommendation.selected().id()+" reasons="+recommendation.reasons()));
+            }
             journal.add(new AcceptedInput(roundStart.roundIndex(), committed, bufferedRoundDecisions.get(committed)));
         }
         bufferedRoundDecisions.clear();
@@ -296,6 +326,7 @@ public final class Engine {
      *  a caller bug, checked before the choice is buffered so a rejected side remains
      *  free to resubmit (roadmap I, P8b). */
     private void validateGameplanChoiceSide(Side side, GameplanChoice choice) {
+        if (!choice.planId().isBlank()) roundSetup.tactics().require(side, choice.planId());
         for (PlayerId playerId : choice.zoneObjectives().keySet()) {
             boolean onSide = roundSetup.players().stream()
                     .anyMatch(player -> player.id().equals(playerId) && player.side() == side);
@@ -320,8 +351,22 @@ public final class Engine {
      *  backward compatibility. */
     private RoundSetup withCommittedGameplanChoices() {
         Map<PlayerId, ZoneId> merged = new LinkedHashMap<>();
+        var roles = new LinkedHashMap<>(roundSetup.roleAssignments());
+        selectedPlans.clear();
+        for (Side side : List.of(Side.T, Side.CT)) {
+            if (bufferedRoundDecisions.get(side) instanceof GameplanChoice c && !c.planId().isBlank()) {
+                var graph = roundSetup.tactics().require(side, c.planId()); selectedPlans.put(side, graph);
+                var ids=roundSetup.players().stream().filter(p -> p.side()==side).map(RoundSetup.PlayerSetup::id).toList();
+                var definition=RoundTactics.initial(graph);
+                for (int i=0;i<ids.size();i++) {
+                    var slot=definition.slots().get(i); merged.put(ids.get(i),slot.zoneObjective());
+                    if (!slot.role().isBlank()) roles.put(ids.get(i), RoleAssignment.pinnedTo(roundSetup.tactics().roles().require(slot.role()),slot.zoneObjective()));
+                }
+            }
+        }
         for (RoundSetup.PlayerSetup player : roundSetup.players()) {
             Decision decision = bufferedRoundDecisions.get(player.side());
+            if (selectedPlans.containsKey(player.side())) continue;
             if (decision instanceof GameplanChoice choice) {
                 if (choice.zoneObjectives().containsKey(player.id())) {
                     merged.put(player.id(), choice.zoneObjectives().get(player.id()));
@@ -335,8 +380,13 @@ public final class Engine {
             }
         }
         return new RoundSetup(roundSetup.map(), roundSetup.weapon(), roundSetup.players(),
-                roundSetup.roleAssignments(), roundSetup.aiWeights(), merged);
+                roles, roundSetup.aiWeights(), merged, roundSetup.tactics());
     }
+
+    /** Returns cached suggestions without RNG consumption or mutable world state.
+     * @return immutable side-local suggestions generated at RoundStart
+     */
+    public Map<Side, Recommendation> recommendations() { return recommendations; }
 
     /**
      * Returns whether the decision-point protocol has nothing left queued. For a legacy

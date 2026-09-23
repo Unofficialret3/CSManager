@@ -4,7 +4,12 @@ a try to build a better game for me which fixes things that annoy me
 ## Live round debugger
 
 Run `./gradlew :viewer:run` (Java 25 and a graphical desktop required).
-The bundled `arena_01` opens paused at tick zero in a real 5v5 round.
+The bundled `arena_01` opens with an IGL recommendation for each side, then pauses
+at tick zero in a real 5v5 round. Suggestions are preselected; choose another plan or
+continue. **Auto-accept IGL suggestions** skips subsequent choice dialogs. Full
+phase graphs and utility requests execute through the same Engine path as batch and
+replay. **Next round** carries observed opponent site tendencies; **Reset** repeats
+the initial round without carrying new observations.
 
 - **Play / Pause**, **Step**, **Speed** (0.25–8×), and **Reset** control live playback.
   Completion pauses automatically; Reset replays the same setup and seed.

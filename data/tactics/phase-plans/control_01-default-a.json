@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 2,
+  "id": "default-a",
+  "revision": "pre-j-1",
+  "mapId": "control_01",
+  "side": "T",
+  "displayName": "default-a",
+  "startPhaseId": "gather",
+  "phases": [
+    {
+      "id": "gather",
+      "definition": {
+        "schemaVersion": 1,
+        "id": "default-a",
+        "revision": "pre-j-1",
+        "mapId": "control_01",
+        "side": "T",
+        "displayName": "default-a",
+        "tags": [
+          "DEFAULT",
+          "SLOW_TEMPO",
+          "MID_CONTROL"
+        ],
+        "slots": [
+          {
+            "role": "",
+            "zoneObjective": "MID"
+          },
+          {
+            "role": "",
+            "zoneObjective": "MID"
+          },
+          {
+            "role": "",
+            "zoneObjective": "MID"
+          },
+          {
+            "role": "",
+            "zoneObjective": "T_SPAWN"
+          },
+          {
+            "role": "",
+            "zoneObjective": "T_SPAWN"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "target": "execute",
+          "kind": "PRE_AGREED",
+          "when": {
+            "type": "elapsed",
+            "ticks": 180
+          }
+        }
+      ]
+    },
+    {
+      "id": "execute",
+      "definition": {
+        "schemaVersion": 1,
+        "id": "hit-a",
+        "revision": "pre-j-1",
+        "mapId": "control_01",
+        "side": "T",
+        "displayName": "hit-a",
+        "tags": [
+          "RUSH",
+          "FAST_TEMPO"
+        ],
+        "slots": [
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          }
+        ]
+      },
+      "transitions": []
+    }
+  ]
+}

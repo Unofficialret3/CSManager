@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "name": "Team A",
+  "players": [
+    {
+      "name": "A1",
+      "attributes": {
+        "aim": 80,
+        "rifling": 80,
+        "awping": 80,
+        "reaction": 80,
+        "gameSense": 80,
+        "consistency": 90,
+        "communication": 80,
+        "discipline": 80
+      }
+    },
+    {
+      "name": "A2",
+      "attributes": {
+        "aim": 80,
+        "rifling": 80,
+        "awping": 80,
+        "reaction": 80,
+        "gameSense": 80,
+        "consistency": 90,
+        "communication": 80,
+        "discipline": 80
+      }
+    },
+    {
+      "name": "A3",
+      "attributes": {
+        "aim": 80,
+        "rifling": 80,
+        "awping": 80,
+        "reaction": 80,
+        "gameSense": 80,
+        "consistency": 90,
+        "communication": 80,
+        "discipline": 80
+      }
+    },
+    {
+      "name": "A4",
+      "attributes": {
+        "aim": 80,
+        "rifling": 80,
+        "awping": 80,
+        "reaction": 80,
+        "gameSense": 80,
+        "consistency": 90,
+        "communication": 80,
+        "discipline": 80
+      }
+    },
+    {
+      "name": "A5",
+      "attributes": {
+        "aim": 80,
+        "rifling": 80,
+        "awping": 80,
+        "reaction": 80,
+        "gameSense": 80,
+        "consistency": 90,
+        "communication": 80,
+        "discipline": 80
+      }
+    }
+  ]
+}

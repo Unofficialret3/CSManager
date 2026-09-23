@@ -32,12 +32,13 @@ public final class SequenceRunner {
      * @param roundIndex   this round's position within this {@link #run} call, 0-based
      * @param seed         this round's own seed ({@code run}'s {@code seed + roundIndex})
      * @param observedSite the site committed to this round, if any
+     * @param selectedCtPlan actual CT selection after applying carried memory
      * @param tendencyAfter the tendency immediately after folding this round's
      *                      observation in - unchanged from the prior entry's tendency
      *                      when {@code observedSite} is empty
      */
     public record SequenceRoundEntry(int roundIndex, long seed, Optional<ZoneId> observedSite,
-            SiteCommitmentTendency tendencyAfter) {
+            SiteCommitmentTendency tendencyAfter, Optional<String> selectedCtPlan) {
 
         /**
          * Validates and defensively copies a round entry.
@@ -46,6 +47,7 @@ public final class SequenceRunner {
          *                              is null
          */
         public SequenceRoundEntry {
+            Objects.requireNonNull(selectedCtPlan, "selectedCtPlan");
             Objects.requireNonNull(observedSite, "observedSite");
             Objects.requireNonNull(tendencyAfter, "tendencyAfter");
         }
@@ -144,7 +146,8 @@ public final class SequenceRunner {
         int nextTendencyRoundIndex = startingTendency.lastUpdatedRound() + 1;
         for (int i = 0; i < roundCount; i++) {
             long roundSeed = seed + i;
-            var setup = scenario.toRoundSetup();
+            var base = scenario.toRoundSetup();
+            var setup = new io.github.unofficialret3.cssim.engine.core.RoundSetup(base.map(), base.weapon(), base.players(), base.roleAssignments(), base.aiWeights(), base.gameplanZoneObjectives(), scenario.tactics(Optional.of(tendency)));
             Engine engine = new Engine(setup, roundSeed);
             engine.submit(new DummyController().decide(engine.advanceToNextDecisionPoint()));
             var roundStart = engine.advanceToNextDecisionPoint();
@@ -159,7 +162,7 @@ public final class SequenceRunner {
                 tendency = SiteCommitmentTracker.observe(tendency, observedSite.get(), adaptability, nextTendencyRoundIndex);
                 nextTendencyRoundIndex++;
             }
-            outcomes.add(new SequenceRoundEntry(i, roundSeed, observedSite, tendency));
+            outcomes.add(new SequenceRoundEntry(i, roundSeed, observedSite, tendency, Optional.ofNullable(engine.recommendations().get(Side.CT)).map(r -> r.selected().id())));
         }
         return new SequenceReport(List.copyOf(outcomes), tendency);
     }

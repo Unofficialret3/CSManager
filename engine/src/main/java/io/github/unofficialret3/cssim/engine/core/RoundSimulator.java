@@ -70,6 +70,8 @@ public final class RoundSimulator {
     private final Map<PlayerId, Integer> lastKillTick = new LinkedHashMap<>();
     /** Flashbangs still in flight, ticked down and detonated by {@link #advanceUtility} (roadmap H2). */
     private final List<PendingFlash> pendingFlashes = new ArrayList<>();
+    private final List<UtilityProgress> utilityProgress = new ArrayList<>();
+    private final Map<SmokeCloud, Integer> smokeIdentities = new LinkedHashMap<>();
     /** Molotovs thrown this round, paired with their thrower for damage attribution
      * (roadmap H3); grows, never shrinks, same "never removed" treatment as {@link
      * #blockers} - {@link MolotovFire} itself always knows when it's extinguished. */
@@ -100,6 +102,7 @@ public final class RoundSimulator {
         private final PlayerId thrower;
         private final GridPosition target;
         private int ticksRemaining;
+        private int throwId;
 
         PendingFlash(PlayerId thrower, GridPosition target, int ticksRemaining) {
             this.thrower = thrower;
@@ -285,7 +288,9 @@ public final class RoundSimulator {
      */
     public void throwSmoke(PlayerId thrower, GridPosition target) {
         GridPosition origin = map.gridPositionOf(playerById(thrower).mover().position());
-        blockers.add(SmokeCloud.thrownAt(origin, target));
+        SmokeCloud smoke = SmokeCloud.thrownAt(origin, target);
+        blockers.add(smoke);
+        smokeIdentities.put(smoke, recordUtilityThrow(thrower, UtilityKind.SMOKE, target));
         engine.state().eventStream().add(new UtilityThrown(engine.state().tickIndex(), thrower, UtilityKind.SMOKE, target));
     }
 
@@ -302,7 +307,9 @@ public final class RoundSimulator {
      */
     public void throwFlash(PlayerId thrower, GridPosition target) {
         GridPosition origin = map.gridPositionOf(playerById(thrower).mover().position());
-        pendingFlashes.add(new PendingFlash(thrower, target, GrenadeFlight.ticksBetween(origin, target)));
+        var flash = new PendingFlash(thrower, target, GrenadeFlight.ticksBetween(origin, target));
+        flash.throwId = recordUtilityThrow(thrower, UtilityKind.FLASH, target);
+        pendingFlashes.add(flash);
         engine.state().eventStream().add(new UtilityThrown(engine.state().tickIndex(), thrower, UtilityKind.FLASH, target));
     }
 
@@ -324,6 +331,39 @@ public final class RoundSimulator {
         engine.state().eventStream().add(new UtilityThrown(engine.state().tickIndex(), thrower, UtilityKind.MOLOTOV, target));
     }
 
+    /** Returns actual own-team grenade progress, never enemy future actions.
+     * @param side observing team
+     * @return immutable snapshots in throw order
+     */
+    public List<UtilityProgress> friendlyUtility(Side side) {
+        return utilityProgress.stream().filter(p -> playerById(p.thrower()).side()==side).toList();
+    }
+    /** Emits deterministic tactical diagnostics on the existing stream.
+     * @param side own team
+     * @param player recipient, or null for team-level decisions
+     * @param kind reason code
+     * @param detail canonical explanation
+     */
+    public void recordTactic(Side side, PlayerId player, TacticEvent.Kind kind, String detail) {
+        engine.state().eventStream().add(new TacticEvent(currentTick(), side, player, kind, detail));
+    }
+    /** Records physical identity and only the enemy observations permitted at this instant. */
+    private int recordUtilityThrow(PlayerId thrower, UtilityKind kind, GridPosition target) {
+        int id=utilityProgress.size(), now=currentTick();
+        utilityProgress.add(new UtilityProgress(id,thrower,kind,map.cellAt(target.x(),target.y()).zoneId(),now,-1));
+        Player owner=playerById(thrower);
+        ZoneId visibleZone=map.cellAt(map.gridPositionOf(owner.mover().position()).x(),map.gridPositionOf(owner.mover().position()).y()).zoneId();
+        if (visibleZone!=null) for (Player observer : ordered) if (sees(observer,owner)) {
+            beliefs.get(observer.id()).observeUtility(new io.github.unofficialret3.cssim.engine.perception.EnemyUtilityBelief(id,kind,visibleZone,now,"SIGHT"));
+        }
+        return id;
+    }
+    /** Physical lifecycle advancement supplies the effect tick; a call timer never can. */
+    private void recordUtilityEffect(int id) {
+        var p=utilityProgress.get(id);
+        utilityProgress.set(id,new UtilityProgress(p.id(),p.thrower(),p.kind(),p.zone(),p.thrownTick(),currentTick()));
+    }
+
     /** Ticks every dynamic occluder currently in {@link #blockers} (roadmap H1) - today
      * only {@link SmokeCloud}, same "advance, then query" division as {@code Mover},
      * emitting {@link UtilityActive} the tick a cloud blooms - then counts down and
@@ -334,6 +374,7 @@ public final class RoundSimulator {
             if (blocker instanceof SmokeCloud smoke) {
                 smoke.advanceOneTick();
                 if (smoke.justActivated()) {
+                    if (smokeIdentities.containsKey(smoke)) recordUtilityEffect(smokeIdentities.get(smoke));
                     ZoneId zone = map.cellAt(smoke.center().x(), smoke.center().y()).zoneId();
                     engine.state().eventStream().add(new UtilityActive(
                             engine.state().tickIndex(), UtilityKind.SMOKE, zone, smoke.activeTicksRemaining()));
@@ -345,6 +386,7 @@ public final class RoundSimulator {
             PendingFlash flash = pending.next();
             flash.ticksRemaining--;
             if (flash.ticksRemaining <= 0) {
+                recordUtilityEffect(flash.throwId);
                 detonateFlash(flash.thrower, flash.target);
                 pending.remove();
             }

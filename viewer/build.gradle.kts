@@ -71,3 +71,12 @@ tasks.register<JavaExec>("batchDesktopSmokeCheck") {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     if (project.hasProperty("batchSnapshot")) args(project.property("batchSnapshot").toString())
 }
+
+// Real configured IGL dialogs; separate from historical no-plan rendering fixtures.
+tasks.register<JavaExec>("tacticsDesktopSmokeCheck") {
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("io.github.unofficialret3.cssim.viewer.ViewerTacticsSmokeCheck")
+    systemProperty("cssim.dataDir", rootProject.layout.projectDirectory.dir("data").asFile.absolutePath)
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}

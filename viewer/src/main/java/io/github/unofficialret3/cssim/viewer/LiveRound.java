@@ -4,13 +4,11 @@ import io.github.unofficialret3.cssim.batch.Roster;
 import io.github.unofficialret3.cssim.batch.Scenario;
 import io.github.unofficialret3.cssim.engine.core.*;
 import io.github.unofficialret3.cssim.engine.igl.Recommendation;
-import io.github.unofficialret3.cssim.engine.igl.RoundStartRecommender;
 import io.github.unofficialret3.cssim.engine.igl.SiteCommitmentObserver;
 import io.github.unofficialret3.cssim.engine.igl.SiteCommitmentTendency;
 import io.github.unofficialret3.cssim.engine.igl.SiteCommitmentTracker;
 import io.github.unofficialret3.cssim.engine.map.*;
 import io.github.unofficialret3.cssim.engine.perception.EnemyBelief;
-import io.github.unofficialret3.cssim.engine.tactics.GameplanDefinition;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -45,8 +43,8 @@ final class LiveRound {
      *  empty for a session's first round (or any round with nothing carried forward).
      *  A present tendency whose {@code observedSide()} is {@code Side.CT}, or whose
      *  {@code map()} doesn't match this scenario's map, throws {@code
-     *  IllegalArgumentException} from inside {@code TeamPlanEvaluator.recommend} during
-     *  construction - this constructor does not pre-validate either condition itself. */
+     *  IllegalArgumentException} from the shared RoundTactics validation during
+     *  construction. */
     LiveRound(Scenario scenario, long seed, String mode, Optional<SiteCommitmentTendency> sessionTendency) {
         this.lab = !mode.equals("Standard round");
         boolean support = mode.equals("Support swing");
@@ -75,12 +73,13 @@ final class LiveRound {
             ai = new CombatLab(map, support);
             simulator = new RoundSimulator(engine, round, map, blockers, scenario.weapons().require(scenario.weaponId()), ai);
         } else {
-            var setup = scenario.toRoundSetup();
+            var base = scenario.toRoundSetup();
+            var setup = new RoundSetup(base.map(), base.weapon(), base.players(), base.roleAssignments(), base.aiWeights(), base.gameplanZoneObjectives(), scenario.tactics(sessionTendency));
             engine = new Engine(setup, seed);
             engine.submit(new DummyController().decide(engine.advanceToNextDecisionPoint()));
             engine.advanceToNextDecisionPoint(); // opens the RoundStart barrier; resume() submits both sides' decisions
             blockers = List.of(new StaticSightBlocker(scenario.map()));
-            Map<Side, Recommendation> recommendations = computeRecommendations(setup);
+            Map<Side, Recommendation> recommendations = engine.recommendations();
             if (recommendations.isEmpty()) {
                 resume(Map.of(Side.T, new Acknowledge(), Side.CT, new Acknowledge()));
             } else {
@@ -89,42 +88,12 @@ final class LiveRound {
         }
     }
 
-    /** Internal per-side recommendation computation (roadmap I, P8d/P9c): reuses
-     *  {@code Scenario#toRoundSetup(Rng)}'s own two gating checks - a non-blank
-     *  designated IGL and at least one candidate compatible with (side, this
-     *  scenario's map) - driving {@link RoundStartRecommender} through the real
-     *  RoundStart barrier. CT's {@code SideInput} carries {@link #sessionTendency};
-     *  T's never does - a tendency can only ever validly describe {@code Side.T}'s
-     *  own commitment (roadmap I, P9b/P9c), so it is only ever valid input for a
-     *  {@code Side.CT} call. A side that fails either gating check contributes
-     *  nothing. */
-    private Map<Side, Recommendation> computeRecommendations(RoundSetup setup) {
-        Map<Side, RoundStartRecommender.SideInput> perSide = new EnumMap<>(Side.class);
-        for (Side side : List.of(Side.T, Side.CT)) {
-            Roster roster = rosterFor(side);
-            if (roster.iglName().isBlank()) continue;
-            List<GameplanDefinition> candidates = scenario.candidatePlans().stream()
-                    .filter(p -> p.side() == side && p.mapId().equals(scenario.map().mapId()))
-                    .toList();
-            if (candidates.isEmpty()) continue;
-            var iglMember = resolveDesignatedIgl(roster);
-            List<PlayerId> orderedPlayers = setup.players().stream()
-                    .filter(player -> player.side() == side).map(RoundSetup.PlayerSetup::id).toList();
-            Optional<SiteCommitmentTendency> tendencyForThisSide = side == Side.CT ? sessionTendency : Optional.empty();
-            perSide.put(side, new RoundStartRecommender.SideInput(iglMember.iglProfile(),
-                    iglMember.attributes().leadership(), candidates, orderedPlayers, tendencyForThisSide));
-        }
-        return perSide.isEmpty() ? Map.of() : RoundStartRecommender.recommend(perSide, engine.state().rng());
-    }
-
     /** Internal roster lookup follows Scenario's own team-A/side pairing. */
     private Roster rosterFor(Side side) {
         return side == scenario.aSide() ? scenario.a() : scenario.b();
     }
 
-    /** Internal designated-IGL lookup, shared by {@link #computeRecommendations} and
-     *  {@link #nextSessionTendency} so this file states the "iglName matches no
-     *  member is a data bug" invariant exactly once. */
+    /** Internal designated-caller lookup for session learning; a missing roster identity is a data bug. */
     private static Roster.Member resolveDesignatedIgl(Roster roster) {
         return roster.players().stream()
                 .filter(member -> member.name().equals(roster.iglName())).findFirst()

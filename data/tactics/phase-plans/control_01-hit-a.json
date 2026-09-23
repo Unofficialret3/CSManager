@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 2,
+  "id": "hit-a",
+  "revision": "pre-j-1",
+  "mapId": "control_01",
+  "side": "T",
+  "displayName": "hit-a",
+  "startPhaseId": "execute",
+  "phases": [
+    {
+      "id": "execute",
+      "definition": {
+        "schemaVersion": 1,
+        "id": "hit-a",
+        "revision": "pre-j-1",
+        "mapId": "control_01",
+        "side": "T",
+        "displayName": "hit-a",
+        "tags": [
+          "RUSH",
+          "FAST_TEMPO"
+        ],
+        "slots": [
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          },
+          {
+            "role": "",
+            "zoneObjective": "A_SITE"
+          }
+        ]
+      },
+      "transitions": []
+    }
+  ]
+}

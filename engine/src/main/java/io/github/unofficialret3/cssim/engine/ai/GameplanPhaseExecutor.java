@@ -46,9 +46,9 @@ import java.util.Optional;
  * exact pattern {@code KnowledgeBasedFacing} already proves: do own per-tick work,
  * then delegate to a wrapped driver. Does all of P6's live work (build this tick's
  * {@link RestrictedRoundView}, evaluate the active phase's transitions, issue/deliver
- * {@link Call}s) with zero changes to {@code engine.core} — {@code engine.ai} already
- * legitimately depends on {@code engine.tactics}, so this class can live here while
- * {@code RoundSetup}/{@code StandardRound}/{@code RoundSimulator} stay untouched.
+ * {@link Call}s). Engine installs this decorator around the ordinary facing and
+ * diagnostic driver when a round selects an executable graph. Readiness follows
+ * physical throws and effects, never an estimated delay after receiving a call.
  */
 public final class GameplanPhaseExecutor implements RoundDriver {
 
@@ -62,14 +62,6 @@ public final class GameplanPhaseExecutor implements RoundDriver {
     /** How long after delivery a call remains valid to apply (roadmap I, P6/§7.3).
      *  Unsourced placeholder. */
     static final int CALL_EXPIRY_WINDOW_TICKS = 200;
-    /** Tick-estimate delay from a delivered utility call to the thrower actually
-     *  throwing (roadmap I, P6/§7.4) — a deliberate simplification, not an
-     *  observation of a real throw event. Unsourced placeholder. */
-    static final int THROW_DELAY_TICKS = 10;
-    /** Tick-estimate delay from throw to bloom/detonation (roadmap I, P6/§7.4) —
-     *  likewise a deliberate simplification. Unsourced placeholder. */
-    static final int BLOOM_DELAY_TICKS = 15;
-
     private final RoundDriver wrapped;
     private final TacticalAi tactical;
     private final Map<Side, GameplanPlan> plans;
@@ -84,6 +76,10 @@ public final class GameplanPhaseExecutor implements RoundDriver {
     private final Map<PlayerId, Integer> lastDeliveredRevision = new LinkedHashMap<>();
     private final List<Call> pendingCalls = new ArrayList<>();
     private final List<UtilityReadiness> utilityReadiness = new ArrayList<>();
+    private RoleCatalog roleCatalog;
+    private final Map<PlayerId, Integer> requestTicks = new LinkedHashMap<>();
+    private final Map<PlayerId, Integer> requestFirstThrowIds = new LinkedHashMap<>();
+    private final Map<PlayerId, io.github.unofficialret3.cssim.engine.tactics.UtilityObjective> requestedUtility = new LinkedHashMap<>();
 
     private RoundSimulator simulator;
 
@@ -131,6 +127,23 @@ public final class GameplanPhaseExecutor implements RoundDriver {
         }
     }
 
+    /** Creates the production executor with the catalog needed by phase role changes.
+     * @param wrapped existing facing/diagnostic driver
+     * @param tactical local action planner
+     * @param plans selected team graphs
+     * @param orderedPlayersBySide fixed bindings
+     * @param designatedIgls caller identities
+     * @param map map geometry
+     * @param players round players
+     * @param roleCatalog validated role definitions
+     */
+    public GameplanPhaseExecutor(RoundDriver wrapped, TacticalAi tactical, Map<Side, GameplanPlan> plans,
+            Map<Side,List<PlayerId>> orderedPlayersBySide,Map<Side,PlayerId> designatedIgls,
+            GridMap map,List<Player> players,RoleCatalog roleCatalog) {
+        this(wrapped,tactical,plans,orderedPlayersBySide,designatedIgls,map,players);
+        this.roleCatalog=Objects.requireNonNull(roleCatalog);
+    }
+
     /**
      * Completes this driver's two-phase construction: supplies the {@link
      * RoundSimulator} this round runs on, so {@link #advanceOneTick} can read belief
@@ -144,16 +157,21 @@ public final class GameplanPhaseExecutor implements RoundDriver {
      */
     public void attachSimulator(RoundSimulator simulator) {
         this.simulator = Objects.requireNonNull(simulator, "simulator");
+        for (var entry : plans.entrySet()) {
+            var d=phaseById(entry.getValue(), entry.getValue().startPhaseId()).definition();
+            var ids=orderedPlayersBySide.get(entry.getKey());
+            for(int i=0;i<ids.size();i++) updateRequest(ids.get(i),d.slots().get(i).utilityObjective());
+        }
     }
 
     @Override
     public void advanceOneTick(RoundState round) {
         Objects.requireNonNull(round, "round");
+        advanceUtilityReadiness();
         for (Map.Entry<Side, GameplanPlan> entry : plans.entrySet()) {
             advancePhaseGraph(entry.getKey(), entry.getValue(), round);
         }
         deliverPendingCalls();
-        advanceUtilityReadiness();
         wrapped.advanceOneTick(round);
     }
 
@@ -170,6 +188,7 @@ public final class GameplanPhaseExecutor implements RoundDriver {
     private void advancePhaseGraph(Side side, GameplanPlan plan, RoundState round) {
         if (simulator == null) return;
         int now = simulator.currentTick();
+        if (pendingCalls.stream().anyMatch(c -> c.team()==side)) return;
         if (now - enteredPhaseTick.get(side) < MIN_PHASE_DURATION_TICKS) return;
         GameplanPhase phase = phaseById(plan, currentPhaseId.get(side));
         // A terminal, transitions-free phase (a plan that has already settled) has
@@ -185,14 +204,14 @@ public final class GameplanPhaseExecutor implements RoundDriver {
             if (transition.kind() == TransitionKind.CALLER_ISSUED && !iglAlive) continue;
             if (transition.predicate().evaluate(view, assignment) == TriState.TRUE) {
                 issueCall(side, transition.targetPhaseId(), assignment, now, igl);
-                currentPhaseId.put(side, transition.targetPhaseId());
-                enteredPhaseTick.put(side, now);
+
                 break;
             }
         }
     }
 
     private void issueCall(Side side, String targetPhaseId, GameplanAssignment assignment, int now, PlayerId issuer) {
+        simulator.recordTactic(side, issuer, io.github.unofficialret3.cssim.engine.core.TacticEvent.Kind.CALL_ISSUED, targetPhaseId);
         int revision = nextRevision.get(side);
         nextRevision.put(side, revision + 1);
         pendingCalls.add(new Call(side, issuer, revision, assignment.playerBySlot(), now,
@@ -216,6 +235,9 @@ public final class GameplanPhaseExecutor implements RoundDriver {
             GameplanPlan plan = plans.get(call.team());
             GameplanPhase targetPhase = phaseByIdOrNull(plan, call.targetPhaseId());
             if (targetPhase == null) continue;
+            currentPhaseId.put(call.team(), call.targetPhaseId());
+            enteredPhaseTick.put(call.team(), now);
+            simulator.recordTactic(call.team(), call.issuer(), io.github.unofficialret3.cssim.engine.core.TacticEvent.Kind.CALL_DELIVERED, call.targetPhaseId());
             List<PlayerId> orderedPlayers = orderedPlayersBySide.get(call.team());
             for (PlayerId recipient : call.recipients()) {
                 // Currently unreachable for the same reason as the expiry check above:
@@ -228,47 +250,52 @@ public final class GameplanPhaseExecutor implements RoundDriver {
                 lastDeliveredRevision.put(recipient, call.revision());
                 int slotIndex = orderedPlayers.indexOf(recipient);
                 GameplanSlot slot = targetPhase.definition().slots().get(slotIndex);
-                tactical.applyGameplanZoneCall(recipient, slot.zoneObjective());
-                tactical.applyGameplanUtilityCall(recipient, slot.utilityObjective());
-                if (slot.utilityObjective().isPresent()) {
-                    utilityReadiness.add(new UtilityReadiness(recipient, ReadinessStage.CALLED, now));
+                if(roleCatalog!=null) tactical.applyGameplanSlot(recipient,slot,roleCatalog);
+                else {
+                    tactical.applyGameplanZoneCall(recipient, slot.zoneObjective());
+                    tactical.applyGameplanUtilityCall(recipient, slot.utilityObjective());
                 }
+                updateRequest(recipient, slot.utilityObjective());
             }
         }
     }
 
+    private void updateRequest(PlayerId id, Optional<io.github.unofficialret3.cssim.engine.tactics.UtilityObjective> goal) {
+        utilityReadiness.removeIf(r -> r.thrower().equals(id));
+        requestedUtility.remove(id); requestTicks.remove(id); requestFirstThrowIds.remove(id);
+        goal.ifPresent(g -> {
+            requestedUtility.put(id,g); requestTicks.put(id,simulator.currentTick());
+            int next=simulator.friendlyUtility(playerById(id).side()).stream().mapToInt(p -> p.id()+1).max().orElse(0);
+            requestFirstThrowIds.put(id,next);
+            utilityReadiness.add(new UtilityReadiness(id,ReadinessStage.CALLED,simulator.currentTick()));
+        });
+    }
     private void advanceUtilityReadiness() {
-        if (simulator == null) return;
-        int now = simulator.currentTick();
-        List<UtilityReadiness> updated = new ArrayList<>(utilityReadiness.size());
-        for (UtilityReadiness readiness : utilityReadiness) {
-            if (!isAlive(readiness.thrower())) {
-                updated.add(readiness);
-                continue;
-            }
-            int elapsed = now - readiness.tick();
-            if (readiness.stage() == ReadinessStage.CALLED && elapsed >= THROW_DELAY_TICKS) {
-                updated.add(new UtilityReadiness(readiness.thrower(), ReadinessStage.THROWN, now));
-            } else if (readiness.stage() == ReadinessStage.THROWN && elapsed >= BLOOM_DELAY_TICKS) {
-                updated.add(new UtilityReadiness(readiness.thrower(), ReadinessStage.BLOOMED_OR_DETONATED, now));
-            } else {
-                updated.add(readiness);
-            }
+        if (simulator==null) return;
+        for (int i=0;i<utilityReadiness.size();i++) {
+            var prior=utilityReadiness.get(i); var goal=requestedUtility.get(prior.thrower());
+            if(goal==null) continue;
+            var actual=simulator.friendlyUtility(playerById(prior.thrower()).side()).stream()
+                    .filter(p -> p.thrower().equals(prior.thrower()) && p.id()>=requestFirstThrowIds.get(prior.thrower())
+                            && p.thrownTick()>=requestTicks.get(prior.thrower()) && p.kind()==goal.kind() && goal.zone().equals(p.zone()))
+                    .findFirst();
+            if(actual.isEmpty()) continue;
+            var p=actual.get();
+            int window=p.kind()==io.github.unofficialret3.cssim.engine.core.UtilityKind.SMOKE
+                    ? io.github.unofficialret3.cssim.engine.utility.SmokeCloud.ACTIVE_TICKS
+                    : io.github.unofficialret3.cssim.engine.utility.FlashBang.MAX_FULL_BLIND_TICKS;
+            var stage=p.effectTick()<0 ? ReadinessStage.THROWN : simulator.currentTick()-p.effectTick()>=window
+                    ? ReadinessStage.EXPIRED : ReadinessStage.BLOOMED_OR_DETONATED;
+            utilityReadiness.set(i,new UtilityReadiness(p.thrower(),stage,p.effectTick()>=0?p.effectTick():p.thrownTick()));
+            if(stage!=prior.stage()) simulator.recordTactic(playerById(p.thrower()).side(),p.thrower(),
+                    stage==ReadinessStage.EXPIRED ? io.github.unofficialret3.cssim.engine.core.TacticEvent.Kind.REQUEST_CANCELLED : stage==ReadinessStage.THROWN ? io.github.unofficialret3.cssim.engine.core.TacticEvent.Kind.UTILITY_THROWN
+                            : io.github.unofficialret3.cssim.engine.core.TacticEvent.Kind.UTILITY_EFFECT, goal.toString());
         }
-        utilityReadiness.clear();
-        utilityReadiness.addAll(updated);
     }
 
     /** Package-private test seam: this thrower's current readiness, if any. */
     Optional<UtilityReadiness> utilityReadinessForTesting(PlayerId thrower) {
         return utilityReadiness.stream().filter(r -> r.thrower().equals(thrower)).findFirst();
-    }
-
-    /** Package-private test seam: seeds a {@code CALLED} entry at the current tick,
-     *  bypassing normal call delivery — lets a test isolate readiness *progression*
-     *  from phase-transition/call-delivery timing. */
-    void seedUtilityReadinessForTesting(PlayerId thrower) {
-        utilityReadiness.add(new UtilityReadiness(thrower, ReadinessStage.CALLED, simulator.currentTick()));
     }
 
     private RestrictedRoundView buildView(Side side, PlayerId igl, RoundState round, int now) {
@@ -281,7 +308,9 @@ public final class GameplanPhaseExecutor implements RoundDriver {
             ZoneId zone = player.alive() ? Perception.zoneOf(map, player) : null;
             statuses.add(new TeammateStatus(player.id(), player.alive(), Optional.ofNullable(zone)));
         }
-        return new RestrictedRoundView(side, now, observerGameSense, bombState, statuses, beliefs);
+        return new RestrictedRoundView(side, now, observerGameSense, bombState, statuses, beliefs,
+                utilityReadiness.stream().filter(r -> playerById(r.thrower()).side()==side).toList(),
+                igl != null ? simulator.beliefStateOf(igl).utilityBeliefs() : List.of());
     }
 
     private static BombStateSummary summarize(BombState state) {

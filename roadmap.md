@@ -1776,16 +1776,32 @@ Die Vor-I-Checkliste ist abgeschlossen; `IGL-prework.md` ordnet die offenen
 Utility-Aufgaben direkt P3 (§4.4), P4 (§8), P6 (§7.4), P10 (§13.4) und nach I
 (§13.5) zu.
 
-**Stand (2026-09-21):** P0 bis P9 (I1-I9, inklusive aller vier P9-Teilschritte
-für I9's Gegnertendenz-Modell) sind implementiert, review-geprüft und gemergt.
-P10 wurde bewusst auf den codierbaren Teil verkleinert (mit dem Nutzer
-abgestimmt, nicht eigenmächtig entschieden) - `IGL-prework.md` §13.4 trägt eine
-eigene Statusnotiz dazu. Die vollständige G/H5-Neumessung aus §13.4 sowie jeder
-Eintrag in §13.5s "Nach I"-Tabelle bleiben offen. Eine Dokumentationsprüfung
-(2026-09-21) hat außerdem einen echten, bisher unimplementierten Block-I-Lücke
-bestätigt: `IGL-prework.md` §7.4 (P6) verlangt, gegnerisches Utility-Commitment
-als datierte Evidenz unter der eingeschränkten Sicht zu repräsentieren - dafür
-existiert in `engine.perception` bislang kein Belief-Typ.
+**Stand (2026-09-23): Pre-J-Nacharbeit abgeschlossen; J kann beginnen.**
+Der Audit fand Integrationslücken hinter den gemergten Mechanismen. Engine trägt
+jetzt vollständige Pläne und führt Auswahl, Rollen/Utility und Phasen für Batch,
+Viewer und Replay gemeinsam aus. Roster-IGLs bleiben erhalten; gelernte Reads
+verändern tatsächliche Folgeentscheidungen. Readiness folgt realen Würfen/Effekten,
+mit sicheren Deadlines und eingeschränkter, datierter gegnerischer Utility-Evidenz.
+Replay-Schema 2 prüft Inhaltsidentität. Auch die Plant-Vorbereitung respektiert
+jetzt das empfangene Staging-/Site-Ziel; zuvor umging sie Calls zur weiter entfernten
+Site. Dieser im Sequenzversuch gefundene Fehler wurde vor frischen Endmessungen
+korrigiert, die alten Ergebnisse bleiben als Diagnose erhalten.
+
+Die vollständige G/H5-Wiederholung, 47.500 finale aktive IGL-Runden und 4.800
+Sequenzrunden sind ausgewertet. Stile ändern Tempo, Leadership verbessert die
+belegte CT-Auswahl und auf beiden Kontrollkarten die Winrate, die IGL-Rolle kostet
+eigene Leistung, reale Flash-Effekte lösen koordinierte Rotationen aus und
+Adaptivität folgt einem tatsächlich beobachteten A→B-Wechsel. 787 Java-Tests,
+Python-Suite, Javadocs und beide Desktop-Smoke-Checks bestehen.
+
+[Abnahme mit Grenzen](data/calibration/2026-09-22-pre-j/ACCEPTANCE.md),
+[Messprotokoll](data/calibration/2026-09-22-pre-j/PROTOCOL.md),
+[Plan und kritische Neubewertungen](docs/pre-j-completion-plan.md).
+**Keine Gewichte/Kampfkoeffizienten geändert:** der beste Kandidat scheitert an
+Validierung und Bestätigung. G3s Profi-Verteilungsabnahme bleibt offen; negative
+Attribut-Endpunkte, schlechte Map1-Pläne und offene Utility-Wirkungsdiagnostik werden
+nicht als erledigtes Balancing verkauft. `IGL-prework.md` §13.5 hält die späteren
+Capability-Gates fest; J liefert Match-RNG/Uhr, Wirtschaft, Rüstung und Match-Replay.
 
 | # | Aufgabe | Wer |
 |---|---|---|

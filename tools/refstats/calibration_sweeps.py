@@ -54,12 +54,13 @@ def main():
     parser.add_argument('--sides', nargs='+', choices=['T','CT'], default=['T','CT'])
     parser.add_argument('--ai-weights',type=Path)
     parser.add_argument('--role-probes',action='store_true',help='Run the two zone-role Discipline curves; use --n 5000 for the recorded audit')
+    parser.add_argument('--runtime', type=Path, default=Path('batch/build/install/batch'))
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=False)
     plain, roles = prepare_rosters(args.out), prepare_rosters(args.out, True)
     # Freeze the runtime: installDist may be rebuilt while a long experiment is running.
     runtime = args.out/'runtime'
-    shutil.copytree('batch/build/install/batch', runtime)
+    shutil.copytree(args.runtime, runtime)
     executable = (runtime/'bin'/('batch.bat' if os.name == 'nt' else 'batch')).resolve()
     if args.role_probes:
         for role, side in [('Anchor','CT'),('Entry','T')]:

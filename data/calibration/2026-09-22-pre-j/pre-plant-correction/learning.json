@@ -1,0 +1,308 @@
+{
+  "sequences": 400,
+  "rounds": 4800,
+  "results": [
+    {
+      "pattern": "stationary",
+      "arms": {
+        "0.0": {
+          "late_a_choice": {
+            "n": 100,
+            "mean": 0.48333333333333334,
+            "ci95": [
+              0.45133399148553494,
+              0.5153326751811317
+            ]
+          },
+          "late_b_choice": {
+            "n": 100,
+            "mean": 0.5166666666666666,
+            "ci95": [
+              0.4846673248188682,
+              0.548666008514465
+            ]
+          },
+          "final_a_estimate": {
+            "n": 100,
+            "mean": 0.5,
+            "ci95": [
+              0.5,
+              0.5
+            ]
+          },
+          "observed_a": {
+            "n": 100,
+            "mean": 12,
+            "ci95": [
+              12.0,
+              12.0
+            ]
+          },
+          "observed_b": {
+            "n": 100,
+            "mean": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "0.8": {
+          "late_a_choice": {
+            "n": 100,
+            "mean": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          },
+          "late_b_choice": {
+            "n": 100,
+            "mean": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "final_a_estimate": {
+            "n": 100,
+            "mean": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          },
+          "observed_a": {
+            "n": 100,
+            "mean": 12,
+            "ci95": [
+              12.0,
+              12.0
+            ]
+          },
+          "observed_b": {
+            "n": 100,
+            "mean": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "adaptationEffect": {
+        "late_a_choice": {
+          "n": 100,
+          "mean": 0.5166666666666667,
+          "ci95": [
+            0.4846673248188683,
+            0.5486660085144651
+          ]
+        },
+        "late_b_choice": {
+          "n": 100,
+          "mean": -0.5166666666666666,
+          "ci95": [
+            -0.548666008514465,
+            -0.4846673248188682
+          ]
+        },
+        "final_a_estimate": {
+          "n": 100,
+          "mean": 0.5,
+          "ci95": [
+            0.5,
+            0.5
+          ]
+        },
+        "observed_a": {
+          "n": 100,
+          "mean": 0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "observed_b": {
+          "n": 100,
+          "mean": 0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    {
+      "pattern": "switch",
+      "arms": {
+        "0.0": {
+          "late_a_choice": {
+            "n": 100,
+            "mean": 0.5,
+            "ci95": [
+              0.4688541277412064,
+              0.5311458722587936
+            ]
+          },
+          "late_b_choice": {
+            "n": 100,
+            "mean": 0.5,
+            "ci95": [
+              0.4688541277412064,
+              0.5311458722587936
+            ]
+          },
+          "final_a_estimate": {
+            "n": 100,
+            "mean": 0.5,
+            "ci95": [
+              0.5,
+              0.5
+            ]
+          },
+          "observed_a": {
+            "n": 100,
+            "mean": 12,
+            "ci95": [
+              12.0,
+              12.0
+            ]
+          },
+          "observed_b": {
+            "n": 100,
+            "mean": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "0.8": {
+          "late_a_choice": {
+            "n": 100,
+            "mean": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          },
+          "late_b_choice": {
+            "n": 100,
+            "mean": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "final_a_estimate": {
+            "n": 100,
+            "mean": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          },
+          "observed_a": {
+            "n": 100,
+            "mean": 12,
+            "ci95": [
+              12.0,
+              12.0
+            ]
+          },
+          "observed_b": {
+            "n": 100,
+            "mean": 0,
+            "ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "adaptationEffect": {
+        "late_a_choice": {
+          "n": 100,
+          "mean": 0.5,
+          "ci95": [
+            0.4688541277412064,
+            0.5311458722587936
+          ]
+        },
+        "late_b_choice": {
+          "n": 100,
+          "mean": -0.5,
+          "ci95": [
+            -0.5311458722587936,
+            -0.4688541277412064
+          ]
+        },
+        "final_a_estimate": {
+          "n": 100,
+          "mean": 0.5,
+          "ci95": [
+            0.5,
+            0.5
+          ]
+        },
+        "observed_a": {
+          "n": 100,
+          "mean": 0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "observed_b": {
+          "n": 100,
+          "mean": 0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  ],
+  "method": "Paired adaptation 0.8 minus 0.0 across 100 independent sequence replicates per pattern; pointwise normal 95% intervals. Twelve rounds within a sequence are dependent.",
+  "rawSha256": "f2c9122f6d9970c55a95841cb1df4fcb39bc5ec2934858e3b482aa0993d769c3",
+  "runtime": {
+    "data/maps/Map1.json": "6fa5b4bb66d4d9176276835a3e7801e34553ddc41f9281d1702ee393455c277e",
+    "data/maps/arena_01.json": "96656bc5474bfa7c68fbc1595d760c00c527ad39b98fb540bf2f069adb4c323f",
+    "data/maps/combat_lab.json": "c377e906db89c71ed52612ce66b14f8ef71007fa12758ceae3e0fd3535ccbc28",
+    "data/maps/control_01.json": "d6bd08987f94f194f22518f7fe4c1c4c0557caa46840ba383ed8fc74b711c64d",
+    "data/tactics/ct-default-hold.json": "ab72fed12e376115854dab5478aac2f6a4b68ee42565ea7066683f7b7b469fd3",
+    "data/tactics/ct-stack-a.json": "a32779785fae89e268805dade3233640a44cf650510f69aabf2183e8ae361be9",
+    "data/tactics/measured-default-t.json": "8774e0280a188f91c5536fe61cfe992d4adf756dfe5bd76a973825a4acdb1ece",
+    "data/tactics/mid-push-t.json": "2e4ce1e4568e654e5524e1a988e812e5451342dd2867020edee38b76f1fa935e",
+    "data/tactics/phase-plans/Map1-cover-a.json": "4616f6475f9b8c6e8454056185ba520c0c8af85ea758bdcb3862ea037f098c95",
+    "data/tactics/phase-plans/Map1-default-a.json": "795bd351d8e53a256b2dc68087ebeff91ede66d2f204edbc05be244f039a4748",
+    "data/tactics/phase-plans/Map1-hit-a.json": "9e6568db38bf59b86cf512ff91592254909790300da2519224957a04e4582b42",
+    "data/tactics/phase-plans/Map1-poor-cover-a.json": "05f0acc71f27de387f59ab23bf36175ec995c35dd05579ddb086f12b4f711022",
+    "data/tactics/phase-plans/Map1-poor-utility-a.json": "03ab798071ee2f266b9ed0d25bd140d0ccbcbca31fad5044459ac54180861677",
+    "data/tactics/phase-plans/Map1-stack-a.json": "7ffae114b60c95fec132bb9d778875eff1859681f95be14f3e7d789328517776",
+    "data/tactics/phase-plans/Map1-stack-b.json": "ae43d93c5c51cf57828c29910e46f27fbc59a7c05bb79abb058a6cadb9683083",
+    "data/tactics/phase-plans/Map1-utility-a.json": "6475333c5d211ce5150f34498059f8fdf0fe8d95728facfddfd8d141ebe5db08",
+    "data/tactics/phase-plans/arena_01-cover-a.json": "7af23a1363a635e8a55de18f715a8978277481fbbb40a14e2a370c9efdc5eec5",
+    "data/tactics/phase-plans/arena_01-default-a.json": "260e5bfc063775399a26e83175e4cc775200fd6e157a50bd9b5965e656781809",
+    "data/tactics/phase-plans/arena_01-hit-a.json": "1ae00e472bc3bbc17c98038cdfbe03d11fafc2892c24af085baf8846627c595e",
+    "data/tactics/phase-plans/arena_01-poor-cover-a.json": "1672960fee887d7067e579bc923f82b42c6d94395e9e8c732d18309c0e469245",
+    "data/tactics/phase-plans/arena_01-poor-utility-a.json": "19fbcdbc78116c6155663eb01a631b71dd110c2ad4d62765643b2e59573bc1ef",
+    "data/tactics/phase-plans/arena_01-stack-a.json": "8133943b7a453eeaf744548b349530b6fea360bc34914335f91e8152a91a485c",
+    "data/tactics/phase-plans/arena_01-stack-b.json": "0edb3e98c80b752157a33956bd8de5c114dfcc0005b636a4fbf2fb03653f6226",
+    "data/tactics/phase-plans/arena_01-utility-a.json": "bf8f2305291e4a799d63912d8925ce4b019638f063b3e577f23a353f7b754d48",
+    "data/tactics/phase-plans/control_01-cover-a.json": "8567925ebf675997474f5aa266ca7d58c8a77fc4ed6f95abc29483c5e2bfeed3",
+    "data/tactics/phase-plans/control_01-default-a.json": "40b8d2037c435bdbcf05f9340228a4c78be9bb79b22787f65b388ea6526893bc",
+    "data/tactics/phase-plans/control_01-hit-a.json": "51ff29ee851125f0bc35368f696a11c97e904645ffcb0d5e413625bc7e64df95",
+    "data/tactics/phase-plans/control_01-poor-cover-a.json": "aaadcc2da0475fd6a3bebc7056a4fd71c309b70b0f25339e27c0f08438da76a6",
+    "data/tactics/phase-plans/control_01-poor-utility-a.json": "3e05028341f80c4b2fee2c7c4ac2cbc69b2905fb0e6ac85d3c159403430a0ed6",
+    "data/tactics/phase-plans/control_01-stack-a.json": "4e442dbf41082c6e52210600611d0125835df2294265579bcbdb70a2d980ba24",
+    "data/tactics/phase-plans/control_01-stack-b.json": "18844ede2f637f8700cea350ae7de1cc289555f451ea3b7f18bd703d5084131b",
+    "data/tactics/phase-plans/control_01-utility-a.json": "8bc82a18ef7665ef664046080061a0c9f3655570943d0705ccc6998d5e970999",
+    "runtime/bin/batch": "3422b74af6f412786cd2cd292d8362b8920f8c76b0315e210dcd667e7898021d",
+    "runtime/bin/batch.bat": "70678ff698f1dcab466b14aec242412d793510bb37a95c2d16b1f47daf3b388b",
+    "runtime/lib/batch-0.1.0.jar": "a0e737a6c8922ee1569213d95f4375165cfa0fded4aa17222524e49bc15cb4d4",
+    "runtime/lib/engine-0.1.0.jar": "0496c2d1324c0baed9d8699ee528ec496b0c4388fc82eec4e53164908557d044"
+  }
+}

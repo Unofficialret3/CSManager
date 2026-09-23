@@ -13,6 +13,8 @@ import java.util.Objects;
  * reference, or the opponent's decisions — an immutable snapshot that makes a
  * forbidden read impossible through its API, built fresh every tick, never cached.
  *
+ * @param utilityReadiness actual progress for the active received requests
+ * @param enemyUtility direct observed enemy spending
  * @param side              which team this view was built for
  * @param roundTick         the current round-relative tick
  * @param observerGameSense the designated IGL's own {@code GameSense}, for belief
@@ -23,8 +25,21 @@ import java.util.Objects;
  *                          their {@code BeliefState} holds them — read-only
  */
 public record RestrictedRoundView(Side side, int roundTick, double observerGameSense,
-        BombStateSummary bombState, List<TeammateStatus> teammateStatuses, List<EnemyBelief> enemyBeliefs) {
+        BombStateSummary bombState, List<TeammateStatus> teammateStatuses, List<EnemyBelief> enemyBeliefs, List<UtilityReadiness> utilityReadiness,
+        List<io.github.unofficialret3.cssim.engine.perception.EnemyUtilityBelief> enemyUtility) {
 
+    /** Compatibility view without utility observations.
+ * @param side team
+     * @param roundTick tick
+     * @param observerGameSense observer skill
+     * @param bombState public bomb state
+     * @param teammateStatuses own statuses
+     * @param enemyBeliefs received positional evidence
+     */
+    public RestrictedRoundView(Side side,int roundTick,double observerGameSense,BombStateSummary bombState,
+            List<TeammateStatus> teammateStatuses,List<EnemyBelief> enemyBeliefs) {
+        this(side,roundTick,observerGameSense,bombState,teammateStatuses,enemyBeliefs,List.of(),List.of());
+    }
     /**
      * Validates and defensively copies a view.
      *
@@ -35,6 +50,7 @@ public record RestrictedRoundView(Side side, int roundTick, double observerGameS
      *                                  {@code [0, 100]}
      */
     public RestrictedRoundView {
+        utilityReadiness=List.copyOf(utilityReadiness); enemyUtility=List.copyOf(enemyUtility);
         Objects.requireNonNull(side, "side");
         Objects.requireNonNull(bombState, "bombState");
         teammateStatuses = List.copyOf(Objects.requireNonNull(teammateStatuses, "teammateStatuses"));

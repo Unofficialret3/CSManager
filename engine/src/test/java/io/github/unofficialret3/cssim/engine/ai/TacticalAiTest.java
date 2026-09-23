@@ -211,6 +211,36 @@ class TacticalAiTest {
     }
 
     @Test
+    void plantingPreparationFollowsTheReceivedSiteRatherThanPlantingAtANearerSite() {
+        var f = new Fixture(corridorMap());
+        var carrier = f.add(1, Side.T, 1);
+        f.add(2, Side.CT, 13);
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("Plant", "threatAbsence"));
+        f.tactical.applyGameplanZoneCall(carrier.id(), B_SITE);
+        f.ticks(40);
+        assertTrue(f.round.bomb().state() instanceof Planted);
+        var planted = (Planted) f.round.bomb().state();
+        assertEquals(B_SITE, f.map.cellAt(planted.position().x(), planted.position().y()).zoneId());
+    }
+
+    @Test
+    void plantingPreparationStagesUntilAReceivedSiteCallReleasesIt() {
+        var f = new Fixture(corridorMap());
+        var carrier = f.add(1, Side.T, 1);
+        f.add(2, Side.CT, 13);
+        f.start(42, 0.01, A_SITE, B_SITE, 5, 5, weightsFavoring("Plant", "threatAbsence"));
+        f.tactical.applyGameplanZoneCall(carrier.id(), MID);
+        f.ticks(40);
+        assertEquals(MID, zoneOf(f.map, carrier));
+        assertTrue(f.round.bomb().state() instanceof Carried);
+        f.tactical.applyGameplanZoneCall(carrier.id(), B_SITE);
+        f.ticks(40);
+        assertTrue(f.round.bomb().state() instanceof Planted);
+        var planted = (Planted) f.round.bomb().state();
+        assertEquals(B_SITE, f.map.cellAt(planted.position().x(), planted.position().y()).zoneId());
+    }
+
+    @Test
     void plantSucceedsOnceTheCarrierReachesASite() {
         var f = new Fixture(corridorMap());
         f.add(1, Side.T, 1);

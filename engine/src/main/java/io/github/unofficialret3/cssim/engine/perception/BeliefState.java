@@ -48,6 +48,19 @@ public final class BeliefState {
 
     private final Map<PlayerId, EnemyBelief> beliefs = new LinkedHashMap<>();
 
+    private final Map<Integer, EnemyUtilityBelief> utilityBeliefs = new LinkedHashMap<>();
+    /** Records only an observation delivered through a permitted perception path.
+     * @param observation direct utility observation
+     * @throws NullPointerException for null observation
+     */
+    public void observeUtility(EnemyUtilityBelief observation) {
+        Objects.requireNonNull(observation); utilityBeliefs.putIfAbsent(observation.observationId(), observation);
+    }
+    /** Returns immutable dated utility observations; absence means unknown.
+     * @return observations in first-observed order
+     */
+    public List<EnemyUtilityBelief> utilityBeliefs() { return List.copyOf(utilityBeliefs.values()); }
+
     /** Creates an empty knowledge store for one player in a fresh round. */
     public BeliefState() { }
 

@@ -71,6 +71,8 @@ final class ArenaDemo {
                 case BombPlanted ignored -> { }
                 case Kill ignored -> {
                 }
+                case io.github.unofficialret3.cssim.engine.core.EconomyAdjusted ignored -> { }
+                case io.github.unofficialret3.cssim.engine.core.RoundLifecycle ignored -> { }
                 case RoundEnded ignored -> {
                 }
                 // Utility (Block H) isn't rendered in this demo yet.

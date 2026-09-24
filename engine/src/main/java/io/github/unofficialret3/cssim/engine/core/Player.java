@@ -4,8 +4,8 @@ import io.github.unofficialret3.cssim.engine.map.Mover;
 
 /**
  * A player in a round: identity, side, movement, and attributes (roadmap C1, 1.8).
- * Deliberately minimal — weapons and AI don't exist yet (C2's catalog is separate data,
- * Block C5) — just enough for round rules and the duel model to operate on.
+ * Economic rounds attach owned weapons, finite armor, kits and grenade inventory.
+ * Historical diagnostic rounds leave that inventory absent and use their fixed setup.
  */
 public final class Player {
 
@@ -27,6 +27,55 @@ public final class Player {
     /** Consecutive ticks this player has stood in molotov fire (roadmap H3); resets to
      * zero the instant they leave, read by {@code MolotovFire.damagePerTick}. */
     private int fireExposureTicks = 0;
+
+    private io.github.unofficialret3.cssim.engine.economy.Loadout physicalLoadout;
+    private io.github.unofficialret3.cssim.engine.combat.WeaponDefinition equippedWeapon;
+    private int equippedDefuseTicks;
+
+    /** Returns actual owned equipment in economic rounds, absent in historical diagnostics.
+     * @return immutable inventory snapshot
+     */
+    public java.util.Optional<io.github.unofficialret3.cssim.engine.economy.Loadout> loadout() {
+        return java.util.Optional.ofNullable(physicalLoadout);
+    }
+
+    /** Engine assembly alone installs purchased gear before the first tick. */
+    void equip(io.github.unofficialret3.cssim.engine.economy.Loadout loadout,
+            io.github.unofficialret3.cssim.engine.economy.EconomyRules rules) {
+        if (physicalLoadout != null) throw new IllegalStateException("Already equipped");
+        equippedWeapon = rules.weapons().require(loadout.primary().isBlank() ? loadout.secondary() : loadout.primary());
+        physicalLoadout = loadout;
+        equippedDefuseTicks = loadout.kit() ? rules.equipment().defuseWithKit() : rules.equipment().defuseWithoutKit();
+    }
+
+    /** Keeps the fixed-weapon diagnostic path explicit while using owned gear in economic play. */
+    io.github.unofficialret3.cssim.engine.combat.WeaponDefinition weapon(
+            io.github.unofficialret3.cssim.engine.combat.WeaponDefinition fallback) {
+        return equippedWeapon == null ? fallback : equippedWeapon;
+    }
+
+    /** Actual kit ownership determines the duration at the start of each attempt. */
+    int defuseTicks(int fallback) { return physicalLoadout == null ? fallback : equippedDefuseTicks; }
+
+    /** The simulator consumes a real grenade once, after validating the physical request. */
+    void consumeUtility(UtilityKind kind) {
+        if (physicalLoadout == null) return;
+        var gear = physicalLoadout;
+        if (!alive || (kind != UtilityKind.SMOKE && kind != UtilityKind.FLASH)
+                || (kind == UtilityKind.SMOKE ? gear.smokes() : gear.flashes()) == 0)
+            throw new IllegalStateException("No usable owned grenade");
+        physicalLoadout = new io.github.unofficialret3.cssim.engine.economy.Loadout(gear.primary(),gear.secondary(),gear.armor(),
+                gear.helmet(),gear.kit(),gear.smokes()-(kind==UtilityKind.SMOKE?1:0),gear.flashes()-(kind==UtilityKind.FLASH?1:0));
+    }
+
+    /** Only the combat scheduler applies armor depletion from an actual firing quantum. */
+    void consumeArmor(int amount) {
+        if (physicalLoadout == null) throw new IllegalStateException("No physical armor state");
+        var gear=physicalLoadout;
+        if(amount<0 || amount>gear.armor()) throw new IllegalArgumentException("Invalid armor consumption");
+        physicalLoadout=new io.github.unofficialret3.cssim.engine.economy.Loadout(gear.primary(),gear.secondary(),gear.armor()-amount,
+                gear.helmet(),gear.kit(),gear.smokes(),gear.flashes());
+    }
 
     /**
      * Creates a player, alive, at whatever position its {@link Mover} starts at, with a

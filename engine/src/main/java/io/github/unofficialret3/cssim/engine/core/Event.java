@@ -10,5 +10,5 @@ package io.github.unofficialret3.cssim.engine.core;
  * new event type instead of failing at runtime or, worse, not at all.
  */
 public sealed interface Event permits CombatActivity, Tick, Kill, RoundEnded, Damage, BombPlanted,
-        UtilityThrown, UtilityActive, PlayerBlinded, FireDamage, FireKill, TacticEvent {
+        UtilityThrown, UtilityActive, PlayerBlinded, FireDamage, FireKill, TacticEvent, RoundLifecycle, EconomyAdjusted {
 }

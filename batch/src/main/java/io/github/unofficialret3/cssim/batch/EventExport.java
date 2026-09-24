@@ -170,6 +170,8 @@ public final class EventExport implements RoundEventSink, AutoCloseable {
                         hit.attacker().value(), hit.victim().value(), Double.toString(hit.amount()), "", hit.weapon().id(), false, "", eventIndex)));
                 case BombPlanted planted -> { if (plantTick == null) plantTick = planted.tickIndex(); }
                 case RoundEnded ended -> end = ended;
+                case io.github.unofficialret3.cssim.engine.core.EconomyAdjusted ignored -> throw new IllegalArgumentException("Round-only consumer cannot consume economy events");
+                case io.github.unofficialret3.cssim.engine.core.RoundLifecycle ignored -> throw new IllegalArgumentException("Round-only consumer cannot consume a repeated-round stream");
                 case io.github.unofficialret3.cssim.engine.core.CombatActivity ignored -> { }
                 case Tick ignored -> { }
                 case UtilityThrown thrown -> utility.write(Csv.row(List.of(index, thrown.tickIndex(), seconds(thrown.tickIndex()),

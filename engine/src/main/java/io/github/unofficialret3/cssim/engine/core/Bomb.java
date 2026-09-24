@@ -73,11 +73,17 @@ public final class Bomb {
      * @throws IllegalStateException if the bomb isn't currently planted
      */
     void startDefuse(PlayerId defuserId) {
+        startDefuse(defuserId, rules.defuseTicks());
+    }
+
+    /** RoundState supplies the actual player's kit-dependent duration. */
+    void startDefuse(PlayerId defuserId, int durationTicks) {
+        if (durationTicks <= 0) throw new IllegalArgumentException("Defuse duration must be positive");
         if (!(state instanceof Planted planted)) {
             throw new IllegalStateException("bomb is not planted, can't defuse it: " + state);
         }
         state = new Defusing(
-                defuserId, planted.position(), planted.site(), planted.fuseTicksRemaining(), rules.defuseTicks());
+                defuserId, planted.position(), planted.site(), planted.fuseTicksRemaining(), durationTicks);
     }
 
     /**

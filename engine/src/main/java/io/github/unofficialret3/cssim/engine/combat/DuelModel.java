@@ -289,6 +289,20 @@ public final class DuelModel {
         return self.weapon().baseDamage() * expectedMultiplier * armorFactor * fallOff;
     }
 
+    /** Internal finite-armor extension shares the existing expectation curve without RNG draws. */
+    static CombatTiming.ArmorHit expectedArmorHit(Combatant self, int armor, boolean helmet) {
+        double fallOff = Math.pow(self.weapon().rangeModifier(), self.distance() / 500.0);
+        double headChance = HEADSHOT_CHANCE_BASE + HEADSHOT_CHANCE_SCALE
+                * Math.pow(effectiveAim(self), HEADSHOT_CHANCE_EXPONENT);
+        double multiplier = headChance * self.weapon().headshotMultiplier() + (1 - headChance);
+        double raw = self.weapon().baseDamage() * multiplier * fallOff;
+        double eligible = self.weapon().baseDamage()
+                * ((1 - headChance) + (helmet ? headChance * self.weapon().headshotMultiplier() : 0)) * fallOff;
+        double absorbed = Math.min(eligible * (1 - self.weapon().armorPenetration()), armor * 2.0);
+        int spent = (int) Math.min(armor, Math.ceil(absorbed * 0.5));
+        return new CombatTiming.ArmorHit(raw - absorbed, spent);
+    }
+
     /**
      * Time between <em>landed</em> hits: the weapon's raw fire interval, stretched by
      * how often a shot needs to be re-attempted to land one (roadmap C3, added after an

@@ -39,6 +39,29 @@ public final class CombatTiming {
         return DuelModel.effectiveDamagePerShot(shooter, target);
     }
 
+    /** Resolves the existing expected head/body quantum against finite armor.
+     * This is a simulator approximation, not a sampled hitgroup or a calibrated CS2 formula.
+     * Armor costs half the prevented health, rounded up once per expected quantum.
+     * @param shooter current shooter
+     * @param target current target; the boolean armor flag is superseded by quantity here
+     * @param armor available armor units
+     * @param helmet whether expected head damage is eligible for protection
+     * @return health damage before health capping, and consumed armor units
+     * @throws NullPointerException if shooter or target is null
+     * @throws IllegalArgumentException if armor is negative
+     */
+    public static ArmorHit resolveArmor(Combatant shooter, Combatant target, int armor, boolean helmet) {
+        java.util.Objects.requireNonNull(target);
+        if (armor < 0) throw new IllegalArgumentException("Negative armor");
+        return DuelModel.expectedArmorHit(shooter, armor, helmet);
+    }
+
+    /** Expected quantum with explicit finite armor consumption.
+     * @param healthDamage damage before health capping
+     * @param armorUsed integer armor units consumed
+     */
+    public record ArmorHit(double healthDamage, int armorUsed) { }
+
     /**
      * Sampled timing for one target acquisition.
      * @param reactionMs reaction duration in simulated milliseconds

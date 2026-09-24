@@ -8,7 +8,8 @@ earlier stages; the [H5 protocol](../data/calibration/2026-09-16-utility/PROTOCO
 defines the current calibration setup.
 
 One sample is **one independent 5v5 round** driven by the existing C5 round simulator.
-Full matches, halves, economy and overtime remain Block J. Defaults are ten rounds,
+This CLI remains a fixed-loadout round runner; the engine’s J-04 economic mode is
+not exposed here. Full matches, halves and overtime remain Block J. Defaults are ten rounds,
 seed 42, average rosters, Team A on T, and the same AK-47 for every player.
 
 From the repository root:

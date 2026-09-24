@@ -60,6 +60,8 @@ public final class RoundLogFormatter {
                     seconds(damage.tickIndex()), damage.attacker().value(), damage.victim().value(), damage.amount(), damage.weapon().name());
             case BombPlanted plant -> String.format(Locale.ROOT, "%.1fs: p%d plants at %s", seconds(plant.tickIndex()),
                     plant.player().value(), plant.site().value());
+            case io.github.unofficialret3.cssim.engine.core.EconomyAdjusted cash -> "Economy " + cash.entry();
+            case io.github.unofficialret3.cssim.engine.core.RoundLifecycle boundary -> "Round " + boundary.context().roundIndex() + " " + boundary.kind();
             case RoundEnded roundEnded -> String.format(
                     Locale.ROOT,
                     "%.1fs: round over - %s wins (%s)",

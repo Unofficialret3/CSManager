@@ -679,7 +679,7 @@ public final class TacticalAi implements RoundDriver {
         if(goal==null || simulator==null) return;
         var requested=eligible.stream().filter(a -> matchesUtility(a,goal)).findFirst();
         io.github.unofficialret3.cssim.engine.core.TacticEvent.Kind reason;
-        int inventory=goal.kind()==UtilityKind.SMOKE ? smokesRemaining.get(player.id()) : flashesRemaining.get(player.id());
+        int inventory=remainingUtility(player, goal.kind());
         if(inventory<=0) reason=io.github.unofficialret3.cssim.engine.core.TacticEvent.Kind.UTILITY_NO_INVENTORY;
         else if(requested.isEmpty() || utilityValues.getOrDefault(requested.get(),0.0)<=0) reason=io.github.unofficialret3.cssim.engine.core.TacticEvent.Kind.UTILITY_INFEASIBLE;
         else if(!legal.contains(requested.get())) reason=io.github.unofficialret3.cssim.engine.core.TacticEvent.Kind.UTILITY_DECLINED;
@@ -853,8 +853,8 @@ public final class TacticalAi implements RoundDriver {
     private void addUtilityCandidates(List<TacticalAction> candidates, Player player, int now) {
         utilityValues.clear();
         if (simulator == null) return;
-        int smokeCount = smokesRemaining.get(player.id());
-        int flashCount = flashesRemaining.get(player.id());
+        int smokeCount = remainingUtility(player, UtilityKind.SMOKE);
+        int flashCount = remainingUtility(player, UtilityKind.FLASH);
         if (smokeCount == 0 && flashCount == 0) return;
         utilityReservations.removeIf(reservation -> reservation.untilTick() <= now);
         List<UtilityPlanner.Threat> threats = new ArrayList<>();
@@ -1111,7 +1111,7 @@ public final class TacticalAi implements RoundDriver {
                 ? map.gridPositionOf(map.zoneCenter(throwSmoke.zone())) : throwSmoke.target();
         simulator.throwSmoke(player.id(), target);
         reserveUtility(player, UtilityKind.SMOKE, target);
-        smokesRemaining.merge(player.id(), -1, Integer::sum);
+        if (player.loadout().isEmpty()) smokesRemaining.merge(player.id(), -1, Integer::sum);
         exec.action = null;
     }
 
@@ -1121,7 +1121,7 @@ public final class TacticalAi implements RoundDriver {
                 ? map.gridPositionOf(map.zoneCenter(throwFlash.zone())) : throwFlash.target();
         simulator.throwFlash(player.id(), target);
         reserveUtility(player, UtilityKind.FLASH, target);
-        flashesRemaining.merge(player.id(), -1, Integer::sum);
+        if (player.loadout().isEmpty()) flashesRemaining.merge(player.id(), -1, Integer::sum);
         exec.action = null;
     }
 
@@ -1353,4 +1353,10 @@ public final class TacticalAi implements RoundDriver {
         return action instanceof ZoneObjective objective ? Optional.of(objective.zone())
                 : action instanceof Peek peek ? Optional.of(peek.intoZone()) : Optional.empty();
     }
+    /** Economic players use simulator-owned inventory; old experiments retain explicit fixed counters. */
+    private int remainingUtility(Player player, UtilityKind kind) {
+        return player.loadout().map(gear -> kind == UtilityKind.SMOKE ? gear.smokes() : gear.flashes())
+                .orElseGet(() -> kind == UtilityKind.SMOKE ? smokesRemaining.get(player.id()) : flashesRemaining.get(player.id()));
+    }
+
 }

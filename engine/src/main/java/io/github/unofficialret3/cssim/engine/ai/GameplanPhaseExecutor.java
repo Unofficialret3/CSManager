@@ -157,6 +157,7 @@ public final class GameplanPhaseExecutor implements RoundDriver {
      */
     public void attachSimulator(RoundSimulator simulator) {
         this.simulator = Objects.requireNonNull(simulator, "simulator");
+        enteredPhaseTick.replaceAll((side, tick) -> simulator.currentTick());
         for (var entry : plans.entrySet()) {
             var d=phaseById(entry.getValue(), entry.getValue().startPhaseId()).definition();
             var ids=orderedPlayersBySide.get(entry.getKey());
@@ -308,9 +309,9 @@ public final class GameplanPhaseExecutor implements RoundDriver {
             ZoneId zone = player.alive() ? Perception.zoneOf(map, player) : null;
             statuses.add(new TeammateStatus(player.id(), player.alive(), Optional.ofNullable(zone)));
         }
-        return new RestrictedRoundView(side, now, observerGameSense, bombState, statuses, beliefs,
+        return new RestrictedRoundView(side, simulator.elapsedRoundTicks(), observerGameSense, bombState, statuses, beliefs,
                 utilityReadiness.stream().filter(r -> playerById(r.thrower()).side()==side).toList(),
-                igl != null ? simulator.beliefStateOf(igl).utilityBeliefs() : List.of());
+                igl != null ? simulator.beliefStateOf(igl).utilityBeliefs() : List.of(), now);
     }
 
     private static BombStateSummary summarize(BombState state) {

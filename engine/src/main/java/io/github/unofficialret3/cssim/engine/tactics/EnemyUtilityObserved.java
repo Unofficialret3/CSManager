@@ -14,6 +14,6 @@ public record EnemyUtilityObserved(ZoneId zone, UtilityKind kind, int maxAgeTick
      */
     public EnemyUtilityObserved { Objects.requireNonNull(zone);Objects.requireNonNull(kind);if(maxAgeTicks<0) throw new IllegalArgumentException("Negative age"); }
     @Override public TriState evaluate(RestrictedRoundView view, GameplanAssignment assignment) {
-        return view.enemyUtility().stream().anyMatch(e -> e.zone().equals(zone) && e.kind()==kind && e.tick()<=view.roundTick() && view.roundTick()-e.tick()<=maxAgeTicks) ? TriState.TRUE : TriState.UNKNOWN;
+        return view.enemyUtility().stream().anyMatch(e -> e.zone().equals(zone) && e.kind()==kind && e.tick()<=view.globalTick() && view.globalTick()-e.tick()<=maxAgeTicks) ? TriState.TRUE : TriState.UNKNOWN;
     }
 }

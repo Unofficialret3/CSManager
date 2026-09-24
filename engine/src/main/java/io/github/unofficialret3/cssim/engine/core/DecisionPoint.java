@@ -13,5 +13,5 @@ package io.github.unofficialret3.cssim.engine.core;
  * decision points (e.g. tactic selection at round start) arrive with later Block I
  * phases.
  */
-public sealed interface DecisionPoint permits MatchStart, RoundStart {
+public sealed interface DecisionPoint permits MatchStart, RoundStart, BuyStart {
 }

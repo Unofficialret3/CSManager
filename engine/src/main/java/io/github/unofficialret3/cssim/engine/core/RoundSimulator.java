@@ -202,6 +202,8 @@ public final class RoundSimulator {
             engine.state().eventStream().add(new BombPlanted(engine.state().tickIndex(), planting.planterId(), planting.site()));
             recordPlantSound(planting.planterId());
         }
+        if (beforeBombTick instanceof Defusing defusing && round.bomb().state() instanceof Defused)
+            completedDefuser = defusing.defuserId();
         if (round.isOver()) {
             for (Player player : ordered) endContact(player, CombatActivity.Kind.ROUND_OVER,
                     engine.state().tickIndex() * (double) Engine.TICK_MS);
@@ -285,10 +287,13 @@ public final class RoundSimulator {
      *
      * @param thrower the throwing player's id, used only for their current position
      * @param target  the cell the smoke lands on
+     * @throws IllegalStateException in equipped mode if round is over, thrower dead or inventory empty
+     * @throws IndexOutOfBoundsException in equipped mode if target is outside the map
      */
     public void throwSmoke(PlayerId thrower, GridPosition target) {
         GridPosition origin = map.gridPositionOf(playerById(thrower).mover().position());
         SmokeCloud smoke = SmokeCloud.thrownAt(origin, target);
+        validateEquippedThrow(thrower, target, UtilityKind.SMOKE);
         blockers.add(smoke);
         smokeIdentities.put(smoke, recordUtilityThrow(thrower, UtilityKind.SMOKE, target));
         engine.state().eventStream().add(new UtilityThrown(engine.state().tickIndex(), thrower, UtilityKind.SMOKE, target));
@@ -304,10 +309,13 @@ public final class RoundSimulator {
      *
      * @param thrower the throwing player's id, used only for their current position
      * @param target  the cell the flashbang detonates on
+     * @throws IllegalStateException in equipped mode if round is over, thrower dead or inventory empty
+     * @throws IndexOutOfBoundsException in equipped mode if target is outside the map
      */
     public void throwFlash(PlayerId thrower, GridPosition target) {
         GridPosition origin = map.gridPositionOf(playerById(thrower).mover().position());
         var flash = new PendingFlash(thrower, target, GrenadeFlight.ticksBetween(origin, target));
+        validateEquippedThrow(thrower, target, UtilityKind.FLASH);
         flash.throwId = recordUtilityThrow(thrower, UtilityKind.FLASH, target);
         pendingFlashes.add(flash);
         engine.state().eventStream().add(new UtilityThrown(engine.state().tickIndex(), thrower, UtilityKind.FLASH, target));
@@ -324,8 +332,10 @@ public final class RoundSimulator {
      *
      * @param thrower the throwing player's id, used only for their current position
      * @param target  the cell the molotov lands on
+     * @throws IllegalStateException if the player is equipped; fire purchases remain unsupported
      */
     public void throwMolotov(PlayerId thrower, GridPosition target) {
+        if (playerById(thrower).loadout().isPresent()) throw new IllegalStateException("Fire purchases are not enabled");
         GridPosition origin = map.gridPositionOf(playerById(thrower).mover().position());
         activeFires.add(new ActiveFire(MolotovFire.thrownAt(origin, target), thrower));
         engine.state().eventStream().add(new UtilityThrown(engine.state().tickIndex(), thrower, UtilityKind.MOLOTOV, target));
@@ -563,14 +573,21 @@ public final class RoundSimulator {
                 continue;
             }
             var attacker = toCombatant(shooter, target);
-            double amount = Math.min(target.health(), CombatTiming.damage(attacker, toCombatant(target, shooter)));
+            double rawDamage;
+            if (target.loadout().isPresent()) {
+                var gear = target.loadout().orElseThrow();
+                var hit = CombatTiming.resolveArmor(attacker, toCombatant(target, shooter), gear.armor(), gear.helmet());
+                rawDamage = hit.healthDamage();
+                target.consumeArmor(hit.armorUsed());
+            } else rawDamage = CombatTiming.damage(attacker, toCombatant(target, shooter));
+            double amount = Math.min(target.health(), rawDamage);
             activity(shooter, target.id(), CombatActivity.Kind.FIRED, earliest);
             Perception.recordSound(beliefs, shooter, round.livingPlayers(target.side()), map,
                     Perception.GUNFIRE_RADIUS_CELLS, Perception.SOUND_CONFIDENCE, engine.state().tickIndex());
             // Hearing a shot must not replace a still-valid direct sighting with weaker sound info.
             for (Player observer : ordered) if (sees(observer, shooter))
                 Perception.recordSighting(beliefs, observer, shooter, map, engine.state().tickIndex());
-            engine.state().eventStream().add(new Damage(engine.state().tickIndex(), shooter.id(), target.id(), amount, defaultWeapon));
+            engine.state().eventStream().add(new Damage(engine.state().tickIndex(), shooter.id(), target.id(), amount, shooter.weapon(defaultWeapon)));
             round.applyDamage(target.id(), amount);
             state.fired = true;
             state.weaponReady = earliest + CombatTiming.intervalMs(attacker);
@@ -578,7 +595,7 @@ public final class RoundSimulator {
             if (!target.alive()) {
                 Integer previousKill = lastKillTick.get(target.id());
                 boolean trade = previousKill != null && engine.state().tickIndex() - previousKill <= TRADE_WINDOW_TICKS;
-                engine.state().eventStream().add(new Kill(engine.state().tickIndex(), shooter.id(), target.id(), defaultWeapon, trade));
+                engine.state().eventStream().add(new Kill(engine.state().tickIndex(), shooter.id(), target.id(), shooter.weapon(defaultWeapon), trade));
                 forgetDeadPlayer(target.id());
                 lastKillTick.put(shooter.id(), engine.state().tickIndex());
                 Perception.recordDeath(beliefs, shooter, round.livingPlayers(target.side()), map, engine.state().tickIndex());
@@ -632,7 +649,7 @@ public final class RoundSimulator {
         double distance = distanceBetween(self, opponent);
         double expectation = expectationOf(self, opponent);
         return new Combatant(
-                self.attributes(), defaultWeapon, distance, movement.get(self.id()), expectation, false,
+                self.attributes(), self.weapon(defaultWeapon), distance, movement.get(self.id()), expectation, false,
                 self.health(), self.flashPenalty(engine.state().tickIndex()), self.isDesignatedIgl());
     }
 
@@ -735,4 +752,25 @@ public final class RoundSimulator {
     double expectationOfForTest(Player self, Player opponent) {
         return expectationOf(self, opponent);
     }
+    /** Returns elapsed ticks since this engine prepared the current round.
+     * @return nonnegative round-relative time
+     */
+    public int elapsedRoundTicks() { return currentTick() - engine.roundStartTick(); }
+
+    private PlayerId completedDefuser;
+
+    /** Returns the actual actor of a completed defuse, retained before Bomb drops that identity.
+     * @return completed defuser, absent before successful completion
+     */
+    public java.util.Optional<PlayerId> completedDefuser() { return java.util.Optional.ofNullable(completedDefuser); }
+
+    /** Inventory is consumed after target validation; historical direct-throw diagnostics are unchanged. */
+    private void validateEquippedThrow(PlayerId thrower, GridPosition target, UtilityKind kind) {
+        var player = playerById(thrower);
+        if (player.loadout().isEmpty()) return;
+        if (round.isOver()) throw new IllegalStateException("Cannot throw after round end");
+        map.cellAt(target.x(), target.y());
+        player.consumeUtility(kind);
+    }
+
 }

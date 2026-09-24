@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "id": "simulator-mr12-v1",
+  "status": "frozen-design-not-yet-executed",
+  "lifecycle": {
+    "regulationRoundsPerHalf": 12,
+    "overtimeRoundsPerHalf": 3,
+    "maxRoundsPerMap": 300,
+    "maxTicksPerSeries": 2000000,
+    "safetyLimitOutcome": "ABORTED",
+    "overtimeFirstSide": "RETAIN_REGULATION_SECOND_HALF",
+    "nextOvertimeFirstSide": "RETAIN_PREVIOUS_BLOCK_SECOND_HALF"
+  },
+  "economy": {
+    "startMoney": 800,
+    "maxMoney": 16000,
+    "overtimeStartMoney": 10000,
+    "lossAwards": [
+      1400,
+      1900,
+      2400,
+      2900,
+      3400
+    ],
+    "initialLossIndex": 1,
+    "lossIndexUpdate": "AWARD_CURRENT_THEN_INCREMENT_CAPPED",
+    "winLossIndexUpdate": "DECREMENT_FLOORED_ZERO",
+    "winAwards": {
+      "ELIMINATION": 3250,
+      "TIME_EXPIRED": 3250,
+      "BOMB_EXPLODED": 3500,
+      "BOMB_DEFUSED": 3500
+    },
+    "plantPersonalAward": 300,
+    "defusePersonalAward": 300,
+    "plantedLossTeamAward": 800,
+    "killAwardDefault": 300,
+    "killAwardByWeapon": {
+      "awp": 100,
+      "cz75_auto": 100,
+      "p90": 300
+    },
+    "killAwardByCategory": {
+      "SMG": 600
+    },
+    "teamKillPenalty": 300,
+    "suicideAward": 0,
+    "environmentKillAward": 0,
+    "fireEnemyKillAward": 300,
+    "timeoutSurvivingT": "NO_LOSS_AWARD",
+    "deathLossState": "TEAM_RESULT_ONLY",
+    "settlementOrder": [
+      "KILL_FACTS_EVENT_ORDER",
+      "OBJECTIVE_FACTS_EVENT_ORDER",
+      "WIN_OR_LOSS_AWARD",
+      "PLANTED_LOSS_TEAM_AWARD"
+    ],
+    "moneyClamp": "EACH_LEDGER_ENTRY_TO_ZERO_AND_CAP",
+    "resetAt": [
+      "MAP_START",
+      "REGULATION_HALFTIME",
+      "EVERY_OVERTIME_HALF"
+    ],
+    "resetEquipment": true,
+    "resetLossIndex": 1
+  },
+  "equipment": {
+    "armorMax": 100,
+    "kevlarPrice": 650,
+    "kevlarHelmetPrice": 1000,
+    "helmetUpgradeWithFullArmorPrice": 350,
+    "armorRefillPrice": 650,
+    "kitPrice": 400,
+    "kitSide": "CT",
+    "defuseTicksWithoutKit": 100,
+    "defuseTicksWithKit": 50,
+    "defaultPistol": {
+      "T": "glock_18",
+      "CT": "usp_s"
+    },
+    "grenadeTotalLimit": 4,
+    "smoke": {
+      "price": 300,
+      "carryLimit": 1
+    },
+    "flash": {
+      "price": 200,
+      "carryLimit": 2
+    },
+    "automaticUtility": [
+      "SMOKE",
+      "FLASH"
+    ],
+    "unsupportedPurchases": [
+      "HE",
+      "DECOY",
+      "MOLOTOV",
+      "INCENDIARY"
+    ],
+    "weaponPrices": "existing weapons.json snapshot",
+    "weaponReplacement": "DISCARD_OLD_NO_REFUND",
+    "partialArmorHelmetUpgrade": "BUY_FULL_KEVLAR_HELMET_PACKAGE",
+    "roundEndCarry": "LIVING_AT_TERMINAL_BOUNDARY_ONLY",
+    "groundPickup": false,
+    "postRoundCombat": false
+  },
+  "veto": {
+    "poolSize": 7,
+    "BO1": [
+      "A_BAN",
+      "B_BAN",
+      "A_BAN",
+      "B_BAN",
+      "A_BAN",
+      "B_BAN",
+      "REMAINING"
+    ],
+    "BO3": [
+      "A_BAN",
+      "B_BAN",
+      "A_PICK",
+      "B_PICK",
+      "A_BAN",
+      "B_BAN",
+      "REMAINING"
+    ],
+    "BO5": [
+      "A_BAN",
+      "B_BAN",
+      "A_PICK",
+      "B_PICK",
+      "A_PICK",
+      "B_PICK",
+      "REMAINING"
+    ],
+    "pickedMapSideChooser": "NON_PICKER",
+    "remainingMapSideChooser": "B"
+  },
+  "rating": {
+    "id": "project-rating-v1",
+    "killWeight": 0.4,
+    "damageWeight": 0.35,
+    "survivalWeight": 0.25,
+    "killReference": 0.7,
+    "damageReference": 75.0,
+    "survivalReference": 0.3,
+    "zeroRounds": "UNAVAILABLE"
+  },
+  "provenance": {
+    "verifiedHistorical": [
+      "lossAwards",
+      "initialLossIndex",
+      "winLossIndexUpdate"
+    ],
+    "historicalSource": "https://blog.counter-strike.net/it/2019/03/23521/",
+    "checkedOn": "2026-09-24",
+    "allOtherValues": "SIMULATOR_DESIGN_CHOICE_NOT_VERIFIED_CURRENT_CS2",
+    "weaponSnapshot": "See ../weapon-sources.md; existing community data, not newly verified"
+  }
+}

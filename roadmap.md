@@ -1905,6 +1905,21 @@ Fünf Taktiken × 24+ Runden manuell wählen ist viel Klickarbeit. Der IGL-Vorsc
 
 ### Block J — Vollständiges Match
 
+**Implementierung begonnen (2026-09-24):**
+[`J-prework.md`](J-prework.md) beschreibt Architektur, Regel-Snapshot, Umsetzungsschritte,
+Abnahmekriterien und die kritische Prüfung des Ansatzes. J-00s Regel-Snapshot und die
+ersten J-01-Verträge (stabile Teams, Seitenzuordnung, validiertes Setup und
+inhaltsgeprüftes Setup-Manifest) sind vorhanden. J-02 führt jetzt mehrere diagnostische Runden in derselben Engine mit einem RNG
+und globaler Uhr aus: frischer Rundenzustand, kontextgebundene Team-Eingaben und
+beobachtetes Lernen. Globale Evidenzzeit und relative Taktikzeit sind getrennt.
+J-03 ergänzt typisierte Wirtschaftsregeln, ein unveränderliches Ledger, atomare
+Kaufprüfung und validierte Rundenabrechnung mit Carry-/Reset-Regeln. J-04 verbindet
+diese mit Kaufbarrieren, tatsächlich genutzten Spielerwaffen, endlicher Rüstung, Kits
+und verbrauchtem Granateninventar über mehrere Runden mit festen Seiten. Rules v2
+korrigiert den T-Bonus nach Plant/Defuse auf 600 pro Spieler. Die Rüstungsformel bleibt
+eine dokumentierte Simulatornäherung mit offener Primärquellen-Kalibrierung; siehe
+[`J-04-review.md`](docs/j/J-04-review.md). Buy-AI (J-05), Halbzeit und Serien fehlen noch. Keine J1–J6-Abnahme wird vorweggenommen. Die Roadmap bleibt maßgeblich.
+
 | # | Aufgabe | Wer |
 |---|---|---|
 | J1 | Economy: Startgeld, Rundenprämien, Kill-Rewards, Verlustserie | D |

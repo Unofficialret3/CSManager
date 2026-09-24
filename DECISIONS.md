@@ -4347,3 +4347,116 @@ acceptance or §13.5's fire/effect-fitting/full-match gates. Preserve the baseli
 weights: the selected training candidate failed held-out validation and independent
 confirmation. Adverse Consistency/Communication/Discipline contexts and failed
 Map1 plans remain reported. Do not tune combat or reverse an attribute to erase them.
+
+
+## 2026-09-24 — Start J with stable identity and a frozen simulator rules contract
+
+The user accepted `J-prework.md` and authorized implementation. J-00 now has a frozen
+JSON design snapshot under `data/match-rules/`, with explicit money/reset/veto/rating
+semantics and source notes. Only the cited historical loss mechanism is independently
+primary-source checked; other amounts are project choices, not verified current CS2
+constants. This snapshot does not enable gameplay before its typed consumers exist.
+
+J-01 adds `TeamId`, `TeamRoster`, `SideAssignment`, `MatchFormat`, `FullMatchSetup` and
+`FullMatchManifest`. Team identity is independent of side; canonical player order is
+team A's five roster slots followed by team B's five. Round templates must preserve
+that order and stable player attributes/dispositions/IGL designation across maps.
+Starting sides and spawn positions may differ. Map pool order is explicit and preserved.
+The setup validates overlaps, duplicates, split teams and unknown role/objective owners.
+Legacy single-round constructors and execution remain unchanged.
+
+The manifest serializes identities, lifecycle bounds and actual `RoundContent` hashes,
+then resolves external round templates by ID and validates hashes on load. It is a
+strict setup manifest, not full-match replay: there is no seed, journal or embedded
+round content. That distinction avoids claiming schema-3 replay before the J lifecycle
+exists. Unknown fields, fractional integers and mismatched content are errors.
+
+Critical review moved new round/event/journal context types to their lifecycle wiring
+rather than adding unused event variants now. J-01 remains in progress until that
+integration; J-02 will repeatedly assemble rounds in the same Engine, with one RNG
+and a monotonic clock. No economy, armor, buy AI or combat changes were made in this
+first contract slice. Review and validation evidence: `docs/j/J-01-review.md`.
+
+
+## 2026-09-24 — Repeated rounds share the existing Engine, with explicit clock domains
+
+J-02 uses the named `Engine.fixedLoadoutRounds` diagnostic factory instead of extending
+batch's seed+i SequenceRunner or making a second simulation loop. FullMatchSetup owns
+the roster identities and map pool; this first execution mode selects one map and
+keeps sides/loadout fixed. One MatchState, RNG and event stream survive all rounds.
+Fresh assemblies drop all transient actors, beliefs, utility and combat state.
+
+RoundContext carries map/round index, global preparation tick and persistent sides.
+Inputs use that context and TeamId; stale context and side-only submission are rejected.
+MatchAcceptedInput records the resolved decisions in team A/B order. Recommendation
+draws still occur in T/CT order at barrier opening. RoundLifecycle supplies STARTED,
+COMPLETED and explicit safety ABORTED events. Round-only statistics/export reject these
+streams rather than accidentally combining multiple rounds into one denominator.
+
+Critical review found that GameplanPhaseExecutor's zero initial entry time and
+RestrictedRoundView's single clock were unsafe after the first round. Phase entry now
+uses attachment time; the restricted view has both elapsed and absolute ticks. Elapsed
+tactic deadlines use round time, while timestamped beliefs/utility observations age
+against the global clock. Compatibility constructors preserve first-round behavior.
+
+Only current-round public plant evidence updates tendency, once on completion; a
+later no-plant round cannot reobserve an old event. Memory is explicitly fixed-side in
+this diagnostic; side-conditioned halftime ownership remains J-06. This is not economy,
+regulation or full-match replay. Review and regression evidence: `docs/j/J-02-review.md`.
+
+
+## 2026-09-24 — J-03 economy is an immutable, validated domain transaction
+
+`EconomyRules` projects the frozen snapshot's economy/equipment sections into typed
+values, rejects unsupported policy variants, and fingerprints actual snapshot plus
+firearm-catalog content. Unrelated lifecycle/veto/rating sections remain for their own
+consumers, rather than claiming a complete rules interpreter. No numeric rule changed.
+
+`EconomyLedger` has BUY/LIVE/SETTLED states and returns immutable successors. It uses
+private drafts to validate the entire two-team buy barrier in A/B order before returning
+any result. Purchases charge the named payer and allocate equipment to the recipient;
+abstract gifts support firearms only, while armor/kits/grenades are personal purchases.
+This bounds the no-ground-items transfer model. Prices and purchase sides come from the
+actual catalog; no request can supply its own price or borrow another player's money.
+
+Round settlement consumes complete typed facts, not arbitrary reward deltas. Deaths
+and survivors must partition the roster; duplicate deaths and inconsistent outcomes or
+objective attribution fail. Loss progression belongs to persistent teams, while timeout
+survivor exclusion applies to individual T accounts. Each ledger line retains nominal
+and applied deltas plus resulting balance; long intermediates avoid integer overflow.
+Posthumous fire attribution is valid arithmetic without enabling fire AI/export.
+
+Ordinary next-round carry is restricted to actual survivors and cannot create equipment.
+Death/reset supplies a side-correct default pistol and no purchased gear. Explicit
+lifecycle resets log balance adjustments; the economy layer does not invent a competing
+halftime/OT score state machine. The future Engine owner must atomically replace its
+ledger once per accepted transition. Reusing an old immutable value creates a branch,
+not a second award to the current owner.
+
+The existing one-round/repeated-round combat paths remain unchanged. Live equipment,
+actual utility consumption, armor damage and completed-defuse attribution belong to the
+next reviewed J-04 slice. Evidence and worked examples: `docs/j/J-03-review.md`.
+
+
+### J-04 — physical equipment and economic round ownership (2026-09-24)
+
+Rules v2 corrects the planted-and-defused T team award to 600 per player, following
+[Valve’s May 23, 2024 notes](https://store.steampowered.com/news/posts/?appids=730&enddate=1719355135&feed=steam_community_announcements).
+Keep v1 unchanged for historical identity. A 1900 loss award plus this bonus is 2500,
+excluding existing cash and personal rewards.
+
+The existing Engine owns buy acceptance, immutable-ledger replacement, physical
+loadout attachment, actual round settlement and survivor carry. Both teams commit
+one atomic purchase batch at BuyStart; waiting consumes neither ticks nor RNG.
+Per-player weapons determine actual damage, cadence and event identity; equipped
+grenades replace free diagnostic inventories, and kits determine defuse duration.
+Capture the actual completing defuser rather than guessing from roster order.
+
+Preserve the existing expected head/body combat model and RNG consumption. Finite
+armor absorbs eligible expected damage, bounded by remaining armor, with an explicit
+0.5 armor cost and integer ceiling. This is an unverified simulator policy, not a
+CS2-calibrated hit model. Keep that evidence gate open. No AI weights are tuned to
+make controlled equipment tests succeed. Buy planning, restricted own-team equipment
+selection context, regulation and complete replay remain later slices.
+
+Review, fixture limitations and validation: `docs/j/J-04-review.md`.

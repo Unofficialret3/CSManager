@@ -11,8 +11,8 @@ import java.util.List;
  *
  * @param roundTimeTicks pre-plant round timer, in ticks
  * @param plantTicks     how long planting takes, in ticks
- * @param defuseTicks    how long defusing takes, in ticks — no defuse-kit distinction,
- *                       kits are Block J's economy
+ * @param defuseTicks    fallback defuse duration for unequipped diagnostic players;
+ *                       economic players use their kit-dependent duration
  * @param bombFuseTicks  fuse duration after planting, in ticks
  * @param bombSites      the zones a player can plant on
  */

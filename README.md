@@ -54,7 +54,8 @@ Standard viewer rounds default to a shared AK-47; combat labs default to Glock-1
 Both use the selected catalog weapon for every player after Load round.
 There is no inventory or weapon switching.
 The display reports that actual weapon; primary + pistol slots and active-weapon changes
-need a separate engine feature. Full matches and economy remain later roadmap work.
+need a separate engine feature. The headless engine also supports [fixed-side economic rounds](docs/j/J-04-review.md).
+Full regulation matches and series remain later roadmap work.
 Team lists are part of live viewing only; the batch workbench is unchanged.
 
 Combat progresses over simulation time: players can move out of sight, retain wounds,

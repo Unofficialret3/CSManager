@@ -174,7 +174,7 @@ public final class RoundState {
         if (!map.gridPositionOf(defuser.mover().position()).equals(planted.position())) {
             throw new IllegalStateException(defuserId + " is not at the bomb");
         }
-        bomb.startDefuse(defuserId);
+        bomb.startDefuse(defuserId, defuser.defuseTicks(rules.defuseTicks()));
     }
 
     /**

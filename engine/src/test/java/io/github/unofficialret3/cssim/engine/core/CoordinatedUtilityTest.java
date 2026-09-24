@@ -72,4 +72,22 @@ class CoordinatedUtilityTest {
         assertFalse(events.stream().anyMatch(e -> e instanceof TacticEvent t && t.kind()==TacticEvent.Kind.UTILITY_EFFECT));
         assertTrue(events.stream().anyMatch(e -> e instanceof TacticEvent t && t.kind()==TacticEvent.Kind.CALL_DELIVERED && t.detail().equals("fallback")));
     }
+    @Test void equippedAiConsumesPhysicalSmokeExactlyOnce() throws Exception {
+        var engine=start(false);
+        var data=java.nio.file.Path.of(System.getProperty("cssim.dataDir"));
+        var catalog=WeaponCatalogLoader.load(data.resolve("weapons.json"));
+        var weapons=new java.util.ArrayList<>(catalog.weapons());
+        weapons.add(new WeaponDefinition("harmless","Harmless",WeaponCategory.RIFLE,List.of(Side.T,Side.CT),0,.01,1,1,1,600));
+        var rules=io.github.unofficialret3.cssim.engine.economy.EconomyRules.load(data.resolve("match-rules/simulator-mr12-v2.json"),
+                new WeaponCatalog("physical-mechanism",weapons));
+        for(var player:engine.round().players()) player.equip(new io.github.unofficialret3.cssim.engine.economy.Loadout(
+                "harmless",player.side()==Side.T?"glock_18":"usp_s",0,false,false,player.id().value()==6?1:0,0),rules);
+        for(int i=0;i<110&&!engine.isFinished();i++) engine.advanceOneTick();
+        assertEquals(1,engine.state().eventStream().events().stream().filter(e->e instanceof UtilityThrown t&&t.kind()==UtilityKind.SMOKE).count());
+        var thrower=engine.round().players().stream().filter(p->p.id().value()==6).findFirst().orElseThrow();
+        assertEquals(0,thrower.loadout().orElseThrow().smokes());
+        assertTrue(engine.state().eventStream().events().stream().anyMatch(e->e instanceof TacticEvent t
+                &&t.kind()==TacticEvent.Kind.CALL_DELIVERED&&t.detail().equals("release")));
+    }
+
 }

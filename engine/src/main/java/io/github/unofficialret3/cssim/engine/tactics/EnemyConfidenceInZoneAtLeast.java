@@ -45,7 +45,7 @@ public record EnemyConfidenceInZoneAtLeast(ZoneId zone, double threshold) implem
         double max = 0.0;
         for (EnemyBelief belief : view.enemyBeliefs()) {
             if (belief.lastKnownZone().equals(zone)) {
-                double decayed = BeliefState.decayedConfidence(belief, view.roundTick(), view.observerGameSense());
+                double decayed = BeliefState.decayedConfidence(belief, view.globalTick(), view.observerGameSense());
                 max = Math.max(max, decayed);
             }
         }

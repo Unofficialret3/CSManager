@@ -9,9 +9,8 @@ package io.github.unofficialret3.cssim.engine.core;
  * {@code permits}, forcing every {@link Controller} implementation's exhaustive switch
  * to handle it, instead of silently ignoring a decision point it doesn't recognize.
  *
- * Only {@link MatchStart} and {@link RoundStart} exist today — further round-level
- * decision points (e.g. tactic selection at round start) arrive with later Block I
- * phases.
+ * {@link MapVetoStart} and {@link SideChoiceStart} (J-07, roadmap J4) are series-veto
+ * barriers, pending only before the first map of a series begins.
  */
-public sealed interface DecisionPoint permits MatchStart, RoundStart, BuyStart {
+public sealed interface DecisionPoint permits MatchStart, RoundStart, BuyStart, MapVetoStart, SideChoiceStart {
 }

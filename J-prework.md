@@ -1,8 +1,11 @@
 # Block J — Full-match implementation plan
 
 Status: accepted by the user; implementation started 2026-09-24. J-00 design snapshot
-and J-01–J-04 foundation/equipment slices are implemented; fixed-side economic rounds
-are available, while regulation matches are not yet implemented.
+and J-01–J-08 foundation/equipment/buy-planner/regulation/series-veto/replay-stats
+slices are implemented; a full BO1/BO3/BO5 series with veto, halftime, overtime,
+side-conditioned opponent memory, full-series replay and event-derived statistics is
+mechanically available, running today against a placeholder seven-map pool since the
+real map pool does not exist yet (see roadmap.md's flagged gap).
 Read `roadmap.md` first; it remains authoritative.
 
 This plan is intended both as a human review document and as a sequence of bounded
@@ -452,8 +455,47 @@ Initial progress (2026-09-24):
   weapons, finite armor, kits, owned smoke/flash consumption, actual objective attribution
   and settlement/carry across fixed-side rounds. See `docs/j/J-04-review.md`. The armor
   formula is an explicit simulator approximation; primary-evidence calibration remains open.
-- J-05–J-11 not started. Next: deterministic buy planning and restricted own-team
-  equipment context for buy/tactic decisions. Regulation and series remain later slices.
+- **J-05 buy-planner slice implemented:** a deterministic, versioned-policy buy planner
+  (full/force/eco/save, AWPer sniper priority with single-payer team gift, side/capacity
+  legality) computes cached per-team recommendations at each buy barrier; a new
+  `BuyDecision` protocol (`AcceptBuyRecommendation`/`ExplicitPurchases`) commits either
+  through the existing engine-owned ledger barrier, journaled with its origin. Review,
+  critique and evidence: `docs/j/J-05-review.md`.
+- **J-06 regulation/halftime/overtime slice implemented:** a new score-driven
+  `Engine.regulationRounds` runs a single map through early-stop regulation, halftime
+  side swaps, repeated overtime blocks (correct swap-vs-retain boundaries per the frozen
+  `overtimeFirstSide`/`nextOvertimeFirstSide` policy) and an explicit safety abort,
+  instead of a caller-supplied round count. Opponent site-commitment memory is now
+  keyed per persistent team, fixing a real cross-team contamination bug a side swap
+  would otherwise cause. Review, critique log (including two scripting approaches that
+  looked reliable on one seed and failed on others before the final one held up across
+  seven) and evidence: `docs/j/J-06-review.md`.
+- **J-07 series/veto slice implemented:** a new `Engine.series` drives the frozen
+  BO1/BO3/BO5 veto scripts (`VetoRules`, `VetoPlanner` baseline controller, an
+  accept-or-override decision protocol mirroring J-05's buy barrier) and then plays
+  each selected map through J-06's regulation lifecycle unchanged, all on one owning
+  Engine/RNG. Verified against a placeholder seven-map pool (identical geometry,
+  distinct `MapId`s), since a real seven-map pool does not exist yet — flagged in
+  roadmap.md; real map authorship remains human "S" work. One real bug (`isFinished()`
+  briefly misreporting "done" in the gap between veto resolving and the first map
+  initializing) was found and fixed during implementation, not merely diagnosed.
+  Review, critique log and evidence: `docs/j/J-07-review.md`.
+- **J-08 full replay and statistics slice implemented:** a new `FullMatchReplay`
+  (`engine.replay`) encodes/decodes/replays a series-lifecycle engine's seed, content
+  fingerprints and all four accepted-input journals, driving a fresh `Engine.series`
+  to a byte-identical canonical event hash (decisive or aborted outcome alike) and
+  rejecting tampered content via the engine's own live validation. A new
+  `MatchStatistics` (`batch`) and `RatingRules` (`engine.core`) reduce the existing J
+  event/journal contract into K/D/A, ADR, multi-kills, trades, survival, clutches and
+  economy totals plus the published project rating — distinct from, and not a
+  replacement for, the pre-J `Statistics` reducer. One real bug
+  (`advanceToNextDecisionPoint()` throwing instead of reporting "now finished" right
+  after the match's very last round) was found and fixed during implementation, the
+  same bug *class* as J-07's `isFinished()` fix but in the replay driver this time.
+  Neutral Python-adapter reconciliation is explicitly not done in this slice — flagged
+  as a real, separately-scoped follow-up, not silently skipped. Review, critique log
+  and evidence: `docs/j/J-08-review.md`.
+- J-09–J-11 not started. Next: bounded pressure/Composure integration.
 
 ## 13. Verification and final acceptance
 

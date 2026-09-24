@@ -26,4 +26,14 @@ public record MatchFormat(int bestOf, int regulationRoundsPerHalf, int overtimeR
      * @return strict majority of scheduled maps
      */
     public int mapsToWin() { return bestOf / 2 + 1; }
+
+    /** Returns the round-win count that finishes regulation outright (J-06, roadmap J3).
+     * @return one more than a regulation half's round count
+     */
+    public int regulationWinTarget() { return regulationRoundsPerHalf + 1; }
+
+    /** Returns the block-local round-win count that finishes an overtime block.
+     * @return one more than an overtime half's round count
+     */
+    public int overtimeWinTarget() { return overtimeRoundsPerHalf + 1; }
 }

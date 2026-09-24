@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "buy-policy-v1",
+  "status": "proposed",
+  "provenance": {
+    "origin": "Simulator design choice for J-05's deterministic buy planner, not fitted to professional buy data.",
+    "note": "Mode thresholds, tier lists and budgets are explicit, versioned and independently tunable without touching planner code. See J-prework.md section 7 and docs/j/J-05-review.md.",
+    "checkedOn": "2026-09-24"
+  },
+  "policy": {
+    "fullBuyMinPlayerFraction": 0.8,
+    "forceMinPlayerFraction": 0.6,
+    "saveMinPlayerFraction": 0.6,
+    "riskToleranceForceSpread": 0.2,
+    "ecoPerPlayerBudget": 700,
+    "ecoReserveTarget": 2000,
+    "weaponTierFullBuy": ["RIFLE"],
+    "weaponTierForceBuy": ["RIFLE", "SMG", "PISTOL"],
+    "utilityFullBuy": {"smoke": 1, "flash": 1},
+    "utilityForceBuy": {"smoke": 0, "flash": 1},
+    "kitFullBuy": true,
+    "kitForceBuy": true,
+    "sniperGiftEnabled": true
+  }
+}

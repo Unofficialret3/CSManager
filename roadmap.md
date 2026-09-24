@@ -1918,7 +1918,53 @@ diese mit Kaufbarrieren, tatsächlich genutzten Spielerwaffen, endlicher Rüstun
 und verbrauchtem Granateninventar über mehrere Runden mit festen Seiten. Rules v2
 korrigiert den T-Bonus nach Plant/Defuse auf 600 pro Spieler. Die Rüstungsformel bleibt
 eine dokumentierte Simulatornäherung mit offener Primärquellen-Kalibrierung; siehe
-[`J-04-review.md`](docs/j/J-04-review.md). Buy-AI (J-05), Halbzeit und Serien fehlen noch. Keine J1–J6-Abnahme wird vorweggenommen. Die Roadmap bleibt maßgeblich.
+[`J-04-review.md`](docs/j/J-04-review.md). J-05 ergänzt einen deterministischen,
+versionierten Buy-Planer (Full/Force/Eco/Save, AWPer-Sniper-Priorität mit
+Einzelspieler-Teamgeschenk, Seiten-/Kapazitätslegalität) mit gecachten Empfehlungen pro
+Kaufbarriere und einem eigenen Annahme-oder-Übersteuerung-Protokoll, beide über den
+bestehenden Engine-Ledger-Barrier committet und mit Herkunft journalisiert; siehe
+[`J-05-review.md`](docs/j/J-05-review.md). J-06 ergänzt eine score-getriebene
+Regulation-Lifecycle für eine einzelne Map: früher Abbruch bei erreichtem Rundenziel,
+Halbzeit-Seitenwechsel, wiederholte Overtime-Blöcke mit korrektem
+Wechsel-vs-Beibehalten je Grenze (gemäß den eingefrorenen
+`overtimeFirstSide`/`nextOvertimeFirstSide`-Regeln) und ein expliziter Sicherheitsabbruch
+statt einer erfundenen Gewinner-Zuweisung. Die beobachtete Site-Tendenz des Gegners ist
+jetzt pro Team statt pro Seite verankert, was einen echten Cross-Team-Kontaminationsfehler
+bei Seitenwechsel behebt; siehe [`J-06-review.md`](docs/j/J-06-review.md).
+
+**J-07 (Serie/Veto) implementiert, mit Platzhalter-Kartenpool:** Ein neues `Engine.series`
+führt die eingefrorenen BO1/BO3/BO5-Veto-Skripte (siehe
+`data/match-rules/simulator-mr12-v2.json`) — `VetoRules`, ein deterministischer
+`VetoPlanner`-Basis-Controller mit erklärten Team-Präferenzen und stabilen
+Gleichstand-Regeln, ein Annahme-oder-Übersteuerung-Protokoll analog zu J-05s Buy-Barrier
+— und spielt danach jede gewählte Map über J-06s unveränderte Regulation-Lifecycle,
+alles auf derselben besitzenden Engine/RNG. Die Skripte verlangen einen
+Sieben-Karten-Pool; aktuell existieren vier echte Karten (`control_01`, `arena_01`,
+`combat_lab`, `Map1`), keine sieben unterscheidbaren Spielmaps. J-07 läuft deshalb
+gegen einen Platzhalter-Sieben-Karten-Pool (identische Geometrie, nur unterschiedliche
+MapIds) — die Mechanik selbst ist real und getestet (BO1/BO3 inkl. früher
+Serien-Beendigung, Seitenwahl-Zuständigkeit, frischer Wirtschaft/Tendenz pro Map,
+Override-Journalisierung, Pool-Validierung), bis ein von Menschen freigegebener
+Sieben-Karten-Pool existiert — das eigentliche Kartendesign bleibt „S" (Teil 4), nicht
+automatisierbar. Siehe [`J-07-review.md`](docs/j/J-07-review.md). Serien-Abnahme mit
+echten Spielmaps bleibt ausständig.
+
+**J-08 (vollständiges Replay und statistiken) implementiert:** `FullMatchReplay`
+(`engine.replay`) kodiert/dekodiert/repliziert eine Serien-Engine vollständig — Seed,
+Inhalts-Fingerprints (Regeln, Waffen, Rollen, AI-Gewichte, Veto) und alle vier
+akzeptierten Journale (Veto, Seitenwahl, Käufe, Taktik) — und treibt eine frische
+`Engine.series` bis zu einem bytegleichen kanonischen Event-Hash, ob das Ergebnis
+entschieden oder ein expliziter Sicherheitsabbruch war; manipulierte Journal-Einträge
+werden von der echten Engine-Validierung zurückgewiesen, nicht von einer separaten
+Replay-Prüfung. Eine neue `MatchStatistics` (`batch`) und `RatingRules` (`engine.core`)
+reduzieren den bestehenden J-Event-/Journal-Vertrag zu K/D/A, ADR, Multikills, Trades,
+Survival, Clutches und Wirtschaftssummen plus dem veröffentlichten Projekt-Rating —
+getrennt von der Vor-J-`Statistics` (die J-Streams explizit zurückweist), nicht deren
+Ersatz. Die neutrale Python-Adapter-Abgleichprüfung ist in diesem Schritt explizit
+nicht erfolgt (als eigener Folgeschritt markiert). Siehe
+[`J-08-review.md`](docs/j/J-08-review.md).
+
+Keine J1–J6-Abnahme wird vorweggenommen. Die Roadmap bleibt maßgeblich.
 
 | # | Aufgabe | Wer |
 |---|---|---|

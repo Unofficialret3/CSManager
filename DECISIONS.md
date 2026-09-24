@@ -4460,3 +4460,160 @@ make controlled equipment tests succeed. Buy planning, restricted own-team equip
 selection context, regulation and complete replay remain later slices.
 
 Review, fixture limitations and validation: `docs/j/J-04-review.md`.
+
+
+### J-05 — deterministic buy planner (2026-09-24)
+
+`BuyPlanner` and its versioned `data/match-rules/buy-policy-v1.json` implement full/
+force/eco/save as one deterministic greedy construction per computed mode, not a search
+over enumerated team packages (J-prework &#167;7 warns against unbounded combinatorial
+search). Mode thresholds compare per-player self-sufficiency/force-capability against
+the actual catalog's cheapest rifle/SMG/pistol price and the exact armor/helmet cost the
+ledger itself would charge, never hardcoded weapon IDs.
+
+`Role`'s javadoc warns the behavioral rule engine should never pattern-match a role's
+name; `BuyPlanner` still matches `role().name().equals("AWPer")`, deliberately, because
+this is a different layer (buy planning, not `RoleRule` scoring) and the exact hook
+`data/roles.json`'s own metadata reserved for "Block J's economy." The designated sniper
+is offered the best sniper their own money affords; only when they can't afford any
+sniper does the planner look for the single richest teammate (stable tie-break: highest
+money, then lowest `PlayerId`) to fund one outright as an explicit single-payer gift —
+never pooled across multiple payers, since one `Purchase` has exactly one payer. The
+sniper is processed first in that team's per-buy-barrier order specifically so gift
+eligibility reads pre-spend team money, not whatever a fixed roster order leaves over.
+Sniper gifting and kit purchases apply to FULL (and kits also FORCE) mode only.
+
+`BuyStart` gets its own decision protocol — `AcceptBuyRecommendation`/`ExplicitPurchases`
+via `Engine.submitBuyDecisions` — mirroring `Acknowledge`/`GameplanChoice` without reusing
+`Decision`, matching `AcceptedPurchases`'s own prior note that buy/veto need their own
+typed journal contracts. `AcceptedPurchases` gained an `Origin` field for reporting only;
+replay still reexecutes the journaled purchase list directly, never by recomputing a
+recommendation from a possibly-changed planner. `Engine.submitPurchases` is unchanged
+and still journals `OVERRIDE`.
+
+Review, critique log and evidence: `docs/j/J-05-review.md`.
+
+
+### J-06 — score-driven regulation, halftime, overtime and side-conditioned memory (2026-09-24)
+
+`Engine.regulationRounds` runs a single map until the score decides it, not a
+caller-supplied round count: `MatchScore` tracks cumulative map wins and, separately,
+one overtime block's own local score, both keyed by `TeamId`, never `Side` — score must
+never transfer between teams at a side swap. Swap boundaries exactly follow the frozen
+`overtimeFirstSide: RETAIN_REGULATION_SECOND_HALF` / `nextOvertimeFirstSide:
+RETAIN_PREVIOUS_BLOCK_SECOND_HALF` policy: one swap at regulation halftime, one at every
+overtime half boundary, **no** swap entering overtime and **no** swap between overtime
+blocks — only the economy reset (`Reset.HALFTIME`/`.OVERTIME`) fires at every one of
+those boundaries regardless of whether a swap also happens.
+
+Simply reassigning `SideAssignment` does not make a side swap real: `RoundSetup
+.players()` bakes each player's `side()` and `spawn` in at template-authoring time, and
+`StandardRound.assemble` reads them directly with no dynamic zone re-derivation.
+`Engine.currentSidePlayers` rebuilds all ten `PlayerSetup`s every round from the current
+assignment, pairing each team's own stable roster order with whichever template slot's
+spawn/side the new side calls for — round one reproduces the template unchanged, a
+built-in regression check. Opponent site-commitment memory moved from Engine's single
+fixed-side field to a `Map<TeamId, SiteCommitmentTendency>`: updates and reads both key
+off whichever team currently holds T, so a swap can never blend two teams' habits into
+one belief — the exact bug a naive "just swap `SideAssignment`" implementation would
+have shipped silently.
+
+Scripting deterministic round winners for the truth-table tests took three attempts:
+an unrestrained T "autonomously pushes and plants" only *sometimes* (confirmed by
+running the same fixture across several seeds, not trusting the first one that passed);
+giving T an explicit zone objective and waiting for arrival is still only a scoring
+bias, not a committed path, and also stalled on some seeds. The fixture that held up
+forces the planter's own arrival directly through `Mover.followPath`/`advanceOneTick`
+(real path arithmetic, just not re-decided every tick) before calling `startPlant`
+explicitly — verified across seven distinct seeds before committing to one. `RoundTactics
+.profiles` staying keyed by `Side` (not team) is the same identity-bug class as the
+tendency fix, left open here since its type is used pervasively outside this slice;
+recorded as a retained limit rather than silently patched.
+
+Review, critique log and evidence: `docs/j/J-06-review.md`.
+
+
+### J-07 — series veto and multi-map play, placeholder pool (2026-09-24)
+
+`Engine.series` runs the frozen BO1/BO3/BO5 veto scripts (`VetoRules`, its own
+independent loader for the shared snapshot's "veto" section, matching `EconomyRules`'s
+"other sections validated by their future consumer" note) then plays each selected map
+through J-06's regulation lifecycle unchanged — one Engine, one RNG, no nested
+construction, per J-prework &#167;4.1. `VetoPlanner` is a deterministic baseline controller
+(bans least-preferred, picks most-preferred remaining map from a team's declared
+static ranking, stable `MapId` tie-breaks) and `VetoDecision`/`AcceptVetoRecommendation`/
+`ExplicitMapChoice` mirror J-05's buy-decision duality for the map-choice barrier; a
+side choice is submitted directly as a `Side` (binary, no preference data to recommend
+from, unlike map choice). Play order is adopted as veto-resolution order (each pick,
+then the automatic `REMAINING` map) — an explicit documented convention, not derived
+from any frozen rule.
+
+The frozen scripts assume a seven-map pool; only four maps exist (`control_01`,
+`arena_01`, `combat_lab`, `Map1`), and authoring three more is real map-design "S" work
+this slice cannot and should not do. Per explicit instruction, J-07 implements and
+tests the veto/series *mechanism* against a placeholder seven-entry pool (identical
+harmless-combat geometry, distinct `MapId`s only); the gap is flagged in `roadmap.md`
+for the outstanding human map-design decision, not silently absorbed into "J-07 done."
+
+One real bug was found and fixed, not just diagnosed: `isFinished()` used
+`roundSetup == null` to mean "legacy engine, not yet started" — true for a series
+engine too, briefly, in the gap between the last veto submission committing and
+`startFirstSeriesMap()` actually running (originally wired to fire lazily on the next
+`advanceToNextDecisionPoint()` call). A fully reasonable "drive veto to completion,
+then check `isFinished()`" caller got back `true`, one call early, because `phase`
+happened to equal `RESOLVED` from an unrelated prior submission. Fixed twice,
+deliberately redundant: `isFinished()` now explicitly returns `false` during that gap,
+and `submitSideChoice()` triggers `startFirstSeriesMap()` eagerly the instant veto
+fully resolves, so the gap itself no longer exists. Separately, `Engine.series`'s
+original construction reused the legacy `Engine(MatchSetup, long)` constructor, which
+sets `driverFactory = null` since a legacy engine never assembles a round — the first
+submitted `RoundStart` threw a `NullPointerException`. A new package-private
+`Engine(MatchSetup, long, BiFunction)` constructor fixes this: round-aware from
+construction, real driver ready, but no `RoundSetup` yet, since the first map isn't
+known until veto decides it.
+
+Review, critique log and evidence: `docs/j/J-07-review.md`.
+
+
+### J-08 — full-series replay and event-derived statistics (2026-09-24)
+
+`FullMatchReplay` (`engine.replay`) is a genuinely new schema, not an extension of
+`ReplayWriter`/`ReplayLoader`'s single-round schema 2 — scoped to `Engine.series`, the
+flow the roadmap's own definition of done names ("a full BO3 ... replaying the accepted
+input sequence"). It fingerprints every referenced content set (map pool via the
+existing `FullMatchManifest`, weapon catalog, role catalog, AI weights, economy rules,
+veto rules) but only embeds the seed and the four journals J-05/J-06/J-07 already
+built. Replay drives a real `Engine.series` through exactly those journals in the
+engine's own decision-point order, so a tampered entry is rejected by the engine's own
+live validation (e.g. `MapVetoStart`'s "still in the remaining pool" check), never a
+bespoke replay-side check.
+
+One real bug, the same *class* as J-07's `isFinished()` fix but in a different method:
+a replay driver that unconditionally calls `advanceToNextDecisionPoint()` after
+submitting the match's very last round's decisions gets an `IllegalStateException`
+("no further decision points defined yet") instead of a graceful "now finished" —
+ticking during that call can drive `roundPhase` straight to terminal `FINISHED`, a
+phase none of `advanceToNextDecisionPoint()`'s branches match. Fixed by ticking
+manually after `RoundStart` submission and checking `isFinished()` immediately after,
+the same pattern `SeriesEngineTest`/`RegulationLifecycleEngineTest` already use.
+Separately, `write()` originally only recorded `finalEventHash` for a non-aborted
+completion, treating "no winner" as invalid data rather than the legitimate,
+deterministic outcome J-prework &#167;13 already insists it is; fixed to record the hash
+for any `isFinished()` completion, aborted or not.
+
+`MatchStatistics` (`batch`) is a new, J-aware reducer — the pre-J `Statistics`
+explicitly rejects `EconomyAdjusted`/`RoundLifecycle` and keeps its own bare 1–10
+`PlayerId` convention, so a J stream literally cannot be fed to it. Trades reuse
+`Statistics`'s own existing team-aware, window-based definition (versioned, not
+silently redefined); `Kill.wasTrade()` is a *different*, engine-internal "was the
+victim themselves a recent killer" flag with no team awareness and was deliberately not
+substituted in, despite the tempting name match. `RatingRules` (`engine.core`) loads
+the frozen snapshot's "rating" section, mirroring `VetoRules`'s own precedent of one
+loader per section, each validated by its own future consumer. Fire damage is tracked
+but deliberately excluded from ADR/rating inputs, per J-prework &#167;10.1's own fire/HE
+readiness gate. The neutral Python analysis-adapter reconciliation J-prework &#167;10.1
+asks for is explicitly not done here — `tools/refstats` is a substantial pre-J
+ecosystem built around different conventions; reconciling an equivalent J-aware Python
+reducer is real, separately-scoped work, flagged rather than silently skipped.
+
+Review, critique log and evidence: `docs/j/J-08-review.md`.

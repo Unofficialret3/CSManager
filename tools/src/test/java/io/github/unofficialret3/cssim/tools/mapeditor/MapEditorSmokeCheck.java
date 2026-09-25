@@ -130,6 +130,61 @@ public final class MapEditorSmokeCheck {
                 lanesLayer.fire();
                 check(lanesLayer.isSelected(), "approach-lanes layer checkbox toggles on");
 
+                // "Save analysis" gate: must be enabled only when cachedAnalysis is
+                // provably derived from exactly what's on disk at currentPath right now.
+                // Build a document with valid T_SPAWN/CT_SPAWN/A_SITE/B_SITE zones
+                // (MapAnalyzer.analyze's actual hard requirement) so recompute can really
+                // succeed here, instead of only exercising the "always fails" path above.
+                app.setSymmetryForTest(MapEditorApp.Symmetry.NONE);
+                app.setZoneToolForTest();
+                app.setCurrentZoneSymbolForTest(ZoneType.T_SPAWN.symbol());
+                app.document().beginStroke();
+                app.paintCurrentForTest(10, 10);
+                app.setCurrentZoneSymbolForTest(ZoneType.CT_SPAWN.symbol());
+                app.document().beginStroke();
+                app.paintCurrentForTest(12, 12);
+                app.setCurrentZoneSymbolForTest(ZoneType.A_SITE.symbol());
+                app.document().beginStroke();
+                app.paintCurrentForTest(14, 14);
+                app.setCurrentZoneSymbolForTest(ZoneType.B_SITE.symbol());
+                app.document().beginStroke();
+                app.paintCurrentForTest(16, 16);
+                app.afterGridChangeForTest();
+
+                java.nio.file.Path tempMap = java.nio.file.Files.createTempFile("mapeditor-smoke-check", ".json");
+                tempMap.toFile().deleteOnExit();
+                MapDocumentIo.save(app.document(), tempMap);
+                app.setCurrentPathForTest(tempMap);
+                check(saveAnalysis.isDisabled(),
+                        "Save analysis stays disabled until a fresh recompute confirms a match, even with a "
+                                + "saved map file now set");
+
+                app.recomputeAnalysisForTest(true); // dirty is false here - this recompute is trustworthy
+                check(!saveAnalysis.isDisabled(),
+                        "Save analysis enables once a recompute succeeds against exactly what's on disk");
+
+                app.document().beginStroke();
+                app.paintCurrentForTest(20, 20);
+                app.markDirtyForTest(); // real mouse presses set this alongside afterGridChange(); the *ForTest
+                                         // paint hooks mutate the document directly and don't, so mirror it here
+                app.afterGridChangeForTest();
+                check(saveAnalysis.isDisabled(), "an edit after a clean recompute disables Save analysis again");
+
+                app.recomputeAnalysisForTest(true); // still dirty=true; the map's zones are still valid, so this
+                                                      // recompute succeeds, but against an unsaved document
+                check(saveAnalysis.isDisabled(),
+                        "recomputing while dirty must NOT enable Save analysis - the result reflects unsaved edits");
+
+                app.saveMapForTest(); // writes the edited document to tempMap; dirty -> false
+                check(saveAnalysis.isDisabled(),
+                        "saving the map after a stale (recomputed-while-dirty) analysis must not silently "
+                                + "re-enable Save analysis - this is exactly the residual gap a plain "
+                                + "'disable while dirty' gate would miss (dirty is false again here, but "
+                                + "cachedAnalysis still reflects the state at the last recompute, not this save)");
+
+                app.recomputeAnalysisForTest(true); // dirty is false again (just saved) - trustworthy once more
+                check(!saveAnalysis.isDisabled(), "a fresh recompute after saving re-enables Save analysis");
+
                 // A short delay before exit, same as ViewerSmokeCheck: giving the FX
                 // toolkit at least one real pulse avoids a benign but noisy teardown
                 // race (NPE from QuantumToolkit) when exiting immediately after startup.

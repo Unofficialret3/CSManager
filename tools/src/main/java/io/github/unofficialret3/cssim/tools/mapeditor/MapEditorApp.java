@@ -129,6 +129,20 @@ public final class MapEditorApp extends Application {
     private List<ApproachLane> currentApproachLanes = List.of();
     /** The cell {@link #currentApproachLanes} was computed toward, or null if none yet. */
     private GridPosition approachLaneTarget;
+    /**
+     * Whether {@link #cachedAnalysis} is provably derived from exactly {@link
+     * #currentPath}'s on-disk bytes right now - the precondition {@link
+     * #saveAnalysis()} requires. True only immediately after a successful {@link
+     * #recomputeAnalysis} that ran while {@link #dirty} was false (document ==
+     * on-disk file at that instant); set back to false by {@link #afterGridChange()}
+     * on every subsequent edit. Deliberately not just "{@code !dirty}": {@code dirty}
+     * resets to false on every "Save Map", including one that saves an edit made
+     * *after* the last recompute - gating on {@code dirty} alone would silently
+     * re-enable "Save analysis" for a {@link #cachedAnalysis} that no longer matches
+     * what just got written to disk. See {@code MapAnalysisJson}'s class Javadoc: a
+     * stamped analysis "can never silently run against stale routes".
+     */
+    private boolean analysisMatchesSavedMap;
 
     private Tool tool = Tool.CELL;
     private Brush brush = Brush.FREEHAND;
@@ -180,6 +194,7 @@ public final class MapEditorApp extends Application {
         setDocument(new MapDocument("untitled", 64, 32, 32));
         currentPath = null;
         dirty = false;
+        recomputeAnalysis(false); // "map loaded" trigger - see recomputeAnalysis's javadoc
 
         backgroundOffsetX.setEditable(true);
         backgroundOffsetY.setEditable(true);
@@ -498,8 +513,11 @@ public final class MapEditorApp extends Application {
 
     /**
      * Recomputes {@link #cachedAnalysis}/{@link #cachedAnalysisLayout} from the
-     * document currently open in the editor. Called on "map loaded" ({@link
-     * #setDocument}) and from the explicit "Recompute analysis" button - never on
+     * document currently open in the editor. Called explicitly after "map loaded"
+     * ({@link #start}, {@link #newMap}, {@link #openMap} - after each one settles
+     * {@link #currentPath}/{@link #dirty}, not from inside {@link #setDocument}
+     * itself, so this always reads their final values, not values about to be
+     * overwritten) and from the explicit "Recompute analysis" button - never on
      * every keystroke/paint stroke, since {@link MapAnalyzer#analyze} walks the
      * whole grid and running it per-edit would make painting feel laggy on a large
      * map.
@@ -518,6 +536,9 @@ public final class MapEditorApp extends Application {
             currentApproachLanes = List.of();
             approachLaneTarget = null;
             eligibilityTable.getItems().setAll(cachedAnalysis.eligibility());
+            // Safe to save only if the document this analysis was just computed from
+            // is exactly what's on disk right now - i.e. no pending edits.
+            analysisMatchesSavedMap = !dirty;
             analysisStatus.setText("Analysis OK for '" + document.mapId() + "': "
                     + cachedAnalysis.tEntries().size() + " T entries, " + cachedAnalysis.ctEntries().size()
                     + " CT entries, control point: "
@@ -528,6 +549,7 @@ public final class MapEditorApp extends Application {
             currentApproachLanes = List.of();
             approachLaneTarget = null;
             eligibilityTable.getItems().clear();
+            analysisMatchesSavedMap = false;
             analysisStatus.setText("Analysis unavailable: " + error.getMessage());
             if (showErrors) {
                 new Alert(AlertType.ERROR, "Could not compute analysis:\n" + error.getMessage()).showAndWait();
@@ -537,10 +559,18 @@ public final class MapEditorApp extends Application {
         render();
     }
 
-    /** Enables "Save analysis…" only once there's both a saved map file to hash
-     *  ({@link #currentPath}) and a successful analysis to write. */
+    /**
+     * Enables "Save analysis…" only when writing it right now is guaranteed safe:
+     * there's a saved map file to hash ({@link #currentPath}), a successful analysis
+     * to write ({@link #cachedAnalysis}), and {@link #analysisMatchesSavedMap} - i.e.
+     * that analysis was computed from exactly what's on disk at {@link #currentPath},
+     * with no edit since. This is a hard gate, not a warn-and-allow: the button is
+     * unclickable rather than dismissable, since {@code MapAnalysisJson}'s whole
+     * purpose is that a stamped analysis can never silently go stale (see its class
+     * Javadoc).
+     */
     private void updateSaveAnalysisButtonState() {
-        saveAnalysisButton.setDisable(currentPath == null || cachedAnalysis == null);
+        saveAnalysisButton.setDisable(currentPath == null || cachedAnalysis == null || !analysisMatchesSavedMap);
     }
 
     /**
@@ -549,24 +579,13 @@ public final class MapEditorApp extends Application {
      * RegenerateAnalysisCli} does for the bundled map pool. Defaults the save
      * dialog to {@code <mapsDir>/analysis/<mapFileBaseName>.analysis.json}, matching
      * that CLI's naming convention, so a manually-saved file lines up with a batch
-     * regeneration. Warns first if {@link #dirty} - the stamped hash is always the
-     * on-disk map file's, so an analysis saved while unsaved edits are pending would
-     * record a hash that doesn't describe {@link #cachedAnalysis} at all.
+     * regeneration. {@link #updateSaveAnalysisButtonState()} already keeps the button
+     * disabled unless {@link #analysisMatchesSavedMap} - this method's leading check
+     * is a defensive backstop only, not the actual gate.
      */
     private void saveAnalysis() {
-        if (currentPath == null || cachedAnalysis == null) {
+        if (currentPath == null || cachedAnalysis == null || !analysisMatchesSavedMap) {
             return; // button is disabled in this case; defensive no-op if invoked anyway
-        }
-        if (dirty) {
-            var confirm = new Alert(AlertType.CONFIRMATION,
-                    "The map has unsaved changes. The saved analysis file will record the *last saved* "
-                            + "map file's hash, which won't match your current edits. Save the map first "
-                            + "(or Recompute analysis after saving) for a consistent result.\n\n"
-                            + "Save analysis anyway?",
-                    ButtonType.OK, ButtonType.CANCEL);
-            if (confirm.showAndWait().filter(button -> button == ButtonType.OK).isEmpty()) {
-                return;
-            }
         }
         var chooser = new FileChooser();
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Analysis JSON", "*.analysis.json"));
@@ -627,6 +646,20 @@ public final class MapEditorApp extends Application {
 
     // ---- Document lifecycle -------------------------------------------------------
 
+    /**
+     * Installs a new document as the editor's working state. Deliberately does
+     * <em>not</em> call {@link #recomputeAnalysis} itself, even though "map loaded"
+     * is one of its two triggers (the other being the explicit button) - every
+     * caller here still has to settle {@link #currentPath} and {@link #dirty} to
+     * their final values for the new document *after* this returns, and {@link
+     * #recomputeAnalysis} reads {@link #dirty} to decide whether the result is safe
+     * to save. Calling it from in here would read the outgoing document's stale
+     * {@code dirty} value instead. Each caller ({@link #start}, {@link #newMap},
+     * {@link #openMap}) calls {@link #recomputeAnalysis} itself, right after
+     * settling those fields.
+     *
+     * @param newDocument the document to make current
+     */
     private void setDocument(MapDocument newDocument) {
         document = newDocument;
         currentCellSymbol = document.cellTypes().get(0).symbol();
@@ -634,11 +667,6 @@ public final class MapEditorApp extends Application {
         zoneMirrorPartner.clear(); // symbols are per-map; a new/loaded map starts unpaired
         refreshPalette();
         afterGridChange();
-        // "Map loaded" is one of the two triggers for recomputing the Analysis view
-        // (see recomputeAnalysis's javadoc) - the other is the explicit button. A
-        // brand-new blank map has no T_SPAWN/CT_SPAWN yet, so this routinely fails
-        // quietly (showErrors=false) until the author paints spawns.
-        recomputeAnalysis(false);
     }
 
     /**
@@ -654,8 +682,16 @@ public final class MapEditorApp extends Application {
         selectZoneSymbol(currentZoneSymbol);
     }
 
-    /** Refreshes everything a grid edit (paint, undo/redo, resize) can affect. */
+    /**
+     * Refreshes everything a grid edit (paint, undo/redo, resize) can affect,
+     * including invalidating {@link #analysisMatchesSavedMap} - any grid edit means
+     * {@link #cachedAnalysis} (computed from whatever the document looked like
+     * before this edit) no longer matches the document, so "Save analysis" must be
+     * disabled again until the next {@link #recomputeAnalysis}.
+     */
     private void afterGridChange() {
+        analysisMatchesSavedMap = false;
+        updateSaveAnalysisButtonState();
         undoButton.setDisable(!document.canUndo());
         redoButton.setDisable(!document.canRedo());
         updateTitle();
@@ -698,7 +734,7 @@ public final class MapEditorApp extends Application {
                 currentPath = null;
                 dirty = false;
                 updateTitle();
-                updateSaveAnalysisButtonState();
+                recomputeAnalysis(false); // "map loaded" trigger; also updates the save-analysis button state
             }
         });
     }
@@ -783,7 +819,7 @@ public final class MapEditorApp extends Application {
             currentPath = file.toPath();
             dirty = false;
             updateTitle();
-            updateSaveAnalysisButtonState();
+            recomputeAnalysis(false); // "map loaded" trigger; also updates the save-analysis button state
         } catch (RuntimeException error) {
             new Alert(AlertType.ERROR, "Could not open " + file.getName() + ":\n" + error.getMessage()).showAndWait();
         }
@@ -1427,5 +1463,30 @@ public final class MapEditorApp extends Application {
     /** Exercises one rectangle fill (with mirroring, if active) without a real mouse event. */
     void fillRectWithMirrorForTest(int x0, int y0, int x1, int y1) {
         fillRectWithMirror(x0, y0, x1, y1);
+    }
+
+    /** Sets {@link #currentPath} directly, without going through "Open Map…"/"Save Map As…". */
+    void setCurrentPathForTest(Path path) {
+        this.currentPath = path;
+    }
+
+    /** Sets {@link #dirty} directly, mirroring what a real paint/undo/redo does alongside
+     *  {@link #afterGridChange()} - needed since the {@code *ForTest} paint hooks above
+     *  mutate {@link #document} directly and don't themselves flip {@link #dirty} the way
+     *  a real mouse event (handled in {@link #handlePress}) does. */
+    void markDirtyForTest() {
+        this.dirty = true;
+    }
+
+    /** Runs {@link #recomputeAnalysis} without clicking the "Recompute analysis" button. */
+    void recomputeAnalysisForTest(boolean showErrors) {
+        recomputeAnalysis(showErrors);
+    }
+
+    /** Runs {@link #saveMap} without going through "Save Map"/its Ctrl+S accelerator - the
+     *  real code path a "Save analysis after editing" regression check needs, since it's
+     *  the one place {@link #dirty} flips back to false outside of a fresh document. */
+    void saveMapForTest() {
+        saveMap();
     }
 }

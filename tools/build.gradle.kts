@@ -22,6 +22,18 @@ tasks.register<JavaExec>("desktopSmokeCheck") {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
+// Batch-regenerates every data/maps/*.json map's stamped MapAnalysis file under
+// data/maps/analysis/ - run after any change to the analyzer or to a bundled map.
+tasks.register<JavaExec>("regenerateMapAnalysis") {
+    dependsOn(tasks.classes)
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("io.github.unofficialret3.cssim.tools.mapeditor.RegenerateAnalysisCli")
+    args(
+        rootProject.layout.projectDirectory.dir("data/maps").asFile.absolutePath,
+        rootProject.layout.projectDirectory.dir("data/maps/analysis").asFile.absolutePath
+    )
+}
+
 dependencies {
     implementation(project(":engine"))
 }

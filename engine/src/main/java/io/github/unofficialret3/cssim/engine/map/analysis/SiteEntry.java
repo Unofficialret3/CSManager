@@ -23,10 +23,13 @@ import java.util.Objects;
  * @param stagingPoint the frontier cell with the lowest travel time to reach without
  *                     entering the site — the natural last stop before peeking in;
  *                     must be one of {@code cells}
- * @param holdPosition the doorway — a position outside line of sight of the site,
- *                     past the point where a defender would first become visible
- *                     while backing away; falls back to {@code stagingPoint} when no
- *                     such position exists within the search bound
+ * @param holdPosition the doorway — a cell on this entry's own shortest path from
+ *                     {@code stagingPoint} back toward {@code side}'s spawn, about
+ *                     5 ticks past the last cell on that path that can still see
+ *                     {@code stagingPoint} (so it is out of sight of it; stops short
+ *                     at the path's end, and never enters either site zone); equals
+ *                     {@code stagingPoint} when the whole path back stays in sight
+ *                     of it
  */
 public record SiteEntry(ZoneId site, Side side, ZoneId derivedZoneId, List<GridPosition> cells,
         GridPosition stagingPoint, GridPosition holdPosition) {

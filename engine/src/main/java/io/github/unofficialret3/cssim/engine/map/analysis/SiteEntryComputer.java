@@ -4,16 +4,15 @@ import io.github.unofficialret3.cssim.engine.core.Side;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.GridPosition;
 import io.github.unofficialret3.cssim.engine.map.LineOfSight;
+import io.github.unofficialret3.cssim.engine.map.Pathfinder;
 import io.github.unofficialret3.cssim.engine.map.SightBlocker;
 import io.github.unofficialret3.cssim.engine.map.StaticSightBlocker;
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -32,33 +31,21 @@ public final class SiteEntryComputer {
     private static final int[][] DIRECTIONS_4 = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
 
     /** The two canonical site zone names, hardcoded the same way {@code
-     *  ControlPointComputer#GIVEN_ZONES} hardcodes them — a doorway candidate must
-     *  never be a cell belonging to EITHER site, not just the site this particular
-     *  entry happens to be for, or the search can wander through one site's open
-     *  interior and surface a "hold position" that's actually inside the other
-     *  site. */
+     *  ControlPointComputer#GIVEN_ZONES} hardcodes them — the doorway backtrace
+     *  stops before entering a cell of EITHER site, so a hold position can never
+     *  land inside a site zone. */
     private static final Set<String> SITE_ZONE_NAMES = Set.of("A_SITE", "B_SITE");
 
-    /** Bound on the doorway flood-fill's reach past the frontier, in ticks of the
-     *  search's own entry-local distance field (distance from THIS entry's frontier
-     *  cells, not from the site or from spawn — see {@link #compute}'s use of
-     *  {@link GridMap#withDerivedZones}): generous enough to cross a real corridor
-     *  and find a genuine visibility break, without letting the search wander far
-     *  from the entry it belongs to. 80 ticks (roughly 80 cells of orthogonal
-     *  movement) was chosen empirically against Map1-7: comfortably larger than any
-     *  single doorway-to-visibility-boundary span observed on those maps, while
-     *  still small enough that a hold position never lands outside its own entry's
-     *  immediate corridor. Unsourced placeholder, tunable in gate 4 alongside the
-     *  rest of this package's thresholds (see {@link
-     *  ControlPointComputer#ROUTE_SLACK_TICKS} for the same convention). */
-    static final double DOORWAY_SEARCH_MAX_TICKS = 80.0;
-
-    /** How far past the visibility boundary (the last cell, walking away from the
-     *  frontier, that can still see back into it) to place the hold position, in
-     *  ticks — roughly 3-5 cells further back than the visibility boundary, using
-     *  tick-cost as a proxy for cell count since orthogonal movement costs ~1
+    /** How far past the visibility boundary (the last cell on the backward path
+     *  that can still see the staging point) to place the hold position, in ticks
+     *  of path step cost — roughly 4-5 cells, since orthogonal movement costs 1
      *  tick/cell. Unsourced placeholder, tunable in gate 4. */
     static final double DOORWAY_BUFFER_TICKS = 5.0;
+
+    /** Defensive cap on {@link #backwardPath}'s length — far longer than any real
+     *  spawn-to-site route (Map1-7 are at most ~100x100 cells), so hitting it means
+     *  a bug, and {@link #backwardPath} throws rather than truncating silently. */
+    static final int MAX_BACKTRACE_STEPS = 2000;
 
     /**
      * Computes {@code site}'s disjoint entries for {@code side}.
@@ -68,24 +55,18 @@ public final class SiteEntryComputer {
      * @param side             which side's reachability gates entry membership
      * @param sideTravelTime   {@code side}'s travel-time field (must be sized for
      *                         {@code map})
-     * @param siteDistanceField distance-from-{@code site} field (must be sized for
-     *                         {@code map}); kept for API stability with {@link
-     *                         MapAnalyzer}'s call sites and validated like every
-     *                         other argument, but the doorway search itself now
-     *                         measures distance from each entry's OWN frontier
-     *                         (computed internally per entry) rather than distance
-     *                         from the site — see {@link SiteEntry#holdPosition()}
      * @return this site's entries for {@code side}, in first-discovered order;
      *         empty if the site has no frontier cell reachable by {@code side}
-     * @throws NullPointerException if any argument is null
+     * @throws NullPointerException  if any argument is null
+     * @throws IllegalStateException if an entry's doorway backtrace exceeds
+     *                               {@link #MAX_BACKTRACE_STEPS} (never expected on
+     *                               a real map — see {@link #backwardPath})
      */
-    public static List<SiteEntry> compute(GridMap map, ZoneId site, Side side, TravelTimeField sideTravelTime,
-            TravelTimeField siteDistanceField) {
+    public static List<SiteEntry> compute(GridMap map, ZoneId site, Side side, TravelTimeField sideTravelTime) {
         Objects.requireNonNull(map, "map");
         Objects.requireNonNull(site, "site");
         Objects.requireNonNull(side, "side");
         Objects.requireNonNull(sideTravelTime, "sideTravelTime");
-        Objects.requireNonNull(siteDistanceField, "siteDistanceField");
 
         List<GridPosition> siteCells = map.walkableCellsInZone(site);
         Set<GridPosition> siteCellSet = new LinkedHashSet<>(siteCells);
@@ -142,9 +123,7 @@ public final class SiteEntryComputer {
                     staging = cell;
                 }
             }
-            TravelTimeField localFrontierField = entryLocalDistanceField(map, site, side, index, component);
-            GridPosition holdPosition = computeHoldPosition(map, component, staging, sideTravelTime,
-                    localFrontierField, blockers);
+            GridPosition holdPosition = computeHoldPosition(map, staging, sideTravelTime, blockers);
             ZoneId derivedId = new ZoneId("__derived:" + site.value() + "_" + side + "_ENTRY_" + index);
             result.add(new SiteEntry(site, side, derivedId, component, staging, holdPosition));
             index++;
@@ -153,167 +132,110 @@ public final class SiteEntryComputer {
     }
 
     /**
-     * Builds the entry-local distance field the doorway search walks against:
-     * distance from THIS entry's own frontier {@code cells}, not from the site.
-     * Registers a throwaway derived zone (never exposed beyond this method) so
-     * {@link TravelTimeComputer} can run its ordinary multi-source Dijkstra from
-     * exactly that cell set — the same technique {@link GridMap#withDerivedZones}
-     * exists to support. Fixes the earlier version's bug where a site-wide distance
-     * field let the doorway search span most of an open map, since site-relative
-     * distance can grow arbitrarily slowly while walking around a large connected
-     * room.
+     * Finds one entry's hold position (doorway) by tracing this entry's own
+     * shortest path backward from {@code staging} toward {@code side}'s spawn and
+     * stepping a small buffer past the point where that path loses sight of
+     * {@code staging}. Tracing one literal route — rather than searching a radius
+     * around the frontier — is what keeps the result on THIS entry's own approach
+     * corridor: a radius search, however its distance is measured, reaches sibling
+     * entries' corridors and other sites' approaches on real maps, and ignores
+     * which side it is computing for. See {@link SiteEntry#holdPosition()}.
      *
-     * @param map       the map to analyze
-     * @param site      the site this entry belongs to (only used to name the
-     *                  throwaway zone uniquely)
-     * @param side      this entry's side (only used to name the throwaway zone)
-     * @param index     this entry's index among {@code site}/{@code side}'s
-     *                  entries (only used to name the throwaway zone)
-     * @param frontierCells this entry's frontier cells, the field's sources
-     * @return distance in ticks from {@code frontierCells}, {@link
-     *         Double#POSITIVE_INFINITY} for any cell unreachable from them
+     * <ol>
+     *   <li>{@link #backwardPath}: gradient descent on {@code sideTravelTime} from
+     *       {@code staging} to the spawn.</li>
+     *   <li>The visibility boundary is the LAST path cell that still has line of
+     *       sight to {@code staging} — so every cell past it, the hold included, is
+     *       out of sight of it.</li>
+     *   <li>If that is the path's last cell (the whole route back is one open
+     *       sightline, e.g. a short connector straight from spawn), there is no
+     *       doorway: return {@code staging}.</li>
+     *   <li>Otherwise walk {@link #DOORWAY_BUFFER_TICKS} of step cost further
+     *       along the path, stopping early at the path's end, and return that
+     *       cell.</li>
+     * </ol>
+     *
+     * @param map            the map to search
+     * @param staging        this entry's staging point (the path's start and the
+     *                       fallback value)
+     * @param sideTravelTime {@code side}'s travel-time field — the same field that
+     *                       chose {@code staging}
+     * @param blockers       sight blockers for the LOS checks against {@code
+     *                       staging}
+     * @return the entry's hold position, or {@code staging} if the backward path
+     *         never loses sight of it
      */
-    private static TravelTimeField entryLocalDistanceField(GridMap map, ZoneId site, Side side, int index,
-            List<GridPosition> frontierCells) {
-        ZoneId localZoneId = new ZoneId("__doorway_local:" + site.value() + "_" + side + "_" + index);
-        GridMap localMap = map.withDerivedZones(Map.of(localZoneId, frontierCells));
-        return TravelTimeComputer.compute(localMap, localZoneId);
+    private static GridPosition computeHoldPosition(GridMap map, GridPosition staging,
+            TravelTimeField sideTravelTime, List<SightBlocker> blockers) {
+        List<GridPosition> path = new ArrayList<>();
+        List<Double> cumulativeCost = new ArrayList<>();
+        backwardPath(map, staging, sideTravelTime, path, cumulativeCost);
+
+        int boundary = 0;
+        for (int i = 1; i < path.size(); i++) {
+            if (LineOfSight.isVisible(path.get(i), staging, blockers)) {
+                boundary = i;
+            }
+        }
+        if (boundary == path.size() - 1) {
+            return staging;
+        }
+        double target = cumulativeCost.get(boundary) + DOORWAY_BUFFER_TICKS;
+        for (int i = boundary + 1; i < path.size(); i++) {
+            if (cumulativeCost.get(i) >= target) {
+                return path.get(i);
+            }
+        }
+        return path.get(path.size() - 1);
     }
 
     /**
-     * Finds one entry's hold position (doorway): a real position further back in the
-     * corridor than {@code stagingPoint}, out of sight of the site and ready to
-     * react rather than sitting at the visibility boundary. Implements the
-     * flood-fill/LOS-boundary/buffer algorithm documented on {@link SiteEntry
-     * #holdPosition()}.
+     * Traces the shortest path from {@code start} back toward the source of {@code
+     * sideTravelTime} (that side's spawn) by greedy gradient descent: each step
+     * moves to the {@link Pathfinder#walkableNeighbors} neighbor with the strictly
+     * lowest travel time, ties broken by {@code walkableNeighbors}' own fixed
+     * direction order (first minimum wins). Travel time strictly decreases each
+     * step, so the walk cannot loop; it stops at a cell with no strictly lower
+     * neighbor (the spawn), before stepping onto any cell of either site (a
+     * defensive stop — the path leads away from the site and should not re-enter
+     * one), or after {@link #MAX_BACKTRACE_STEPS} steps.
      *
-     * @param map              the map to search
-     * @param component        this entry's frontier cells
-     * @param staging          this entry's staging point (the fallback value)
-     * @param sideTravelTime   {@code side}'s travel-time field, gating flood-fill
-     *                         reachability exactly like the frontier itself
-     * @param localFrontierField distance from THIS entry's own frontier — both the
-     *                         flood-fill's bound and the buffer's unit
-     * @param blockers         sight blockers for the LOS checks against {@code
-     *                         component}'s cells
-     * @return the entry's hold position, or {@code staging} if no candidate cell
-     *         qualifies
+     * @param map            the map to walk
+     * @param start          the path's first cell
+     * @param sideTravelTime the field to descend
+     * @param path           receives the path, {@code start} first
+     * @param cumulativeCost receives, per path cell, the summed {@link
+     *                       Pathfinder.Neighbor#stepCost()} from {@code start}
+     * @throws IllegalStateException if the walk hits {@link #MAX_BACKTRACE_STEPS}
+     *                               — never expected on a real map; failing loudly
+     *                               beats silently truncating the path
      */
-    private static GridPosition computeHoldPosition(GridMap map, List<GridPosition> component, GridPosition staging,
-            TravelTimeField sideTravelTime, TravelTimeField localFrontierField, List<SightBlocker> blockers) {
-        List<GridPosition> candidates = floodFillCandidates(map, component, sideTravelTime, localFrontierField);
-        if (candidates.isEmpty()) {
-            return staging;
-        }
-
-        List<GridPosition> sorted = new ArrayList<>(candidates);
-        sorted.sort(Comparator.comparingDouble((GridPosition p) -> localFrontierField.at(p))
-                .thenComparingInt(GridPosition::y)
-                .thenComparingInt(GridPosition::x));
-
-        Double lastVisibleTicks = null;
-        for (GridPosition candidate : sorted) {
-            boolean visible = false;
-            for (GridPosition frontierCell : component) {
-                if (LineOfSight.isVisible(candidate, frontierCell, blockers)) {
-                    visible = true;
-                    break;
+    private static void backwardPath(GridMap map, GridPosition start, TravelTimeField sideTravelTime,
+            List<GridPosition> path, List<Double> cumulativeCost) {
+        GridPosition current = start;
+        double cost = 0.0;
+        path.add(current);
+        cumulativeCost.add(cost);
+        for (int step = 0; step < MAX_BACKTRACE_STEPS; step++) {
+            Pathfinder.Neighbor best = null;
+            double bestTicks = sideTravelTime.at(current);
+            for (Pathfinder.Neighbor neighbor : Pathfinder.walkableNeighbors(map, current)) {
+                double ticks = sideTravelTime.at(neighbor.position());
+                if (ticks < bestTicks) {
+                    best = neighbor;
+                    bestTicks = ticks;
                 }
             }
-            if (visible) {
-                lastVisibleTicks = localFrontierField.at(candidate);
+            if (best == null || isEitherSite(map, best.position().x(), best.position().y())) {
+                return;
             }
+            current = best.position();
+            cost += best.stepCost();
+            path.add(current);
+            cumulativeCost.add(cost);
         }
-
-        double visibilityBoundaryTicks;
-        if (lastVisibleTicks != null) {
-            visibilityBoundaryTicks = lastVisibleTicks;
-        } else {
-            // No candidate has LOS to any frontier cell at all - geometrically
-            // unusual (the very first cell past the frontier already can't see it)
-            // but possible; the frontier's own distance from itself is 0, i.e.
-            // "immediately out of sight."
-            visibilityBoundaryTicks = 0.0;
-        }
-
-        double targetTicks = visibilityBoundaryTicks + DOORWAY_BUFFER_TICKS;
-
-        GridPosition best = null;
-        double bestDiff = Double.POSITIVE_INFINITY;
-        boolean anyAtOrBeyondTarget = false;
-        for (GridPosition candidate : sorted) {
-            double distance = localFrontierField.at(candidate);
-            if (distance >= targetTicks) {
-                anyAtOrBeyondTarget = true;
-            }
-            double diff = Math.abs(distance - targetTicks);
-            if (best == null || diff < bestDiff
-                    || (diff == bestDiff && (candidate.y() < best.y()
-                            || (candidate.y() == best.y() && candidate.x() < best.x())))) {
-                best = candidate;
-                bestDiff = diff;
-            }
-        }
-
-        if (!anyAtOrBeyondTarget) {
-            return staging;
-        }
-        return best;
-    }
-
-    /**
-     * Flood-fills outward from {@code component} (this entry's frontier), away from
-     * both sites, along walkable 4-directional adjacency gated the same way frontier
-     * cells are gated (reachable per {@code sideTravelTime}) and bounded by {@link
-     * #DOORWAY_SEARCH_MAX_TICKS} of {@code localFrontierField}. The frontier cells
-     * themselves are never included in the result, and neither is any cell
-     * belonging to {@link #SITE_ZONE_NAMES} — this entry's own site AND the other
-     * site, so the search can never surface a "hold position" inside either site's
-     * interior even if an open room lets the flood-fill reach one.
-     *
-     * @param map              the map to search
-     * @param component        this entry's frontier cells (the flood-fill's seeds)
-     * @param sideTravelTime   {@code side}'s travel-time field
-     * @param localFrontierField distance from this entry's own frontier, this
-     *                         search's ordering and bound
-     * @return every candidate cell found, in flood-fill discovery order
-     */
-    private static List<GridPosition> floodFillCandidates(GridMap map, List<GridPosition> component,
-            TravelTimeField sideTravelTime, TravelTimeField localFrontierField) {
-        boolean[][] visited = new boolean[map.height()][map.width()];
-        ArrayDeque<GridPosition> queue = new ArrayDeque<>();
-        for (GridPosition frontierCell : component) {
-            visited[frontierCell.y()][frontierCell.x()] = true;
-            queue.add(frontierCell);
-        }
-        List<GridPosition> candidates = new ArrayList<>();
-        while (!queue.isEmpty()) {
-            GridPosition current = queue.poll();
-            for (int[] direction : DIRECTIONS_4) {
-                int nx = current.x() + direction[0];
-                int ny = current.y() + direction[1];
-                if (nx < 0 || nx >= map.width() || ny < 0 || ny >= map.height()) {
-                    continue;
-                }
-                if (visited[ny][nx]) {
-                    continue;
-                }
-                if (!map.cellAt(nx, ny).walkable() || isEitherSite(map, nx, ny)) {
-                    continue;
-                }
-                GridPosition neighbor = new GridPosition(nx, ny);
-                if (!Double.isFinite(sideTravelTime.at(neighbor))) {
-                    continue;
-                }
-                if (localFrontierField.at(neighbor) > DOORWAY_SEARCH_MAX_TICKS) {
-                    continue;
-                }
-                visited[ny][nx] = true;
-                candidates.add(neighbor);
-                queue.add(neighbor);
-            }
-        }
-        return candidates;
+        throw new IllegalStateException("backward path from " + start + " exceeded "
+                + MAX_BACKTRACE_STEPS + " steps");
     }
 
     /**

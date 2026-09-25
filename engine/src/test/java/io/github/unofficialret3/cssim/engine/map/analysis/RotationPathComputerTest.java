@@ -21,10 +21,8 @@ class RotationPathComputerTest {
         cells[0][4] = new Cell(true, false, new ZoneId("B_SITE"), false);
         GridMap map = GridMapLoader.loadForTesting(new MapId("rotation-test"), 32, 5, 1, cells);
         TravelTimeField ctField = TravelTimeComputer.compute(map, new ZoneId("A_SITE")); // stand-in source
-        List<SiteEntry> aEntries = SiteEntryComputer.compute(map, new ZoneId("A_SITE"), Side.CT, ctField,
-                TravelTimeComputer.compute(map, new ZoneId("A_SITE")));
+        List<SiteEntry> aEntries = SiteEntryComputer.compute(map, new ZoneId("A_SITE"), Side.CT, ctField);
         List<SiteEntry> bEntries = SiteEntryComputer.compute(map, new ZoneId("B_SITE"), Side.CT,
-                TravelTimeComputer.compute(map, new ZoneId("B_SITE")),
                 TravelTimeComputer.compute(map, new ZoneId("B_SITE")));
 
         List<GridPosition> path = RotationPathComputer.compute(map, new ZoneId("A_SITE"), new ZoneId("B_SITE"),

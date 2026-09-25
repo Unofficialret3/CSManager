@@ -348,7 +348,14 @@ public final class ViewerApp extends Application {
         log.setId("round-log");
         log.setPrefRowCount(6);
         var events = new TitledPane("Round events", log);
-        var top = new VBox(10, setup, controls, status, visibility);
+        var fullMatch = new Button("Open full match");
+        fullMatch.setId("open-full-match");
+        fullMatch.setOnAction(event -> {
+            playback.stop(); play.setText("Play");
+            try { new MatchApp().start(new Stage()); }
+            catch (Exception failure) { new Alert(Alert.AlertType.ERROR, failure.getMessage()).showAndWait(); }
+        });
+        var top = new VBox(10, setup, controls, fullMatch, status, visibility);
         top.setPadding(new Insets(12));
         var root = new BorderPane(middle, top, null, events, null);
         root.setStyle("-fx-base: #202b38; -fx-background: #141c26; -fx-control-inner-background: #18222e;"

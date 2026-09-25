@@ -1,0 +1,12 @@
+{
+  "runtimeSha256": {
+    "batch/build/install/batch/lib/batch-0.1.0.jar": "f16f998fa8b612e19231e48144c733b2e5c6c92b12df43a9817b82fd0498de6a",
+    "batch/build/install/batch/lib/engine-0.1.0.jar": "5108d680ad300ff438f598d89244eb0477ddbc3a06a595c7d47bb15d30d4a76b"
+  },
+  "validationEqualsVerification": {
+    "control_01.csv": "30b99110c49cef433e39ba6d4d5a302cc986484e27bba822e8244236f25571f1",
+    "Map1.csv": "7d1e10fc78b6d3655dbdcfedb9c9eecd0ffdf1d1a7afeae6362285d22a534ba9",
+    "manifest.json": "dc748b67e3488cb73bb7b97d2908c27507b9c2f801cac6755d33fd708ed90516"
+  },
+  "note": "Final build: Javadocs and redundant schema-check cleanup only after measurement; all 16 rerun match rows/event hashes identical. Verification uses common.parallelism=1 versus original 4; independent-match scheduling only."
+}

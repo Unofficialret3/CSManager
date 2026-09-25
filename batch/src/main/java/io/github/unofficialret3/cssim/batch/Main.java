@@ -30,6 +30,7 @@ public final class Main {
      * @return zero on success, two on invalid input or I/O failure
      */
     public static int execute(String[] args, PrintStream out, PrintStream err) {
+        if (args.length > 0 && args[0].equals("match")) return MatchCli.execute(java.util.Arrays.copyOfRange(args,1,args.length),out,err);
         try {
             Map<String,String> options = parse(args);
             if (options.containsKey("help")) { out.println(help()); return 0; }
@@ -160,6 +161,7 @@ public final class Main {
                 Audit:   --audit-out NEW_DIR writes read-only geometry/action/combat/death diagnostics, serially.
                 Outputs: raw rounds, sibling -summary.csv and -players.csv. Undefined rates are blank.
                          One sample is one independent round; full matches arrive in Block J.
+                Full match: batch match --help (series, replay, map diagnostics; separate from round mode).
                 --demo retains the C5 single-round text log. --help prints this text.
                 """;
     }

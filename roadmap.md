@@ -1905,6 +1905,14 @@ Fünf Taktiken × 24+ Runden manuell wählen ist viel Klickarbeit. Der IGL-Vorsc
 
 ### Block J — Vollständiges Match
 
+**Aktueller Abschlussplan A–J (einschließlich J):**
+[`THROUGH-J-COMPLETION.md`](docs/j/THROUGH-J-COMPLETION.md) konsolidiert die noch
+offenen Technik-, F7/G3/H5-/Armor-/Effekt-Kalibrierungs-, Map-/Taktik- und menschlichen
+Abnahme-Gates. Aktiver Pool ist auf Nutzerwunsch jetzt **Map1–Map7**
+(`data/match-pools/active-v1.json`). Auswahl ist keine Map-Abnahme; Prüfung ist vom
+Nutzer ausdrücklich auf später verschoben. Map2–Map7 benötigen noch eigene Taktiken.
+Diagnose-/CI-Läufe wählen weiter explizit den historischen Diagnosepool.
+
 **Implementierung begonnen (2026-09-24):**
 [`J-prework.md`](J-prework.md) beschreibt Architektur, Regel-Snapshot, Umsetzungsschritte,
 Abnahmekriterien und die kritische Prüfung des Ansatzes. J-00s Regel-Snapshot und die
@@ -1963,6 +1971,41 @@ getrennt von der Vor-J-`Statistics` (die J-Streams explizit zurückweist), nicht
 Ersatz. Die neutrale Python-Adapter-Abgleichprüfung ist in diesem Schritt explizit
 nicht erfolgt (als eigener Folgeschritt markiert). Siehe
 [`J-08-review.md`](docs/j/J-08-review.md).
+
+**J-09 (Druck/Composure) implementiert:** Ein unveränderlicher öffentlicher
+Rundenkontext liefert Score, aktuelle Seiten, OT-Block und Map-Point. Nur das vorhandene
+Entscheidungsrauschen erhält diesen Match-Druck; Composure bestimmt dessen Steigung,
+Consistency weiterhin das Grundniveau, ohne zusätzlichen RNG-Zug. Rollen-/Utility-Druck
+bleibt unverändert numerisch. Alte Roster erhalten Composure 50; neue Attribut-/Replay-
+Schemas sind explizit versioniert. Alte Replays benötigen die zugehörige Engine-Version.
+Mechanische Tests und ein vorab deklarierter Held-out-Pilot stehen in
+[`J-09-review.md`](docs/j/J-09-review.md). Koeffizienten bleiben unkalibrierte
+Simulatorannahmen; Karriereerfahrung und Turnierstufe bleiben neutral. Keine J1–J6-
+Gesamtabnahme oder universelle Winrate-Verbesserung wird daraus abgeleitet.
+
+
+**J-10 (Viewer/Batch und Map-Diagnostik) implementiert, 2026-09-25:** CLI und
+Desktop nutzen denselben gepaceten Series-Consumer. Veto, Seitenwahl, Buy-/Taktik-
+Overrides, Auto, Reset sowie vollständige und Prefix-Replays sind integriert;
+886 Java-Tests und echte Desktop-Smokes bestehen. BO3/BO5-Evidenz und Review:
+[`J-10-review.md`](docs/j/J-10-review.md). Die sieben Diagnose-Slots enthalten nur
+zwei Geometrien. Loader/Erreichbarkeit, Reise-/Rotationszeiten, Alternativpfad-Probes,
+Taktikabdeckung und Encounter-Zeiten sind geprüft bzw. ausgewiesen; auf beiden Maps
+fehlt ein autorisierter T-B-Execute. Echtes Sieben-Map-Pool, menschliche Spiel-/Map-
+Abnahme und J-11-Gesamtkampagne bleiben offen.
+
+**J-11 (map-unabhängiger technischer Teil) lokal geprüft, 2026-09-25:** Der unabhängige
+Python-Reducer gleicht rohe Events gegen alle Java-Runden-/Spieler-/Economy-Metriken
+sowie Ledger und Scores ab; die J-08-Adapter-Lücke ist damit geschlossen. Ein vorab
+festgelegter, eingefrorener 20-BO3-Smoke umfasst 1.289 Runden, davon 105 OT, ohne
+Abbruch. Seriell, zwei parallele unabhängige Serien und Ein-Tick-Replay liefern gleiche
+Event-, Statistik- und vollständige Replay-Hashes. Replay erhält jetzt die ursprüngliche
+RECOMMENDED/OVERRIDE-Herkunft; Null-Runden-Abbrüche bleiben exportierbar.
+888 Java-Tests, 49 Python-Tests (ein weiterer optional übersprungen) und drei echte
+Desktop-Smokes bestehen. Review/Evidenz: [`J-11-review.md`](docs/j/J-11-review.md).
+Die Drei-OS-CI-Vergleichsstufe ist eingerichtet, aber Windows/Linux-Ausführung wurde
+noch nicht beobachtet. Benutzer-Maps bleiben unverändert; finale Pool-/Spielgefühl-
+Abnahme sowie map-abhängige Kalibrierung/G/H5-/Pressure-Kampagnen bleiben offen.
 
 Keine J1–J6-Abnahme wird vorweggenommen. Die Roadmap bleibt maßgeblich.
 

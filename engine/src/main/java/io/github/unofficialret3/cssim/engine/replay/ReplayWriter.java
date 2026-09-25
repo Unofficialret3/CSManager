@@ -35,7 +35,7 @@ import java.util.Objects;
  */
 public final class ReplayWriter {
 
-    private static final int SCHEMA_VERSION = 2;
+    private static final int SCHEMA_VERSION = 3;
 
     private ReplayWriter() {
     }
@@ -72,7 +72,7 @@ public final class ReplayWriter {
         Map<String, Object> root = new LinkedHashMap<>();
         root.put("schemaVersion", SCHEMA_VERSION);
         root.put("contentHash", RoundContent.hash(roundSetup));
-        root.put("policy", "I-v1-executable-tactics");
+        root.put("policy", io.github.unofficialret3.cssim.engine.ai.TacticalAi.PRESSURE_POLICY);
         root.put("tactics", io.github.unofficialret3.cssim.engine.tactics.TacticsJson.encode(roundSetup.tactics()));
         root.put("seed", Long.toString(seed));
         root.put("mapId", roundSetup.map().mapId().value());
@@ -142,6 +142,7 @@ public final class ReplayWriter {
         result.put("communication", attributes.communication());
         result.put("discipline", attributes.discipline());
         result.put("leadership", attributes.leadership());
+        result.put("composure", attributes.composure());
         return result;
     }
 

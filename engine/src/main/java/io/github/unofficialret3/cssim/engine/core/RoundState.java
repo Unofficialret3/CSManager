@@ -22,6 +22,7 @@ public final class RoundState {
     private final GridMap map;
     private final List<Player> players;
     private final Bomb bomb;
+    private final RoundPressureContext pressureContext;
     private int roundTicksRemaining;
     private RoundOutcome outcome;
 
@@ -34,12 +35,31 @@ public final class RoundState {
      * @param bombCarrierId the T who starts the round carrying the bomb
      */
     public RoundState(RoundRules rules, GridMap map, List<Player> players, PlayerId bombCarrierId) {
+        this(rules, map, players, bombCarrierId, RoundPressureContext.NEUTRAL);
+    }
+
+    /** Starts a round with an immutable public score/importance snapshot.
+     * @param rules round timings
+     * @param map spatial input
+     * @param players actors in deterministic roster order
+     * @param bombCarrierId initial carrier
+     * @param pressureContext public context captured before this round
+     * @throws NullPointerException if pressureContext is null
+     */
+    public RoundState(RoundRules rules, GridMap map, List<Player> players, PlayerId bombCarrierId,
+            RoundPressureContext pressureContext) {
+        this.pressureContext = java.util.Objects.requireNonNull(pressureContext);
         this.rules = rules;
         this.map = map;
         this.players = players;
         this.bomb = new Bomb(rules, bombCarrierId);
         this.roundTicksRemaining = rules.roundTimeTicks();
     }
+
+    /** Returns the immutable pre-round score/importance context.
+     * @return public context; neutral for standalone diagnostics
+     */
+    public RoundPressureContext pressureContext() { return pressureContext; }
 
     /**
      * Returns the bomb's current state.

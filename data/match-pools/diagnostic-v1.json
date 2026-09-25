@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "name": "Diagnostic pool \u2014 repeated control/Map1 geometry",
+  "diagnostic": true,
+  "teamA": "../rosters/team_a.json",
+  "teamB": "../rosters/team_b.json",
+  "designateFirstIgl": true,
+  "rules": "../match-rules/simulator-mr12-v2.json",
+  "buyPolicy": "../match-rules/buy-policy-v1.json",
+  "maps": [
+    {
+      "id": "diagnostic_1",
+      "map": "../maps/control_01.json",
+      "tactics": [
+        "../tactics/phase-plans/control_01-hit-a.json",
+        "../tactics/phase-plans/control_01-default-a.json",
+        "../tactics/phase-plans/control_01-cover-a.json",
+        "../tactics/phase-plans/control_01-stack-a.json",
+        "../tactics/phase-plans/control_01-stack-b.json",
+        "../tactics/phase-plans/control_01-utility-a.json"
+      ]
+    },
+    {
+      "id": "diagnostic_2",
+      "map": "../maps/Map1.json",
+      "tactics": [
+        "../tactics/phase-plans/Map1-hit-a.json",
+        "../tactics/phase-plans/Map1-default-a.json",
+        "../tactics/phase-plans/Map1-cover-a.json",
+        "../tactics/phase-plans/Map1-stack-a.json",
+        "../tactics/phase-plans/Map1-stack-b.json",
+        "../tactics/phase-plans/Map1-utility-a.json"
+      ]
+    },
+    {
+      "id": "diagnostic_3",
+      "map": "../maps/control_01.json",
+      "tactics": [
+        "../tactics/phase-plans/control_01-hit-a.json",
+        "../tactics/phase-plans/control_01-default-a.json",
+        "../tactics/phase-plans/control_01-cover-a.json",
+        "../tactics/phase-plans/control_01-stack-a.json",
+        "../tactics/phase-plans/control_01-stack-b.json",
+        "../tactics/phase-plans/control_01-utility-a.json"
+      ]
+    },
+    {
+      "id": "diagnostic_4",
+      "map": "../maps/Map1.json",
+      "tactics": [
+        "../tactics/phase-plans/Map1-hit-a.json",
+        "../tactics/phase-plans/Map1-default-a.json",
+        "../tactics/phase-plans/Map1-cover-a.json",
+        "../tactics/phase-plans/Map1-stack-a.json",
+        "../tactics/phase-plans/Map1-stack-b.json",
+        "../tactics/phase-plans/Map1-utility-a.json"
+      ]
+    },
+    {
+      "id": "diagnostic_5",
+      "map": "../maps/control_01.json",
+      "tactics": [
+        "../tactics/phase-plans/control_01-hit-a.json",
+        "../tactics/phase-plans/control_01-default-a.json",
+        "../tactics/phase-plans/control_01-cover-a.json",
+        "../tactics/phase-plans/control_01-stack-a.json",
+        "../tactics/phase-plans/control_01-stack-b.json",
+        "../tactics/phase-plans/control_01-utility-a.json"
+      ]
+    },
+    {
+      "id": "diagnostic_6",
+      "map": "../maps/Map1.json",
+      "tactics": [
+        "../tactics/phase-plans/Map1-hit-a.json",
+        "../tactics/phase-plans/Map1-default-a.json",
+        "../tactics/phase-plans/Map1-cover-a.json",
+        "../tactics/phase-plans/Map1-stack-a.json",
+        "../tactics/phase-plans/Map1-stack-b.json",
+        "../tactics/phase-plans/Map1-utility-a.json"
+      ]
+    },
+    {
+      "id": "diagnostic_7",
+      "map": "../maps/control_01.json",
+      "tactics": [
+        "../tactics/phase-plans/control_01-hit-a.json",
+        "../tactics/phase-plans/control_01-default-a.json",
+        "../tactics/phase-plans/control_01-cover-a.json",
+        "../tactics/phase-plans/control_01-stack-a.json",
+        "../tactics/phase-plans/control_01-stack-b.json",
+        "../tactics/phase-plans/control_01-utility-a.json"
+      ]
+    }
+  ]
+}

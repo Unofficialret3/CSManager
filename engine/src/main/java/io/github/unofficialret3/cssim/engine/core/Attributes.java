@@ -4,15 +4,9 @@ package io.github.unofficialret3.cssim.engine.core;
  * A player's stable skill attributes (roadmap 1.8). Values are finite fractional numbers in 0–100, matching the
  * roadmap's own casual references ("Aim 85", "GameSense 50 vs. 90").
  *
- * Not yet the full 8-attribute roster from 1.8's "Start (Block C–G)" table:
- * {@code Composure} is listed there too, but its mechanic (Block G's pressure-response
- * state) doesn't exist yet — 1.8's actual rule is stricter than that table's grouping,
- * "Ein Attribut existiert nur, wenn genau eine Mechanik es liest." {@code Discipline}
- * joined with F6's role/disposition friction (see below); {@code Communication} joined
- * with E3's comms channel — the roster is nine attributes now, not the original
- * table's five/eight (the C3 {@code Aim} split below adds two beyond the original five,
- * and {@code Leadership} joined with roadmap I P5's {@code TeamPlanEvaluator} as the
- * ninth; {@code Composure} is still the one that hasn't joined).
+ * Composure joins with J-09 as the slope of tactical decision noise under pressure.
+ * Consistency remains its baseline; neutral Composure 50 preserves the old slope.
+ * Career experience and tournament stakes are not inferred from this attribute.
  *
  * {@code Aim} splits into three related attributes rather than one (a C3 refinement,
  * not yet in roadmap.md's original 1.8 table — see DECISIONS.md): {@code Aim} is the
@@ -50,8 +44,10 @@ package io.github.unofficialret3.cssim.engine.core;
  *                      applied to an estimated tactical value; never affects the IGL's
  *                      own style/risk preferences, and never a raw field read at a
  *                      call site
+ * @param composure pressure sensitivity of tactical score noise (J-09); higher values
+ *                  reduce the extra noise without changing the baseline
  */
-public record Attributes(double aim, double rifling, double awping, double reaction, double gameSense, double consistency, double communication, double discipline, double leadership) {
+public record Attributes(double aim, double rifling, double awping, double reaction, double gameSense, double consistency, double communication, double discipline, double leadership, double composure) {
 
     /** A neutral 50-everywhere baseline, useful for tests and early demos. */
     public static final Attributes AVERAGE = new Attributes(50, 50, 50, 50, 50, 50, 50, 50, 50);
@@ -91,6 +87,23 @@ public record Attributes(double aim, double rifling, double awping, double react
         this(aim, rifling, awping, reaction, gameSense, consistency, communication, discipline, 50);
     }
 
+    /** Creates attributes from a pre-J-09 roster, defaulting Composure to 50.
+     * @param aim universal aim
+     * @param rifling rifle skill
+     * @param awping sniper skill
+     * @param reaction reaction skill
+     * @param gameSense inference skill
+     * @param consistency baseline stability
+     * @param communication communication skill
+     * @param discipline role adherence
+     * @param leadership IGL reliability
+     * @throws IllegalArgumentException if any value is non-finite or outside [0, 100]
+     */
+    public Attributes(double aim, double rifling, double awping, double reaction, double gameSense,
+            double consistency, double communication, double discipline, double leadership) {
+        this(aim, rifling, awping, reaction, gameSense, consistency, communication, discipline, leadership, 50);
+    }
+
     /**
      * Validates that every attribute is in range.
      *
@@ -106,6 +119,7 @@ public record Attributes(double aim, double rifling, double awping, double react
         requireRange("communication", communication);
         requireRange("discipline", discipline);
         requireRange("leadership", leadership);
+        requireRange("composure", composure);
     }
 
     private static void requireRange(String name, double value) {

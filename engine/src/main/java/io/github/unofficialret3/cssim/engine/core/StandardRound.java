@@ -69,7 +69,7 @@ public final class StandardRound {
                 RoundRules.DEFAULT_DEFUSE_TICKS, RoundRules.DEFAULT_BOMB_FUSE_TICKS,
                 List.of(new ZoneId("A_SITE"), new ZoneId("B_SITE")));
         PlayerId carrier = players.stream().filter(p -> p.side() == Side.T).findFirst().orElseThrow().id();
-        RoundState round = new RoundState(rules, map, players, carrier);
+        RoundState round = new RoundState(rules, map, players, carrier, engine.roundPressureContext());
 
         // Side-first command assignment preserves tactics when team-A/B labels are swapped.
         List<Player> aiPlayers = Stream.concat(

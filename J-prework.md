@@ -1,12 +1,21 @@
 # Block J — Full-match implementation plan
 
 Status: accepted by the user; implementation started 2026-09-24. J-00 design snapshot
-and J-01–J-08 foundation/equipment/buy-planner/regulation/series-veto/replay-stats
+and J-01–J-10 foundation/equipment/buy-planner/regulation/series-veto/replay-stats/pressure/consumers
 slices are implemented; a full BO1/BO3/BO5 series with veto, halftime, overtime,
 side-conditioned opponent memory, full-series replay and event-derived statistics is
 mechanically available, running today against a placeholder seven-map pool since the
-real map pool does not exist yet (see roadmap.md's flagged gap).
+real map pool is being authored separately (see roadmap.md's flagged gap).
+J-11 map-independent technical work is now locally validated; cross-OS and final
+map/calibration acceptance remain open.
 Read `roadmap.md` first; it remains authoritative.
+
+**Active-pool update (2026-09-25):** Map1–Map7 are now selected in
+`data/match-pools/active-v1.json`; the user deferred map verification. Maps 2–7 still
+need authored tactics. Diagnostic acceptance tooling explicitly retains the old pool.
+The consolidated remaining work for **all of A–J**, including F7/G3/H5 and armor
+calibration gates, is [THROUGH-J-COMPLETION.md](docs/j/THROUGH-J-COMPLETION.md).
+
 
 This plan is intended both as a human review document and as a sequence of bounded
 AI implementation tasks. Its goal is a complete, replayable BO3 on our own maps,
@@ -492,10 +501,35 @@ Initial progress (2026-09-24):
   (`advanceToNextDecisionPoint()` throwing instead of reporting "now finished" right
   after the match's very last round) was found and fixed during implementation, the
   same bug *class* as J-07's `isFinished()` fix but in the replay driver this time.
-  Neutral Python-adapter reconciliation is explicitly not done in this slice — flagged
-  as a real, separately-scoped follow-up, not silently skipped. Review, critique log
-  and evidence: `docs/j/J-08-review.md`.
-- J-09–J-11 not started. Next: bounded pressure/Composure integration.
+  Neutral Python-adapter reconciliation was deferred in this slice and is now closed
+  by the J-11 independent raw-event checks below. Original review, critique log and
+  evidence: `docs/j/J-08-review.md`.
+- **J-09 bounded pressure/Composure implemented:** immutable round score/OT/map-point
+  context reaches actual tactical score noise; Composure controls its slope while
+  Consistency retains the baseline and no extra RNG draw is introduced. Legacy roster
+  schema 1 defaults to 50; roster schema 2 explicitly carries Composure. Replay behavior
+  changes are versioned (round 3, series/manifest 2) and older replays require their
+  pinned engine. Mechanical tests and a predeclared paired held-out mechanism pilot
+  are documented in `docs/j/J-09-review.md`; coefficients remain uncalibrated.
+- **J-10 consumer integration and map diagnostics implemented (2026-09-25):** shared
+  paced session, full-series CLI/exports and desktop veto/side/buy/tactic flows,
+  own-team projections, auto/reset/complete and prefix replay. 886 Java tests and
+  actual desktop checks pass; retained BO3/BO5 replay evidence is in
+  `data/calibration/2026-09-25-j10/`. See `docs/j/J-10-review.md`.
+  J6 acceptance remains open: seven diagnostic slots repeat two geometries; neither
+  has an authored T B-site execute, and human map/fun review has not occurred.
+- **J-11 map-independent technical work implemented and locally validated (2026-09-25):**
+  independent raw-event Python reconciliation closes the J-08 adapter gap; untouched
+  twins, rejected-input atomicity, opposite team arrival, zero-round abort export,
+  replay provenance and serial/parallel/replay equality are checked. The frozen
+  20-BO3 cohort completed 1,289 rounds (105 OT), with zero aborts and every metric,
+  ledger and score reconciled. 888 Java tests, 49 passing Python tests plus one
+  optional skip, and all three desktop checks pass. Evidence:
+  `docs/j/J-11-review.md`, `data/calibration/2026-09-25-j11/`.
+  **Still open:** actual Linux/Windows/macOS CI comparison (wired, only Mac observed),
+  authored-pool acceptance, human map/play-feel review and map-dependent policy,
+  pressure and G/H5 confirmation campaigns. The user is building the maps separately.
+  Whole-J completion and manager work remain gated.
 
 ## 13. Verification and final acceptance
 

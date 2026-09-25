@@ -17,4 +17,11 @@ class SkillTest {
         assertEquals(10, replaced.aim());
         assertEquals(80, replaced.discipline());
     }
+    @Test void allOtherSweepsPreserveComposure() {
+        Attributes original = new Attributes(10,20,30,40,50,60,70,80,90,35);
+        for (Skill skill : Skill.values())
+            assertEquals(skill == Skill.COMPOSURE ? 75 : 35, skill.replace(original,75).composure());
+        assertEquals(60, Skill.COMPOSURE.replace(original,75).consistency());
+    }
+
 }

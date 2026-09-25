@@ -40,7 +40,7 @@ public final class Inputs {
     }
 
     /**
-     * Parses the strict version-one roster format.
+     * Parses roster schemas 1 (legacy, neutral Composure) and 2 (explicit Composure).
      * @param json JSON document
      * @return validated roster in input order
      * @throws IllegalArgumentException if the document has missing, unknown or invalid fields
@@ -48,16 +48,19 @@ public final class Inputs {
      */
     public static Roster parseRoster(String json) {
         Map<?, ?> root = object(JsonParser.parse(json), List.of("schemaVersion", "name", "players"), List.of("iglName"));
-        if (integer(root, "schemaVersion") != 1) throw new IllegalArgumentException("Unsupported roster schemaVersion");
+        int schema = integer(root, "schemaVersion");
+        if (schema != 1 && schema != 2) throw new IllegalArgumentException("Unsupported roster schemaVersion");
         if (!(root.get("players") instanceof List<?> rows)) throw new IllegalArgumentException("players must be an array");
         List<Roster.Member> players = new ArrayList<>();
         for (Object row : rows) {
             Map<?, ?> member = object(row, List.of("name", "attributes"), List.of("disposition", "role", "zone", "iglProfile"));
-            Map<?, ?> skills = object(member.get("attributes"), List.of("aim", "rifling", "awping", "reaction", "gameSense", "consistency", "communication"), List.of("discipline", "leadership"));
+            Map<?, ?> skills = object(member.get("attributes"), List.of("aim", "rifling", "awping", "reaction", "gameSense", "consistency", "communication"), schema == 1 ? List.of("discipline", "leadership") : List.of("discipline", "leadership", "composure"));
+            if (schema == 2 && !skills.containsKey("composure")) throw new IllegalArgumentException("Schema 2 requires composure");
             players.add(new Roster.Member(string(member, "name"), new Attributes(number(skills, "aim"), number(skills, "rifling"),
                     number(skills, "awping"), number(skills, "reaction"), number(skills, "gameSense"), number(skills, "consistency"),
                     number(skills, "communication"), skills.containsKey("discipline") ? number(skills, "discipline") : 50,
-                    skills.containsKey("leadership") ? number(skills, "leadership") : 50),
+                    skills.containsKey("leadership") ? number(skills, "leadership") : 50,
+                    schema == 2 ? number(skills, "composure") : 50),
                     disposition(member), member.containsKey("role") ? string(member, "role") : "",
                     member.containsKey("zone") ? string(member, "zone") : "",
                     iglProfile(member)));
@@ -102,7 +105,9 @@ public final class Inputs {
     static String roleSource() { return ROLE_SOURCE; }
 
     /** Bundled role catalog, shared with any module that needs the same rules without
-     *  loading a second, possibly-divergent copy (roadmap I, P8d's viewer consumer). */
+     *  loading a second, possibly-divergent copy (roadmap I, P8d's viewer consumer).
+     * @return immutable bundled role catalog
+     */
     public static io.github.unofficialret3.cssim.engine.ai.RoleCatalog roles() { return ROLES; }
 
     /** Optional disposition preserves legacy roster defaults. */

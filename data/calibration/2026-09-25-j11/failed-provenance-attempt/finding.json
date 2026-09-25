@@ -1,0 +1,11 @@
+{
+  "seed": 1101100000,
+  "plannedSeries": 20,
+  "stoppedAtSeries": 1,
+  "cause": "Replay rewrote RECOMMENDED veto/purchase provenance to OVERRIDE",
+  "differentFields": 134,
+  "allDifferencesWereOriginFields": true,
+  "eventHashChanged": false,
+  "correction": "Retain recorded origins through the same validated atomic commit; replay signature check remains strict",
+  "rerun": "Same declared seeds; new frozen jars; no tuning"
+}

@@ -55,7 +55,7 @@ Both use the selected catalog weapon for every player after Load round.
 There is no inventory or weapon switching.
 The display reports that actual weapon; primary + pistol slots and active-weapon changes
 need a separate engine feature. The headless engine also supports [fixed-side economic rounds](docs/j/J-04-review.md).
-Full regulation matches and series remain later roadmap work.
+Full regulation matches and series are available in the separate full-match window below.
 Team lists are part of live viewing only; the batch workbench is unchanged.
 
 Combat progresses over simulation time: players can move out of sight, retain wounds,
@@ -74,6 +74,49 @@ to open a temporary window and verify rosters, Play/Pause/Step, speed, Reset, an
 belief perspective toggle, plus both combat demonstrations.
 Use `-PviewerSnapshot=/tmp/combat-viewer.png` with that task to capture the support view.
 
+## Full matches and series (J-10)
+
+Run `./gradlew :viewer:matchRun`, or select **Open full match** in the round debugger.
+Choose BO1/3/5 and seed, then **New match**. You control persistent team A: veto maps,
+choose a starting side, edit purchases (including gifts), and select tactics. The other
+team uses cached recommendations. **Auto** accepts both teams' defaults; Live, 10×,
+Fast and Instant change only how many ticks the consumer drains. Manual choices pause
+all speeds. Own money and equipment are visible; the optional omniscient map is labeled
+as debug. Completed series display player statistics and the project rating.
+
+**Save replay** works at a pending decision or series completion. **Load replay** and
+**Replay this series** reconstruct accepted choices at the selected speed. A saved
+prefix stops at its boundary and can be resumed interactively. **Reset** reconstructs
+the original setup and seed (or restarts a loaded replay).
+
+The active default pool is **Map1–Map7**. Selection does not mean map approval:
+map validation is deferred to the user's later review, and Maps 2–7 still need authored
+tactics. Map1 retains its existing plans, including the open T B-site coverage gap.
+The historical diagnostic pool remains available with `--config diagnostic` or
+`./gradlew :viewer:matchRun -PmatchPool=diagnostic`. Pool configuration is documented in
+[data/match-pools/README.md](data/match-pools/README.md). The complete remaining
+[A–J closure checklist](docs/j/THROUGH-J-COMPLETION.md) includes older calibration gates.
+
+```sh
+./gradlew :batch:installDist
+batch/build/install/batch/bin/batch match --best-of 3 --seed 42 --out generated/series-42
+batch/build/install/batch/bin/batch match --replay generated/series-42/series-0001/replay.json --budget 1 --out generated/replay-42
+```
+
+Output includes replay, final statistics, economy, rounds, encounter timings and map
+readiness diagnostics. See [batch usage](batch/README.md) and the
+[J-10 review and limitations](docs/j/J-10-review.md). Run the real desktop check with
+`./gradlew :viewer:matchDesktopSmokeCheck`.
+
+## Full-match technical acceptance
+
+After `./gradlew :batch:installDist`, run
+`python3 -m tools.refstats.run_match_acceptance /tmp/j11-fresh` from the repository root.
+This freezes the executable, runs 20 diagnostic BO3s, compares serial/parallel/replay
+results and independently reconciles raw events in Python. It leaves authored maps
+untouched. [J-11 review](docs/j/J-11-review.md) records the checks and remaining
+cross-platform, custom-map and calibration gates.
+
 ## Batch statistics and sweeps (D1–D4)
 
 Open the visual workbench with `./gradlew :viewer:batchRun`. It starts idle with a
@@ -81,6 +124,6 @@ batch size of 10; adjust **Rounds / point**, choose inputs and press **Run**.
 It includes win-rate confidence curves, duration histograms, player stats and CSV export.
 
 For the CLI: `./gradlew :batch:run --args='--n 10 --seed 42 --out generated/rounds.csv'`.
-One sample is one independent 5v5 round; full matches remain Block J.
+One sample in this original mode is one independent 5v5 round; use `match` for full series.
 See [batch/README.md](batch/README.md) for roster formats, sweeps, precise metric
 definitions and current simulation limits. Use `--demo` for the original C5 text log.

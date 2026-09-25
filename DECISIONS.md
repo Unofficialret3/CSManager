@@ -4617,3 +4617,117 @@ ecosystem built around different conventions; reconciling an equivalent J-aware 
 reducer is real, separately-scoped work, flagged rather than silently skipped.
 
 Review, critique log and evidence: `docs/j/J-08-review.md`.
+
+
+### J-09 — bounded match pressure and Composure (2026-09-24)
+
+Composure is the tenth implemented stable skill, with neutral value 50. It scales only
+existing tactical score-noise pressure: `baseline + pressure * 0.15 * (2 - composure/50)`.
+Consistency/GameSense retain their baseline and the same single Gaussian draw remains
+in the same candidate loop. No new duel noise, leadership effect, discipline multiplier,
+experience proxy or tournament input is invented.
+
+The engine captures public side-mapped score and active-stage score at round assembly.
+OT map point uses the current block's wins; new maps and blocks reset importance through
+the existing lifecycle. Context importance combines late/close score, map point and OT;
+it is bounded and explicitly uncalibrated. Combine it with numeric disadvantage only
+for noise, since replacing the existing `pressureOf` globally would also alter utility
+preferences and role adherence. Those independent mechanics are deliberately unchanged.
+
+Roster schema 1/older Java constructors default to 50; roster schema 2 requires explicit
+Composure. Attribute changes and actual pressure-policy content enter fingerprints.
+Single-round replay becomes schema 3; full-series replay and setup manifest become
+schema 2. Reject previous schemas with a pinned-engine message rather than promise
+identical old-series behavior after adding new match pressure. Exact zero-pressure
+behavior and the old neutral numeric-only slope remain tested.
+
+A bounded, predeclared 128-pair held-out pilot replaces the proposed 1,000-pair
+performance campaign for this mechanism slice, with its low precision explicitly
+reported. Map samples reuse seeds, so pooled uncertainty clusters by seed across maps.
+No win-rate superiority or realism gate is inferred from noise-scale ordering. Preserve
+raw outcomes and adverse/null effects; broader calibration remains J-11. Review and
+results: `docs/j/J-09-review.md`, `data/calibration/2026-09-24-j09/README.md`.
+
+
+### J-10 — shared full-series consumers and explicit diagnostic pool (2026-09-25)
+
+`MatchSession` lives in batch, which viewer already depends on. It owns one existing
+series engine and caches pending barriers; running rounds advance by bounded tick
+budgets. There is no engine playback mode and no per-round reseeding. Human team A
+and bot team B are stable identities across side swaps. Decision screens receive only
+own-team ledger/recommendation projections; the optional full-state map is visibly
+labeled omniscient debug. Original round-debugger ownership remains separate.
+
+Paced replay applies recorded choices through engine validators. Schema-2 decision
+contexts serialize map/round indices, so those are validated against the current
+barrier; sides and ticks come from reconstructed lifecycle state. Saving is restricted
+to pending barriers or completion. Complete replay verifies the final hash and rejects
+missing/unused journals; a valid prefix pauses and requires an explicit resume.
+
+The shipped pool explicitly aliases two existing geometries into seven diagnostic
+slots. This unblocks real BO1/3/5 consumer integration without inventing human map
+approval. Non-diagnostic configs require authored IDs and distinct geometry hashes.
+Route reports use actual assigned spawns, first row-major site cells and movement
+speed, with a midpoint-exclusion alternative probe; this is not a disjoint-route or
+playability proof. Missing T B-site execute coverage is reported, not silently authored.
+Review and retained evidence: `docs/j/J-10-review.md`.
+
+### J-11 — independent technical acceptance before the authored map pool (2026-09-25)
+
+The user is authoring maps concurrently and authorized the independent acceptance
+work now. Do not modify those maps or promote the repeated diagnostic geometry to a
+real-pool acceptance. Use a fixed 20-series BO3 smoke cohort, not the proposed larger
+behavioral/calibration sample sizes; outcomes are diagnostic, with no tuning or
+independent-round inference. Map-specific policy/pressure/G/H5 confirmation and human
+play-feel acceptance remain deferred.
+
+An opt-in raw full-event export in batch feeds a separate Python reducer, preserving
+all events, stable identity/context, canonical text and final engine ledger/score
+truth. Java expectations are a separate file. The independent reducer checks complete
+round and aggregate metrics plus signed cash arithmetic, rather than comparing two
+renderings of the same Java statistics. Existing pre-J reference adapters remain intact.
+
+The smoke runner freezes installed jars before sampling, compares serial, bounded
+parallel independent-series and one-tick replay signatures, and retains failures.
+Canonical signatures include full accepted-input replay hashes. CI must compare
+same-workflow Linux/Windows/macOS artifacts; local Mac checks cannot close that gate.
+
+This stricter replay comparison exposed loss of reporting provenance: replay used
+explicit input APIs, rewriting RECOMMENDED origins as OVERRIDE. New recorded-input
+entry points reuse the same legality/atomic-commit path while retaining recorded
+origins. Origins remain metadata; recommendations are never regenerated for replay.
+Both paced and immediate consumers use this path. No event/RNG/format version change
+is needed because resolved gameplay and serialized schema are unchanged. Prefix
+resume now retains the original prefix's origins when saved again.
+
+Acceptance also covers zero-round safety aborts: exports retain an aborted status,
+empty player rows and real ledger/event evidence instead of calling a reducer that
+requires at least one completed round. Neither case justifies inventing a winner.
+Review, protocol and results: `docs/j/J-11-review.md`.
+
+A final J-11 audit also aligned immediate replay with paced replay: a nonblank final
+hash forbids a missing-input prefix; any unused/partial journal suffix is invalid;
+side-choice records must target the actual pending map. Valid hashless prefixes remain
+supported. The change tightens validation without changing valid-recording semantics;
+its post-cohort build and regression evidence are recorded separately from the original
+frozen 20-series executable.
+
+
+### Active pool selection and A–J closure checklist (2026-09-25)
+
+The user selected Map1–Map7 as the active pool and explicitly deferred map checks.
+CLI/desktop blank configuration now selects `active-v1.json`. No geometry, zone,
+spawn or gameplay validation was run as part of selection; runtime validation remains
+intact. Existing Map1 tactics are retained; new maps have explicit empty tactic lists
+until authored, with no invented tactical coverage.
+
+All seven editor files currently use internal ID `untitled`. Explicit pool-slot IDs
+now remap loaded copies in both diagnostic and active configurations, leaving authored
+files unchanged. This supersedes J-10's restriction that non-diagnostic slot IDs equal
+authored IDs; real pools still require distinct geometry at runtime. The explicit
+`diagnostic` selector preserves the old regression pool and is pinned in acceptance
+runners/tests. Historical evidence is not relabeled as Map1–Map7 acceptance.
+
+`docs/j/THROUGH-J-COMPLETION.md` consolidates remaining acceptance through J, including
+the older F7/G3/H5, D6 capability/performance and armor/effect evidence gates. Scope
+limits remain explicit; neither a failed fit nor map selection counts as acceptance.

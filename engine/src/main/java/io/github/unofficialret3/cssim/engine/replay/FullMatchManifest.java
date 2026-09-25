@@ -27,7 +27,7 @@ public final class FullMatchManifest {
     public static String write(FullMatchSetup setup) {
         Objects.requireNonNull(setup, "setup");
         var f = setup.format();
-        return JsonWriter.write(object("schemaVersion", 1,
+        return JsonWriter.write(object("schemaVersion", 2,
                 "teamA", roster(setup.teamA()), "teamB", roster(setup.teamB()),
                 "format", object("bestOf", f.bestOf(), "regulationRoundsPerHalf", f.regulationRoundsPerHalf(),
                         "overtimeRoundsPerHalf", f.overtimeRoundsPerHalf(),
@@ -47,7 +47,7 @@ public final class FullMatchManifest {
         Objects.requireNonNull(json, "json");
         Objects.requireNonNull(availableContent, "availableContent");
         var root = fields(JsonParser.parse(json), "schemaVersion", "teamA", "teamB", "format", "mapPool");
-        if (integer(root.get("schemaVersion")) != 1) throw new IllegalArgumentException("Unknown manifest schema");
+        if (integer(root.get("schemaVersion")) != 2) throw new IllegalArgumentException("Unsupported manifest schema; pre-J09 content requires its pinned engine");
         var f = fields(root.get("format"), "bestOf", "regulationRoundsPerHalf", "overtimeRoundsPerHalf",
                 "maxRoundsPerMap", "maxTicksPerSeries");
         var format = new MatchFormat(integer(f.get("bestOf")), integer(f.get("regulationRoundsPerHalf")),

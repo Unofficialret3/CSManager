@@ -60,7 +60,7 @@ class ReplayRoundTripTest {
             int id, Side side, GridMap map, String spawnZone, int index, Disposition disposition) {
         var cells = map.walkableCellsInZone(new ZoneId(spawnZone));
         Position spawn = map.cellCenter(cells.get(index % cells.size()));
-        return new RoundSetup.PlayerSetup(new PlayerId(id), side, spawn, Attributes.AVERAGE, disposition, false);
+        return new RoundSetup.PlayerSetup(new PlayerId(id), side, spawn, new Attributes(50,50,50,50,50,50,50,50,50,77.5), disposition, false);
     }
 
     private static RoundSetup roundSetup(GridMap map) {

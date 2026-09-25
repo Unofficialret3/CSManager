@@ -276,3 +276,40 @@ from a directory containing the frozen `data/maps` and `data/tactics` trees.
 uncertainty across independent sequence replicates, not their dependent rounds.
 See the [protocol](../../data/calibration/2026-09-22-pre-j/PROTOCOL.md) for complete
 ranges, held-out rules, retained unsuccessful runs and reproduction commands.
+
+## J-series independent acceptance reducer
+
+`full_match.py` is separate from the pre-J reference adapter: persistent team IDs,
+real RoundLifecycle boundaries, economy resets and complete series need different
+contracts. It reads version-1 `events.jsonl.gz`, not Java summary CSVs, and compares
+all fields of Java's separate `java-statistics.json`. Canonical event strings verify
+the complete raw stream hash. Project definitions are explicit: 20 firearm damage
+for an assist; an inclusive 50-tick firearm trade window; fire kills count in K/D,
+but fire damage is separate and excluded from assists, ADR and the project rating.
+A first lone-survivor moment registers a clutch, without a simultaneous-1v1 exception.
+Completed rounds preceding a safety abort remain in round diagnostics; an aborted
+series is not accepted as a completed-series sample. Signed cash deltas include
+negative resets/team-kill debits; capped awards use actual applied amounts.
+
+```sh
+./gradlew :batch:installDist
+python3 -m unittest tools.refstats.test_full_match tools.refstats.test_match_signatures -v
+python3 -m tools.refstats.run_match_acceptance /tmp/j11-fresh
+python3 -m tools.refstats.full_match /tmp/j11-fresh/cohort --out /tmp/j11-rechecked.json
+```
+
+The freeze wrapper defaults to the predeclared 20-series diagnostic BO3 cohort. It
+copies installed jars and checks they remain unchanged; do not rebuild those copied
+jars during a run. The manifest is written before any series. A new destination is
+required, retaining failed attempts rather than overwriting evidence. Actual engine
+input content is embedded in the frozen jars and fingerprinted in accepted replays.
+
+`compare_match_signatures.py` is CI's three-OS artifact gate. Its unit test exercises
+missing/mismatched-artifact rejection; synthetic artifacts do not establish real OS
+parity. The real matrix has a downstream comparison job and publishes canonical
+signatures, not platform-dependent compressed-file hashes. Schema/component changes
+need an explicit exporter/reducer review. Unknown event types fail closed.
+
+No professional-reference calibration is inferred from agreement between these two
+simulator reducers. Armor/loadout/regulation/OT-matched G/H5 cohorts and map-dependent
+calibration remain separate work. [J-11 review](../../docs/j/J-11-review.md).

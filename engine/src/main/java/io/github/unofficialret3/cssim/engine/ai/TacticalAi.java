@@ -95,14 +95,10 @@ import java.util.Optional;
  * 2026-09-09, for the full comparison). {@link #scoreNoiseSigma} folds in three factors:
  * {@code Consistency} sets the noise floor exactly like {@code DuelModel.sigma} does for
  * duels; {@code GameSense} scales it down further (better inference, less second-
- * guessing); and a pressure proxy ({@link #pressureOf}) adds on top. That proxy is a
- * flat, placeholder stand-in for the real {@code pressure × slope(Composure)} term the
- * roadmap already specifies (1.8) — {@code Composure} itself isn't unlocked until Block
- * G/J, and no match-level score/round-importance state exists yet for this driver to
- * read, so today's "Druck" is intra-round only: how outnumbered this player's team
- * currently is, the one signal from the roadmap's own example list ("Clutch-Situation
- * (1vX), Rundenwichtigkeit, Turnierstufe, Punktestand") available this early. Swapping in
- * the real Composure-modulated term later only touches {@link #scoreNoiseSigma}.
+ * guessing); J-09 adds bounded public match importance to the existing numerical
+ * disadvantage signal via {@link #decisionPressureOf}. Composure controls only the
+ * slope of that pressure term, with 50 preserving the former flat slope. Role rules
+ * and utility preferences continue to read numeric {@link #pressureOf} alone.
  *
  * <p>Consuming this noise needs its own {@link Rng} draw per scored candidate, in
  * {@link #candidatesFor}'s enumeration order — deterministic for a given seed and round
@@ -226,10 +222,12 @@ public final class TacticalAi implements RoundDriver {
      *  a flawless read still carries some judgment noise, it doesn't vanish. At
      *  {@code GameSense = 0} the multiplier is 1 (no reduction at all). Placeholder. */
     static final double GAME_SENSE_NOISE_FLOOR = 0.4;
-    /** Extra σ added per full unit of {@link #pressureOf}'s [0, 1) proxy — a flat
-     *  stand-in for the roadmap's real {@code pressure × slope(Composure)} term (1.8),
-     *  since {@code Composure} isn't unlocked until Block G/J. Placeholder. */
+    /** Neutral Composure's uncalibrated pressure slope; kept internal so all consumers
+     * use the single score-noise formula rather than applying a second multiplier. */
     static final double PRESSURE_SIGMA_SLOPE = 0.15;
+    /** Canonical decision-pressure behavior identity, including numerical policy content. */
+    public static final String PRESSURE_POLICY = io.github.unofficialret3.cssim.engine.core.RoundPressureContext.POLICY
+            + ";sigma=legacyBaseline+pressure*" + PRESSURE_SIGMA_SLOPE + "*(2-composure/50);draws=unchanged";
     /** Roadmap F4's hysteresis bonus: added to a candidate's noised score in
      *  {@link #chooseAction} when it matches the player's currently-committed action
      *  (see {@link #isCurrentCommitment}), so a challenger has to clear the incumbent by
@@ -936,7 +934,7 @@ public final class TacticalAi implements RoundDriver {
             base = MIN_FACTOR * utilityValue
                     + (1 - MIN_FACTOR) * StrictMath.sqrt(preference * utilityValue);
         }
-        double sigma = scoreNoiseSigma(player.attributes(), pressureOf(player, round));
+        double sigma = scoreNoiseSigma(player.attributes(), decisionPressureOf(player, round));
         return base + rng.nextGaussian() * sigma;
     }
 
@@ -945,13 +943,12 @@ public final class TacticalAi implements RoundDriver {
      * {@code Consistency} sets the baseline (same curve shape as
      * {@code engine.combat.DuelModel.sigma}), {@code GameSense} scales that baseline down
      * further (better inference, less second-guessing, down to {@link
-     * #GAME_SENSE_NOISE_FLOOR} of baseline at 100), and {@code pressure} adds a flat
-     * extra term on top — the roadmap's own {@code Composure} formula shape
-     * ({@code σ_base + pressure × slope}, 1.8) with a placeholder constant slope standing
-     * in for {@code slope(Composure)} until that attribute is unlocked (Block G/J).
+     * #GAME_SENSE_NOISE_FLOOR} of baseline at 100), and pressure adds a Composure-scaled
+     * term. Neutral Composure 50 preserves the former slope of 0.15; 0 doubles it and
+     * 100 removes only the pressure term. No extra random draw or duel change.
      *
      * @param attributes the scored player's attributes
-     * @param pressure   this player's current pressure proxy, see {@link #pressureOf}
+     * @param pressure   this player's combined decision pressure, see {@link #decisionPressureOf}
      * @return the Gaussian standard deviation to draw this player's score noise from
      */
     static double scoreNoiseSigma(Attributes attributes, double pressure) {
@@ -959,7 +956,20 @@ public final class TacticalAi implements RoundDriver {
         double baseline = SCORE_SIGMA_BASE + SCORE_SIGMA_SCALE * Math.pow(1 - consistencyFraction, SCORE_SIGMA_EXPONENT);
         double gameSenseFraction = attributes.gameSense() / 100.0;
         double gameSenseFactor = GAME_SENSE_NOISE_FLOOR + (1 - GAME_SENSE_NOISE_FLOOR) * (1 - gameSenseFraction);
-        return baseline * gameSenseFactor + pressure * PRESSURE_SIGMA_SLOPE;
+        return baseline * gameSenseFactor + pressure * PRESSURE_SIGMA_SLOPE * (2 - attributes.composure() / 50.0);
+    }
+
+    /** Combines public round importance with the existing numeric deficit, only for
+     * decision noise. Role adherence and utility preferences retain their tactical
+     * numeric signal so J-09 does not silently retune those independent mechanics.
+     * @param player scored actor
+     * @param round current round
+     * @return bounded pressure in [0, 1]
+     * @throws NullPointerException if an argument is null
+     */
+    public static double decisionPressureOf(Player player, RoundState round) {
+        double numeric = pressureOf(player, round);
+        return numeric + (1 - numeric) * round.pressureContext().importance();
     }
 
     /**

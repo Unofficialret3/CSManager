@@ -108,6 +108,12 @@ class SeriesEngineTest {
         for (var id : tRoster) hold.put(id, new ZoneId("T_SPAWN"));
         e.submit(e.roundContext(), currentT, aIsT ? new GameplanChoice(Map.of()) : new GameplanChoice(hold));
         e.submit(e.roundContext(), e.roundContext().sides().counterTerrorists(), new Acknowledge());
+        if (e.roundContext().roundIndex() == 0) {
+            assertEquals(0, e.round().pressureContext().tScore());
+            assertEquals(0, e.round().pressureContext().ctScore());
+            assertEquals(0, e.round().pressureContext().importance());
+            assertFalse(e.round().pressureContext().overtime());
+        }
         if (aIsT) {
             // Every pool entry shares identical geometry (only the mapId label differs),
             // so any template's map() reconstruction gives the same zone/cell coordinates

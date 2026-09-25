@@ -148,11 +148,16 @@ class TacticalAiTest {
         }
 
         void start(long seed, double damage, ZoneId siteA, ZoneId siteB, int plantTicks, int defuseTicks, AiWeights weights) {
+            start(seed,damage,siteA,siteB,plantTicks,defuseTicks,weights,RoundPressureContext.NEUTRAL);
+        }
+
+        void start(long seed, double damage, ZoneId siteA, ZoneId siteB, int plantTicks, int defuseTicks,
+                AiWeights weights, RoundPressureContext pressure) {
             var weapon = new WeaponDefinition("test", "Test", WeaponCategory.RIFLE, List.of(Side.T, Side.CT), 0, damage, 1, 1, 1, 600);
             engine = new Engine(new MatchSetup(map.mapId()), seed);
             tactical = new TacticalAi(map, players, siteA, siteB, weights, engine.state().rng());
             round = new RoundState(new RoundRules(1000, plantTicks, defuseTicks, 400, List.of(siteA, siteB)), map, players,
-                    players.stream().filter(p -> p.side() == Side.T).findFirst().orElseThrow().id());
+                    players.stream().filter(p -> p.side() == Side.T).findFirst().orElseThrow().id(), pressure);
             sim = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), weapon, tactical);
             tactical.attachSimulator(sim);
         }
@@ -662,4 +667,51 @@ class TacticalAiTest {
         assertTrue(utilityThrownEvents(f).stream().noneMatch(e -> e.thrower().equals(anchor.id())),
                 "a dead player's untouched smokesRemaining must never turn into an actual throw");
     }
+    @Test void zeroPressureActualAiProducesIdenticalEventsAndRemainingRngAcrossComposure() {
+        String hash = null; Double next = null;
+        for (int composure : new int[]{0,50,100}) {
+            var f = new Fixture(corridorMap());
+            var attributes = new Attributes(50,50,50,50,50,50,50,50,50,composure);
+            f.addRaw(new Player(new PlayerId(1),Side.T,
+                    new Mover(f.map,f.map.cellCenter(new GridPosition(1,0)),320),attributes));
+            f.addRaw(new Player(new PlayerId(2),Side.CT,
+                    new Mover(f.map,f.map.cellCenter(new GridPosition(13,0)),320),attributes));
+            f.start(909,0.01,A_SITE,B_SITE,5,5,uniformWeights());
+            f.ticks(100);
+            assertEquals(0, TacticalAi.decisionPressureOf(f.players.get(0),f.round));
+            String actual = f.engine.state().eventStream().contentHash();
+            double random = f.engine.state().rng().nextDouble();
+            if (hash != null) { assertEquals(hash,actual); assertEquals(next.doubleValue(),random); }
+            hash=actual; next=random;
+        }
+    }
+
+    @Test void realScoreNoiseUsesMatchImportanceWithoutAddingARandomDraw() {
+        int changed=0;
+        for(int seed=910;seed<926;seed++) {
+            String first=null; Double next=null;
+            for(int composure:new int[]{0,100}) {
+                var f=new Fixture(corridorMap());
+                var attributes=new Attributes(50,50,50,50,50,50,50,50,50,composure);
+                f.addRaw(new Player(new PlayerId(1),Side.T,
+                        new Mover(f.map,f.map.cellCenter(new GridPosition(1,0)),320),attributes));
+                f.addRaw(new Player(new PlayerId(2),Side.CT,
+                        new Mover(f.map,f.map.cellCenter(new GridPosition(13,0)),320),attributes));
+                f.start(seed,.01,A_SITE,B_SITE,5,5,uniformWeights(),
+                        new RoundPressureContext(15,15,3,3,4,true));
+                assertEquals(0,TacticalAi.pressureOf(f.players.get(0),f.round));
+                assertTrue(TacticalAi.decisionPressureOf(f.players.get(0),f.round) > .7);
+                f.ticks(1);
+                String actual=f.players.stream().map(p -> f.tactical.currentActionFor(p.id())).toList().toString();
+                double random=f.engine.state().rng().nextDouble();
+                if(first != null) {
+                    if(!first.equals(actual)) changed++;
+                    assertEquals(next.doubleValue(),random);
+                }
+                first=actual; next=random;
+            }
+        }
+        assertTrue(changed>0,"Composure must reach actual decisions, not only the exposed formula");
+    }
+
 }

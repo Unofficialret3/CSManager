@@ -339,6 +339,24 @@ public final class Engine {
         commitPurchases(expected, batches, origins);
     }
 
+    /** Reexecutes resolved purchases while retaining their recorded reporting provenance.
+     * No recommendation is recomputed; provenance never changes purchase legality.
+     * @param expected exact current buy context, reconstructed by the replay consumer
+     * @param batches resolved ordered purchases for both teams
+     * @param origins recorded origin for exactly the same team keys
+     * @throws NullPointerException if an input, team or origin is null
+     * @throws IllegalArgumentException if keys, context or purchases are invalid
+     * @throws IllegalStateException unless BuyStart is pending
+     */
+    public void submitRecordedPurchases(RoundContext expected, Map<TeamId, List<Purchase>> batches,
+            Map<TeamId, AcceptedPurchases.Origin> origins) {
+        Objects.requireNonNull(batches, "batches");
+        var copiedOrigins = Map.copyOf(origins);
+        if (!copiedOrigins.keySet().equals(batches.keySet()))
+            throw new IllegalArgumentException("Recorded purchase origins must match batch teams");
+        commitPurchases(expected, batches, copiedOrigins);
+    }
+
     /** Resolves each team's {@link BuyDecision} — accepting the cached recommendation or
      * an explicit override — into a concrete batch, then commits both atomically. The
      * committed journal ({@link #purchaseJournal()}) always records the resolved
@@ -456,8 +474,28 @@ public final class Engine {
             case AcceptVetoRecommendation ignored -> vetoRecommendation(step.actingTeam()).map();
             case ExplicitMapChoice explicit -> explicit.map();
         };
-        if (!step.remainingPool().contains(map)) throw new IllegalArgumentException("Map not in remaining pool: " + map);
         var origin = decision instanceof AcceptVetoRecommendation ? AcceptedPurchases.Origin.RECOMMENDED : AcceptedPurchases.Origin.OVERRIDE;
+        commitVeto(step, map, origin);
+    }
+
+    /** Reexecutes a recorded veto without replacing its reporting provenance.
+     * @param entry resolved step, actor, action, map and recorded origin
+     * @throws NullPointerException if entry is null
+     * @throws IllegalArgumentException if the step/actor/action or map is invalid
+     * @throws IllegalStateException unless MapVetoStart is pending
+     */
+    public void submitRecordedVeto(AcceptedVeto entry) {
+        Objects.requireNonNull(entry, "entry");
+        if (!(pendingDecisionPoint instanceof MapVetoStart step) || phase != Phase.AWAITING_SUBMIT)
+            throw new IllegalStateException("No pending MapVetoStart");
+        if (entry.stepIndex() != step.stepIndex() || !entry.team().equals(step.actingTeam()) || entry.action() != step.action())
+            throw new IllegalArgumentException("Recorded veto does not match pending step");
+        commitVeto(step, entry.map(), entry.origin());
+    }
+
+    /** Both live and replay paths validate eligibility before any journal/pool mutation. */
+    private void commitVeto(MapVetoStart step, io.github.unofficialret3.cssim.engine.map.MapId map, AcceptedPurchases.Origin origin) {
+        if (!step.remainingPool().contains(map)) throw new IllegalArgumentException("Map not in remaining pool: " + map);
         vetoJournal.add(new AcceptedVeto(step.stepIndex(), step.actingTeam(), step.action(), map, origin));
         vetoRemainingPool = vetoRemainingPool.stream().filter(m -> !m.equals(map)).toList();
         if (step.action() == VetoAction.A_PICK || step.action() == VetoAction.B_PICK) {
@@ -1240,6 +1278,21 @@ public final class Engine {
     public MatchScore mapScore() {
         if (!regulationLifecycle) throw new IllegalStateException("Not a regulation-lifecycle engine");
         return mapScore;
+    }
+
+    /** Captures public round importance using current sides and the active score stage.
+     * The returned value is immutable and consumes no RNG. Fixed-count diagnostics
+     * retain neutral match importance; tactical living-count pressure still applies.
+     * @return pre-round context for assembly, or neutral outside regulation lifecycle
+     */
+    public RoundPressureContext roundPressureContext() {
+        if (!regulationLifecycle) return RoundPressureContext.NEUTRAL;
+        var stage = overtimeStage ? otBlockScore : mapScore;
+        var sides = context.sides();
+        int target = overtimeStage ? repeatedSetup.format().overtimeWinTarget()
+                : repeatedSetup.format().regulationWinTarget();
+        return new RoundPressureContext(mapScore.wins(sides.terrorists()), mapScore.wins(sides.counterTerrorists()),
+                stage.wins(sides.terrorists()), stage.wins(sides.counterTerrorists()), target, overtimeStage);
     }
 
     /** Returns the decided map winner, once regulation/overtime has concluded it.

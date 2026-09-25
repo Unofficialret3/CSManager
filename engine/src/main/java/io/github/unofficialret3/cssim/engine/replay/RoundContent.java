@@ -18,7 +18,7 @@ public final class RoundContent {
      * @throws IllegalArgumentException for a custom role rule/condition without canonical representation
      */
     public static String hash(RoundSetup setup) {
-        var text=new StringBuilder("I-v1-executable-tactics\n");
+        var text=new StringBuilder("J09-composure\n").append(TacticalAi.PRESSURE_POLICY).append('\n');
         var map=setup.map();
         text.append(map.mapId()).append(':').append(map.cellSize()).append(':').append(map.width()).append(':').append(map.height()).append('\n');
         for(int y=0;y<map.height();y++) for(int x=0;x<map.width();x++) text.append(map.cellAt(x,y)).append('\n');

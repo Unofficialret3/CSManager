@@ -1,0 +1,37 @@
+{
+  "series": 20,
+  "rounds": 1289,
+  "aborts": 0,
+  "winners": {
+    "bravo": 14,
+    "alpha": 6
+  },
+  "roundsPerSeries": {
+    "min": 48,
+    "median": 64.5,
+    "max": 90
+  },
+  "overtimeRounds": 105,
+  "seriesWithOvertime": 14,
+  "sideWins": {
+    "CT": 577,
+    "T": 712
+  },
+  "outcomes": {
+    "BOMB_EXPLODED": 465,
+    "ELIMINATION": 728,
+    "TIME_EXPIRED": 94,
+    "BOMB_DEFUSED": 2
+  },
+  "roundDurationSeconds": {
+    "median": 51.9,
+    "p90NearestRank": 87.7
+  },
+  "purchaseSpend": 36653650,
+  "purchaseTransactions": 25127,
+  "plants": 467,
+  "utilityThrows": 962,
+  "negativeResets": 855,
+  "cappedAwards": 0,
+  "retainedRawSample": "series-0002"
+}

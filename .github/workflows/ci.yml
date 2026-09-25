@@ -35,3 +35,34 @@ jobs:
 
       - name: Reference metrics and live Java/Python golden test
         run: python -m unittest discover -s tools/refstats -t . -v
+
+      - name: Full-series determinism cohort
+        shell: bash
+        run: |
+          java -Xmx768m -cp 'batch/build/install/batch/lib/*' io.github.unofficialret3.cssim.batch.MatchAcceptance build/j-series-ci 3 1101101000
+          python -m tools.refstats.full_match build/j-series-ci --out build/j-series-ci/python-verification.json
+
+      - name: Retain canonical full-series signatures
+        uses: actions/upload-artifact@v4
+        with:
+          name: j-series-${{ matrix.os }}
+          path: |
+            build/j-series-ci/signatures.json
+            build/j-series-ci/verification.json
+            build/j-series-ci/python-verification.json
+          if-no-files-found: error
+
+  compare-full-series:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: j-series-*
+          path: build/j-series-artifacts
+      - name: Compare Linux, Windows and macOS canonical results
+        run: python -m tools.refstats.compare_match_signatures build/j-series-artifacts

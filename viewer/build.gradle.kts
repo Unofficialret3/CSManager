@@ -80,3 +80,24 @@ tasks.register<JavaExec>("tacticsDesktopSmokeCheck") {
     systemProperty("cssim.dataDir", rootProject.layout.projectDirectory.dir("data").asFile.absolutePath)
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
+
+// Full-match desktop uses the shared batch MatchSession, not the legacy round owner.
+tasks.register<JavaExec>("matchRun") {
+    dependsOn(tasks.classes)
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("io.github.unofficialret3.cssim.viewer.MatchApp")
+    if (project.hasProperty("matchPool")) systemProperty("cssim.matchPool", project.property("matchPool").toString())
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
+tasks.register<JavaExec>("matchDesktopSmokeCheck") {
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("io.github.unofficialret3.cssim.viewer.MatchDesktopSmokeCheck")
+    systemProperty("cssim.matchPool", "diagnostic")
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
+tasks.named<JavaExec>("matchDesktopSmokeCheck") {
+    if (project.hasProperty("matchSnapshot")) args(project.property("matchSnapshot").toString())
+}

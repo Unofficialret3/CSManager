@@ -38,7 +38,7 @@ import java.util.Optional;
  */
 public final class ReplayLoader {
 
-    private static final int SCHEMA_VERSION = 2;
+    private static final int SCHEMA_VERSION = 3;
 
     private ReplayLoader() {
     }
@@ -103,9 +103,9 @@ public final class ReplayLoader {
 
         Map<?, ?> root = object(JsonParser.parse(json), "root");
         if (integer(root, "schemaVersion") != SCHEMA_VERSION) {
-            throw new IllegalArgumentException("unsupported replay schemaVersion; expected " + SCHEMA_VERSION);
+            throw new IllegalArgumentException("Unsupported replay schemaVersion; expected " + SCHEMA_VERSION + ". Replay older files with their pinned pre-J09 engine; they are not silently migrated.");
         }
-        if (!string(root,"policy").equals("I-v1-executable-tactics")) throw new IllegalArgumentException("Incompatible replay policy");
+        if (!string(root,"policy").equals(io.github.unofficialret3.cssim.engine.ai.TacticalAi.PRESSURE_POLICY)) throw new IllegalArgumentException("Incompatible replay policy");
         MapId mapId = new MapId(string(root, "mapId"));
         if (!mapId.equals(map.mapId())) {
             throw new IllegalArgumentException("replay mapId " + mapId + " does not match loaded map " + map.mapId());
@@ -190,7 +190,7 @@ public final class ReplayLoader {
                 number(attributesObject, "awping"), number(attributesObject, "reaction"),
                 number(attributesObject, "gameSense"), number(attributesObject, "consistency"),
                 number(attributesObject, "communication"), number(attributesObject, "discipline"),
-                number(attributesObject, "leadership"));
+                number(attributesObject, "leadership"), number(attributesObject, "composure"));
     }
 
     private static Disposition disposition(Map<?, ?> dispositionObject) {

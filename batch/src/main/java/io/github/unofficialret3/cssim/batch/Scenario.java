@@ -139,6 +139,7 @@ public record Scenario(Roster a, Roster b, GridMap map, WeaponCatalog weapons, S
     // stops detecting scenarios that actually simulate differently.
     public String fingerprint() {
         StringBuilder text = new StringBuilder("I-v1-executable-tactics;utility=belief-geometry-resource-value;inventory=1-smoke-2-flash;molotov-ai=false;commands=T-first-CT-second;speed=200;combat=ongoing;target=retain-nearest-visible;fire-order=time-player-id;expectation=belief;movement=actual;facing=geometry-belief-intent-coverage;decision=scored-considerations-with-noise-hysteresis-disposition-and-roles;commit=30-ticks;armor=false;spawn=spread-row-major;rules=1150,32,100,400\n");
+        text.append(io.github.unofficialret3.cssim.engine.ai.TacticalAi.PRESSURE_POLICY).append('\n');
         text.append(aiWeights.revision()).append('\n');
         // Map.copyOf iteration is randomized between JVMs; hash keys in sorted order.
         new java.util.TreeMap<>(aiWeights.weightsByAction()).forEach((action, weights) -> {

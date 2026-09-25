@@ -1,0 +1,5 @@
+{
+  "sameSeedsAsPriorMacosProfile": true,
+  "allEventStatisticsAndReplaySignaturesUnchanged": true,
+  "scope": "Immediate replay validation only; original 20-series frozen cohort not relabeled"
+}

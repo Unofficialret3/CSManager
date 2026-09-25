@@ -168,6 +168,7 @@ class RegulationLifecycleEngineTest {
         assertEquals(2, e.observedTendencies().get(A).opportunities());
         assertEquals(0, e.observedTendencies().get(B).opportunities());
         assertEquals(Side.CT, playRound(e, false, false)); // round2: halftime swap confirmed (A=CT); B=T, B wins -> B=1
+        assertEquals(new RoundPressureContext(0,2,0,2,3,false), e.round().pressureContext());
         assertEquals(2, e.observedTendencies().get(A).opportunities()); // A's memory untouched by B's plants
         assertEquals(1, e.observedTendencies().get(B).opportunities());
         assertEquals(Side.CT, playRound(e, false, false)); // round3: A=CT still, B=T, B wins -> B=2, tied 2-2, target(3) unmet -> OVERTIME (no swap)
@@ -177,6 +178,7 @@ class RegulationLifecycleEngineTest {
         assertEquals(2, e.mapScore().wins(A)); assertEquals(2, e.mapScore().wins(B));
         assertEquals(Side.CT, playRound(e, false, true));  // OT block0 half0: RETAIN_REGULATION_SECOND_HALF confirmed (A=CT); A wins via timeout -> block A=1
         assertFalse(e.isFinished());
+        assertEquals(new RoundPressureContext(2,2,0,0,2,true), e.round().pressureContext());
         assertEquals(Side.T, playRound(e, false, true));  // OT block0 half1: OT half boundary swap confirmed (A=T); A wins -> block A=2, clinches OT
         assertTrue(e.isFinished()); assertFalse(e.isAborted());
         assertEquals(Optional.of(A), e.mapWinner());
@@ -196,6 +198,7 @@ class RegulationLifecycleEngineTest {
         assertFalse(e.isFinished());
         assertEquals(1, e.overtimeBlockIndex());
         assertEquals(Side.T, playRound(e, false, true));  // OT block1 half0: RETAIN_PREVIOUS_BLOCK_SECOND_HALF confirmed (A=T, no extra swap); A wins -> block1 A=1
+        assertEquals(new RoundPressureContext(3,3,0,0,2,true), e.round().pressureContext());
         assertEquals(Side.CT, playRound(e, false, true));  // OT block1 half1: half boundary swap confirmed (A=CT); A wins via timeout -> block1 A=2, clinches
         assertTrue(e.isFinished()); assertFalse(e.isAborted());
         assertEquals(Optional.of(A), e.mapWinner());

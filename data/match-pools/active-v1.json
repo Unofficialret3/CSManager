@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "name": "Active pool — Map1–Map7 (map/tactic review pending)",
+  "diagnostic": false,
+  "teamA": "../rosters/team_a.json",
+  "teamB": "../rosters/team_b.json",
+  "designateFirstIgl": true,
+  "rules": "../match-rules/simulator-mr12-v2.json",
+  "buyPolicy": "../match-rules/buy-policy-v1.json",
+  "maps": [
+    {
+      "id": "Map1",
+      "map": "../maps/Map1.json",
+      "tactics": [
+        "../tactics/phase-plans/Map1-hit-a.json",
+        "../tactics/phase-plans/Map1-default-a.json",
+        "../tactics/phase-plans/Map1-cover-a.json",
+        "../tactics/phase-plans/Map1-stack-a.json",
+        "../tactics/phase-plans/Map1-stack-b.json",
+        "../tactics/phase-plans/Map1-utility-a.json"
+      ]
+    },
+    {
+      "id": "Map2",
+      "map": "../maps/Map2.json",
+      "tactics": []
+    },
+    {
+      "id": "Map3",
+      "map": "../maps/Map3.json",
+      "tactics": []
+    },
+    {
+      "id": "Map4",
+      "map": "../maps/Map4.json",
+      "tactics": []
+    },
+    {
+      "id": "Map5",
+      "map": "../maps/Map5.json",
+      "tactics": []
+    },
+    {
+      "id": "Map6",
+      "map": "../maps/Map6.json",
+      "tactics": []
+    },
+    {
+      "id": "Map7",
+      "map": "../maps/Map7.json",
+      "tactics": []
+    }
+  ]
+}

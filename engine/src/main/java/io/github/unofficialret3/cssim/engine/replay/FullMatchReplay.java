@@ -19,8 +19,9 @@ import java.util.Objects;
 
 /** Full-series replay (J-08, roadmap J5 &#167;10.2): {@code Seed + FullMatchSetup + the
  * complete accepted-input journal}, never stored frames — a genuinely different, newer
- * schema from {@link ReplayWriter}/{@link ReplayLoader}'s single-round schema 2, which
- * this does not extend, replace or reinterpret (J-prework &#167;10.2's own instruction).
+ * schema from {@link ReplayWriter}/{@link ReplayLoader}'s single-round schema 3,
+ * which this codec does not reinterpret. Pre-J-09 series schema 1 requires its pinned
+ * engine; the pressure policy is explicit in this codec's schema 2.
  * Every referenced content set (map pool, weapon catalog, role catalog, AI weights,
  * economy rules, veto rules) is fingerprinted, never re-embedded; only the seed and the
  * four existing accepted-input journals ({@link Engine#vetoJournal()}, {@link
@@ -36,7 +37,7 @@ import java.util.Objects;
  * limit — the same journal-driven technique would work, just isn't wired up here.
  */
 public final class FullMatchReplay {
-    private static final int SCHEMA_VERSION = 1;
+    private static final int SCHEMA_VERSION = 2;
 
     private FullMatchReplay() { }
 
@@ -82,6 +83,7 @@ public final class FullMatchReplay {
         Objects.requireNonNull(veto); Objects.requireNonNull(weapons); Objects.requireNonNull(roles); Objects.requireNonNull(aiWeights);
         Map<String, Object> root = new LinkedHashMap<>();
         root.put("schemaVersion", SCHEMA_VERSION);
+        root.put("pressurePolicy", io.github.unofficialret3.cssim.engine.ai.TacticalAi.PRESSURE_POLICY);
         root.put("seed", Long.toString(seed));
         root.put("economyRulesRevision", rules.revision());
         root.put("economyRulesHash", rules.contentHash());
@@ -119,10 +121,14 @@ public final class FullMatchReplay {
             VetoRules veto, WeaponCatalog weapons, RoleCatalog roles, AiWeights aiWeights) {
         Objects.requireNonNull(json); Objects.requireNonNull(availableContent); Objects.requireNonNull(rules);
         Objects.requireNonNull(veto); Objects.requireNonNull(weapons); Objects.requireNonNull(roles); Objects.requireNonNull(aiWeights);
-        var root = fields(JsonParser.parse(json), "schemaVersion", "seed", "economyRulesRevision", "economyRulesHash",
+        Object parsed = JsonParser.parse(json);
+        if (!(parsed instanceof Map<?, ?> header) || !header.containsKey("schemaVersion")
+                || integer(header.get("schemaVersion")) != SCHEMA_VERSION)
+            throw bad("Unsupported replay schemaVersion; pre-J09 files require their pinned engine");
+        var root = fields(parsed, "schemaVersion", "pressurePolicy", "seed", "economyRulesRevision", "economyRulesHash",
                 "vetoRulesRevision", "vetoRulesHash", "weaponRevision", "roleCatalogRevision", "aiWeightsRevision",
                 "setup", "vetoJournal", "sideChoiceJournal", "purchaseJournal", "matchJournal", "finalEventHash");
-        if (integer(root.get("schemaVersion")) != SCHEMA_VERSION) throw bad("Unsupported replay schemaVersion");
+        requireMatch("pressurePolicy", string(root.get("pressurePolicy")), io.github.unofficialret3.cssim.engine.ai.TacticalAi.PRESSURE_POLICY);
         requireMatch("economyRulesRevision", string(root.get("economyRulesRevision")), rules.revision());
         requireMatch("economyRulesHash", string(root.get("economyRulesHash")), rules.contentHash());
         requireMatch("vetoRulesRevision", string(root.get("vetoRulesRevision")), veto.revision());
@@ -168,27 +174,30 @@ public final class FullMatchReplay {
             switch (point) {
                 case MatchStart ignored -> engine.submit(new Acknowledge());
                 case MapVetoStart ignored -> {
-                    if (vi >= replay.vetoJournal().size()) return engine;
-                    engine.submitVetoChoice(new ExplicitMapChoice(replay.vetoJournal().get(vi++).map()));
+                    if (vi >= replay.vetoJournal().size()) return prefix(engine, replay, vi, si, pi, mi);
+                    engine.submitRecordedVeto(replay.vetoJournal().get(vi++));
                 }
-                case SideChoiceStart ignored -> {
-                    if (si >= replay.sideChoiceJournal().size()) return engine;
+                case SideChoiceStart sidePoint -> {
+                    if (si >= replay.sideChoiceJournal().size()) return prefix(engine, replay, vi, si, pi, mi);
                     var entry = replay.sideChoiceJournal().get(si++);
+                    if (!entry.map().equals(sidePoint.map())) throw bad("Recorded side choice targets another map");
                     engine.submitSideChoice(entry.team(), entry.side());
                 }
                 case BuyStart ignored -> {
-                    if (pi + 1 >= replay.purchaseJournal().size()) return engine;
+                    if (pi + 1 >= replay.purchaseJournal().size()) return prefix(engine, replay, vi, si, pi, mi);
                     var context = engine.roundContext();
                     var batch = new LinkedHashMap<TeamId, List<Purchase>>();
+                    var origins = new LinkedHashMap<TeamId, AcceptedPurchases.Origin>();
                     for (int k = 0; k < 2; k++) {
                         var entry = replay.purchaseJournal().get(pi++);
                         requireContext("purchaseJournal", context, entry.context());
                         batch.put(entry.team(), entry.purchases());
+                        origins.put(entry.team(), entry.origin());
                     }
-                    engine.submitPurchases(context, batch);
+                    engine.submitRecordedPurchases(context, batch, origins);
                 }
                 case RoundStart ignored -> {
-                    if (mi + 1 >= replay.matchJournal().size()) return engine;
+                    if (mi + 1 >= replay.matchJournal().size()) return prefix(engine, replay, vi, si, pi, mi);
                     var context = engine.roundContext();
                     for (int k = 0; k < 2; k++) {
                         var entry = replay.matchJournal().get(mi++);
@@ -209,9 +218,24 @@ public final class FullMatchReplay {
             if (engine.isFinished()) break;
             point = engine.advanceToNextDecisionPoint();
         }
+        requireExhausted(replay, vi, si, pi, mi);
         if (!replay.finalEventHash().isBlank() && !replay.finalEventHash().equals(engine.state().eventStream().contentHash()))
             throw bad("Replayed event stream does not match the recorded finalEventHash");
         return engine;
+    }
+
+    /** Only an exhausted journal without a completion hash is an intentional prefix. */
+    private static Engine prefix(Engine engine, LoadedFullMatchReplay replay, int vi, int si, int pi, int mi) {
+        if (!replay.finalEventHash().isBlank()) throw bad("Completed replay is missing recorded inputs");
+        requireExhausted(replay, vi, si, pi, mi);
+        return engine;
+    }
+
+    /** Missing/partial phase batches and unused suffixes cannot silently disappear. */
+    private static void requireExhausted(LoadedFullMatchReplay replay, int vi, int si, int pi, int mi) {
+        if (vi != replay.vetoJournal().size() || si != replay.sideChoiceJournal().size()
+                || pi != replay.purchaseJournal().size() || mi != replay.matchJournal().size())
+            throw bad("Replay contains unused, partial or out-of-order recorded inputs");
     }
 
     private static void requireContext(String journalName, RoundContext actual, RoundContext recorded) {

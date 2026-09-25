@@ -27,3 +27,11 @@ tasks.processResources {
     from(rootProject.file("data/roles.json"))
     from(rootProject.file("data/rosters")) { into("rosters") }
 }
+
+// Ship the active seven-map pool alongside the explicit diagnostic regression pool.
+tasks.processResources {
+    from(rootProject.file("data/maps")) { include("Map1.json", "Map2.json", "Map3.json", "Map4.json", "Map5.json", "Map6.json", "Map7.json"); into("maps") }
+    from(rootProject.file("data/match-rules")) { into("match-rules") }
+    from(rootProject.file("data/match-pools")) { into("match-pools") }
+    from(rootProject.file("data/tactics/phase-plans")) { into("tactics/phase-plans") }
+}

@@ -132,4 +132,15 @@ class InputsAndCliTest {
             assertTrue(csv.contains("0.10000000"));
         } finally { Locale.setDefault(previous); }
     }
+    @Test void composureRosterSchemaIsExplicitAndLegacyDefaultsToNeutral() throws Exception {
+        String old = java.nio.file.Files.readString(java.nio.file.Path.of(System.getProperty("cssim.dataDir"),"rosters/team_a.json"));
+        assertEquals(50, Inputs.parseRoster(old).players().get(0).attributes().composure());
+        String current = old.replaceFirst("\"schemaVersion\"\\s*:\\s*1", "\"schemaVersion\":2")
+                .replace("\"attributes\": {", "\"attributes\": {\"composure\":72.5,");
+        assertEquals(72.5, Inputs.parseRoster(current).players().get(0).attributes().composure());
+        assertThrows(IllegalArgumentException.class, () -> Inputs.parseRoster(current.replace("72.5","101")));
+        assertThrows(IllegalArgumentException.class, () -> Inputs.parseRoster(current.replace("\"composure\":72.5,","")));
+        assertThrows(IllegalArgumentException.class, () -> Inputs.parseRoster(current.replace("\"schemaVersion\":2","\"schemaVersion\":1")));
+    }
+
 }

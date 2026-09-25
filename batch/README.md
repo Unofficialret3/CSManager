@@ -8,8 +8,8 @@ earlier stages; the [H5 protocol](../data/calibration/2026-09-16-utility/PROTOCO
 defines the current calibration setup.
 
 One sample is **one independent 5v5 round** driven by the existing C5 round simulator.
-This CLI remains a fixed-loadout round runner; the engine’s J-04 economic mode is
-not exposed here. Full matches, halves and overtime remain Block J. Defaults are ten rounds,
+Without the `match` subcommand this remains a fixed-loadout round runner.
+Full series, economy, halves and overtime use the separate mode below. Defaults here are ten rounds,
 seed 42, average rosters, Team A on T, and the same AK-47 for every player.
 
 From the repository root:
@@ -97,8 +97,11 @@ change with the newly emitted Damage/BombPlanted events.
 
 Assist/trade thresholds are explicit project definitions, not asserted HLTV formulas.
 The sweep changes one selected skill for **all five A players**; everything else,
-including B's attributes and the seed list, remains fixed. All eight implemented
-skills are supported, including `DISCIPLINE`. Composure remains deferred to J.
+including B's attributes and the seed list, remains fixed. All ten implemented
+skills are supported, including `DISCIPLINE` and `COMPOSURE`. Composure changes only
+pressure-sensitive decision noise; Consistency remains its baseline. Legacy roster
+schema 1 defaults Composure to 50. Roster schema 2 requires `composure` in every
+player’s attributes (finite 0–100); other fields retain their existing defaults.
 Discipline requires assigned roles to have an effect; neutral unassigned fixtures deliberately leave it inert.
 
 ## D6 neutral event export
@@ -336,10 +339,90 @@ Malformed matching content is rejected; it is not silently ignored.
 Event exports additionally write `tactics.csv` (tick, side, player, reason, detail).
 The original five neutral tables keep their contract. Tactic failure rows count
 individual action reviews; they must not be interpreted as independent requests.
-Replay schema 2 stores complete tactic content and accepted identities, checks actual
+Replay schema 3 stores Composure, its pressure policy, complete tactic content and accepted identities, checks actual
 content hashes and reproduces recommendation RNG consumption even after overrides.
 
 `SequenceRunner` carries observed site tendencies into subsequent actual CT choices.
 It is a dependent fixed-loadout experiment using seed+i, not J's match lifecycle.
 For the frozen pre-J matrix, use `python3 -m tools.refstats.pre_j_igl --out NEW_DIR`;
 then reduce with `python3 -m tools.refstats.pre_j_igl_report --run NEW_DIR --out REPORT_DIR`.
+
+
+J-09's `PressureExperiment OUT PAIRS FIRST_SEED` is a headless MR12/MR3 mechanism
+pilot, separate from the round CLI: it accepts the production Engine's buys, varies
+Composure 20/80, and records full-match outcomes and public pressure exposure.
+See [protocol and results](../data/calibration/2026-09-24-j09/README.md). Single-round
+replays now use schema 3; series replays and setup manifests use schema 2. Older replay
+files require their original pinned engine; no silent behavior migration is attempted.
+
+## Full-series CLI (J-10)
+
+```sh
+./gradlew :batch:installDist
+batch/build/install/batch/bin/batch match --best-of 3 --seed 42 --n 2 --out generated/series
+batch/build/install/batch/bin/batch match --replay generated/series/series-0001/replay.json --budget 1 --out generated/replayed
+batch/build/install/batch/bin/batch match --config data/match-pools/diagnostic-v1.json --maps-only --out generated/map-check
+```
+
+The destination must not already exist. Defaults: BO3, seed 42, one series, budget
+2,000 ticks per consumer call. `--best-of` accepts 1/3/5; `--n` accepts 1–1,000
+independent series, run sequentially with seed+i. Rounds within a series share one
+engine/RNG. `--budget` changes pacing only. Automatic decisions use the same cached
+recommendations as the full-match desktop. Exit codes: 0 completion, 2 invalid input
+or I/O, 3 safety abort. `match --help` lists options.
+
+Replay uses its recorded seed/format; do not combine it with `--seed`, `--best-of`,
+`--maps-only` or multiple runs. Supply the same `--config` for external pool content.
+Content fingerprints are checked. CLI replay requires a completed series; use the
+desktop to resume a valid saved prefix. Existing output is never overwritten.
+
+The root contains `map-readiness.json`; each `series-NNNN` contains `players.csv`,
+`economy.csv`, `rounds.csv`, `encounters.csv`, `summary.txt` and `result.json`. Original
+runs also write `replay.json`. Players include K/D/A, firearm ADR, survival, trades,
+clutches and the explicitly project-defined rating. Economy records spending, rewards
+and closing balances. Encounter rows report completed-round duration, first acquired
+contact and first damage; a blank timing means no such event. These rounds are
+**dependent observations within maps/series**, not independent balance samples.
+
+Pool configuration is documented in [match-pools/README.md](../data/match-pools/README.md).
+The default is the active Map1–Map7 pool, selected but awaiting map/tactic review.
+Use `--config diagnostic` for the historical two-geometry regression pool. Readiness checks validate real loaded geometry and report route
+ETAs, midpoint-avoidance probes and tactic objectives; they do not certify balance,
+fun, disjoint routes or complete site-execute coverage. Retained smoke evidence:
+[2026-09-25-j10](../data/calibration/2026-09-25-j10/README.md).
+
+## Map-independent acceptance and neutral J-series analysis (J-11)
+
+After `./gradlew :batch:installDist`, run from the repository root:
+
+```sh
+python3 -m tools.refstats.run_match_acceptance /tmp/j11-acceptance
+```
+
+The destination must be new. This freezes the installed engine/batch jars, records
+exact executable/source hashes and Java version **before** running 20 BO3 series at
+seeds 1101100000–1101100019. It compares serial runs (2,000-tick budget), one-tick
+replays and two-worker parallel runs (37-tick budget). Parallelism is only across
+independent series. Every comparison includes event, full replay and reducer hashes.
+Python then independently reconciles all Java round/player/economy metrics, final
+balances and scores from raw events. Failures are errors, not filtered samples.
+`--count` and `--seed` support separately declared cohorts; do not select seeds after
+viewing outcomes. The wrapper freezes bundled diagnostic content, not external maps.
+
+For an explicitly frozen external pool, invoke the underlying runner:
+
+```sh
+java -Xmx768m -cp 'batch/build/install/batch/lib/*' io.github.unofficialret3.cssim.batch.MatchAcceptance NEW_DIR 20 1101100000 POOL.json
+python3 -m tools.refstats.full_match NEW_DIR --out NEW_VERIFICATION.json
+```
+
+Each series adds `events.jsonl.gz` (versioned header plus every emitted event, its raw
+record fields and canonical text) and `java-statistics.json` (separate expected
+reductions). These are **analysis evidence, not replay frames**. The analysis checks
+raw count/hash before accepting reconciliation. Keep large cohorts outside source
+control; retain protocol, executable hashes, signatures, reports and accepted-input
+replays. Normal `batch match` output remains compact and does not emit raw evidence.
+
+CI runs a separate three-seed cohort on Linux/Windows/macOS and fails if any OS is
+missing or canonical signatures differ. Local success does not establish cross-OS
+success. See [J-11 review](../docs/j/J-11-review.md) for observed results and open gates.

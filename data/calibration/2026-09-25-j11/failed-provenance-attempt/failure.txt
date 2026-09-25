@@ -1,0 +1,14 @@
+Exception in thread "main" java.lang.IllegalStateException: One-tick replay mismatch at seed 1101100000
+	at io.github.unofficialret3.cssim.batch.MatchAcceptance.main(MatchAcceptance.java:45)
+Traceback (most recent call last):
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/runpy.py", line 197, in _run_module_as_main
+    return _run_code(code, main_globals, None,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/runpy.py", line 87, in _run_code
+    exec(code, run_globals)
+  File "/Users/marius/IdeaProjects/CSManager/tools/refstats/run_match_acceptance.py", line 69, in <module>
+    main()
+  File "/Users/marius/IdeaProjects/CSManager/tools/refstats/run_match_acceptance.py", line 56, in main
+    subprocess.run([java, "-Xmx768m", "-cp", str(libs / "*"),
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/Users/marius/Library/Java/JavaVirtualMachines/openjdk-25.0.1/Contents/Home/bin/java', '-Xmx768m', '-cp', '/tmp/csmanager-j11-frozen/lib/*', 'io.github.unofficialret3.cssim.batch.MatchAcceptance', '/tmp/csmanager-j11-frozen/cohort', '20', '1101100000']' returned non-zero exit status 1.

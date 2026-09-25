@@ -120,7 +120,7 @@ class FullMatchManifestTest {
         // Match serialized values without assuming whitespace formatting.
         for (String invalid : List.of(
                 json.replaceFirst("\\{", "{\"unknown\":0,"),
-                json.replace("\"schemaVersion\":1", "\"schemaVersion\":2"),
+                json.replace("\"schemaVersion\":2", "\"schemaVersion\":99"),
                 json.replace("\"bestOf\":1", "\"bestOf\":1.5"),
                 json.replace("2000000", "2147483648"))) {
             assertNotEquals(json, invalid);

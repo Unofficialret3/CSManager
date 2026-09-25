@@ -1,0 +1,178 @@
+{
+  "validation": {
+    "control_01": {
+      "rows": 8,
+      "incomplete_pairs": 0,
+      "paired_win_difference_80_minus_20": {
+        "n": 4,
+        "difference_pp": 50.0,
+        "approx_95_ci_pp": [
+          -48.0,
+          100
+        ]
+      },
+      "paired_difference_counts": {
+        "-1": 1,
+        "0": 0,
+        "1": 3
+      },
+      "20": {
+        "completed": 4,
+        "aborted": 0,
+        "a_wins": 1,
+        "a_win_percent": 25.0,
+        "mean_rounds": 20,
+        "overtime_matches": 0,
+        "mean_map_point_rounds": 1,
+        "mean_match_a_pressure": 0.163699971,
+        "max_a_pressure": 0.898402367
+      },
+      "80": {
+        "completed": 4,
+        "aborted": 0,
+        "a_wins": 3,
+        "a_win_percent": 75.0,
+        "mean_rounds": 23,
+        "overtime_matches": 1,
+        "mean_map_point_rounds": 1.5,
+        "mean_match_a_pressure": 0.173313998,
+        "max_a_pressure": 0.909053254
+      }
+    },
+    "Map1": {
+      "rows": 8,
+      "incomplete_pairs": 0,
+      "paired_win_difference_80_minus_20": {
+        "n": 4,
+        "difference_pp": 25.0,
+        "approx_95_ci_pp": [
+          -24.0,
+          74.0
+        ]
+      },
+      "paired_difference_counts": {
+        "-1": 0,
+        "0": 3,
+        "1": 1
+      },
+      "20": {
+        "completed": 4,
+        "aborted": 0,
+        "a_wins": 1,
+        "a_win_percent": 25.0,
+        "mean_rounds": 24,
+        "overtime_matches": 1,
+        "mean_map_point_rounds": 2.25,
+        "mean_match_a_pressure": 0.17892184049999998,
+        "max_a_pressure": 0.890754438
+      },
+      "80": {
+        "completed": 4,
+        "aborted": 0,
+        "a_wins": 2,
+        "a_win_percent": 50.0,
+        "mean_rounds": 20.75,
+        "overtime_matches": 0,
+        "mean_map_point_rounds": 1.75,
+        "mean_match_a_pressure": 0.1544913775,
+        "max_a_pressure": 0.898402367
+      }
+    },
+    "pooled_seed_clusters": {
+      "n": 4,
+      "difference_pp": 37.5,
+      "approx_95_ci_pp": [
+        -24.156981221377784,
+        99.15698122137778
+      ]
+    }
+  },
+  "held_out": {
+    "control_01": {
+      "rows": 128,
+      "incomplete_pairs": 0,
+      "paired_win_difference_80_minus_20": {
+        "n": 64,
+        "difference_pp": 3.125,
+        "approx_95_ci_pp": [
+          -14.319007646689958,
+          20.569007646689958
+        ]
+      },
+      "paired_difference_counts": {
+        "-1": 15,
+        "0": 32,
+        "1": 17
+      },
+      "20": {
+        "completed": 64,
+        "aborted": 0,
+        "a_wins": 31,
+        "a_win_percent": 48.4375,
+        "mean_rounds": 23.46875,
+        "overtime_matches": 11,
+        "mean_map_point_rounds": 2.28125,
+        "mean_match_a_pressure": 0.185803471921875,
+        "max_a_pressure": 0.938125
+      },
+      "80": {
+        "completed": 64,
+        "aborted": 0,
+        "a_wins": 33,
+        "a_win_percent": 51.5625,
+        "mean_rounds": 21.8125,
+        "overtime_matches": 10,
+        "mean_map_point_rounds": 1.71875,
+        "mean_match_a_pressure": 0.184079678265625,
+        "max_a_pressure": 0.9109375
+      }
+    },
+    "Map1": {
+      "rows": 128,
+      "incomplete_pairs": 0,
+      "paired_win_difference_80_minus_20": {
+        "n": 64,
+        "difference_pp": 31.25,
+        "approx_95_ci_pp": [
+          14.989746824439255,
+          47.51025317556075
+        ]
+      },
+      "paired_difference_counts": {
+        "-1": 7,
+        "0": 30,
+        "1": 27
+      },
+      "20": {
+        "completed": 64,
+        "aborted": 0,
+        "a_wins": 24,
+        "a_win_percent": 37.5,
+        "mean_rounds": 22.9375,
+        "overtime_matches": 10,
+        "mean_map_point_rounds": 2.046875,
+        "mean_match_a_pressure": 0.17663141328125,
+        "max_a_pressure": 0.91260355
+      },
+      "80": {
+        "completed": 64,
+        "aborted": 0,
+        "a_wins": 44,
+        "a_win_percent": 68.75,
+        "mean_rounds": 23.203125,
+        "overtime_matches": 10,
+        "mean_map_point_rounds": 2.3125,
+        "mean_match_a_pressure": 0.1760456875,
+        "max_a_pressure": 0.92265625
+      }
+    },
+    "pooled_seed_clusters": {
+      "n": 64,
+      "difference_pp": 17.1875,
+      "approx_95_ci_pp": [
+        3.694172816824526,
+        30.680827183175474
+      ]
+    }
+  }
+}

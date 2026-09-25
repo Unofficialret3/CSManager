@@ -1,0 +1,12 @@
+Series complete
+Series score: 3 – 0
+alpha player 1: 33/30/12  ADR 56.4  clutch 0/3  rating 1.00
+alpha player 2: 28/30/15  ADR 44.5  clutch 0/3  rating 0.89
+alpha player 3: 43/23/20  ADR 67.4  clutch 1/2  rating 1.24
+alpha player 4: 30/20/25  ADR 53.7  clutch 0/1  rating 1.09
+alpha player 5: 27/31/24  ADR 63.6  clutch 1/8  rating 0.96
+bravo player 6: 30/35/20  ADR 59.6  clutch 1/1  rating 0.91
+bravo player 7: 22/34/20  ADR 36.2  clutch 0/2  rating 0.74
+bravo player 8: 32/33/22  ADR 61.7  clutch 0/9  rating 0.97
+bravo player 9: 23/24/18  ADR 43.9  clutch 1/4  rating 0.93
+bravo player 10: 27/35/14  ADR 49.8  clutch 0/8  rating 0.84

@@ -53,7 +53,7 @@ class FullMatchReplayTest {
         var map = map(mapId);
         var players = new ArrayList<RoundSetup.PlayerSetup>();
         for (int i = 0; i < 10; i++) players.add(new RoundSetup.PlayerSetup(new PlayerId(i), i < 5 ? Side.T : Side.CT,
-                map.cellCenter(new GridPosition(i < 5 ? 2 : WIDTH - 5, 0)), Attributes.AVERAGE, Disposition.NEUTRAL));
+                map.cellCenter(new GridPosition(i < 5 ? 2 : WIDTH - 5, 0)), new Attributes(50,50,50,50,50,50,50,50,50,i < 5 ? 20 : 80), Disposition.NEUTRAL));
         var weapon = new WeaponDefinition("test", "Test", WeaponCategory.RIFLE, List.of(Side.T, Side.CT), 0, 1e-9, 1, 1, 1, 600);
         var weights = AiWeightsLoader.load(Path.of(System.getProperty("cssim.dataDir"), "ai_weights.json"));
         var tactics = new RoundTactics(List.of(), Map.of(Side.CT, new IglProfile(List.of(), 0, 1.0)), Optional.empty(), roles());
@@ -191,4 +191,26 @@ class FullMatchReplayTest {
         assertThrows(IllegalArgumentException.class,
                 () -> FullMatchReplay.read(json, incompleteContent, rules, veto, weapons, roles(), weights));
     }
+    @Test void rejectsChangedPressurePolicyAndPreJ09Schema() throws Exception {
+        var setup = setup(7,1);
+        var rules = rules(); var veto = veto(); var weapons = harmlessCatalog(); var weights = weights();
+        var original = Engine.series(setup,rules,veto,Map.of(),42);
+        runVetoByAcceptingRecommendations(original);
+        String json = FullMatchReplay.write(original,setup,42,rules,veto,weapons,roles(),weights);
+        for (String changed : List.of(json.replace("J09-pressure-v1", "J09-pressure-tampered"),
+                json.replaceFirst("\"schemaVersion\":2", "\"schemaVersion\":1"))) {
+            assertNotEquals(json,changed);
+            assertThrows(IllegalArgumentException.class,
+                    () -> FullMatchReplay.read(changed,availableContent(setup),rules,veto,weapons,roles(),weights));
+        }
+        var content = new LinkedHashMap<>(availableContent(setup));
+        var round = setup.mapPool().get(0);
+        var changedPlayers = round.players().stream().map(p -> new RoundSetup.PlayerSetup(p.id(),p.side(),p.spawn(),
+                Attributes.AVERAGE,p.disposition(),p.isDesignatedIgl())).toList();
+        content.put(round.map().mapId(),new RoundSetup(round.map(),round.weapon(),changedPlayers,
+                round.roleAssignments(),round.aiWeights(),round.gameplanZoneObjectives(),round.tactics()));
+        assertThrows(IllegalArgumentException.class,
+                () -> FullMatchReplay.read(json,content,rules,veto,weapons,roles(),weights));
+    }
+
 }

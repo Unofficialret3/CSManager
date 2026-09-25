@@ -1,0 +1,902 @@
+{
+  "series-0001/economy.csv": {
+    "bytes": 308,
+    "retained": true,
+    "sha256": "dd92c1f79fc1299fdb5149fb06020eed949f00119c9ade9eda1a5bcb41a1a965"
+  },
+  "series-0001/encounters.csv": {
+    "bytes": 2233,
+    "retained": true,
+    "sha256": "dc6b3173218b03f18f784ed1e22ccc7d20cc10cad9748db5606837f8ced17b13"
+  },
+  "series-0001/events.jsonl.gz": {
+    "bytes": 479685,
+    "retained": false,
+    "sha256": "c363e074afffc1d9da4feb48d0def2dc38a34e0c23874ab7e1a70ce4df7049c4"
+  },
+  "series-0001/java-statistics.json": {
+    "bytes": 184906,
+    "retained": false,
+    "sha256": "aa7df90746cd40694c0e2a8e2b734bea8f88d58c0540d9eb8069497e3463f461"
+  },
+  "series-0001/players.csv": {
+    "bytes": 749,
+    "retained": true,
+    "sha256": "1f4c9dcf4de206febaa960a6158ae9515a21e97563b421d6aa5648dbfa90ee0c"
+  },
+  "series-0001/replay.json": {
+    "bytes": 97984,
+    "retained": true,
+    "sha256": "7b0fe537ce9bee9093ba1f997d62b5e106ba148c6c566d944cc34cff95fca949"
+  },
+  "series-0001/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "9880967e60365833c36c3c181686e290026d3d61965d7d824f400fb9cb569fea"
+  },
+  "series-0001/rounds.csv": {
+    "bytes": 1298,
+    "retained": true,
+    "sha256": "ff048ed4618683d0944bafba2ae277bdf266d30b63413a587691f6f590b33fdf"
+  },
+  "series-0001/summary.txt": {
+    "bytes": 640,
+    "retained": true,
+    "sha256": "e5171c297d82f845902db19fad5dd300aaccc0bbec2d3e539a616ab3f38efb62"
+  },
+  "series-0002/economy.csv": {
+    "bytes": 308,
+    "retained": true,
+    "sha256": "a5ccbd3e7bcadaad03e1c3f98806443123960ec93ed5a8fa30c3e0fb79f1dd13"
+  },
+  "series-0002/encounters.csv": {
+    "bytes": 2684,
+    "retained": true,
+    "sha256": "0403295d709a0ff8070604227ab20f6697cffa9c476306833d9e7ac83cb4f11e"
+  },
+  "series-0002/events.jsonl.gz": {
+    "bytes": 620864,
+    "retained": true,
+    "sha256": "4c227f2f971a4fe97470e5125548635b8f0e2f58d1c13042d8f1e7f3bcc46876"
+  },
+  "series-0002/java-statistics.json": {
+    "bytes": 237935,
+    "retained": true,
+    "sha256": "ce2a6f5e826660f633082fc89d3f44e47f61d36094d01f86370cc8183d9ceb39"
+  },
+  "series-0002/players.csv": {
+    "bytes": 754,
+    "retained": true,
+    "sha256": "5db8465abe7a7bfa4fdd6af67c216da25959fef932321c9e88d52a933f85623e"
+  },
+  "series-0002/replay.json": {
+    "bytes": 132472,
+    "retained": true,
+    "sha256": "1aa36f87e82c364fba125197a631ebaf197f9b28c80663a8b7878fc530bc2b32"
+  },
+  "series-0002/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "b6d0922e299207efd23ff23d6ff075bb9e76e7d698171f5f68430a278fd66095"
+  },
+  "series-0002/rounds.csv": {
+    "bytes": 1700,
+    "retained": true,
+    "sha256": "cc36f14d7441dfefc48238a8a6e358b36d58d18f8535432fbc8d570ebb6dc45d"
+  },
+  "series-0002/summary.txt": {
+    "bytes": 640,
+    "retained": true,
+    "sha256": "938d6c4872f29c9835c08c2b8e45a9f497ff4a2205f960094b3f3f1d7a1d5603"
+  },
+  "series-0003/economy.csv": {
+    "bytes": 308,
+    "retained": true,
+    "sha256": "740bcdd2328a9df6c3f3e8619e46ed3ea0f1fe4286383efe5b5f9239dd4de9c7"
+  },
+  "series-0003/encounters.csv": {
+    "bytes": 2435,
+    "retained": true,
+    "sha256": "f36edfa2e2fb45af3e0ade1882a1cfec3c68929c7e3f9f27f3497151f2795468"
+  },
+  "series-0003/events.jsonl.gz": {
+    "bytes": 503736,
+    "retained": false,
+    "sha256": "f8fed0ce547d05680d60969a40351b0d5ccfc9e138d76022617fd3f455ea93b7"
+  },
+  "series-0003/java-statistics.json": {
+    "bytes": 201949,
+    "retained": false,
+    "sha256": "ae43e13707721b77bbff71aac0e6e8d08379e84eec46697a7ee0c3ab25624956"
+  },
+  "series-0003/players.csv": {
+    "bytes": 753,
+    "retained": true,
+    "sha256": "62e44d3da20b695a73879213e47d6cd5dba79604f85bbe36a609ac19ffcc32bb"
+  },
+  "series-0003/replay.json": {
+    "bytes": 111594,
+    "retained": true,
+    "sha256": "ba2f5d6e06e120fa0a4085f134669fdf26508bef5322890312bcfce382c42262"
+  },
+  "series-0003/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "a63028f6a18532575f3366570859feb8ae9009106f68f8c31de887aab70bf42a"
+  },
+  "series-0003/rounds.csv": {
+    "bytes": 1421,
+    "retained": true,
+    "sha256": "64b13a8d59590b5cbbe89ac9e6d90e346bb49b6e22a3bc4ca044f9ada92f0884"
+  },
+  "series-0003/summary.txt": {
+    "bytes": 640,
+    "retained": true,
+    "sha256": "5e9813f234527f31c10da33cc16e9b4893dde35b8cc6b747cbc28197542296ae"
+  },
+  "series-0004/economy.csv": {
+    "bytes": 308,
+    "retained": true,
+    "sha256": "58073d72cc63b0e335d35fff6f69e375f0f51fa9129db6bb2110f2eb2bdab798"
+  },
+  "series-0004/encounters.csv": {
+    "bytes": 2201,
+    "retained": true,
+    "sha256": "f3d0cc7643051140f7ef00f08dce64c80cc7faf6809dbddf51e5cd2b9d4bc422"
+  },
+  "series-0004/events.jsonl.gz": {
+    "bytes": 476096,
+    "retained": false,
+    "sha256": "908f177909c207c35b5ff49da17f189d0e3a8df082e20706563669268c947c85"
+  },
+  "series-0004/java-statistics.json": {
+    "bytes": 188041,
+    "retained": false,
+    "sha256": "beddcebf068a2e3953aa8162f28eef0debd555d8f237e1b473fe6bc8fa56aa88"
+  },
+  "series-0004/players.csv": {
+    "bytes": 751,
+    "retained": true,
+    "sha256": "d0256b2bba861cf4a4e8b272ff9a84b3e62a7784f5142a790da1b264252c077a"
+  },
+  "series-0004/replay.json": {
+    "bytes": 102332,
+    "retained": true,
+    "sha256": "044f717396890b27bca22313d21e6c46799fe40971681d450042e49b2c4d0a5b"
+  },
+  "series-0004/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "6ba520ea432626aebbfe6fa651f0985702e01168dd99a62f12bb71889caef6d9"
+  },
+  "series-0004/rounds.csv": {
+    "bytes": 1314,
+    "retained": true,
+    "sha256": "717887d4a2ea6b5046b8abd4e676dda176eddd7816ec5b4d7853b64666831015"
+  },
+  "series-0004/summary.txt": {
+    "bytes": 640,
+    "retained": true,
+    "sha256": "5ffac0782ec58bfc84a0f35661cdc74223fb842a96bbed5ae334908230622e4a"
+  },
+  "series-0005/economy.csv": {
+    "bytes": 308,
+    "retained": true,
+    "sha256": "2582b8d08f2a7966728a1c4ffbbaab68a9d6c8126410df2616ee1544b8fd3500"
+  },
+  "series-0005/encounters.csv": {
+    "bytes": 2790,
+    "retained": true,
+    "sha256": "b7c09f0a7bd23d79676541b6e2cee1172a836c7a8df198c75048d8f88fcec542"
+  },
+  "series-0005/events.jsonl.gz": {
+    "bytes": 653005,
+    "retained": false,
+    "sha256": "82630c1a8bb7fb08c54f4ca148000d86c5eafb11c526c9c5f22de023c23ccfd9"
+  },
+  "series-0005/java-statistics.json": {
+    "bytes": 257709,
+    "retained": false,
+    "sha256": "a83fe06c261be84cfdc0696eed27bc37d2645d7d6ee6feed8350d4a4e98d64b9"
+  },
+  "series-0005/players.csv": {
+    "bytes": 756,
+    "retained": true,
+    "sha256": "282911be396f82ffdb03437d827a106e9fb676934ba7dca26854d01d493e0cfb"
+  },
+  "series-0005/replay.json": {
+    "bytes": 157770,
+    "retained": true,
+    "sha256": "8eef7540ebf1be2f7c8c33086d6f34853157686d66e5c6ae12436df004fbf346"
+  },
+  "series-0005/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "fc8fd583c2b3a1f1ff2c2e79d8af8e9bc4ca50f04da9b0520d02e5b4d6f2f132"
+  },
+  "series-0005/rounds.csv": {
+    "bytes": 1837,
+    "retained": true,
+    "sha256": "6979d42d28a80590ad87dc49462223b0e5594fd3121a4df77ba30f5595dacdb5"
+  },
+  "series-0005/summary.txt": {
+    "bytes": 642,
+    "retained": true,
+    "sha256": "455bf16da596325cb08ca8d930dca2bc87be0b3c561d7f725b60c9007f288e56"
+  },
+  "series-0006/economy.csv": {
+    "bytes": 309,
+    "retained": true,
+    "sha256": "c83dae7fa92deae7c313fe3c6f3083ea99a59abcb64e6bdcd6e27088cd0f7711"
+  },
+  "series-0006/encounters.csv": {
+    "bytes": 1504,
+    "retained": true,
+    "sha256": "d35486f110e2e468d64ee1934b681e905684a5042b40a3cc0c4c90f8f7a2f939"
+  },
+  "series-0006/events.jsonl.gz": {
+    "bytes": 349086,
+    "retained": false,
+    "sha256": "baa0bbeb4dc170b2268e8fd33d5c717ebdcb6bd19f4e653876515244af449f8c"
+  },
+  "series-0006/java-statistics.json": {
+    "bytes": 139335,
+    "retained": false,
+    "sha256": "19d6a0bd075d0277a85ea238d6bf144e968d896b7b1c9ad3f026899d0cef3622"
+  },
+  "series-0006/players.csv": {
+    "bytes": 745,
+    "retained": true,
+    "sha256": "0149f2a572edf78da8860508f8b534fb33f96c39a50d7f8b7fdb15628948ac12"
+  },
+  "series-0006/replay.json": {
+    "bytes": 77216,
+    "retained": true,
+    "sha256": "5ce1776a473186c7eaaa6b4deceb088dda34858427acdb927a361143f9b8ff5e"
+  },
+  "series-0006/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "471ae1642d3d958087f577bbb4aef50c73360bb66fa7d5bfafbdac805ae0dd2e"
+  },
+  "series-0006/rounds.csv": {
+    "bytes": 989,
+    "retained": true,
+    "sha256": "28d8daae825f14559d044b42f49c1442b9bd0edc49410cd6fe8e6a8641f7e379"
+  },
+  "series-0006/summary.txt": {
+    "bytes": 638,
+    "retained": true,
+    "sha256": "0f5e8de4f73fa9c80d64d3319c46e6e05532b925505b5359a3abb281ccf12c46"
+  },
+  "series-0007/economy.csv": {
+    "bytes": 308,
+    "retained": true,
+    "sha256": "ceb03b85d0ad90d9521aba5555d365b7e5fa7adaea2fb4d5dc372f0f46113bde"
+  },
+  "series-0007/encounters.csv": {
+    "bytes": 1689,
+    "retained": true,
+    "sha256": "446c137ac492695645e5a44896609a6f8a4eeff5206ec9ab38fae772f8e4ba81"
+  },
+  "series-0007/events.jsonl.gz": {
+    "bytes": 402935,
+    "retained": false,
+    "sha256": "3b467b74fb90f149a2c0607ecf8595e78e47472b7f3d9d0519663a26e06cf624"
+  },
+  "series-0007/java-statistics.json": {
+    "bytes": 150945,
+    "retained": false,
+    "sha256": "51052cffb8cd6670add9cadf1a3eb25f65ad3a125290db84031998641c0cd8f1"
+  },
+  "series-0007/players.csv": {
+    "bytes": 747,
+    "retained": true,
+    "sha256": "bc0979155aa94619f11e8aead16647e0d4b30a521dc8649e43c4e14e0590e394"
+  },
+  "series-0007/replay.json": {
+    "bytes": 85668,
+    "retained": true,
+    "sha256": "7d9a8012079a6ec0954f87fcca2b40b72d9b803f5b9352ba1d1cd0d05f39a68e"
+  },
+  "series-0007/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "4150a441447a18199bdb2ba93a0a559afef20cb736f0d8af00ba86c3bda7abfc"
+  },
+  "series-0007/rounds.csv": {
+    "bytes": 1081,
+    "retained": true,
+    "sha256": "7a21720694543c20c71b2b961e5aa13a6a6e98d7cbf3f534b70ecd386faf601f"
+  },
+  "series-0007/summary.txt": {
+    "bytes": 639,
+    "retained": true,
+    "sha256": "e5fed0d7a5dfff0091fc8c256f850cbe4966946c424df28a3a30d99b88fc339a"
+  },
+  "series-0008/economy.csv": {
+    "bytes": 308,
+    "retained": true,
+    "sha256": "4291d3cbb26dd8c12dca103222ba431192902ad48f358d671bb5b3469575e180"
+  },
+  "series-0008/encounters.csv": {
+    "bytes": 2353,
+    "retained": true,
+    "sha256": "4a25aa3509c04eb8637955356de1d2584775d0574fed5f43f15efc37bcca5552"
+  },
+  "series-0008/events.jsonl.gz": {
+    "bytes": 557216,
+    "retained": false,
+    "sha256": "e037b930324e66f0b453477cdfa59425501ba5a08e4a4c0eb2ee11f1c3715313"
+  },
+  "series-0008/java-statistics.json": {
+    "bytes": 215544,
+    "retained": false,
+    "sha256": "636544a31b1036266ace8cb20264532dc3da52cc863ab57909a75e39f1d87fee"
+  },
+  "series-0008/players.csv": {
+    "bytes": 752,
+    "retained": true,
+    "sha256": "622773cef8cd4d0e77a6ec73d625bdfcdf43324b2201f7cf43df3b3368ba9e11"
+  },
+  "series-0008/replay.json": {
+    "bytes": 120090,
+    "retained": true,
+    "sha256": "a4c26f6ff16dc6e62958e1f809b5c01f779a25590c9a9f28c7154704f6d2a563"
+  },
+  "series-0008/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "490b4990558960e87601be7ecf7b1d72eb1c79d23f1e1bd8c99d6ef85884e78f"
+  },
+  "series-0008/rounds.csv": {
+    "bytes": 1537,
+    "retained": true,
+    "sha256": "5e6ab6e5ffc3055c94d5098e8ca7d0c7d20db88443cfbbbab490c3d65cd9d9bd"
+  },
+  "series-0008/summary.txt": {
+    "bytes": 640,
+    "retained": true,
+    "sha256": "e56a0921cf67e973d4c3514d65a77098bedbf396930a4530ce5c09798e9755a3"
+  },
+  "series-0009/economy.csv": {
+    "bytes": 308,
+    "retained": true,
+    "sha256": "04faf9a4a6beecb9ad2ebfc3b87c49267805128ba71776217e6da66e8aa26e7e"
+  },
+  "series-0009/encounters.csv": {
+    "bytes": 1768,
+    "retained": true,
+    "sha256": "140392f8e8bba36e5082361affbf3c7868a0b4c40a53460f89ee897e3dd76d41"
+  },
+  "series-0009/events.jsonl.gz": {
+    "bytes": 402159,
+    "retained": false,
+    "sha256": "504a7a956599860519dc50bf942c98a020615afca03524e219f538b11fdffcbf"
+  },
+  "series-0009/java-statistics.json": {
+    "bytes": 154097,
+    "retained": false,
+    "sha256": "3c280781262339e2cbc162de8c88ad6cc5774a30783130ae84e808cceadf812a"
+  },
+  "series-0009/players.csv": {
+    "bytes": 747,
+    "retained": true,
+    "sha256": "3c010c5014292fb9dfa9008c9bbfc28c4b8940e0887fa0d9cde87ef094f25b44"
+  },
+  "series-0009/replay.json": {
+    "bytes": 84286,
+    "retained": true,
+    "sha256": "9bba12364fff296bacf08ac6946ba92fdc058721c439624528ac04ce9643d3a5"
+  },
+  "series-0009/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "63ba4a7685845ba2cfe4eb2da91480e92e2cc2bd46b188520e4726aefe09fc0c"
+  },
+  "series-0009/rounds.csv": {
+    "bytes": 1097,
+    "retained": true,
+    "sha256": "6b4db6d50d37f61805c76235f2d8dd09f2e6f8eec93cac5df474d2cae68e60c8"
+  },
+  "series-0009/summary.txt": {
+    "bytes": 639,
+    "retained": true,
+    "sha256": "69af060a8650d1a93fc372b7852f1e638a5f9b6fa7e5834ba652ac7123cee900"
+  },
+  "series-0010/economy.csv": {
+    "bytes": 308,
+    "retained": true,
+    "sha256": "88ac3f5a0c0482d03db423f060bb47e6d19e19d79ac5b7d6031ebad6f233e102"
+  },
+  "series-0010/encounters.csv": {
+    "bytes": 2039,
+    "retained": true,
+    "sha256": "d51330d91d4a27427198fd127c3f52bd96ce3e16f24f32fe400d9474c83e0a29"
+  },
+  "series-0010/events.jsonl.gz": {
+    "bytes": 454493,
+    "retained": false,
+    "sha256": "4dfaa7319cde0b7af32a97e49a8b20e73df64e6371d53f2ef943cd5d7760efe7"
+  },
+  "series-0010/java-statistics.json": {
+    "bytes": 179433,
+    "retained": false,
+    "sha256": "b1626f012be741a9b67b1858fd3e528ad82fe5d86c593130f8c702319d228d19"
+  },
+  "series-0010/players.csv": {
+    "bytes": 752,
+    "retained": true,
+    "sha256": "ce854833296a49a7a9abdf69be5fbeffca95a95a5926a1d7ca33da081fac5263"
+  },
+  "series-0010/replay.json": {
+    "bytes": 94979,
+    "retained": true,
+    "sha256": "c6f3d09f124685668fb8b3c720f51eda160ecb4e17478ec19c3142d3d62e7cc7"
+  },
+  "series-0010/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "a7d290da2b6067cfecb24fe0651ec0a2d8f885216de87e376f911820805f64ef"
+  },
+  "series-0010/rounds.csv": {
+    "bytes": 1267,
+    "retained": true,
+    "sha256": "27b420e11a94507ce0f867264b71f26a2b022d2cc3a0de32316b8842c91ef07b"
+  },
+  "series-0010/summary.txt": {
+    "bytes": 640,
+    "retained": true,
+    "sha256": "0fdbaad41fb13f288de0c8e39d20be7843bf4f0a23f242724c67abe5acee4069"
+  },
+  "series-0011/economy.csv": {
+    "bytes": 308,
+    "retained": true,
+    "sha256": "3ed1b50bcd4c556e93e329e65f5562a1c4c0d6f9661404330a2ef00bf350a26e"
+  },
+  "series-0011/encounters.csv": {
+    "bytes": 1682,
+    "retained": true,
+    "sha256": "552e65eb3e9eb7a66d818cd917766b2f38b8c21942e121ac826c4e2a69b6521f"
+  },
+  "series-0011/events.jsonl.gz": {
+    "bytes": 364629,
+    "retained": false,
+    "sha256": "1a586c14db62c9f9b9880569ae038de473d19bb399961dc3f491d5c83022a9e7"
+  },
+  "series-0011/java-statistics.json": {
+    "bytes": 147524,
+    "retained": false,
+    "sha256": "b4476fcc5eee5bcb33d5aa0a2094055468791052445aa9b3289443bf2d20951f"
+  },
+  "series-0011/players.csv": {
+    "bytes": 746,
+    "retained": true,
+    "sha256": "04dfd2cf6be7fd32b520a6122780c6ac69a18ab9c8bf9cac5d9b3a7969e4a03f"
+  },
+  "series-0011/replay.json": {
+    "bytes": 83696,
+    "retained": true,
+    "sha256": "343645a888f88f62d53e85f88e9ea8381971bf01500e209e444a0f5a67f9366b"
+  },
+  "series-0011/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "d9df890cdc313d8e1912d9f1989e6985976cf35a9a2b47aebcacf574fc25fed7"
+  },
+  "series-0011/rounds.csv": {
+    "bytes": 1049,
+    "retained": true,
+    "sha256": "64c29853d590066c235e65715353442abdc5b3845a30fc4e2a777e1bf62626a8"
+  },
+  "series-0011/summary.txt": {
+    "bytes": 638,
+    "retained": true,
+    "sha256": "69111849b7bb50b471be8c5712b89d4ccebef37b989454d153e2e2bc011de870"
+  },
+  "series-0012/economy.csv": {
+    "bytes": 308,
+    "retained": true,
+    "sha256": "e4d5aeb22f68023595e368f258f717eefa705c2ee885f690aa230445437f4fae"
+  },
+  "series-0012/encounters.csv": {
+    "bytes": 2381,
+    "retained": true,
+    "sha256": "ccd5ab4a8fbe337412ea8ceb8399fca9991feb96a71fa611a5223b882752be7d"
+  },
+  "series-0012/events.jsonl.gz": {
+    "bytes": 539484,
+    "retained": false,
+    "sha256": "6994920b29d9e1643762ca55ae41bf090030610114fae126e1429ed2fe46cd79"
+  },
+  "series-0012/java-statistics.json": {
+    "bytes": 215839,
+    "retained": false,
+    "sha256": "bd402c326649010cd3e98c68a9c4d2c2ea618d61bee0e9f4a99f21a261463038"
+  },
+  "series-0012/players.csv": {
+    "bytes": 752,
+    "retained": true,
+    "sha256": "877f470603d98a807131c8fab6229e76fa0eca5031c287912c57dd136aedcc4a"
+  },
+  "series-0012/replay.json": {
+    "bytes": 117917,
+    "retained": true,
+    "sha256": "9ff1bc0dbb7e79252b5bcfd070d0c1a35ec91a3a8ffe82aab5fc9c138536b0d5"
+  },
+  "series-0012/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "414e0e2f06be55910e633113102d86c5f15cb0f938d09be4f86fa452814406e7"
+  },
+  "series-0012/rounds.csv": {
+    "bytes": 1532,
+    "retained": true,
+    "sha256": "10cd15ef501fc9cedd8ffea3647791e2f013a4faad6d538126445e4eb2c8ad58"
+  },
+  "series-0012/summary.txt": {
+    "bytes": 640,
+    "retained": true,
+    "sha256": "e5bad97d2a11033ba05e056f1a7f7fae8b280cd12d76a8eb2d79e6a75944c3a7"
+  },
+  "series-0013/economy.csv": {
+    "bytes": 310,
+    "retained": true,
+    "sha256": "fbec7a129d5665def4d786461f3bff31b34650800c4293b2338beb1110fe732f"
+  },
+  "series-0013/encounters.csv": {
+    "bytes": 2638,
+    "retained": true,
+    "sha256": "9e28c73bbd8919c7adc50931cf97a26da6f847aca1037e5ac1ba43787cb237ca"
+  },
+  "series-0013/events.jsonl.gz": {
+    "bytes": 581651,
+    "retained": false,
+    "sha256": "785011354f0a5e2a91504153ac756030ce9966eafa4592cbd230ba8a380a733c"
+  },
+  "series-0013/java-statistics.json": {
+    "bytes": 221391,
+    "retained": false,
+    "sha256": "9d596630efddb03f96e4c8692f6b583a466b63ee5dc580977817e933fa36cc79"
+  },
+  "series-0013/players.csv": {
+    "bytes": 752,
+    "retained": true,
+    "sha256": "fccf9548703fdb6adbee96300f14195506321f5763a707232df68eff8113b683"
+  },
+  "series-0013/replay.json": {
+    "bytes": 124138,
+    "retained": true,
+    "sha256": "eb48b3af1d315d92876250ccf185a0b58d73c020c5c9e143e958c629f47804c1"
+  },
+  "series-0013/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "c91971834b0b996a628b4ff69713e677583c7c1876a48b078644dfdc280f3dce"
+  },
+  "series-0013/rounds.csv": {
+    "bytes": 1573,
+    "retained": true,
+    "sha256": "2bd5efbd2261347d161cd3b9c187bbaf621bd7a12db71ab6066d8f38087e5219"
+  },
+  "series-0013/summary.txt": {
+    "bytes": 641,
+    "retained": true,
+    "sha256": "3bf667af6e9e1245f70fa7df7013dc233840637f146732605f3fbd6a6d2c2678"
+  },
+  "series-0014/economy.csv": {
+    "bytes": 308,
+    "retained": true,
+    "sha256": "f48fe9b74c2263df47cc466c095a342d4a3a2ef641dc72efd448b6e94145d757"
+  },
+  "series-0014/encounters.csv": {
+    "bytes": 1553,
+    "retained": true,
+    "sha256": "4b994f42c4a9ec66c60643f676951da466c752d9412507c1c2020f00bfb84118"
+  },
+  "series-0014/events.jsonl.gz": {
+    "bytes": 362350,
+    "retained": false,
+    "sha256": "06f31ce7290072f1235f86e9633c314ac9f6765f4fda23f8e03c036c9c3f76eb"
+  },
+  "series-0014/java-statistics.json": {
+    "bytes": 139693,
+    "retained": false,
+    "sha256": "dc0514806844f52b2b8f633e29f418b7f6ec6b679e28b5df5e40436a299fd559"
+  },
+  "series-0014/players.csv": {
+    "bytes": 748,
+    "retained": true,
+    "sha256": "8eeb0e3b884dfdfe701cffa03b3d068ab95b6b9c69e1ff722532b0944bb9b69e"
+  },
+  "series-0014/replay.json": {
+    "bytes": 74113,
+    "retained": true,
+    "sha256": "9ad936f444ff6566ba45dce8bba7725072b6a6d48b2a4c0138e82e74c6ada1b6"
+  },
+  "series-0014/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "62a177392119cc671f6e79d0df36fa41d38afe24db4851a6ab436cd7a6f14b94"
+  },
+  "series-0014/rounds.csv": {
+    "bytes": 986,
+    "retained": true,
+    "sha256": "44ec879678e59177cbcb110a192c9f36acb0397e6c144b1f46ba62aed687bcfb"
+  },
+  "series-0014/summary.txt": {
+    "bytes": 639,
+    "retained": true,
+    "sha256": "a79f250436db43eb7e334a793e9eeea7dfe8cadb39d02806c5d3775c2108af45"
+  },
+  "series-0015/economy.csv": {
+    "bytes": 308,
+    "retained": true,
+    "sha256": "764e1f7004fa001f6fe6d782bd1843aad153739d78e73fde07a18c2fcc52ce4f"
+  },
+  "series-0015/encounters.csv": {
+    "bytes": 2463,
+    "retained": true,
+    "sha256": "93ef896738955365a6bceb542fe6cbae5961df7500b3d110573eb2451190c0fb"
+  },
+  "series-0015/events.jsonl.gz": {
+    "bytes": 563769,
+    "retained": false,
+    "sha256": "06fbfae7ea20805c8f916ef3f70b29e4296be7b8b04c6bfc7f48eecd38e4e005"
+  },
+  "series-0015/java-statistics.json": {
+    "bytes": 216011,
+    "retained": false,
+    "sha256": "ecca4f7ad64a5c100bc39ae77cef4dc376e61cb33b3ea0a6ed60931c12390405"
+  },
+  "series-0015/players.csv": {
+    "bytes": 753,
+    "retained": true,
+    "sha256": "15f78d11309322c30a7561c81343b24beeb6e93c759e77f51325d859e4ebb108"
+  },
+  "series-0015/replay.json": {
+    "bytes": 116218,
+    "retained": true,
+    "sha256": "de564f40e0513e51fab17f935f02123557580df0c1a20063a18b346febf8cc41"
+  },
+  "series-0015/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "3410fe60118c363af69961adf94b11fcb378bb1396ad59a54af72742cfb545b5"
+  },
+  "series-0015/rounds.csv": {
+    "bytes": 1527,
+    "retained": true,
+    "sha256": "537195a222dfc03daef70ab5bce9aaa84829a80429fa6f807a066d6a645a6e42"
+  },
+  "series-0015/summary.txt": {
+    "bytes": 639,
+    "retained": true,
+    "sha256": "9c04144fa7129eebedb93a0dfcdb4a033dfe2e969162e5b6d2e77eee4900f594"
+  },
+  "series-0016/economy.csv": {
+    "bytes": 308,
+    "retained": true,
+    "sha256": "323d36b1363edf50accccffff0aa698e1f03eb7996335a2d3f9ab5c3b20b3791"
+  },
+  "series-0016/encounters.csv": {
+    "bytes": 1763,
+    "retained": true,
+    "sha256": "49cad291b02d7174b9653171658a7d55ebe0250ac5e1431c9e9bbe857cc1468c"
+  },
+  "series-0016/events.jsonl.gz": {
+    "bytes": 378368,
+    "retained": false,
+    "sha256": "2c8ad4b5c0781d523a9dc879e1fd7d28bf89284f0e66289318aeac96adaca5e3"
+  },
+  "series-0016/java-statistics.json": {
+    "bytes": 144996,
+    "retained": false,
+    "sha256": "f464c804fc541109b206275227fd8741301425dba258dcb12981721ede3f8c69"
+  },
+  "series-0016/players.csv": {
+    "bytes": 739,
+    "retained": true,
+    "sha256": "edb580ec602870beb7efe738f5830f643d47fb9db81c6c565e3f4e38623083b6"
+  },
+  "series-0016/replay.json": {
+    "bytes": 80125,
+    "retained": true,
+    "sha256": "f2a991879cd12ed40f36159014555ae7f420a9ec438e24e02d3793c22b6a6061"
+  },
+  "series-0016/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "424ac2fb685d3e5f6ee75a503e37a54a21838ec266febc28fb2cf212a3b959a0"
+  },
+  "series-0016/rounds.csv": {
+    "bytes": 1045,
+    "retained": true,
+    "sha256": "2ace75a0bf0b6d9c7f36939e6c1c24ce1989201a6f6295718aea18e0fdc36268"
+  },
+  "series-0016/summary.txt": {
+    "bytes": 636,
+    "retained": true,
+    "sha256": "575c8cac206ebbee3520cb8e4b19bc6e98e4a1e750120de430f22d5f5c471132"
+  },
+  "series-0017/economy.csv": {
+    "bytes": 308,
+    "retained": true,
+    "sha256": "1731c193b19d5f274055240137f2e250369e15050b6f0bdcffa8fe8e55c13319"
+  },
+  "series-0017/encounters.csv": {
+    "bytes": 2131,
+    "retained": true,
+    "sha256": "80d940c8b91fe43117f4b9d72bf84a3c5e5ac914b27a31ef6f6e1dbcc9f64735"
+  },
+  "series-0017/events.jsonl.gz": {
+    "bytes": 548691,
+    "retained": false,
+    "sha256": "1082e3045048ea5b12e47e2dfe31d7b0e2aeb48d71e9f9a79de934e890ea2004"
+  },
+  "series-0017/java-statistics.json": {
+    "bytes": 210310,
+    "retained": false,
+    "sha256": "d81a8191bc41699fd634283241e6cdf4bc3508106879f45dbd93ffccf1244f78"
+  },
+  "series-0017/players.csv": {
+    "bytes": 751,
+    "retained": true,
+    "sha256": "53c6595324a2f16d7e5f17073531abe9340c05c3b5abb396142bb51530cdbb3f"
+  },
+  "series-0017/replay.json": {
+    "bytes": 115418,
+    "retained": true,
+    "sha256": "596cbfd57eaadb4e800e896b91a56e28e6cc51fcfc70426b74413de6492d9936"
+  },
+  "series-0017/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "2a0633dba546f9f85192c18f40b90cfc81eec309a89685a0f327b94d19d05630"
+  },
+  "series-0017/rounds.csv": {
+    "bytes": 1485,
+    "retained": true,
+    "sha256": "29813953c5a1422bb6c34418dcadc85cbb1c5e2b948841448224bc2093901f3b"
+  },
+  "series-0017/summary.txt": {
+    "bytes": 639,
+    "retained": true,
+    "sha256": "86fbfeaa2294b7be1ec64f36fd292f7c3699f3d7b48f777f054fd755264c0b0f"
+  },
+  "series-0018/economy.csv": {
+    "bytes": 308,
+    "retained": true,
+    "sha256": "9bdc38eb18ba2d30bc4eb88615152d9ee370b4679d57268a95dcbd8df2d3d570"
+  },
+  "series-0018/encounters.csv": {
+    "bytes": 2010,
+    "retained": true,
+    "sha256": "492cdf2f107865a427f29ea11b35853aa2d62a2b0f65248fe9add109f2b461c5"
+  },
+  "series-0018/events.jsonl.gz": {
+    "bytes": 465262,
+    "retained": false,
+    "sha256": "e4369b6386d3e69d3fa5def66056422b6ee1d493fd82cd0b7b05d89af1c3ac8d"
+  },
+  "series-0018/java-statistics.json": {
+    "bytes": 187655,
+    "retained": false,
+    "sha256": "893548145ea15d5f0c032428f50d2ed9584db42d1831a56b5ef21c5f0206bebe"
+  },
+  "series-0018/players.csv": {
+    "bytes": 750,
+    "retained": true,
+    "sha256": "74fb285c9eea2ca741d448db65383a9859bb58104781be0b8f49acfc90e43f85"
+  },
+  "series-0018/replay.json": {
+    "bytes": 98044,
+    "retained": true,
+    "sha256": "ca1305a4b2c42587fb334b1fcd9c3c86827cd5f32540a9cb571fd71f0c40f5d9"
+  },
+  "series-0018/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "416bc0264a78c8fa67a7b4e091b0b4abf9a4e0574b2178f15f298b99d253b980"
+  },
+  "series-0018/rounds.csv": {
+    "bytes": 1326,
+    "retained": true,
+    "sha256": "34cb5f97ec36f892c220b8c083746e12c3465ac5a1354eaacf47a18b5a5b494a"
+  },
+  "series-0018/summary.txt": {
+    "bytes": 640,
+    "retained": true,
+    "sha256": "95e44211258ccd90475a65ea1db1250b440904713c29669c561111b55ae434fd"
+  },
+  "series-0019/economy.csv": {
+    "bytes": 308,
+    "retained": true,
+    "sha256": "d7203f04d9497a427ed65ad29c8f4f2e204c349ed5368e308db7a262bfce0f41"
+  },
+  "series-0019/encounters.csv": {
+    "bytes": 1402,
+    "retained": true,
+    "sha256": "5886565c6d6a86412b950f9880dc76437698cc4138ed0bc5222b7b80ca1918c6"
+  },
+  "series-0019/events.jsonl.gz": {
+    "bytes": 386328,
+    "retained": false,
+    "sha256": "c7b1769a618c6077c6fe09dacea567410387dbababe865f8bfbf4452b892054a"
+  },
+  "series-0019/java-statistics.json": {
+    "bytes": 144731,
+    "retained": false,
+    "sha256": "cbf47830352e0e7b296ebdb159c67859e76f53a54665fc5c1d3dbb3fab453161"
+  },
+  "series-0019/players.csv": {
+    "bytes": 746,
+    "retained": true,
+    "sha256": "ee0ea4524a990ae47a834ca6f889b4a38bfda193ddb56bced33f37de7d71a583"
+  },
+  "series-0019/replay.json": {
+    "bytes": 79024,
+    "retained": true,
+    "sha256": "eec1fed16b16fc46114fac55f719b312a115f1b247f6820b89eee1c04e83894d"
+  },
+  "series-0019/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "020e00a0619d68ac3366593479b68cae42510548513d76c145a4891f757b3057"
+  },
+  "series-0019/rounds.csv": {
+    "bytes": 1040,
+    "retained": true,
+    "sha256": "37a3ae68e24b1242417ba6fce2d10f0534ae0ffb191b913b773bf53f4b4a59b5"
+  },
+  "series-0019/summary.txt": {
+    "bytes": 639,
+    "retained": true,
+    "sha256": "7d14fd87b564f2e90a4a33e1a321c3c55be78dc11e4055336e63ab276794f7d5"
+  },
+  "series-0020/economy.csv": {
+    "bytes": 308,
+    "retained": true,
+    "sha256": "d0db5d0c3f9095bfb5a9ba6d5d98e4f902a847896f2434e38df4d3bc4266c1d5"
+  },
+  "series-0020/encounters.csv": {
+    "bytes": 2184,
+    "retained": true,
+    "sha256": "fc64fae426c4989841e432ac142f7d575acc70c7d28adc6a70a4a9d3a79e7d90"
+  },
+  "series-0020/events.jsonl.gz": {
+    "bytes": 469185,
+    "retained": false,
+    "sha256": "4df26075ec4614299f499447d51487bd4da51cb94a4fe1dc5aeb6254c849fdca"
+  },
+  "series-0020/java-statistics.json": {
+    "bytes": 182483,
+    "retained": false,
+    "sha256": "530c8d8d88b7988c0be386851720f685ef7a6c6de71c17419f373ea2a2641758"
+  },
+  "series-0020/players.csv": {
+    "bytes": 753,
+    "retained": true,
+    "sha256": "d055a6fa28e035efc3bfa7d4c8ab0e79f1725af876a5c7de734630b7db365463"
+  },
+  "series-0020/replay.json": {
+    "bytes": 96621,
+    "retained": true,
+    "sha256": "b355ece821dfb76cfd831df9ca72506333d90e2ef9a814d640f528fcf59bf5e6"
+  },
+  "series-0020/result.json": {
+    "bytes": 372,
+    "retained": true,
+    "sha256": "9ec240136979d47a9406f30126953783e022095cedd597e536cc4a61370dba0f"
+  },
+  "series-0020/rounds.csv": {
+    "bytes": 1280,
+    "retained": true,
+    "sha256": "b16bcc764e7d4af4281c20cf76707d2e836370f6f3d0f9cd7f98bbf128817d9b"
+  },
+  "series-0020/summary.txt": {
+    "bytes": 640,
+    "retained": true,
+    "sha256": "67a01d48b804b11720563a8d1139483452712f596246cdb4e56ba6eed656d4d0"
+  }
+}

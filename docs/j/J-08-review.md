@@ -156,6 +156,10 @@ positive references, the single supported `zeroRounds: UNAVAILABLE` policy) and 
 
 ## Retained limits
 
+**Follow-up:** J-11 now provides the independent J-aware Python reducer and raw-event
+reconciliation tooling. The paragraph below records the gap as it stood at J-08;
+see [J-11 review](J-11-review.md) for current acceptance evidence.
+
 The neutral Python analysis-adapter reconciliation J-prework &#167;10.1 asks for
 ("reconcile Java output against the neutral analysis adapter on the same complete
 streams") is not done in this slice — `tools/refstats` is a substantial (~3,100-line)

@@ -7,14 +7,16 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class MapAnalysisJsonTest {
 
     private static GridMap simpleMap() {
-        // 5x3: T_SPAWN(0,1) - MID(1,1)/(2,1)/(3,1) - CT_SPAWN(4,1); A_SITE(2,0); B_SITE(2,2).
-        Cell[][] cells = new Cell[3][5];
+        // 5x4: T_SPAWN(0,1) - MID(1,1)/(2,1)/(3,1) - CT_SPAWN(4,1); A_SITE(2,0); B_SITE(2,2);
+        // UNREACHABLE(2,3) to exercise the Infinity→null→Infinity codec path.
+        Cell[][] cells = new Cell[4][5];
         for (Cell[] row : cells) for (int x = 0; x < 5; x++) row[x] = new Cell(false, true, null, false);
         cells[1][0] = new Cell(true, false, new ZoneId("T_SPAWN"), false);
         cells[1][1] = new Cell(true, false, new ZoneId("MID"), false);
@@ -23,7 +25,8 @@ class MapAnalysisJsonTest {
         cells[1][4] = new Cell(true, false, new ZoneId("CT_SPAWN"), false);
         cells[0][2] = new Cell(true, false, new ZoneId("A_SITE"), false);
         cells[2][2] = new Cell(true, false, new ZoneId("B_SITE"), false);
-        return GridMapLoader.loadForTesting(new MapId("json-test"), 32, 5, 3, cells);
+        cells[3][2] = new Cell(true, false, new ZoneId("UNREACHABLE"), false); // Walkable but unreachable from spawns
+        return GridMapLoader.loadForTesting(new MapId("json-test"), 32, 5, 4, cells);
     }
 
     @Test
@@ -44,6 +47,15 @@ class MapAnalysisJsonTest {
         assertEquals(analysis.ctEntries(), loaded.ctEntries());
         assertEquals(analysis.contactPoints(), loaded.contactPoints());
         assertEquals(analysis.eligibility(), loaded.eligibility());
+        // Assert travel time fields (TravelTimeField wraps double[][] which requires deep comparison)
+        assertEquals(analysis.tTravelTime().width(), loaded.tTravelTime().width());
+        assertEquals(analysis.tTravelTime().height(), loaded.tTravelTime().height());
+        assertTrue(Arrays.deepEquals(analysis.tTravelTime().ticks(), loaded.tTravelTime().ticks()));
+        assertEquals(analysis.ctTravelTime().width(), loaded.ctTravelTime().width());
+        assertEquals(analysis.ctTravelTime().height(), loaded.ctTravelTime().height());
+        assertTrue(Arrays.deepEquals(analysis.ctTravelTime().ticks(), loaded.ctTravelTime().ticks()));
+        // Assert rotation path cells
+        assertEquals(analysis.ctRotationPathCells(), loaded.ctRotationPathCells());
     }
 
     @Test

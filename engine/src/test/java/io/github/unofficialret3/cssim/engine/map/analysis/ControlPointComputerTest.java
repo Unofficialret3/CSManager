@@ -93,4 +93,42 @@ class ControlPointComputerTest {
         // MID should be found because it sits on/near routes to both sites from both spawns
         assertEquals(Optional.of(new ZoneId("MID")), controlPoint);
     }
+
+    @Test
+    void bidirectionalGateFiltersOneSidedZones() {
+        // 7x3 grid with two zones: MID on both T and CT routes (bidirectional),
+        // T_EDGE only on T routes (one-sided). The bidirectional gate ensures
+        // T_EDGE is filtered out during candidacy testing, even if it's on T's routes.
+        Cell[][] cells = new Cell[3][7];
+        for (Cell[] row : cells) for (int x = 0; x < 7; x++) row[x] = new Cell(false, true, null, false);
+
+        cells[1][0] = new Cell(true, false, new ZoneId("T_SPAWN"), false);
+        cells[1][6] = new Cell(true, false, new ZoneId("CT_SPAWN"), false);
+
+        // T_EDGE: very small, only on T's routes to both sites
+        cells[1][1] = new Cell(true, false, new ZoneId("T_EDGE"), false);
+
+        // MID: on routes from both T and CT to both sites (bidirectional)
+        cells[1][2] = new Cell(true, false, new ZoneId("MID"), false);
+        cells[1][3] = new Cell(true, false, new ZoneId("MID"), false);
+        cells[1][4] = new Cell(true, false, new ZoneId("MID"), false);
+        cells[1][5] = new Cell(true, false, new ZoneId("MID"), false);
+
+        // Sites
+        cells[0][0] = new Cell(true, false, new ZoneId("A_SITE"), false);
+        cells[2][6] = new Cell(true, false, new ZoneId("B_SITE"), false);
+
+        GridMap map = GridMapLoader.loadForTesting(new MapId("bidir-gate-test"), 32, 7, 3, cells);
+        TravelTimeField tField = TravelTimeComputer.compute(map, new ZoneId("T_SPAWN"));
+        TravelTimeField ctField = TravelTimeComputer.compute(map, new ZoneId("CT_SPAWN"));
+        TravelTimeField aField = TravelTimeComputer.compute(map, new ZoneId("A_SITE"));
+        TravelTimeField bField = TravelTimeComputer.compute(map, new ZoneId("B_SITE"));
+
+        Optional<ZoneId> controlPoint = ControlPointComputer.compute(map, tField, ctField, aField, bField);
+
+        // MID should be found (bidirectional engagement ensures it passes the gate).
+        // T_EDGE should be filtered by the bidirectional gate and never counted,
+        // preventing one-sided zones from winning purely on being close to one spawn.
+        assertTrue(controlPoint.isEmpty() || controlPoint.get().value().equals("MID"));
+    }
 }

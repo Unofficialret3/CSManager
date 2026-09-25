@@ -85,11 +85,24 @@ public final class ControlPointComputer {
                     continue;
                 }
                 GridPosition pos = new GridPosition(x, y);
+                boolean onTA = isOnRoute(pos, tField, aField, tToA);
+                boolean onTB = isOnRoute(pos, tField, bField, tToB);
+                boolean onCTA = isOnRoute(pos, ctField, aField, ctToA);
+                boolean onCTB = isOnRoute(pos, ctField, bField, ctToB);
+
+                // Bidirectional gate: must have engagement from both T and CT sides
+                boolean hasTSideEngagement = onTA || onTB;
+                boolean hasCTSideEngagement = onCTA || onCTB;
+                if (!hasTSideEngagement || !hasCTSideEngagement) {
+                    continue; // Not a genuine chokepoint
+                }
+
+                // Count routes for threshold check
                 int count = 0;
-                if (isOnRoute(pos, tField, aField, tToA)) count++;
-                if (isOnRoute(pos, tField, bField, tToB)) count++;
-                if (isOnRoute(pos, ctField, aField, ctToA)) count++;
-                if (isOnRoute(pos, ctField, bField, ctToB)) count++;
+                if (onTA) count++;
+                if (onTB) count++;
+                if (onCTA) count++;
+                if (onCTB) count++;
 
                 if (count >= ROUTE_THRESHOLD) {
                     candidateCells.add(pos);

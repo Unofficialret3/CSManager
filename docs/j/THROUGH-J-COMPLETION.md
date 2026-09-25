@@ -17,11 +17,12 @@ are fixed. See [J-11 review](J-11-review.md) and its retained evidence.
 
 **Active pool now means `Map1.json` through `Map7.json`, in that order**, configured in
 [`active-v1.json`](../../data/match-pools/active-v1.json). CLI and desktop default to it.
-These are the user's maps, selected but **not validated or approved in this change**.
-Their editor IDs currently read `untitled`; explicit pool IDs Map1–Map7 remap loaded
-copies without rewriting authored files. Map1 retains its existing six tactics;
-Maps 2–7 have empty tactic lists awaiting map-specific authoring. Empty lists are not
-an assertion of tactical completeness. Ordinary runtime validation remains enabled.
+These are the user's maps; **reviewed and approved for freeze on 2026-09-25** — see
+gate 1 below for the human sign-off, per-map hashes and known limitations. Their
+editor IDs currently read `untitled`; explicit pool IDs Map1–Map7 remap loaded copies
+without rewriting authored files. Map1 retains its existing six tactics; Maps 2–7 have
+empty tactic lists awaiting map-specific authoring. Empty lists are not an assertion of
+tactical completeness (gate 2, still open). Ordinary runtime validation remains enabled.
 
 The old diagnostic pool is retained explicitly via `--config diagnostic` and for
 regression/CI acceptance tooling. None of its geometry, gameplay or hash evidence is
@@ -29,24 +30,43 @@ retroactively attributed to the new active pool.
 
 ## Required closure work, in dependency order
 
-### 1. Review and freeze the active maps (J6)
+### 1. Review and freeze the active maps (J6) — CLOSED 2026-09-25
 
 Owner: user for map design/play feel; implementation agent for requested mechanical
-checks and repairs. **Deferred by the user for now; do not run this review as part of
-selecting/committing the pool.**
+checks and repairs.
 
-- [ ] Review Map1–Map7 in the editor and real loader: at least five usable spawn cells
+- [x] Review Map1–Map7 in the editor and real loader: at least five usable spawn cells
   per side, both sites, connected required cells, intended sightlines and collision.
-- [ ] Check assigned-spawn→site travel, A↔B rotations, meaningful route alternatives,
+- [x] Check assigned-spawn→site travel, A↔B rotations, meaningful route alternatives,
   first-contact timing and encounter locations. A midpoint-avoidance probe alone is
   not proof of useful alternative routes or enjoyable play.
-- [ ] Confirm stable pool IDs, distinct geometry and intentional zone/objective names.
+- [x] Confirm stable pool IDs, distinct geometry and intentional zone/objective names.
   Resolve launch-time validation errors before the pool is considered runnable.
-- [ ] Freeze the reviewed map content and pool configuration for subsequent campaigns;
+- [x] Freeze the reviewed map content and pool configuration for subsequent campaigns;
   any later geometry/tactic change invalidates the affected behavioral acceptance.
 
 Exit evidence: dated per-map report, hashes, known limitations and explicit human map
 approval. Existence of seven files and selection as the active pool do not satisfy it.
+
+**Human map approval (2026-09-25):** user reviewed Map1–Map7 in the editor and real
+loader — spawns/sites/connectivity, sightlines and collision, assigned-spawn→site
+travel, A↔B rotations and route alternatives, and pool ID/geometry/zone-naming
+stability — and approved all seven for freeze. No known limitations were flagged.
+
+Per-map content hashes (SHA-256) at freeze, `data/maps/`:
+
+| Map | SHA-256 |
+| --- | --- |
+| Map1.json | `6fa5b4bb66d4d9176276835a3e7801e34553ddc41f9281d1702ee393455c277e` |
+| Map2.json | `82f2938d9ef510d398afc81c51f4076a7c804e779f4d78b9bd7e36d7b6b166fb` |
+| Map3.json | `e9c039cb8aa2b701dc862e14901a5d6c79de6aa00e6d4ec72759d7a568813c36` |
+| Map4.json | `e34bbd9a2712e4e8bf6bfc135a001c2de30f6f134cc0fc09db5fb574d5ae9afb` |
+| Map5.json | `1b68bb77209b96e1a9db70552ae5a74f6354108269bde9573c6c951889e61cbf` |
+| Map6.json | `2836e13d602069eb5cf07b7432c1c2ff7ace07fe675d2d101f6ce2c8a69650f9` |
+| Map7.json | `1e973fa459fd977a690b37c1e68726b47979927bfa1a3362ca7382f6dc7edc81` |
+
+Content is now frozen for subsequent campaigns: any later geometry/tactic change to
+these files invalidates the affected behavioral acceptance and requires re-review.
 
 ### 2. Author and validate the tactical library (I + J6)
 
@@ -165,11 +185,10 @@ or enable unvalidated mechanics while closing the current J implementation:
 Any claim of *literal* completion that includes an excluded capability first needs its
 scope reconciled with the authoritative roadmap. Do not turn a deferral into a success.
 
-## Next work once the user asks for map review
+## Next work
 
-Start with gates 1–2. Then freeze the pool, resolve evidence/measurement prerequisites,
-run gates 3–5 and perform gate 6. No new map verification or campaign was run merely to
-activate and commit Map1–Map7.
+Gate 1 (map review and freeze) is closed. Continue with gate 2 (tactical library),
+then resolve evidence/measurement prerequisites, run gates 3–5 and perform gate 6.
 
 Selection-change verification only: `:batch:compileTestJava`,
 `:viewer:compileTestJava`, `:batch:javadoc` and `:batch:jar` passed. The active

@@ -21,9 +21,9 @@ class ContactPointComputerTest {
         GridPosition tStaging = new GridPosition(1, 0);
         GridPosition ctStaging = new GridPosition(3, 0);
         SiteEntry tEntry = new SiteEntry(new ZoneId("A_SITE"), Side.T, new ZoneId("__derived:T0"),
-                List.of(tStaging), tStaging);
+                List.of(tStaging), tStaging, tStaging);
         SiteEntry ctEntry = new SiteEntry(new ZoneId("A_SITE"), Side.CT, new ZoneId("__derived:CT0"),
-                List.of(ctStaging), ctStaging);
+                List.of(ctStaging), ctStaging, ctStaging);
 
         double[][] tTicks = new double[1][5];
         tTicks[0] = new double[]{99, 1.0, 99, 99, 99};
@@ -51,9 +51,9 @@ class ContactPointComputerTest {
         GridPosition tStaging = new GridPosition(1, 0);
         GridPosition ctStaging = new GridPosition(3, 0);
         SiteEntry tEntry = new SiteEntry(new ZoneId("A_SITE"), Side.T, new ZoneId("__derived:T0"),
-                List.of(tStaging), tStaging);
+                List.of(tStaging), tStaging, tStaging);
         SiteEntry ctEntry = new SiteEntry(new ZoneId("A_SITE"), Side.CT, new ZoneId("__derived:CT0"),
-                List.of(ctStaging), ctStaging);
+                List.of(ctStaging), ctStaging, ctStaging);
         TravelTimeField field = new TravelTimeField(5, 1, new double[][]{{0, 1, 2, 3, 4}});
 
         assertTrue(ContactPointComputer.compute(map, List.of(tEntry), List.of(ctEntry), field, field).isEmpty());

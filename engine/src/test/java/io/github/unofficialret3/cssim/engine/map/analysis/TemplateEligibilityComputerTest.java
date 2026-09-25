@@ -15,7 +15,7 @@ class TemplateEligibilityComputerTest {
     private static SiteEntry entry(ZoneId site, Side side, int index) {
         GridPosition cell = new GridPosition(index, 0);
         return new SiteEntry(site, side, new ZoneId("__derived:" + site.value() + "_" + side + "_" + index),
-                List.of(cell), cell);
+                List.of(cell), cell, cell);
     }
 
     @Test

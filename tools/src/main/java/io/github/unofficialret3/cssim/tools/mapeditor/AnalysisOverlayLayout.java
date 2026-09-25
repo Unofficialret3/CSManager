@@ -50,8 +50,25 @@ public record AnalysisOverlayLayout(
     }
 
     /** One entry's outline, with a stable per-(site,side) color index so repeated
-     *  renders of the same analysis always color the same entry the same way. */
-    public record EntryOutline(ZoneId site, Side side, int colorIndex, List<GridPosition> cells, GridPosition stagingPoint) {
+     *  renders of the same analysis always color the same entry the same way.
+     *  {@code holdPosition} is the doorway further back in the corridor — see
+     *  {@link io.github.unofficialret3.cssim.engine.map.analysis.SiteEntry#holdPosition()}. */
+    public record EntryOutline(ZoneId site, Side side, int colorIndex, List<GridPosition> cells,
+            GridPosition stagingPoint, GridPosition holdPosition) {
+
+        /**
+         * Validates this outline.
+         *
+         * @throws NullPointerException if any argument, or any element of {@code
+         *                              cells}, is null
+         */
+        public EntryOutline {
+            Objects.requireNonNull(site, "site");
+            Objects.requireNonNull(side, "side");
+            cells = List.copyOf(Objects.requireNonNull(cells, "cells"));
+            Objects.requireNonNull(stagingPoint, "stagingPoint");
+            Objects.requireNonNull(holdPosition, "holdPosition");
+        }
     }
 
     /** One first-contact line, with its tick label. */
@@ -107,7 +124,7 @@ public record AnalysisOverlayLayout(
     private static void addIndexed(List<EntryOutline> result, List<SiteEntry> entries) {
         int index = 0;
         for (SiteEntry e : entries) {
-            result.add(new EntryOutline(e.site(), e.side(), index, e.cells(), e.stagingPoint()));
+            result.add(new EntryOutline(e.site(), e.side(), index, e.cells(), e.stagingPoint(), e.holdPosition()));
             index++;
         }
     }

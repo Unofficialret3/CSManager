@@ -15,7 +15,7 @@ class AnalysisOverlayLayoutTest {
 
     private static MapAnalysis minimalAnalysis() {
         var entry = new SiteEntry(new ZoneId("A_SITE"), Side.T, new ZoneId("__derived:A_SITE_T_0"),
-                List.of(new GridPosition(1, 0)), new GridPosition(1, 0));
+                List.of(new GridPosition(1, 0)), new GridPosition(1, 0), new GridPosition(1, 0));
         var tField = new TravelTimeField(2, 1, new double[][]{{0.0, 1.0}});
         var ctField = new TravelTimeField(2, 1, new double[][]{{1.0, 0.0}});
         return new MapAnalysis(new io.github.unofficialret3.cssim.engine.map.MapId("layout-test"), MapAnalyzer.ANALYZER_VERSION,

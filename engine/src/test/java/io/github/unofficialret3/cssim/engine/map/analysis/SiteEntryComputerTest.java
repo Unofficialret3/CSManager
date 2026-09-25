@@ -35,8 +35,9 @@ class SiteEntryComputerTest {
     void twoDisjointCorridorsProduceTwoEntries() {
         GridMap map = twoDisjointEntriesMap();
         TravelTimeField tField = TravelTimeComputer.compute(map, new ZoneId("T_SPAWN"));
+        TravelTimeField siteDistanceField = TravelTimeComputer.compute(map, new ZoneId("A_SITE"));
 
-        List<SiteEntry> entries = SiteEntryComputer.compute(map, new ZoneId("A_SITE"), Side.T, tField);
+        List<SiteEntry> entries = SiteEntryComputer.compute(map, new ZoneId("A_SITE"), Side.T, tField, siteDistanceField);
 
         assertEquals(2, entries.size());
         assertTrue(entries.stream().allMatch(e -> e.site().equals(new ZoneId("A_SITE"))));
@@ -57,8 +58,9 @@ class SiteEntryComputerTest {
         }
         GridMap map = GridMapLoader.loadForTesting(new MapId("wide-opening-test"), 32, 3, 2, cells);
         TravelTimeField tField = TravelTimeComputer.compute(map, new ZoneId("T_SPAWN"));
+        TravelTimeField siteDistanceField = TravelTimeComputer.compute(map, new ZoneId("A_SITE"));
 
-        List<SiteEntry> entries = SiteEntryComputer.compute(map, new ZoneId("A_SITE"), Side.T, tField);
+        List<SiteEntry> entries = SiteEntryComputer.compute(map, new ZoneId("A_SITE"), Side.T, tField, siteDistanceField);
 
         assertEquals(1, entries.size());
         assertEquals(3, entries.get(0).chokeWidth());
@@ -68,8 +70,9 @@ class SiteEntryComputerTest {
     void stagingPointIsTheLowestTravelTimeCellInTheEntry() {
         GridMap map = twoDisjointEntriesMap();
         TravelTimeField tField = TravelTimeComputer.compute(map, new ZoneId("T_SPAWN"));
+        TravelTimeField siteDistanceField = TravelTimeComputer.compute(map, new ZoneId("A_SITE"));
 
-        List<SiteEntry> entries = SiteEntryComputer.compute(map, new ZoneId("A_SITE"), Side.T, tField);
+        List<SiteEntry> entries = SiteEntryComputer.compute(map, new ZoneId("A_SITE"), Side.T, tField, siteDistanceField);
         SiteEntry viaSpawnSide = entries.stream()
                 .filter(e -> e.cells().contains(new GridPosition(2, 0))).findFirst().orElseThrow();
 
@@ -84,9 +87,70 @@ class SiteEntryComputerTest {
         // frontier cell is unreachable simulates "this side can't get here."
         TravelTimeField allUnreachable = new TravelTimeField(5, 3, new double[3][5]);
         for (double[] row : allUnreachable.ticks()) java.util.Arrays.fill(row, Double.POSITIVE_INFINITY);
+        TravelTimeField siteDistanceField = TravelTimeComputer.compute(map, new ZoneId("A_SITE"));
 
-        List<SiteEntry> entries = SiteEntryComputer.compute(map, new ZoneId("A_SITE"), Side.CT, allUnreachable);
+        List<SiteEntry> entries = SiteEntryComputer.compute(map, new ZoneId("A_SITE"), Side.CT, allUnreachable, siteDistanceField);
 
         assertTrue(entries.isEmpty());
+    }
+
+    @Test
+    void holdPositionLandsPastTheVisibilityBoundaryPlusBufferWhenACoverCellBreaksLineOfSight() {
+        // 1x12 corridor: A_SITE at x=0, a single-cell frontier at x=1, then an open
+        // run x=2..4, a sight-blocking but still walkable cover cell at x=5, then
+        // another open run x=6..11. siteDistanceField is hand-set to exactly x ticks
+        // per cell (orthogonal movement costs ~1 tick/cell), so the doorway search's
+        // math is exact: from any candidate x>5, the ray back to the frontier at
+        // x=1 passes through the blocker at x=5 and is occluded; from x<=5 it isn't
+        // (a cell's own occupant never blocks its own sightline - see LineOfSight).
+        // So the last LOS-true candidate walking outward is x=5 (5 ticks), the
+        // 5-tick doorway buffer targets 10 ticks, and x=10 hits that exactly.
+        Cell[][] cells = new Cell[1][12];
+        cells[0][0] = new Cell(true, false, new ZoneId("A_SITE"), false);
+        for (int x = 1; x < 12; x++) {
+            cells[0][x] = new Cell(true, false, null, false);
+        }
+        cells[0][5] = new Cell(true, true, null, true);
+        GridMap map = GridMapLoader.loadForTesting(new MapId("doorway-los-break-test"), 32, 12, 1, cells);
+
+        double[][] ticks = new double[1][12];
+        for (int x = 0; x < 12; x++) ticks[0][x] = x;
+        TravelTimeField sideField = new TravelTimeField(12, 1, ticks);
+        TravelTimeField siteDistanceField = new TravelTimeField(12, 1, ticks);
+
+        List<SiteEntry> entries = SiteEntryComputer.compute(map, new ZoneId("A_SITE"), Side.T, sideField, siteDistanceField);
+
+        assertEquals(1, entries.size());
+        SiteEntry entry = entries.get(0);
+        assertEquals(new GridPosition(1, 0), entry.stagingPoint());
+        assertEquals(new GridPosition(10, 0), entry.holdPosition());
+    }
+
+    @Test
+    void holdPositionFallsBackToStagingPointWhenTheWholeSearchBoundStaysVisible() {
+        // 1x5 corridor: A_SITE at x=0, frontier at x=1, then a short, fully-open run
+        // x=2..4 - nothing ever blocks line of sight. The furthest candidate (x=4,
+        // 4 ticks from the site) is still short of the 5-tick doorway buffer past
+        // its own visibility boundary (itself, since it's the last visible
+        // candidate in the whole search bound), so there's no candidate at or
+        // beyond the 9-tick target and the entry falls back to its staging point.
+        Cell[][] cells = new Cell[1][5];
+        cells[0][0] = new Cell(true, false, new ZoneId("A_SITE"), false);
+        for (int x = 1; x < 5; x++) {
+            cells[0][x] = new Cell(true, false, null, false);
+        }
+        GridMap map = GridMapLoader.loadForTesting(new MapId("doorway-fallback-test"), 32, 5, 1, cells);
+
+        double[][] ticks = new double[1][5];
+        for (int x = 0; x < 5; x++) ticks[0][x] = x;
+        TravelTimeField sideField = new TravelTimeField(5, 1, ticks);
+        TravelTimeField siteDistanceField = new TravelTimeField(5, 1, ticks);
+
+        List<SiteEntry> entries = SiteEntryComputer.compute(map, new ZoneId("A_SITE"), Side.T, sideField, siteDistanceField);
+
+        assertEquals(1, entries.size());
+        SiteEntry entry = entries.get(0);
+        assertEquals(new GridPosition(1, 0), entry.stagingPoint());
+        assertEquals(entry.stagingPoint(), entry.holdPosition());
     }
 }

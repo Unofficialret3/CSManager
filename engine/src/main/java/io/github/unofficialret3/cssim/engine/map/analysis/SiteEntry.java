@@ -23,9 +23,13 @@ import java.util.Objects;
  * @param stagingPoint the frontier cell with the lowest travel time to reach without
  *                     entering the site — the natural last stop before peeking in;
  *                     must be one of {@code cells}
+ * @param holdPosition the doorway — a position outside line of sight of the site,
+ *                     past the point where a defender would first become visible
+ *                     while backing away; falls back to {@code stagingPoint} when no
+ *                     such position exists within the search bound
  */
 public record SiteEntry(ZoneId site, Side side, ZoneId derivedZoneId, List<GridPosition> cells,
-        GridPosition stagingPoint) {
+        GridPosition stagingPoint, GridPosition holdPosition) {
 
     /**
      * Validates this entry.
@@ -41,6 +45,7 @@ public record SiteEntry(ZoneId site, Side side, ZoneId derivedZoneId, List<GridP
         Objects.requireNonNull(derivedZoneId, "derivedZoneId");
         cells = List.copyOf(Objects.requireNonNull(cells, "cells"));
         Objects.requireNonNull(stagingPoint, "stagingPoint");
+        Objects.requireNonNull(holdPosition, "holdPosition");
         if (cells.isEmpty()) {
             throw new IllegalArgumentException("cells must not be empty");
         }

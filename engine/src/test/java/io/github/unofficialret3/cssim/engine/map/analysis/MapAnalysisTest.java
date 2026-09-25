@@ -20,14 +20,14 @@ class MapAnalysisTest {
     void siteEntryRejectsEmptyCells() {
         assertThrows(IllegalArgumentException.class, () ->
                 new SiteEntry(new ZoneId("A_SITE"), Side.T, new ZoneId("__derived:A_ENTRY_0"),
-                        List.of(), P0));
+                        List.of(), P0, P0));
     }
 
     @Test
     void siteEntryRejectsStagingPointOutsideCells() {
         assertThrows(IllegalArgumentException.class, () ->
                 new SiteEntry(new ZoneId("A_SITE"), Side.T, new ZoneId("__derived:A_ENTRY_0"),
-                        List.of(P0), P1));
+                        List.of(P0), P1, P0));
     }
 
     @Test

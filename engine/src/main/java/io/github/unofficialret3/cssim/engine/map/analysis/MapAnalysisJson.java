@@ -67,7 +67,7 @@ public final class MapAnalysisJson {
         Objects.requireNonNull(sourceMapSha256, "sourceMapSha256");
         Objects.requireNonNull(outputPath, "outputPath");
         Map<String, Object> root = new LinkedHashMap<>();
-        root.put("schemaVersion", 1);
+        root.put("schemaVersion", 2);
         root.put("mapId", analysis.mapId().value());
         root.put("analyzerVersion", analysis.analyzerVersion());
         root.put("sourceMapSha256", sourceMapSha256);
@@ -184,7 +184,8 @@ public final class MapAnalysisJson {
 
     private static Map<String, Object> entry(SiteEntry e) {
         return obj("site", e.site().value(), "side", e.side().name(), "derivedZoneId", e.derivedZoneId().value(),
-                "cells", e.cells().stream().map(MapAnalysisJson::cell).toList(), "stagingPoint", cell(e.stagingPoint()));
+                "cells", e.cells().stream().map(MapAnalysisJson::cell).toList(), "stagingPoint", cell(e.stagingPoint()),
+                "holdPosition", cell(e.holdPosition()));
     }
 
     private static SiteEntry entry(Map<?, ?> m, Side expectedSide) {
@@ -194,7 +195,7 @@ public final class MapAnalysisJson {
         }
         List<GridPosition> cells = list(m, "cells").stream().map(c -> cell(object(c))).toList();
         return new SiteEntry(new ZoneId(string(m, "site")), side, new ZoneId(string(m, "derivedZoneId")),
-                cells, cell(object(m.get("stagingPoint"))));
+                cells, cell(object(m.get("stagingPoint"))), cell(object(m.get("holdPosition"))));
     }
 
     private static Map<String, Object> cell(GridPosition p) {

@@ -18,7 +18,7 @@ public final class MapAnalyzer {
     /** Bump when any computation in this package changes in a way that could
      *  change its output — {@link MapAnalysisJson} refuses to load a stamped file
      *  whose recorded version doesn't match this one. */
-    public static final int ANALYZER_VERSION = 4;
+    public static final int ANALYZER_VERSION = 5;
 
     private static final ZoneId T_SPAWN = new ZoneId("T_SPAWN");
     private static final ZoneId CT_SPAWN = new ZoneId("CT_SPAWN");
@@ -47,12 +47,12 @@ public final class MapAnalyzer {
         TravelTimeField bField = TravelTimeComputer.compute(map, B_SITE);
 
         List<io.github.unofficialret3.cssim.engine.map.analysis.SiteEntry> tEntries = new ArrayList<>();
-        tEntries.addAll(SiteEntryComputer.compute(map, A_SITE, Side.T, tField));
-        tEntries.addAll(SiteEntryComputer.compute(map, B_SITE, Side.T, tField));
+        tEntries.addAll(SiteEntryComputer.compute(map, A_SITE, Side.T, tField, aField));
+        tEntries.addAll(SiteEntryComputer.compute(map, B_SITE, Side.T, tField, bField));
 
         List<io.github.unofficialret3.cssim.engine.map.analysis.SiteEntry> ctEntries = new ArrayList<>();
-        ctEntries.addAll(SiteEntryComputer.compute(map, A_SITE, Side.CT, ctField));
-        ctEntries.addAll(SiteEntryComputer.compute(map, B_SITE, Side.CT, ctField));
+        ctEntries.addAll(SiteEntryComputer.compute(map, A_SITE, Side.CT, ctField, aField));
+        ctEntries.addAll(SiteEntryComputer.compute(map, B_SITE, Side.CT, ctField, bField));
 
         var controlPoint = ControlPointComputer.compute(map, tField, ctField, aField, bField);
 

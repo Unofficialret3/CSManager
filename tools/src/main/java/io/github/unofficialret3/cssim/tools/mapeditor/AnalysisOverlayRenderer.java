@@ -75,6 +75,11 @@ public final class AnalysisOverlayRenderer {
             gc.setFill(ENTRY_COLORS[entry.colorIndex() % ENTRY_COLORS.length]);
             gc.fillOval(entry.stagingPoint().x() * cellSize + cellSize * 0.25,
                     entry.stagingPoint().y() * cellSize + cellSize * 0.25, cellSize * 0.5, cellSize * 0.5);
+            // Hold position (the doorway, further back than the staging point): a
+            // small square, distinct from the staging point's circular dot, so both
+            // are visible at once when they differ.
+            gc.fillRect(entry.holdPosition().x() * cellSize + cellSize * 0.35,
+                    entry.holdPosition().y() * cellSize + cellSize * 0.35, cellSize * 0.3, cellSize * 0.3);
         }
     }
 

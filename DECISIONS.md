@@ -4758,7 +4758,7 @@ exhaustive LOS checking over every cell pair is too expensive for the fast path 
 that's exactly why `ContactPointComputer` was bounded to staging points in the first
 place. The project owner wants the denser dataset anyway, but explicitly only as an
 offline, run-by-choice artifact for a future facing-integration follow-up — wiring
-richer "who can see whom, when" data into `engine.ai.KnowledgeBasedFacing` (see
+richer "who can see whom, when" data into `engine.core.KnowledgeBasedFacing` (see
 `FACING-prework.md` and this gate's design doc §0/§2.6, which computes approach-lane/
 contact geometry in this gate but explicitly defers wiring it into facing). Keeping it
 as a wholly separate class/codec/Gradle task means the fast path's cost, correctness and

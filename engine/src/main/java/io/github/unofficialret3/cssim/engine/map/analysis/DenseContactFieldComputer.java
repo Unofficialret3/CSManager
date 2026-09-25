@@ -17,7 +17,7 @@ import java.util.Objects;
  *
  * <p>This is explicitly out-of-band research data for a future facing-integration
  * follow-up — wiring richer "who can see whom, when" data into
- * {@code engine.ai.KnowledgeBasedFacing} (see {@code FACING-prework.md} and this gate's
+ * {@code engine.core.KnowledgeBasedFacing} (see {@code FACING-prework.md} and this gate's
  * design doc §0/§2.6, which scopes approach-lane/contact-geometry computation into this
  * gate but explicitly defers wiring it into facing). It is NOT consumed by {@link
  * MapAnalysis}, templates, or match loading — nothing in the normal editor/match-loading

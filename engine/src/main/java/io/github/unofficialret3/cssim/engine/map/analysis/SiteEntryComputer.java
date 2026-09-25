@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -30,13 +31,27 @@ public final class SiteEntryComputer {
     // N, E, S, W - fixed order, matching this analyzer's other deterministic scans.
     private static final int[][] DIRECTIONS_4 = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
 
-    /** Bound on the doorway flood-fill's reach past the frontier, in ticks of {@code
-     *  siteDistanceField} (distance from the site, not from spawn): generous enough
-     *  that no reasonable single-map corridor exhausts it before losing sight of the
-     *  site. Unsourced placeholder, tunable in gate 4 alongside the rest of this
-     *  package's thresholds (see {@link ControlPointComputer#ROUTE_SLACK_TICKS} for
-     *  the same convention). */
-    static final double DOORWAY_SEARCH_MAX_TICKS = 300.0;
+    /** The two canonical site zone names, hardcoded the same way {@code
+     *  ControlPointComputer#GIVEN_ZONES} hardcodes them — a doorway candidate must
+     *  never be a cell belonging to EITHER site, not just the site this particular
+     *  entry happens to be for, or the search can wander through one site's open
+     *  interior and surface a "hold position" that's actually inside the other
+     *  site. */
+    private static final Set<String> SITE_ZONE_NAMES = Set.of("A_SITE", "B_SITE");
+
+    /** Bound on the doorway flood-fill's reach past the frontier, in ticks of the
+     *  search's own entry-local distance field (distance from THIS entry's frontier
+     *  cells, not from the site or from spawn — see {@link #compute}'s use of
+     *  {@link GridMap#withDerivedZones}): generous enough to cross a real corridor
+     *  and find a genuine visibility break, without letting the search wander far
+     *  from the entry it belongs to. 80 ticks (roughly 80 cells of orthogonal
+     *  movement) was chosen empirically against Map1-7: comfortably larger than any
+     *  single doorway-to-visibility-boundary span observed on those maps, while
+     *  still small enough that a hold position never lands outside its own entry's
+     *  immediate corridor. Unsourced placeholder, tunable in gate 4 alongside the
+     *  rest of this package's thresholds (see {@link
+     *  ControlPointComputer#ROUTE_SLACK_TICKS} for the same convention). */
+    static final double DOORWAY_SEARCH_MAX_TICKS = 80.0;
 
     /** How far past the visibility boundary (the last cell, walking away from the
      *  frontier, that can still see back into it) to place the hold position, in
@@ -54,9 +69,12 @@ public final class SiteEntryComputer {
      * @param sideTravelTime   {@code side}'s travel-time field (must be sized for
      *                         {@code map})
      * @param siteDistanceField distance-from-{@code site} field (must be sized for
-     *                         {@code map}) — used to walk the doorway search away
-     *                         from the site and to place each entry's {@link
-     *                         SiteEntry#holdPosition()}
+     *                         {@code map}); kept for API stability with {@link
+     *                         MapAnalyzer}'s call sites and validated like every
+     *                         other argument, but the doorway search itself now
+     *                         measures distance from each entry's OWN frontier
+     *                         (computed internally per entry) rather than distance
+     *                         from the site — see {@link SiteEntry#holdPosition()}
      * @return this site's entries for {@code side}, in first-discovered order;
      *         empty if the site has no frontier cell reachable by {@code side}
      * @throws NullPointerException if any argument is null
@@ -124,13 +142,42 @@ public final class SiteEntryComputer {
                     staging = cell;
                 }
             }
-            GridPosition holdPosition = computeHoldPosition(map, siteCellSet, component, staging, sideTravelTime,
-                    siteDistanceField, blockers);
+            TravelTimeField localFrontierField = entryLocalDistanceField(map, site, side, index, component);
+            GridPosition holdPosition = computeHoldPosition(map, component, staging, sideTravelTime,
+                    localFrontierField, blockers);
             ZoneId derivedId = new ZoneId("__derived:" + site.value() + "_" + side + "_ENTRY_" + index);
             result.add(new SiteEntry(site, side, derivedId, component, staging, holdPosition));
             index++;
         }
         return result;
+    }
+
+    /**
+     * Builds the entry-local distance field the doorway search walks against:
+     * distance from THIS entry's own frontier {@code cells}, not from the site.
+     * Registers a throwaway derived zone (never exposed beyond this method) so
+     * {@link TravelTimeComputer} can run its ordinary multi-source Dijkstra from
+     * exactly that cell set — the same technique {@link GridMap#withDerivedZones}
+     * exists to support. Fixes the earlier version's bug where a site-wide distance
+     * field let the doorway search span most of an open map, since site-relative
+     * distance can grow arbitrarily slowly while walking around a large connected
+     * room.
+     *
+     * @param map       the map to analyze
+     * @param site      the site this entry belongs to (only used to name the
+     *                  throwaway zone uniquely)
+     * @param side      this entry's side (only used to name the throwaway zone)
+     * @param index     this entry's index among {@code site}/{@code side}'s
+     *                  entries (only used to name the throwaway zone)
+     * @param frontierCells this entry's frontier cells, the field's sources
+     * @return distance in ticks from {@code frontierCells}, {@link
+     *         Double#POSITIVE_INFINITY} for any cell unreachable from them
+     */
+    private static TravelTimeField entryLocalDistanceField(GridMap map, ZoneId site, Side side, int index,
+            List<GridPosition> frontierCells) {
+        ZoneId localZoneId = new ZoneId("__doorway_local:" + site.value() + "_" + side + "_" + index);
+        GridMap localMap = map.withDerivedZones(Map.of(localZoneId, frontierCells));
+        return TravelTimeComputer.compute(localMap, localZoneId);
     }
 
     /**
@@ -141,30 +188,26 @@ public final class SiteEntryComputer {
      * #holdPosition()}.
      *
      * @param map              the map to search
-     * @param siteCellSet      the site's own walkable cells, excluded from the
-     *                         flood-fill so it only ever walks away from the site
      * @param component        this entry's frontier cells
      * @param staging          this entry's staging point (the fallback value)
      * @param sideTravelTime   {@code side}'s travel-time field, gating flood-fill
      *                         reachability exactly like the frontier itself
-     * @param siteDistanceField distance-from-the-site field, both the flood-fill's
-     *                         bound and the buffer's unit
+     * @param localFrontierField distance from THIS entry's own frontier — both the
+     *                         flood-fill's bound and the buffer's unit
      * @param blockers         sight blockers for the LOS checks against {@code
      *                         component}'s cells
      * @return the entry's hold position, or {@code staging} if no candidate cell
      *         qualifies
      */
-    private static GridPosition computeHoldPosition(GridMap map, Set<GridPosition> siteCellSet,
-            List<GridPosition> component, GridPosition staging, TravelTimeField sideTravelTime,
-            TravelTimeField siteDistanceField, List<SightBlocker> blockers) {
-        List<GridPosition> candidates = floodFillCandidates(map, siteCellSet, component, sideTravelTime,
-                siteDistanceField);
+    private static GridPosition computeHoldPosition(GridMap map, List<GridPosition> component, GridPosition staging,
+            TravelTimeField sideTravelTime, TravelTimeField localFrontierField, List<SightBlocker> blockers) {
+        List<GridPosition> candidates = floodFillCandidates(map, component, sideTravelTime, localFrontierField);
         if (candidates.isEmpty()) {
             return staging;
         }
 
         List<GridPosition> sorted = new ArrayList<>(candidates);
-        sorted.sort(Comparator.comparingDouble((GridPosition p) -> siteDistanceField.at(p))
+        sorted.sort(Comparator.comparingDouble((GridPosition p) -> localFrontierField.at(p))
                 .thenComparingInt(GridPosition::y)
                 .thenComparingInt(GridPosition::x));
 
@@ -178,7 +221,7 @@ public final class SiteEntryComputer {
                 }
             }
             if (visible) {
-                lastVisibleTicks = siteDistanceField.at(candidate);
+                lastVisibleTicks = localFrontierField.at(candidate);
             }
         }
 
@@ -188,13 +231,9 @@ public final class SiteEntryComputer {
         } else {
             // No candidate has LOS to any frontier cell at all - geometrically
             // unusual (the very first cell past the frontier already can't see it)
-            // but possible; treat the frontier's own (furthest-from-the-site)
-            // distance as the boundary, i.e. "immediately out of sight."
-            double frontierMax = Double.NEGATIVE_INFINITY;
-            for (GridPosition frontierCell : component) {
-                frontierMax = Math.max(frontierMax, siteDistanceField.at(frontierCell));
-            }
-            visibilityBoundaryTicks = frontierMax;
+            // but possible; the frontier's own distance from itself is 0, i.e.
+            // "immediately out of sight."
+            visibilityBoundaryTicks = 0.0;
         }
 
         double targetTicks = visibilityBoundaryTicks + DOORWAY_BUFFER_TICKS;
@@ -203,7 +242,7 @@ public final class SiteEntryComputer {
         double bestDiff = Double.POSITIVE_INFINITY;
         boolean anyAtOrBeyondTarget = false;
         for (GridPosition candidate : sorted) {
-            double distance = siteDistanceField.at(candidate);
+            double distance = localFrontierField.at(candidate);
             if (distance >= targetTicks) {
                 anyAtOrBeyondTarget = true;
             }
@@ -224,20 +263,23 @@ public final class SiteEntryComputer {
 
     /**
      * Flood-fills outward from {@code component} (this entry's frontier), away from
-     * the site, along walkable 4-directional adjacency gated the same way frontier
+     * both sites, along walkable 4-directional adjacency gated the same way frontier
      * cells are gated (reachable per {@code sideTravelTime}) and bounded by {@link
-     * #DOORWAY_SEARCH_MAX_TICKS} of {@code siteDistanceField}. The frontier cells
-     * themselves are never included in the result.
+     * #DOORWAY_SEARCH_MAX_TICKS} of {@code localFrontierField}. The frontier cells
+     * themselves are never included in the result, and neither is any cell
+     * belonging to {@link #SITE_ZONE_NAMES} — this entry's own site AND the other
+     * site, so the search can never surface a "hold position" inside either site's
+     * interior even if an open room lets the flood-fill reach one.
      *
      * @param map              the map to search
-     * @param siteCellSet      the site's own walkable cells, never candidates
      * @param component        this entry's frontier cells (the flood-fill's seeds)
      * @param sideTravelTime   {@code side}'s travel-time field
-     * @param siteDistanceField distance-from-the-site field, this search's bound
+     * @param localFrontierField distance from this entry's own frontier, this
+     *                         search's ordering and bound
      * @return every candidate cell found, in flood-fill discovery order
      */
-    private static List<GridPosition> floodFillCandidates(GridMap map, Set<GridPosition> siteCellSet,
-            List<GridPosition> component, TravelTimeField sideTravelTime, TravelTimeField siteDistanceField) {
+    private static List<GridPosition> floodFillCandidates(GridMap map, List<GridPosition> component,
+            TravelTimeField sideTravelTime, TravelTimeField localFrontierField) {
         boolean[][] visited = new boolean[map.height()][map.width()];
         ArrayDeque<GridPosition> queue = new ArrayDeque<>();
         for (GridPosition frontierCell : component) {
@@ -256,14 +298,14 @@ public final class SiteEntryComputer {
                 if (visited[ny][nx]) {
                     continue;
                 }
-                GridPosition neighbor = new GridPosition(nx, ny);
-                if (!map.cellAt(nx, ny).walkable() || siteCellSet.contains(neighbor)) {
+                if (!map.cellAt(nx, ny).walkable() || isEitherSite(map, nx, ny)) {
                     continue;
                 }
+                GridPosition neighbor = new GridPosition(nx, ny);
                 if (!Double.isFinite(sideTravelTime.at(neighbor))) {
                     continue;
                 }
-                if (siteDistanceField.at(neighbor) > DOORWAY_SEARCH_MAX_TICKS) {
+                if (localFrontierField.at(neighbor) > DOORWAY_SEARCH_MAX_TICKS) {
                     continue;
                 }
                 visited[ny][nx] = true;
@@ -272,5 +314,18 @@ public final class SiteEntryComputer {
             }
         }
         return candidates;
+    }
+
+    /**
+     * Whether a cell belongs to either canonical site zone.
+     *
+     * @param map the map to check against
+     * @param x   the cell's column
+     * @param y   the cell's row
+     * @return true if the cell's zone is {@code A_SITE} or {@code B_SITE}
+     */
+    private static boolean isEitherSite(GridMap map, int x, int y) {
+        ZoneId zoneId = map.cellAt(x, y).zoneId();
+        return zoneId != null && SITE_ZONE_NAMES.contains(zoneId.value());
     }
 }

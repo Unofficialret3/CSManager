@@ -84,6 +84,12 @@ Exit evidence: real-loader/phase-plan validation plus readable round logs and ac
 playback for each map/site/side. Plans that load but never plant or release utility
 are not sufficient coverage.
 
+A dense, sampled T/CT contact-timing field now exists per map
+(`data/maps/analysis/dense-contact/*.dense-contact-field.json`, regenerate via
+`:tools:regenerateDenseContactField`) as raw research data for a future
+facing-integration follow-up. Wiring this data into `engine.ai.KnowledgeBasedFacing`
+(per `FACING-prework.md`) is not done and is not part of gate 2's own exit evidence.
+
 ### 3. Close remaining rule/effect evidence gates (D6/H/J)
 
 - [ ] Resolve J-04's armor gate with controlled primary evidence for coverage,

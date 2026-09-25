@@ -4731,3 +4731,49 @@ runners/tests. Historical evidence is not relabeled as Map1–Map7 acceptance.
 `docs/j/THROUGH-J-COMPLETION.md` consolidates remaining acceptance through J, including
 the older F7/G3/H5, D6 capability/performance and armor/effect evidence gates. Scope
 limits remain explicit; neither a failed fit nor map selection counts as acceptance.
+
+---
+
+## 2026-09-26 — Dense, sampled T/CT contact field as separate offline research data
+
+**Decision:** Added `DenseContactFieldComputer`, a second, deliberately exhaustive
+contact-timing computation alongside the existing `ContactPointComputer`. Where
+`ContactPointComputer` only checks visibility between T/CT site-entry staging points,
+`DenseContactFieldComputer` samples every walkable cell `(x, y)` on the map where
+`x % 3 == 0 && y % 3 == 0` and checks line of sight for every pair drawn from that same
+sampled set (including a candidate paired with itself). Output is stored via a new,
+separate `DenseContactFieldJson` codec — unstamped, no SHA-256/staleness gate — under a
+new `data/maps/analysis/dense-contact/` subdirectory, regenerated only by a new,
+explicit `:tools:regenerateDenseContactField` Gradle task (`RegenerateDenseContactFieldCli`).
+Neither `ContactPointComputer`, `MapAnalysis`, `MapAnalysisJson`, nor `MapAnalyzer.analyze`
+was touched; nothing in the editor or match-loading path reads the new files.
+
+**Alternatives:** Extend `ContactPointComputer`/`MapAnalysis` itself to also carry the
+dense field. Sample every cell (stride 1) instead of every third. Fold the new codec's
+helpers into `MapAnalysisJson`.
+
+**Rationale:** The gate-2 design doc's own §2.9 cost note is explicit that full
+exhaustive LOS checking over every cell pair is too expensive for the fast path that
+`MapAnalyzer.analyze` runs on every editor Analysis-view refresh and every match load —
+that's exactly why `ContactPointComputer` was bounded to staging points in the first
+place. The project owner wants the denser dataset anyway, but explicitly only as an
+offline, run-by-choice artifact for a future facing-integration follow-up — wiring
+richer "who can see whom, when" data into `engine.ai.KnowledgeBasedFacing` (see
+`FACING-prework.md` and this gate's design doc §0/§2.6, which computes approach-lane/
+contact geometry in this gate but explicitly defers wiring it into facing). Keeping it
+as a wholly separate class/codec/Gradle task means the fast path's cost, correctness and
+schema are untouched — no risk of slowing down the editor or match loading, and no risk
+of the per-match stamped `MapAnalysis` bloating with data no current consumer needs.
+Sampling every 3rd cell in both axes (the owner's explicit choice) keeps the exhaustive
+pairwise check to roughly the sampled cell count squared — about 1/81st of the full
+O(n^2) cost of checking every cell against every cell — while still being dense enough
+across the whole map (not just near sites) to be useful research data: a real run against
+`data/maps/` produced 412–14,121 contact points per map (0 for the sparse `combat_lab`
+test map, which also has 0 site entries and 0 fast contact points, confirming this is
+real map geometry rather than a bug) in well under a second total for all ten bundled
+maps. A separate, simpler, unstamped codec was chosen over extending `MapAnalysisJson`
+because this data isn't safety-critical the way live match routing is — there is nothing
+to go stale against, since nothing reads it automatically — and this project's other
+JSON codecs (`MapAnalysisJson`, `engine.tactics.TacticsJson`) already each keep their
+own small encode/decode helpers rather than sharing one implementation, a convention the
+new `DenseContactFieldJson` follows rather than breaks.

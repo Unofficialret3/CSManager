@@ -160,7 +160,8 @@ class ControlPointComputerTest {
     }
 
     /**
-     * Two differently-named zones in one cluster, both fully qualifying: the
+     * Two differently-named zones in one cluster, both wholly inside it (qualifying
+     * fraction 1.0 each): the fraction tie falls back to raw cell count, so the
      * majority wins even though the minority zone is discovered first.
      *
      * <pre>
@@ -170,7 +171,7 @@ class ControlPointComputerTest {
      * </pre>
      */
     @Test
-    void withinOneClusterTheZoneWithMoreQualifyingCellsWinsEvenIfDiscoveredLater() {
+    void withinOneClusterAnEqualFractionFallsBackToMoreCellsEvenIfDiscoveredLater() {
         Cell[][] cells = walls(7, 3);
         cells[1][0] = zone("T_SPAWN");
         cells[1][1] = zone("EARLY_MINORITY");
@@ -193,10 +194,9 @@ class ControlPointComputerTest {
     }
 
     /**
-     * Two differently-named zones in one cluster with exactly equal qualifying
-     * cell counts: the zone of the cluster's first-discovered cell (row-major
-     * scan seed, then BFS order) wins. Names are chosen so alphabetical order
-     * would pick the other one.
+     * Two differently-named zones in one cluster with equal qualifying fraction
+     * (1.0) AND equal cell counts: the lexically smaller name wins. ALPHA is
+     * deliberately discovered second, so this cannot pass by discovery order.
      *
      * <pre>
      *   row 0:  #  #  #  A  #  #
@@ -205,7 +205,7 @@ class ControlPointComputerTest {
      * </pre>
      */
     @Test
-    void withinOneClusterAnExactTieGoesToTheFirstDiscoveredZone() {
+    void withinOneClusterAFullTieGoesToTheLexicallySmallerZoneName() {
         Cell[][] cells = walls(6, 3);
         cells[1][0] = zone("T_SPAWN");
         cells[1][1] = zone("ZULU");
@@ -223,7 +223,52 @@ class ControlPointComputerTest {
         assertWholeZoneQualifies(map, candidates, "ALPHA");
         assertEquals(4, candidates.size(), "all four zone cells form one cluster");
 
-        assertEquals(Optional.of(new ZoneId("ZULU")), fields.controlPoint(map));
+        assertEquals(Optional.of(new ZoneId("ALPHA")), fields.controlPoint(map));
+    }
+
+    /**
+     * The Map4 shape: a small zone that is wholly the hub versus a large zone whose
+     * edge spills into the same cluster with MORE raw cells. Attribution goes by
+     * qualifying fraction, so the small zone wins.
+     *
+     * <pre>
+     *   row 0:  T  S  S  G  G  G  CT
+     *   row 1:  #  A  #  B  #  G  G  G  ... (60-cell dead-end G corridor)
+     * </pre>
+     *
+     * S = SMALL_HUB (2 cells, both in the cluster: fraction 1.0). G = BIG_SPILL (63
+     * cells): its row-0 cells and the shallow end of the dead-end corridor are within
+     * slack of every route and join the cluster; the deep end is not.
+     */
+    @Test
+    void withinOneClusterTheHigherQualifyingFractionBeatsMoreRawCells() {
+        int corridor = 60;
+        int width = 5 + corridor;
+        Cell[][] cells = walls(width, 2);
+        cells[0][0] = zone("T_SPAWN");
+        cells[0][1] = zone("SMALL_HUB");
+        cells[0][2] = zone("SMALL_HUB");
+        cells[0][3] = zone("BIG_SPILL");
+        cells[0][4] = zone("BIG_SPILL");
+        cells[0][5] = zone("BIG_SPILL");
+        cells[0][6] = zone("CT_SPAWN");
+        cells[1][1] = zone("A_SITE");
+        cells[1][3] = zone("B_SITE");
+        for (int x = 5; x < 5 + corridor; x++) cells[1][x] = zone("BIG_SPILL");
+        GridMap map = GridMapLoader.loadForTesting(new MapId("fraction-test"), 32, width, 2, cells);
+        Fields fields = Fields.of(map);
+
+        Set<GridPosition> candidates = fields.candidates(map);
+        assertWholeZoneQualifies(map, candidates, "SMALL_HUB");
+        var bigCells = map.walkableCellsInZone(new ZoneId("BIG_SPILL"));
+        long bigQualifying = bigCells.stream().filter(candidates::contains).count();
+        assertEquals(63, bigCells.size());
+        assertTrue(bigQualifying > 2, "BIG_SPILL must out-count SMALL_HUB on raw cells, was " + bigQualifying);
+        assertTrue(bigQualifying < bigCells.size(), "the deep end of BIG_SPILL must not qualify");
+        // Every candidate connects through row 0, so there is exactly one cluster.
+        assertEquals(2 + bigQualifying, candidates.size());
+
+        assertEquals(Optional.of(new ZoneId("SMALL_HUB")), fields.controlPoint(map));
     }
 
     /**

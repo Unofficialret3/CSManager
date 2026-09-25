@@ -31,8 +31,11 @@ import java.util.Set;
  *
  * <p>Candidate cells are grouped into 4-connected clusters; the largest cluster
  * (first discovered in row-major order on a size tie) is attributed to the authored
- * zone with the most cells in it (first seen in the cluster's BFS order on a count
- * tie). No candidate cells, or a winning cluster with no authored zone in it, means
+ * zone with the highest <em>qualifying fraction</em> — its cells inside the cluster
+ * divided by all of its walkable cells on the map — so a small zone that is wholly
+ * the hub beats a large zone whose edge merely spills into it. Ties fall back to
+ * the raw cell count inside the cluster, then to lexical zone-name order. No
+ * candidate cells, or a winning cluster with no authored zone in it, means
  * explicitly no control point — never a fallback guess at the largest zone.
  */
 public final class ControlPointComputer {
@@ -115,7 +118,8 @@ public final class ControlPointComputer {
             }
         }
 
-        // Attribute the largest cluster to the most-represented zone name
+        // Attribute the largest cluster to the zone with the highest qualifying
+        // fraction (its cells in the cluster / all its walkable cells on the map)
         Map<ZoneId, Integer> zoneCounts = new LinkedHashMap<>();
         for (GridPosition cell : largestCluster) {
             var cellZone = map.cellAt(cell.x(), cell.y()).zoneId();
@@ -128,16 +132,38 @@ public final class ControlPointComputer {
             return Optional.empty();
         }
 
-        // Find zone with maximum count (first order wins ties for determinism)
         ZoneId bestZone = null;
-        int maxCount = 0;
+        int bestInCluster = 0;
+        int bestTotal = 1;
         for (Map.Entry<ZoneId, Integer> entry : zoneCounts.entrySet()) {
-            if (entry.getValue() > maxCount) {
-                maxCount = entry.getValue();
-                bestZone = entry.getKey();
+            ZoneId zone = entry.getKey();
+            int inCluster = entry.getValue();
+            int total = map.walkableCellsInZone(zone).size();
+            if (bestZone == null || beats(zone, inCluster, total, bestZone, bestInCluster, bestTotal)) {
+                bestZone = zone;
+                bestInCluster = inCluster;
+                bestTotal = total;
             }
         }
         return Optional.of(bestZone);
+    }
+
+    /**
+     * Whether zone {@code a} should be attributed the cluster over zone {@code b}:
+     * higher qualifying fraction first (compared exactly by cross-multiplication, no
+     * floating point), then more cells in the cluster, then lexically smaller name.
+     * Private: the ordering is only meaningful inside {@link #compute}'s attribution.
+     */
+    private static boolean beats(ZoneId a, int aInCluster, int aTotal, ZoneId b, int bInCluster, int bTotal) {
+        long lhs = (long) aInCluster * bTotal;
+        long rhs = (long) bInCluster * aTotal;
+        if (lhs != rhs) {
+            return lhs > rhs;
+        }
+        if (aInCluster != bInCluster) {
+            return aInCluster > bInCluster;
+        }
+        return a.value().compareTo(b.value()) < 0;
     }
 
     /**

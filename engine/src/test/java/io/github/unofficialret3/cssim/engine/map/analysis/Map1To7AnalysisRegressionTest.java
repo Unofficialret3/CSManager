@@ -33,9 +33,12 @@ class Map1To7AnalysisRegressionTest {
         assertEquals(first.tEntries(), second.tEntries(), mapName + ": tEntries not deterministic");
         assertEquals(first.ctEntries(), second.ctEntries(), mapName + ": ctEntries not deterministic");
         assertEquals(first.eligibility(), second.eligibility(), mapName + ": eligibility not deterministic");
+        assertEquals(first.controlPoint(), second.controlPoint(), mapName + ": controlPoint not deterministic");
 
         MapAnalysis stamped = MapAnalysisJson.loadStamped(analysisFile, mapFile);
         assertEquals(first.eligibility(), stamped.eligibility(),
                 mapName + ": committed analysis file is stale - rerun :tools:regenerateMapAnalysis");
+        assertEquals(first.controlPoint(), stamped.controlPoint(),
+                mapName + ": committed controlPoint is stale - rerun :tools:regenerateMapAnalysis");
     }
 }

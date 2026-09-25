@@ -175,12 +175,25 @@ public final class MapEditorSmokeCheck {
                 check(saveAnalysis.isDisabled(),
                         "recomputing while dirty must NOT enable Save analysis - the result reflects unsaved edits");
 
-                app.saveMapForTest(); // writes the edited document to tempMap; dirty -> false
+                // The genuinely unsafe interleaving a plain "disable while dirty" gate would
+                // get wrong: a FURTHER edit after that stale recompute, then a save with no
+                // recompute in between. Without this second edit, the document saveMapForTest()
+                // is about to write would be byte-identical to what the recompute above just
+                // analyzed - a naive `!dirty` gate would happen to be safe in that narrower
+                // case too, so it wouldn't distinguish this field's behavior from a naive one.
+                // With this edit, cachedAnalysis reflects neither this edit nor the previous
+                // one, while the file about to be saved reflects both.
+                app.document().beginStroke();
+                app.paintCurrentForTest(22, 22);
+                app.markDirtyForTest();
+                app.afterGridChangeForTest();
+
+                app.saveMapForTest(); // writes both edits to tempMap; dirty -> false
                 check(saveAnalysis.isDisabled(),
-                        "saving the map after a stale (recomputed-while-dirty) analysis must not silently "
-                                + "re-enable Save analysis - this is exactly the residual gap a plain "
-                                + "'disable while dirty' gate would miss (dirty is false again here, but "
-                                + "cachedAnalysis still reflects the state at the last recompute, not this save)");
+                        "saving the map after a further edit beyond the last (already-stale) recompute must "
+                                + "not silently re-enable Save analysis - dirty is false again here (just "
+                                + "saved), but cachedAnalysis reflects an older document than what's now on "
+                                + "disk, so a plain 'disable while dirty' gate would incorrectly enable this");
 
                 app.recomputeAnalysisForTest(true); // dirty is false again (just saved) - trustworthy once more
                 check(!saveAnalysis.isDisabled(), "a fresh recompute after saving re-enables Save analysis");

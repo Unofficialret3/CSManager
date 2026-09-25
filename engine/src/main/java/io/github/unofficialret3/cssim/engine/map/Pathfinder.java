@@ -40,6 +40,48 @@ public final class Pathfinder {
     }
 
     /**
+     * One walkable step from a cell (roadmap gate 2, §2.1) — {@link #walkableNeighbors}'s
+     * result element, shared by {@link #findPath} internally and by {@code
+     * engine.map.analysis}'s travel-time computation.
+     *
+     * @param position the neighboring cell
+     * @param stepCost the cost of moving there — {@link #DIAGONAL_COST} or {@link
+     *                 #ORTHOGONAL_COST}, with no hazard extra cost applied
+     */
+    public record Neighbor(GridPosition position, double stepCost) {
+    }
+
+    /**
+     * Returns every walkable cell directly reachable from {@code from} in one step, in
+     * {@link #DIRECTIONS}' fixed order, applying the same corner-cutting prevention
+     * {@link #findPath} uses.
+     *
+     * @param map  the map to query
+     * @param from the cell to expand from
+     * @return this cell's walkable neighbors, in fixed direction order
+     * @throws IndexOutOfBoundsException if {@code from} is outside the map's bounds
+     */
+    public static List<Neighbor> walkableNeighbors(GridMap map, GridPosition from) {
+        List<Neighbor> result = new ArrayList<>();
+        for (int[] direction : DIRECTIONS) {
+            int nx = from.x() + direction[0];
+            int ny = from.y() + direction[1];
+            if (nx < 0 || nx >= map.width() || ny < 0 || ny >= map.height()) {
+                continue;
+            }
+            if (!map.cellAt(nx, ny).walkable()) {
+                continue;
+            }
+            boolean diagonal = direction[0] != 0 && direction[1] != 0;
+            if (diagonal && !canCutCorner(map, from.x(), from.y(), direction)) {
+                continue;
+            }
+            result.add(new Neighbor(new GridPosition(nx, ny), diagonal ? DIAGONAL_COST : ORTHOGONAL_COST));
+        }
+        return result;
+    }
+
+    /**
      * Finds the shortest walkable path between two cells, if one exists.
      *
      * @param map   the map to search

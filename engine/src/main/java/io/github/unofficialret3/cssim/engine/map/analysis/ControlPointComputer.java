@@ -26,17 +26,17 @@ import java.util.Set;
 public final class ControlPointComputer {
 
     /** A candidate must sit on at least this many of the four canonical routes to
-     *  count as a real control point (2 of 4 — helping with multiple routes, not just
-     *  one team's way to one site). Unsourced placeholder, tunable in gate 4 alongside
-     *  the rest of this package's thresholds. */
-    static final int ROUTE_THRESHOLD = 2;
+     *  count as a real control point (3 of 4 — must engage both teams' approaches,
+     *  not just one team's fork between sites). Unsourced placeholder, tunable in
+     *  gate 4 alongside the rest of this package's thresholds. */
+    static final int ROUTE_THRESHOLD = 3;
 
     /** Tolerance (ticks) for accepting a cell as being on a route: a cell is on a
      *  route if its combined distance is within this many ticks of that route's
      *  shortest possible distance, allowing for branching map geometry where exact
      *  shortest paths diverge. Unsourced placeholder, tunable in gate 4 alongside
      *  the rest of this package's thresholds. */
-    static final int ROUTE_SLACK_TICKS = 60;
+    static final int ROUTE_SLACK_TICKS = 80;
 
     private static final double EPSILON = 1e-6;
     private static final int[][] DIRECTIONS_4 = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
@@ -73,7 +73,6 @@ public final class ControlPointComputer {
         Set<String> excluded = Set.of("T_SPAWN", "CT_SPAWN", "A_SITE", "B_SITE");
 
         // Compute route membership for every walkable cell
-        int[][] routeCounts = new int[map.height()][map.width()];
         Set<GridPosition> candidateCells = new LinkedHashSet<>();
         for (int y = 0; y < map.height(); y++) {
             for (int x = 0; x < map.width(); x++) {
@@ -93,7 +92,6 @@ public final class ControlPointComputer {
                 if (isOnRoute(pos, ctField, bField, ctToB)) count++;
 
                 if (count >= ROUTE_THRESHOLD) {
-                    routeCounts[y][x] = count;
                     candidateCells.add(pos);
                 }
             }

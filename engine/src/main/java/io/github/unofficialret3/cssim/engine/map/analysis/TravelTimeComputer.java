@@ -2,6 +2,7 @@ package io.github.unofficialret3.cssim.engine.map.analysis;
 
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.GridPosition;
+import io.github.unofficialret3.cssim.engine.map.PathHazard;
 import io.github.unofficialret3.cssim.engine.map.Pathfinder;
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
 
@@ -50,6 +51,25 @@ public final class TravelTimeComputer {
         if (sources.isEmpty()) {
             throw new IllegalArgumentException("spawnZone has no walkable cells: " + spawnZone);
         }
+        return compute(map, sources, cell -> 0.0);
+    }
+
+    /**
+     * Multi-source Dijkstra from {@code sources}, adding {@code hazard}'s extra cost
+     * for every step onto a cell — the {@link PathHazard} avoid-but-don't-forbid
+     * mechanism {@link Pathfinder#findPath(GridMap, GridPosition, GridPosition, List)}
+     * uses, applied to a whole field. Package-private: only {@link
+     * SiteEntryComputer}'s site-avoiding doorway backtrace needs it; every public
+     * travel-time field is hazard-free.
+     *
+     * @param map     the map to compute over
+     * @param sources the cells at distance 0 (may be empty: every cell is then
+     *                unreachable)
+     * @param hazard  extra cost of stepping onto a cell; must never be negative
+     * @return the resulting field, {@link Double#POSITIVE_INFINITY} for any cell
+     *         not reachable from {@code sources}
+     */
+    static TravelTimeField compute(GridMap map, List<GridPosition> sources, PathHazard hazard) {
         int width = map.width();
         int height = map.height();
         double[][] distance = new double[height][width];
@@ -74,7 +94,7 @@ public final class TravelTimeComputer {
                 if (settled[ny][nx]) {
                     continue;
                 }
-                double tentative = current.distance() + neighbor.stepCost();
+                double tentative = current.distance() + neighbor.stepCost() + hazard.extraCost(neighbor.position());
                 if (tentative < distance[ny][nx]) {
                     distance[ny][nx] = tentative;
                     open.add(new Node(nx, ny, tentative));

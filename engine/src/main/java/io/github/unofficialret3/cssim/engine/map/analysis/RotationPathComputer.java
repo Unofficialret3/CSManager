@@ -21,8 +21,10 @@ import java.util.Set;
 public final class RotationPathComputer {
 
     /** Large enough that any detour around a site is cheaper than cutting through
-     *  it, on every bundled map's scale. Unsourced placeholder. */
-    private static final double SITE_AVOIDANCE_COST = 10_000.0;
+     *  it, on every bundled map's scale. Unsourced placeholder. Package-private so
+     *  {@link SiteEntryComputer}'s doorway backtrace routes around sites with the
+     *  same weight. */
+    static final double SITE_AVOIDANCE_COST = 10_000.0;
 
     private RotationPathComputer() {
     }

@@ -18,7 +18,7 @@ public final class MapAnalyzer {
     /** Bump when any computation in this package changes in a way that could
      *  change its output — {@link MapAnalysisJson} refuses to load a stamped file
      *  whose recorded version doesn't match this one. */
-    public static final int ANALYZER_VERSION = 7;
+    public static final int ANALYZER_VERSION = 8;
 
     private static final ZoneId T_SPAWN = new ZoneId("T_SPAWN");
     private static final ZoneId CT_SPAWN = new ZoneId("CT_SPAWN");

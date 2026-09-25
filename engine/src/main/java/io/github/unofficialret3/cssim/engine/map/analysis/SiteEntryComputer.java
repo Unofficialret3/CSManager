@@ -32,8 +32,8 @@ public final class SiteEntryComputer {
 
     /** The two canonical site zone names, hardcoded the same way {@code
      *  ControlPointComputer#GIVEN_ZONES} hardcodes them — the doorway backtrace
-     *  stops before entering a cell of EITHER site, so a hold position can never
-     *  land inside a site zone. */
+     *  routes around EITHER site and stops rather than enter one, so a hold
+     *  position can never land inside a site zone. */
     private static final Set<String> SITE_ZONE_NAMES = Set.of("A_SITE", "B_SITE");
 
     /** How far past the visibility boundary (the last cell on the backward path
@@ -89,6 +89,8 @@ public final class SiteEntryComputer {
         }
 
         List<SightBlocker> blockers = List.of(new StaticSightBlocker(map));
+        TravelTimeField siteAvoidingField = reachableFrontier.isEmpty()
+                ? null : siteAvoidingField(map, sideTravelTime);
 
         boolean[][] visited = new boolean[map.height()][map.width()];
         List<SiteEntry> result = new ArrayList<>();
@@ -123,7 +125,7 @@ public final class SiteEntryComputer {
                     staging = cell;
                 }
             }
-            GridPosition holdPosition = computeHoldPosition(map, staging, sideTravelTime, blockers);
+            GridPosition holdPosition = computeHoldPosition(map, staging, siteAvoidingField, siteCells, blockers);
             ZoneId derivedId = new ZoneId("__derived:" + site.value() + "_" + side + "_ENTRY_" + index);
             result.add(new SiteEntry(site, side, derivedId, component, staging, holdPosition));
             index++;
@@ -132,48 +134,76 @@ public final class SiteEntryComputer {
     }
 
     /**
+     * Builds the field the doorway backtrace descends: travel time from {@code
+     * side}'s spawn (the cells where {@code sideTravelTime} is 0), with every step
+     * onto a cell of EITHER site charged {@link
+     * RotationPathComputer#SITE_AVOIDANCE_COST} extra — the same avoid-but-don't-
+     * forbid weighting {@link RotationPathComputer} uses. Descending the raw field
+     * would, for about a quarter of real entries, shortcut straight through a
+     * site's interior (the side reaches that frontier by crossing the site),
+     * leaving no corridor to trace; this field's shortest paths go around a site
+     * whenever any route around exists.
+     *
+     * @param map            the map to compute over
+     * @param sideTravelTime {@code side}'s raw travel-time field, used only to find
+     *                       the spawn cells (distance 0)
+     * @return the site-avoiding travel-time field
+     */
+    private static TravelTimeField siteAvoidingField(GridMap map, TravelTimeField sideTravelTime) {
+        List<GridPosition> spawnCells = new ArrayList<>();
+        for (int y = 0; y < map.height(); y++) {
+            for (int x = 0; x < map.width(); x++) {
+                GridPosition cell = new GridPosition(x, y);
+                if (sideTravelTime.at(cell) == 0.0) {
+                    spawnCells.add(cell);
+                }
+            }
+        }
+        return TravelTimeComputer.compute(map, spawnCells,
+                cell -> isEitherSite(map, cell.x(), cell.y()) ? RotationPathComputer.SITE_AVOIDANCE_COST : 0.0);
+    }
+
+    /**
      * Finds one entry's hold position (doorway) by tracing this entry's own
      * shortest path backward from {@code staging} toward {@code side}'s spawn and
-     * stepping a small buffer past the point where that path loses sight of
-     * {@code staging}. Tracing one literal route — rather than searching a radius
-     * around the frontier — is what keeps the result on THIS entry's own approach
+     * stepping a small buffer past the point where that path gets out of sight of
+     * the site. Tracing one literal route — rather than searching a radius around
+     * the frontier — is what keeps the result on THIS entry's own approach
      * corridor: a radius search, however its distance is measured, reaches sibling
      * entries' corridors and other sites' approaches on real maps, and ignores
      * which side it is computing for. See {@link SiteEntry#holdPosition()}.
      *
      * <ol>
-     *   <li>{@link #backwardPath}: gradient descent on {@code sideTravelTime} from
-     *       {@code staging} to the spawn.</li>
+     *   <li>{@link #backwardPath}: gradient descent on {@code siteAvoidingField}
+     *       from {@code staging} to the spawn, routed around both sites.</li>
      *   <li>The visibility boundary is the LAST path cell that still has line of
-     *       sight to {@code staging} — so every cell past it, the hold included, is
-     *       out of sight of it.</li>
-     *   <li>If that is the path's last cell (the whole route back is one open
-     *       sightline, e.g. a short connector straight from spawn), there is no
-     *       doorway: return {@code staging}.</li>
+     *       sight to ANY of {@code siteCells} — so every cell past it, the hold
+     *       included, is out of sight of the whole site.</li>
+     *   <li>If that is the path's last cell (the whole route back stays in view of
+     *       the site), there is no doorway: return {@code staging}.</li>
      *   <li>Otherwise walk {@link #DOORWAY_BUFFER_TICKS} of step cost further
      *       along the path, stopping early at the path's end, and return that
      *       cell.</li>
      * </ol>
      *
-     * @param map            the map to search
-     * @param staging        this entry's staging point (the path's start and the
-     *                       fallback value)
-     * @param sideTravelTime {@code side}'s travel-time field — the same field that
-     *                       chose {@code staging}
-     * @param blockers       sight blockers for the LOS checks against {@code
-     *                       staging}
+     * @param map               the map to search
+     * @param staging           this entry's staging point (the path's start and the
+     *                          fallback value)
+     * @param siteAvoidingField see {@link #siteAvoidingField}
+     * @param siteCells         this entry's site's walkable cells, the LOS targets
+     * @param blockers          sight blockers for the LOS checks
      * @return the entry's hold position, or {@code staging} if the backward path
-     *         never loses sight of it
+     *         never gets out of sight of the site
      */
     private static GridPosition computeHoldPosition(GridMap map, GridPosition staging,
-            TravelTimeField sideTravelTime, List<SightBlocker> blockers) {
+            TravelTimeField siteAvoidingField, List<GridPosition> siteCells, List<SightBlocker> blockers) {
         List<GridPosition> path = new ArrayList<>();
         List<Double> cumulativeCost = new ArrayList<>();
-        backwardPath(map, staging, sideTravelTime, path, cumulativeCost);
+        backwardPath(map, staging, siteAvoidingField, path, cumulativeCost);
 
         int boundary = 0;
         for (int i = 1; i < path.size(); i++) {
-            if (LineOfSight.isVisible(path.get(i), staging, blockers)) {
+            if (seesAny(path.get(i), siteCells, blockers)) {
                 boundary = i;
             }
         }
@@ -190,19 +220,36 @@ public final class SiteEntryComputer {
     }
 
     /**
+     * Whether {@code from} has line of sight to at least one of {@code targets}.
+     *
+     * @param from     the observer cell
+     * @param targets  the cells to look for
+     * @param blockers sight blockers to consult
+     * @return true if any target is visible from {@code from}
+     */
+    private static boolean seesAny(GridPosition from, List<GridPosition> targets, List<SightBlocker> blockers) {
+        for (GridPosition target : targets) {
+            if (LineOfSight.isVisible(from, target, blockers)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Traces the shortest path from {@code start} back toward the source of {@code
-     * sideTravelTime} (that side's spawn) by greedy gradient descent: each step
-     * moves to the {@link Pathfinder#walkableNeighbors} neighbor with the strictly
-     * lowest travel time, ties broken by {@code walkableNeighbors}' own fixed
-     * direction order (first minimum wins). Travel time strictly decreases each
-     * step, so the walk cannot loop; it stops at a cell with no strictly lower
-     * neighbor (the spawn), before stepping onto any cell of either site (a
-     * defensive stop — the path leads away from the site and should not re-enter
-     * one), or after {@link #MAX_BACKTRACE_STEPS} steps.
+     * field} (that side's spawn) by greedy gradient descent: each step moves to the
+     * {@link Pathfinder#walkableNeighbors} neighbor with the strictly lowest field
+     * value, ties broken by {@code walkableNeighbors}' own fixed direction order
+     * (first minimum wins). The value strictly decreases each step, so the walk
+     * cannot loop; it stops at a cell with no strictly lower neighbor (the spawn),
+     * before stepping onto any cell of either site (only reached when {@code
+     * field}'s site avoidance finds no way around), or after {@link
+     * #MAX_BACKTRACE_STEPS} steps.
      *
      * @param map            the map to walk
      * @param start          the path's first cell
-     * @param sideTravelTime the field to descend
+     * @param field          the field to descend
      * @param path           receives the path, {@code start} first
      * @param cumulativeCost receives, per path cell, the summed {@link
      *                       Pathfinder.Neighbor#stepCost()} from {@code start}
@@ -210,7 +257,7 @@ public final class SiteEntryComputer {
      *                               — never expected on a real map; failing loudly
      *                               beats silently truncating the path
      */
-    private static void backwardPath(GridMap map, GridPosition start, TravelTimeField sideTravelTime,
+    private static void backwardPath(GridMap map, GridPosition start, TravelTimeField field,
             List<GridPosition> path, List<Double> cumulativeCost) {
         GridPosition current = start;
         double cost = 0.0;
@@ -218,9 +265,9 @@ public final class SiteEntryComputer {
         cumulativeCost.add(cost);
         for (int step = 0; step < MAX_BACKTRACE_STEPS; step++) {
             Pathfinder.Neighbor best = null;
-            double bestTicks = sideTravelTime.at(current);
+            double bestTicks = field.at(current);
             for (Pathfinder.Neighbor neighbor : Pathfinder.walkableNeighbors(map, current)) {
-                double ticks = sideTravelTime.at(neighbor.position());
+                double ticks = field.at(neighbor.position());
                 if (ticks < bestTicks) {
                     best = neighbor;
                     bestTicks = ticks;

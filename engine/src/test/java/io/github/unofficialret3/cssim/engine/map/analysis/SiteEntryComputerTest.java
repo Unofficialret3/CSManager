@@ -165,6 +165,75 @@ class SiteEntryComputerTest {
     }
 
     /**
+     * T's raw shortest path to the right-hand entry (7,1) cuts through A_SITE via
+     * the left door at (3,1); a longer route exists around the site (down x=10,
+     * along row 4, up x=2). The backtrace must take the route around rather than
+     * stopping at the site and falling back to the staging point.
+     */
+    @Test
+    void backwardPathRoutesAroundTheSiteInsteadOfFallingBackWhenTheShortcutCrossesIt() {
+        GridMap map = ascii("doorway-route-around-site-test",
+                "#############",
+                "##..AAA....##",
+                "##.#######.##",
+                "##.#######.##",
+                "#T.........##",
+                "#############");
+        TravelTimeField tField = TravelTimeComputer.compute(map, T_SPAWN);
+        List<GridPosition> siteCells = map.walkableCellsInZone(A_SITE);
+        List<SightBlocker> blockers = List.of(new StaticSightBlocker(map));
+
+        SiteEntry right = compute(map, A_SITE, Side.T, tField).stream()
+                .filter(e -> e.cells().equals(List.of(new GridPosition(7, 1)))).findFirst().orElseThrow();
+
+        assertNotEquals(right.stagingPoint(), right.holdPosition(), "must not fall back");
+        assertEquals(4, right.holdPosition().y(), "hold must be on the route around, row 4: " + right.holdPosition());
+        assertTrue(siteCells.stream().noneMatch(c -> LineOfSight.isVisible(right.holdPosition(), c, blockers)));
+        assertEquals(new GridPosition(8, 4), right.holdPosition());
+    }
+
+    /**
+     * The visibility boundary is measured against the whole site, not just the
+     * staging point: a path cell that has lost sight of the staging point but can
+     * still see another site cell is still "in view", so the hold must be past it.
+     *
+     * <p>Staging is (4,3). The cover at (5,3) hides it from every path cell past
+     * (5,3), so a staging-only check puts the boundary at (5,3) (cost 1) and the
+     * hold 5 ticks on at (8,5). But the path cells in row 3 (x=6..8) still see the
+     * site's upper rows over the open rows 1-2; only (8,4), where the corridor
+     * turns down, loses the whole site. Boundary (8,3) (cost 4) + 5 = (8,8).
+     */
+    @Test
+    void holdPositionIsOutOfSightOfEverySiteCellNotJustTheStagingPoint() {
+        GridMap map = ascii("doorway-site-wide-los-test",
+                "##########",
+                "#AAA.....#",
+                "#AAA.....#",
+                "#AAA.x...#",
+                "########.#",
+                "########.#",
+                "########.#",
+                "########.#",
+                "########.#",
+                "########.#",
+                "########.#",
+                "########T#");
+        TravelTimeField tField = TravelTimeComputer.compute(map, T_SPAWN);
+        List<GridPosition> siteCells = map.walkableCellsInZone(A_SITE);
+        List<SightBlocker> blockers = List.of(new StaticSightBlocker(map));
+
+        List<SiteEntry> entries = compute(map, A_SITE, Side.T, tField);
+
+        assertEquals(1, entries.size());
+        SiteEntry entry = entries.get(0);
+        assertNotEquals(entry.stagingPoint(), entry.holdPosition());
+        assertTrue(siteCells.stream().noneMatch(c -> LineOfSight.isVisible(entry.holdPosition(), c, blockers)),
+                "hold " + entry.holdPosition() + " still sees the site");
+        assertEquals(new GridPosition(4, 3), entry.stagingPoint());
+        assertEquals(new GridPosition(8, 8), entry.holdPosition());
+    }
+
+    /**
      * Two entries into the same site, close together: E1 enters from below at
      * (4,7), with its own corridor running straight down to T_SPAWN (x=4, y=8..19)
      * and a cover cell at (4,10) that breaks sight; E2 enters from the left at
@@ -212,7 +281,10 @@ class SiteEntryComputerTest {
         // Boundary is the cover at (4,10); +5 ticks straight down = (4,15).
         assertEquals(new GridPosition(4, 15), e1.holdPosition());
         assertEquals(4, e1.holdPosition().x(), "E1's hold must stay on E1's own corridor (x=4)");
-        assertNotEquals(e2.holdPosition(), e1.holdPosition());
+        // E2's only route to spawn that avoids the site runs through the cross
+        // passage and then down E1's corridor, so E2 legitimately shares E1's trunk
+        // doorway. (Its raw shortest path would cut through the site instead.)
+        assertEquals(new GridPosition(4, 15), e2.holdPosition());
     }
 
     /**

@@ -24,12 +24,12 @@ import java.util.Objects;
  *                     entering the site — the natural last stop before peeking in;
  *                     must be one of {@code cells}
  * @param holdPosition the doorway — a cell on this entry's own shortest path from
- *                     {@code stagingPoint} back toward {@code side}'s spawn, about
- *                     5 ticks past the last cell on that path that can still see
- *                     {@code stagingPoint} (so it is out of sight of it; stops short
- *                     at the path's end, and never enters either site zone); equals
- *                     {@code stagingPoint} when the whole path back stays in sight
- *                     of it
+ *                     {@code stagingPoint} back toward {@code side}'s spawn (routed
+ *                     around both sites' interiors), about 5 ticks past the last
+ *                     cell on that path that can still see any cell of {@code site}
+ *                     (so it is out of sight of the whole site; stops short at the
+ *                     path's end); equals {@code stagingPoint} when the whole path
+ *                     back stays in sight of the site
  */
 public record SiteEntry(ZoneId site, Side side, ZoneId derivedZoneId, List<GridPosition> cells,
         GridPosition stagingPoint, GridPosition holdPosition) {

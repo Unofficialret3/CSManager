@@ -51,4 +51,41 @@ class GridMapDerivedZoneTest {
         assertThrows(IllegalArgumentException.class, () ->
                 base.withDerivedZones(Map.of(new ZoneId("A_SITE"), List.of(new GridPosition(0, 0)))));
     }
+
+    @Test
+    void walkableCellsInZoneReturnsImmutableListForAuthoredZones() {
+        GridMap base = fourByFourAllWalkable();
+        List<GridPosition> cells = base.walkableCellsInZone(new ZoneId("UNASSIGNED"));
+        // Should be empty, but more importantly, should be immutable
+        assertTrue(cells.isEmpty());
+        // This should throw UnsupportedOperationException because the list is immutable
+        assertThrows(UnsupportedOperationException.class, () -> cells.add(new GridPosition(0, 0)));
+    }
+
+    @Test
+    void collisionDetectionCatchesNonWalkableCellsWithMatchingZoneId() {
+        // Create a map with a non-walkable cell that has a zone id
+        Cell[][] cells = new Cell[1][1];
+        cells[0][0] = new Cell(false, true, new ZoneId("BLOCKED_ZONE"), false);
+        GridMap base = GridMapLoader.loadForTesting(new MapId("non-walkable-collision-test"), 32, 1, 1, cells);
+
+        // Attempting to register a derived zone with the same id should fail,
+        // even though the authored zone has no walkable cells
+        assertThrows(IllegalArgumentException.class, () ->
+                base.withDerivedZones(Map.of(new ZoneId("BLOCKED_ZONE"), List.of(new GridPosition(0, 0)))));
+    }
+
+    @Test
+    void reRegisteringDerivedZoneIdIsRejected() {
+        GridMap base = fourByFourAllWalkable();
+        ZoneId derived = new ZoneId("__derived:TEST_ENTRY");
+        GridPosition a = new GridPosition(0, 0);
+
+        // First registration should succeed
+        GridMap withOne = base.withDerivedZones(Map.of(derived, List.of(a)));
+
+        // Second registration with the same id should fail
+        assertThrows(IllegalArgumentException.class, () ->
+                withOne.withDerivedZones(Map.of(derived, List.of(new GridPosition(1, 0)))));
+    }
 }

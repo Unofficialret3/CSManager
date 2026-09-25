@@ -1,6 +1,7 @@
 package io.github.unofficialret3.cssim.engine.map;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -34,7 +35,7 @@ public final class GridMap {
      *                 not retain a mutable reference to it
      */
     GridMap(MapId mapId, int cellSize, int width, int height, Cell[][] cells) {
-        this(mapId, cellSize, width, height, cells, computeZoneAdjacency(width, height, cells), Map.of());
+        this(mapId, cellSize, width, height, cells, computeZoneAdjacency(width, height, cells), Collections.emptyMap());
     }
 
     /**
@@ -143,12 +144,12 @@ public final class GridMap {
 
     /**
      * Returns every authored (not derived) walkable cell belonging to a named zone, in
-     * row-major order — internal helper used for collision detection in
-     * {@link #withDerivedZones(Map)}.
+     * row-major order — internal helper used as the fallback path for
+     * {@link #walkableCellsInZone(ZoneId)}.
      *
      * @param zoneId the zone to search for
-     * @return matching walkable cells; empty if the zone has no walkable cells, or no
-     *         cell on this map belongs to it at all
+     * @return immutable list of matching walkable cells; empty if the zone has no walkable
+     *         cells, or no cell on this map belongs to it at all
      */
     private List<GridPosition> walkableCellsInZoneAuthoredOnly(ZoneId zoneId) {
         List<GridPosition> matches = new ArrayList<>();
@@ -160,7 +161,26 @@ public final class GridMap {
                 }
             }
         }
-        return matches;
+        return List.copyOf(matches);
+    }
+
+    /**
+     * Returns whether any cell on this map (walkable or not) belongs to a named authored
+     * zone — internal helper used for collision detection in {@link
+     * #withDerivedZones(Map)}.
+     *
+     * @param zoneId the zone to search for
+     * @return true if any cell has this zone id; false otherwise
+     */
+    private boolean hasAuthoredZoneId(ZoneId zoneId) {
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                if (zoneId.equals(cellAt(x, y).zoneId())) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -239,8 +259,10 @@ public final class GridMap {
         for (Map.Entry<ZoneId, List<GridPosition>> entry : derivedZones.entrySet()) {
             ZoneId id = Objects.requireNonNull(entry.getKey(), "derivedZones key");
             List<GridPosition> cells = List.copyOf(Objects.requireNonNull(entry.getValue(), "derivedZones value"));
-            cells.forEach(c -> Objects.requireNonNull(c, "derivedZones cell"));
-            if (!walkableCellsInZoneAuthoredOnly(id).isEmpty()) {
+            for (GridPosition c : cells) {
+                Objects.requireNonNull(c, "derivedZones cell");
+            }
+            if (hasAuthoredZoneId(id)) {
                 throw new IllegalArgumentException("derived zone id collides with an authored zone: " + id);
             }
             if (merged.containsKey(id)) {
@@ -248,7 +270,7 @@ public final class GridMap {
             }
             merged.put(id, cells);
         }
-        return new GridMap(mapId, cellSize, width, height, this.cells, this.zoneAdjacency, Map.copyOf(merged));
+        return new GridMap(mapId, cellSize, width, height, this.cells, this.zoneAdjacency, Collections.unmodifiableMap(merged));
     }
 
     /**

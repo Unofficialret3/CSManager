@@ -2,9 +2,12 @@ package io.github.unofficialret3.cssim.tools.mapeditor;
 
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
+import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableView;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
@@ -102,6 +105,30 @@ public final class MapEditorSmokeCheck {
                 check(app.document().zoneAt(0, 0) == tSpawn, "zone paint used T_SPAWN at the source cell");
                 check(app.document().zoneAt(width - 1, height - 1) == ctSpawn,
                         "T_SPAWN's mirror painted CT_SPAWN, not another T_SPAWN");
+
+                // Analysis view (roadmap gate 2, §6): just confirm the panel is wired up
+                // and its toggles don't crash render() - not clicking "Recompute analysis"
+                // here, since this blank document has no T_SPAWN/CT_SPAWN yet and a failed
+                // recompute pops a modal Alert that would hang a headless run forever.
+                Node analysisPanel = stage.getScene().lookup("#analysis-panel");
+                CheckBox showAnalysisView = (CheckBox) stage.getScene().lookup("#show-analysis-view");
+                Button recomputeAnalysis = (Button) stage.getScene().lookup("#recompute-analysis-button");
+                Button saveAnalysis = (Button) stage.getScene().lookup("#save-analysis-button");
+                TableView<?> eligibilityTable = (TableView<?>) stage.getScene().lookup("#eligibility-table");
+                CheckBox lanesLayer = (CheckBox) stage.getScene().lookup("#layer-lanes");
+                check(analysisPanel != null && showAnalysisView != null && recomputeAnalysis != null
+                        && saveAnalysis != null && eligibilityTable != null && lanesLayer != null,
+                        "Analysis view controls are wired up");
+                check(saveAnalysis.isDisabled(), "Save analysis starts disabled (no saved map file yet)");
+
+                check(!showAnalysisView.isSelected(), "analysis view starts hidden");
+                showAnalysisView.fire();
+                check(showAnalysisView.isSelected(), "show-analysis-view checkbox toggles on");
+                app.afterGridChangeForTest(); // re-renders with the (empty) analysis overlay active
+
+                check(!lanesLayer.isSelected(), "approach-lanes layer starts off");
+                lanesLayer.fire();
+                check(lanesLayer.isSelected(), "approach-lanes layer checkbox toggles on");
 
                 // A short delay before exit, same as ViewerSmokeCheck: giving the FX
                 // toolkit at least one real pulse avoids a benign but noisy teardown

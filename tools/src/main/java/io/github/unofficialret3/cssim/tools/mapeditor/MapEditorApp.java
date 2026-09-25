@@ -2,8 +2,16 @@ package io.github.unofficialret3.cssim.tools.mapeditor;
 
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.GridMapLoader;
+import io.github.unofficialret3.cssim.engine.map.GridPosition;
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
+import io.github.unofficialret3.cssim.engine.map.analysis.ApproachLane;
+import io.github.unofficialret3.cssim.engine.map.analysis.ApproachLaneComputer;
+import io.github.unofficialret3.cssim.engine.map.analysis.MapAnalysis;
+import io.github.unofficialret3.cssim.engine.map.analysis.MapAnalyzer;
+import io.github.unofficialret3.cssim.engine.map.analysis.MapAnalysisJson;
+import io.github.unofficialret3.cssim.engine.map.analysis.TemplateEligibility;
 import javafx.application.Application;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
@@ -25,6 +33,8 @@ import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.control.Spinner;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.ToggleButton;
@@ -44,10 +54,13 @@ import javafx.util.StringConverter;
 import javafx.util.converter.DoubleStringConverter;
 
 import java.io.File;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -95,6 +108,27 @@ public final class MapEditorApp extends Application {
     private final Spinner<Double> backgroundOffsetY = new Spinner<>(-5000.0, 5000.0, 0.0, 1.0);
     private final Button undoButton = new Button("Undo");
     private final Button redoButton = new Button("Redo");
+
+    // ---- Analysis view (roadmap gate 2, §6) ------------------------------------
+    private final CheckBox showAnalysisView = new CheckBox("Show analysis view");
+    private final Button recomputeAnalysisButton = new Button("Recompute analysis");
+    private final Button saveAnalysisButton = new Button("Save analysis…");
+    private final Label analysisStatus = new Label("No analysis computed yet.");
+    private final TableView<TemplateEligibility> eligibilityTable = new TableView<>();
+    private final EnumSet<AnalysisOverlayRenderer.Layer> visibleAnalysisLayers =
+            EnumSet.noneOf(AnalysisOverlayRenderer.Layer.class);
+    /** The most recent {@link MapAnalyzer#analyze} result, or null if none has run yet
+     *  (a fresh/blank document, or the last attempt failed - see {@link #analysisStatus}). */
+    private MapAnalysis cachedAnalysis;
+    /** {@link AnalysisOverlayLayout#from(MapAnalysis)} of {@link #cachedAnalysis}, kept
+     *  alongside it so {@link #render()} never has to re-derive it on every repaint. */
+    private AnalysisOverlayLayout cachedAnalysisLayout;
+    /** {@link AnalysisOverlayRenderer.Layer#LANES}' live-computed data for the last
+     *  clicked cell - recomputed on click, not cached across edits (see {@link
+     *  #computeApproachLanesAt}). Empty when nothing has been clicked yet. */
+    private List<ApproachLane> currentApproachLanes = List.of();
+    /** The cell {@link #currentApproachLanes} was computed toward, or null if none yet. */
+    private GridPosition approachLaneTarget;
 
     private Tool tool = Tool.CELL;
     private Brush brush = Brush.FREEHAND;
@@ -183,6 +217,7 @@ public final class MapEditorApp extends Application {
         root.setTop(new VBox(menuBar(), toolbar(), symmetryBar()));
         root.setLeft(palette());
         root.setCenter(scrollingCanvas);
+        root.setRight(analysisPanel());
         root.setBottom(statusBar());
 
         var scene = new Scene(root, 1180, 800);
@@ -371,6 +406,225 @@ public final class MapEditorApp extends Application {
         return new HBox(status);
     }
 
+    /**
+     * Builds the right-hand "Analysis view" panel (roadmap gate 2, §6): the master
+     * toggle, "Recompute analysis"/"Save analysis…" actions, one {@link CheckBox} per
+     * {@link AnalysisOverlayRenderer.Layer} (matching {@link #showBackground}'s
+     * existing checkbox-per-toggleable-layer convention), and the template
+     * eligibility table.
+     *
+     * @return the panel to dock on the editor window's right side
+     */
+    private VBox analysisPanel() {
+        showAnalysisView.setId("show-analysis-view");
+        showAnalysisView.setOnAction(event -> render());
+
+        recomputeAnalysisButton.setId("recompute-analysis-button");
+        recomputeAnalysisButton.setOnAction(event -> recomputeAnalysis(true));
+
+        saveAnalysisButton.setId("save-analysis-button");
+        saveAnalysisButton.setOnAction(event -> saveAnalysis());
+        saveAnalysisButton.setDisable(true);
+
+        var layerBox = new VBox(4);
+        for (AnalysisOverlayRenderer.Layer layer : AnalysisOverlayRenderer.Layer.values()) {
+            var checkBox = new CheckBox(analysisLayerLabel(layer));
+            checkBox.setId("layer-" + layer.name().toLowerCase(Locale.ROOT).replace('_', '-'));
+            checkBox.setOnAction(event -> {
+                if (checkBox.isSelected()) {
+                    visibleAnalysisLayers.add(layer);
+                } else {
+                    visibleAnalysisLayers.remove(layer);
+                    if (layer == AnalysisOverlayRenderer.Layer.LANES) {
+                        currentApproachLanes = List.of();
+                        approachLaneTarget = null;
+                    }
+                }
+                boolean showEligibility = visibleAnalysisLayers.contains(AnalysisOverlayRenderer.Layer.ELIGIBILITY);
+                eligibilityTable.setVisible(showEligibility);
+                eligibilityTable.setManaged(showEligibility);
+                render();
+            });
+            layerBox.getChildren().add(checkBox);
+        }
+
+        setUpEligibilityTable();
+        eligibilityTable.setVisible(false);
+        eligibilityTable.setManaged(false);
+        eligibilityTable.setPrefHeight(240);
+
+        analysisStatus.setWrapText(true);
+        analysisStatus.setId("analysis-status-label");
+
+        var box = new VBox(8,
+                showAnalysisView,
+                new HBox(6, recomputeAnalysisButton, saveAnalysisButton),
+                new javafx.scene.control.Separator(),
+                new Label("Layers (click the canvas with 'Approach lanes' checked to inspect a cell)"),
+                layerBox,
+                analysisStatus,
+                eligibilityTable);
+        box.setId("analysis-panel");
+        box.setPadding(new Insets(10));
+        box.setPrefWidth(270);
+        return box;
+    }
+
+    private static String analysisLayerLabel(AnalysisOverlayRenderer.Layer layer) {
+        return switch (layer) {
+            case T_HEATMAP -> "T heatmap";
+            case CT_HEATMAP -> "CT heatmap";
+            case ENTRIES -> "Site entries";
+            case CONTROL_POINT -> "Control point";
+            case ROTATION_PATH -> "CT rotation path";
+            case CONTACT_POINTS -> "First-contact lines";
+            case ELIGIBILITY -> "Template eligibility (table)";
+            case LANES -> "Approach lanes (click a cell)";
+        };
+    }
+
+    private void setUpEligibilityTable() {
+        TableColumn<TemplateEligibility, String> templateColumn = new TableColumn<>("Template");
+        templateColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().templateId()));
+        TableColumn<TemplateEligibility, String> siteColumn = new TableColumn<>("Site");
+        siteColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().site().orElse("—")));
+        TableColumn<TemplateEligibility, String> eligibleColumn = new TableColumn<>("Eligible");
+        eligibleColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().eligible() ? "Yes" : "No"));
+        TableColumn<TemplateEligibility, String> reasonColumn = new TableColumn<>("Reason");
+        reasonColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().reason()));
+        eligibilityTable.getColumns().setAll(List.of(templateColumn, siteColumn, eligibleColumn, reasonColumn));
+        eligibilityTable.setId("eligibility-table");
+    }
+
+    /**
+     * Recomputes {@link #cachedAnalysis}/{@link #cachedAnalysisLayout} from the
+     * document currently open in the editor. Called on "map loaded" ({@link
+     * #setDocument}) and from the explicit "Recompute analysis" button - never on
+     * every keystroke/paint stroke, since {@link MapAnalyzer#analyze} walks the
+     * whole grid and running it per-edit would make painting feel laggy on a large
+     * map.
+     *
+     * @param showErrors whether a failure (e.g. the map has no T_SPAWN/CT_SPAWN yet)
+     *                    should pop up an {@link Alert} - true for the explicit
+     *                    button (the user asked for feedback), false for the
+     *                    automatic "map loaded" call (a brand-new blank map failing
+     *                    to analyze isn't a surprise worth a modal dialog)
+     */
+    private void recomputeAnalysis(boolean showErrors) {
+        try {
+            GridMap map = MapDocumentIo.toGridMap(document);
+            cachedAnalysis = MapAnalyzer.analyze(map);
+            cachedAnalysisLayout = AnalysisOverlayLayout.from(cachedAnalysis);
+            currentApproachLanes = List.of();
+            approachLaneTarget = null;
+            eligibilityTable.getItems().setAll(cachedAnalysis.eligibility());
+            analysisStatus.setText("Analysis OK for '" + document.mapId() + "': "
+                    + cachedAnalysis.tEntries().size() + " T entries, " + cachedAnalysis.ctEntries().size()
+                    + " CT entries, control point: "
+                    + cachedAnalysis.controlPoint().map(ZoneId::value).orElse("none") + ".");
+        } catch (RuntimeException error) {
+            cachedAnalysis = null;
+            cachedAnalysisLayout = null;
+            currentApproachLanes = List.of();
+            approachLaneTarget = null;
+            eligibilityTable.getItems().clear();
+            analysisStatus.setText("Analysis unavailable: " + error.getMessage());
+            if (showErrors) {
+                new Alert(AlertType.ERROR, "Could not compute analysis:\n" + error.getMessage()).showAndWait();
+            }
+        }
+        updateSaveAnalysisButtonState();
+        render();
+    }
+
+    /** Enables "Save analysis…" only once there's both a saved map file to hash
+     *  ({@link #currentPath}) and a successful analysis to write. */
+    private void updateSaveAnalysisButtonState() {
+        saveAnalysisButton.setDisable(currentPath == null || cachedAnalysis == null);
+    }
+
+    /**
+     * Writes {@link #cachedAnalysis} to a stamped analysis file (roadmap gate 2,
+     * §2.10), hashing {@link #currentPath}'s on-disk bytes the same way {@link
+     * RegenerateAnalysisCli} does for the bundled map pool. Defaults the save
+     * dialog to {@code <mapsDir>/analysis/<mapFileBaseName>.analysis.json}, matching
+     * that CLI's naming convention, so a manually-saved file lines up with a batch
+     * regeneration. Warns first if {@link #dirty} - the stamped hash is always the
+     * on-disk map file's, so an analysis saved while unsaved edits are pending would
+     * record a hash that doesn't describe {@link #cachedAnalysis} at all.
+     */
+    private void saveAnalysis() {
+        if (currentPath == null || cachedAnalysis == null) {
+            return; // button is disabled in this case; defensive no-op if invoked anyway
+        }
+        if (dirty) {
+            var confirm = new Alert(AlertType.CONFIRMATION,
+                    "The map has unsaved changes. The saved analysis file will record the *last saved* "
+                            + "map file's hash, which won't match your current edits. Save the map first "
+                            + "(or Recompute analysis after saving) for a consistent result.\n\n"
+                            + "Save analysis anyway?",
+                    ButtonType.OK, ButtonType.CANCEL);
+            if (confirm.showAndWait().filter(button -> button == ButtonType.OK).isEmpty()) {
+                return;
+            }
+        }
+        var chooser = new FileChooser();
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Analysis JSON", "*.analysis.json"));
+        String baseName = currentPath.getFileName().toString().replaceAll("\\.json$", "");
+        chooser.setInitialFileName(baseName + ".analysis.json");
+        Path mapsDir = currentPath.getParent();
+        if (mapsDir != null) {
+            Path analysisDir = mapsDir.resolve("analysis");
+            if (Files.isDirectory(analysisDir)) {
+                chooser.setInitialDirectory(analysisDir.toFile());
+            } else if (Files.isDirectory(mapsDir)) {
+                chooser.setInitialDirectory(mapsDir.toFile());
+            }
+        }
+        File file = chooser.showSaveDialog(stage);
+        if (file == null) {
+            return;
+        }
+        try {
+            MapAnalysisJson.writeStamped(cachedAnalysis, MapAnalysisJson.sha256(currentPath), file.toPath());
+            status.setText("Saved analysis to " + file.getName());
+        } catch (RuntimeException error) {
+            new Alert(AlertType.ERROR, "Could not save analysis:\n" + error.getMessage()).showAndWait();
+        }
+    }
+
+    /**
+     * Computes {@link AnalysisOverlayRenderer.Layer#LANES}' data for one clicked
+     * cell, live (cheap enough to run per-click - see {@code
+     * ApproachLaneComputer#compute}), and stores it for the next {@link #render()}.
+     * Requires {@link #cachedAnalysis} (the T travel-time field {@code
+     * ApproachLaneComputer} weighs lanes by); if analysis hasn't run yet, this just
+     * asks the user to recompute it rather than silently running a second analysis
+     * pass behind their back.
+     *
+     * @param x the clicked cell's column
+     * @param y the clicked cell's row
+     */
+    private void computeApproachLanesAt(int x, int y) {
+        if (cachedAnalysis == null) {
+            analysisStatus.setText("Recompute analysis before inspecting approach lanes.");
+            return;
+        }
+        GridPosition target = new GridPosition(x, y);
+        try {
+            GridMap map = MapDocumentIo.toGridMap(document);
+            currentApproachLanes = ApproachLaneComputer.compute(map, target, cachedAnalysis.tTravelTime());
+            approachLaneTarget = target;
+            analysisStatus.setText(
+                    "Approach lanes toward (" + x + ", " + y + "): " + currentApproachLanes.size() + " lane(s).");
+        } catch (RuntimeException error) {
+            currentApproachLanes = List.of();
+            approachLaneTarget = null;
+            analysisStatus.setText("Could not compute approach lanes: " + error.getMessage());
+        }
+        render();
+    }
+
     // ---- Document lifecycle -------------------------------------------------------
 
     private void setDocument(MapDocument newDocument) {
@@ -380,6 +634,11 @@ public final class MapEditorApp extends Application {
         zoneMirrorPartner.clear(); // symbols are per-map; a new/loaded map starts unpaired
         refreshPalette();
         afterGridChange();
+        // "Map loaded" is one of the two triggers for recomputing the Analysis view
+        // (see recomputeAnalysis's javadoc) - the other is the explicit button. A
+        // brand-new blank map has no T_SPAWN/CT_SPAWN yet, so this routinely fails
+        // quietly (showErrors=false) until the author paints spawns.
+        recomputeAnalysis(false);
     }
 
     /**
@@ -439,6 +698,7 @@ public final class MapEditorApp extends Application {
                 currentPath = null;
                 dirty = false;
                 updateTitle();
+                updateSaveAnalysisButtonState();
             }
         });
     }
@@ -523,6 +783,7 @@ public final class MapEditorApp extends Application {
             currentPath = file.toPath();
             dirty = false;
             updateTitle();
+            updateSaveAnalysisButtonState();
         } catch (RuntimeException error) {
             new Alert(AlertType.ERROR, "Could not open " + file.getName() + ":\n" + error.getMessage()).showAndWait();
         }
@@ -538,6 +799,7 @@ public final class MapEditorApp extends Application {
             dirty = false;
             updateTitle();
             status.setText("Saved " + currentPath.getFileName());
+            updateSaveAnalysisButtonState();
         } catch (RuntimeException error) {
             new Alert(AlertType.ERROR, "Could not save:\n" + error.getMessage()).showAndWait();
         }
@@ -744,6 +1006,14 @@ public final class MapEditorApp extends Application {
     private void handlePress(MouseEvent event) {
         int[] cell = cellAt(event);
         if (cell == null) {
+            return;
+        }
+        // Approach-lanes inspection takes over the canvas click while that layer is
+        // active, instead of painting - it's a read-only "inspect this cell" action,
+        // not a grid edit, so it deliberately bypasses beginStroke()/paintCurrent().
+        if (showAnalysisView.isSelected() && visibleAnalysisLayers.contains(AnalysisOverlayRenderer.Layer.LANES)
+                && event.getButton() == MouseButton.PRIMARY) {
+            computeApproachLanesAt(cell[0], cell[1]);
             return;
         }
         if (event.getButton() == MouseButton.SECONDARY) {
@@ -959,6 +1229,16 @@ public final class MapEditorApp extends Application {
         }
 
         drawSymmetryAxes(g, cell);
+
+        // Analysis view overlay (roadmap gate 2, §6) - painted last, on top of
+        // everything else, and only while the master toggle is on and there's a
+        // successful analysis to draw from.
+        if (showAnalysisView.isSelected() && cachedAnalysisLayout != null) {
+            AnalysisOverlayRenderer.paint(g, cachedAnalysisLayout, cell, visibleAnalysisLayers);
+            if (visibleAnalysisLayers.contains(AnalysisOverlayRenderer.Layer.LANES) && approachLaneTarget != null) {
+                AnalysisOverlayRenderer.paintLanes(g, approachLaneTarget, currentApproachLanes, cell);
+            }
+        }
     }
 
     /** Draws a dashed guide line along whichever axis {@link #symmetry} mirrors across. */

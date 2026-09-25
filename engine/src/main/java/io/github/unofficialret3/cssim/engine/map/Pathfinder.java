@@ -62,6 +62,9 @@ public final class Pathfinder {
      * @throws IndexOutOfBoundsException if {@code from} is outside the map's bounds
      */
     public static List<Neighbor> walkableNeighbors(GridMap map, GridPosition from) {
+        if (from.x() < 0 || from.x() >= map.width() || from.y() < 0 || from.y() >= map.height()) {
+            throw new IndexOutOfBoundsException("from position (" + from.x() + ", " + from.y() + ") is outside map bounds [0, " + map.width() + ") x [0, " + map.height() + ")");
+        }
         List<Neighbor> result = new ArrayList<>();
         for (int[] direction : DIRECTIONS) {
             int nx = from.x() + direction[0];

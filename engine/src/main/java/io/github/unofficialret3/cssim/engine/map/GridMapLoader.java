@@ -24,7 +24,8 @@ public final class GridMapLoader {
     /**
      * Test-only seam: builds a {@link GridMap} directly from cells, skipping JSON
      * parsing — every other construction path validates real map content, which
-     * this deliberately bypasses for small synthetic test grids.
+     * this deliberately bypasses for small synthetic test grids. Public to support
+     * tests across packages (e.g., {@code engine.map.analysis}).
      *
      * @param mapId    this map's identifier
      * @param cellSize the size of one cell, in game units
@@ -33,7 +34,7 @@ public final class GridMapLoader {
      * @param cells    the grid's cells, indexed {@code [y][x]}
      * @return the created {@code GridMap}
      */
-    static GridMap loadForTesting(MapId mapId, int cellSize, int width, int height, Cell[][] cells) {
+    public static GridMap loadForTesting(MapId mapId, int cellSize, int width, int height, Cell[][] cells) {
         return new GridMap(mapId, cellSize, width, height, cells);
     }
 

@@ -1,7 +1,11 @@
-package io.github.unofficialret3.cssim.engine.map;
+package io.github.unofficialret3.cssim.engine.map.analysis;
 
-import io.github.unofficialret3.cssim.engine.map.analysis.TravelTimeComputer;
-import io.github.unofficialret3.cssim.engine.map.analysis.TravelTimeField;
+import io.github.unofficialret3.cssim.engine.map.Cell;
+import io.github.unofficialret3.cssim.engine.map.GridMap;
+import io.github.unofficialret3.cssim.engine.map.GridMapLoader;
+import io.github.unofficialret3.cssim.engine.map.GridPosition;
+import io.github.unofficialret3.cssim.engine.map.MapId;
+import io.github.unofficialret3.cssim.engine.map.ZoneId;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

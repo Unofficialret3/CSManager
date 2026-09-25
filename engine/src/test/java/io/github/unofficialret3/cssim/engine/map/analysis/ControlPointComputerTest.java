@@ -58,4 +58,39 @@ class ControlPointComputerTest {
 
         assertEquals(Optional.empty(), ControlPointComputer.compute(map, tField, ctField, aField, bField));
     }
+
+    @Test
+    void aZoneOnNearShortestPathIsTheControlPoint() {
+        // 7x3 grid: T_SPAWN(0,1) - MID(1,2,3,4,5,1) - CT_SPAWN(6,1)
+        // A_SITE(0,0), B_SITE(6,2) - routing from T/CT to sites can go through MID
+        // but the "fastest" path strictly speaking might deviate slightly.
+        // With slack, MID should still be recognized as a control point if it's close
+        // enough to the shortest path for most routes.
+        Cell[][] cells = new Cell[3][7];
+        for (Cell[] row : cells) for (int x = 0; x < 7; x++) row[x] = new Cell(false, true, null, false);
+        // Middle corridor
+        cells[1][0] = new Cell(true, false, new ZoneId("T_SPAWN"), false);
+        cells[1][1] = new Cell(true, false, new ZoneId("MID"), false);
+        cells[1][2] = new Cell(true, false, new ZoneId("MID"), false);
+        cells[1][3] = new Cell(true, false, new ZoneId("MID"), false);
+        cells[1][4] = new Cell(true, false, new ZoneId("MID"), false);
+        cells[1][5] = new Cell(true, false, new ZoneId("MID"), false);
+        cells[1][6] = new Cell(true, false, new ZoneId("CT_SPAWN"), false);
+        // Top site
+        cells[0][0] = new Cell(true, false, new ZoneId("A_SITE"), false);
+        cells[0][1] = new Cell(true, false, null, false); // walkable connector
+        // Bottom site
+        cells[2][6] = new Cell(true, false, new ZoneId("B_SITE"), false);
+        cells[2][5] = new Cell(true, false, null, false); // walkable connector
+        GridMap map = GridMapLoader.loadForTesting(new MapId("near-shortest-test"), 32, 7, 3, cells);
+        TravelTimeField tField = TravelTimeComputer.compute(map, new ZoneId("T_SPAWN"));
+        TravelTimeField ctField = TravelTimeComputer.compute(map, new ZoneId("CT_SPAWN"));
+        TravelTimeField aField = TravelTimeComputer.compute(map, new ZoneId("A_SITE"));
+        TravelTimeField bField = TravelTimeComputer.compute(map, new ZoneId("B_SITE"));
+
+        Optional<ZoneId> controlPoint = ControlPointComputer.compute(map, tField, ctField, aField, bField);
+
+        // MID should be found because it sits on/near routes to both sites from both spawns
+        assertEquals(Optional.of(new ZoneId("MID")), controlPoint);
+    }
 }

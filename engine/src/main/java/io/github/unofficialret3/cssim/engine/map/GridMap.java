@@ -20,6 +20,7 @@ public final class GridMap {
     private final int height;
     private final Cell[][] cells;
     private final Map<ZoneId, List<ZoneId>> zoneAdjacency;
+    private final Map<ZoneId, List<GridPosition>> derivedZones;
 
     /**
      * Package-private: only {@link GridMapLoader} constructs a {@code GridMap}, so every
@@ -33,12 +34,21 @@ public final class GridMap {
      *                 not retain a mutable reference to it
      */
     GridMap(MapId mapId, int cellSize, int width, int height, Cell[][] cells) {
+        this(mapId, cellSize, width, height, cells, computeZoneAdjacency(width, height, cells), Map.of());
+    }
+
+    /**
+     * Private constructor used by {@link #withDerivedZones(Map)}.
+     */
+    private GridMap(MapId mapId, int cellSize, int width, int height, Cell[][] cells,
+            Map<ZoneId, List<ZoneId>> zoneAdjacency, Map<ZoneId, List<GridPosition>> derivedZones) {
         this.mapId = mapId;
         this.cellSize = cellSize;
         this.width = width;
         this.height = height;
         this.cells = cells;
-        this.zoneAdjacency = computeZoneAdjacency(width, height, cells);
+        this.zoneAdjacency = zoneAdjacency;
+        this.derivedZones = derivedZones;
     }
 
     /**
@@ -132,18 +142,15 @@ public final class GridMap {
     }
 
     /**
-     * Returns every walkable cell belonging to a named zone, in row-major order — the
-     * single source of truth for "is this map's spawn/site geometry usable at all"
-     * ({@code batch.Scenario}'s own validation, and the map editor's completeness check,
-     * both call this rather than each re-implementing the same scan).
+     * Returns every authored (not derived) walkable cell belonging to a named zone, in
+     * row-major order — internal helper used for collision detection in
+     * {@link #withDerivedZones(Map)}.
      *
      * @param zoneId the zone to search for
      * @return matching walkable cells; empty if the zone has no walkable cells, or no
      *         cell on this map belongs to it at all
-     * @throws NullPointerException if {@code zoneId} is null
      */
-    public List<GridPosition> walkableCellsInZone(ZoneId zoneId) {
-        Objects.requireNonNull(zoneId, "zoneId");
+    private List<GridPosition> walkableCellsInZoneAuthoredOnly(ZoneId zoneId) {
         List<GridPosition> matches = new ArrayList<>();
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
@@ -153,7 +160,29 @@ public final class GridMap {
                 }
             }
         }
-        return List.copyOf(matches);
+        return matches;
+    }
+
+    /**
+     * Returns every walkable cell belonging to a named zone, in row-major order — the
+     * single source of truth for "is this map's spawn/site geometry usable at all"
+     * ({@code batch.Scenario}'s own validation, and the map editor's completeness check,
+     * both call this rather than each re-implementing the same scan). For derived zones
+     * registered via {@link #withDerivedZones(Map)}, returns the registered cells; for
+     * authored zones, scans the cell grid.
+     *
+     * @param zoneId the zone to search for
+     * @return matching walkable cells; empty if the zone has no walkable cells, or no
+     *         cell on this map belongs to it at all
+     * @throws NullPointerException if {@code zoneId} is null
+     */
+    public List<GridPosition> walkableCellsInZone(ZoneId zoneId) {
+        Objects.requireNonNull(zoneId, "zoneId");
+        List<GridPosition> derived = derivedZones.get(zoneId);
+        if (derived != null) {
+            return derived;
+        }
+        return walkableCellsInZoneAuthoredOnly(zoneId);
     }
 
     /**
@@ -187,11 +216,49 @@ public final class GridMap {
     }
 
     /**
+     * Returns a copy of this map with additional zones resolvable through {@link
+     * #walkableCellsInZone(ZoneId)}/{@link #zoneCenter(ZoneId)}, without changing any
+     * cell's own authored {@link Cell#zoneId()} — used for {@code
+     * engine.map.analysis}'s computed entries, staging points and control point, which
+     * live outside {@code engine.map} and so need a public construction path (roadmap
+     * gate 2). The original map is unmodified; this map's cells and zone adjacency are
+     * shared with it.
+     *
+     * @param derivedZones additional zone id to walkable-cell-list mappings
+     * @return a new map with both this map's authored zones and {@code derivedZones}
+     *         resolvable
+     * @throws NullPointerException     if {@code derivedZones}, or any key/value/list
+     *                                   element within it, is null
+     * @throws IllegalArgumentException if any key in {@code derivedZones} is already an
+     *                                   authored zone id on this map (found on any cell),
+     *                                   or already a derived zone id on this map
+     */
+    public GridMap withDerivedZones(Map<ZoneId, List<GridPosition>> derivedZones) {
+        Objects.requireNonNull(derivedZones, "derivedZones");
+        Map<ZoneId, List<GridPosition>> merged = new LinkedHashMap<>(this.derivedZones);
+        for (Map.Entry<ZoneId, List<GridPosition>> entry : derivedZones.entrySet()) {
+            ZoneId id = Objects.requireNonNull(entry.getKey(), "derivedZones key");
+            List<GridPosition> cells = List.copyOf(Objects.requireNonNull(entry.getValue(), "derivedZones value"));
+            cells.forEach(c -> Objects.requireNonNull(c, "derivedZones cell"));
+            if (!walkableCellsInZoneAuthoredOnly(id).isEmpty()) {
+                throw new IllegalArgumentException("derived zone id collides with an authored zone: " + id);
+            }
+            if (merged.containsKey(id)) {
+                throw new IllegalArgumentException("derived zone id already registered: " + id);
+            }
+            merged.put(id, cells);
+        }
+        return new GridMap(mapId, cellSize, width, height, this.cells, this.zoneAdjacency, Map.copyOf(merged));
+    }
+
+    /**
      * Returns every zone that borders {@code zoneId} — sharing at least one 4-directional
      * cell edge with it — in first-discovered (row-major scan) order. Roadmap F1's
      * `Peek` action is the first consumer: no other engine code tracked which zones are
      * near each other before this (see this class's own DECISIONS.md entry for why that
-     * was previously and deliberately left unbuilt).
+     * was previously and deliberately left unbuilt). Note: derived zones registered via
+     * {@link #withDerivedZones(Map)} never appear in this result; zone adjacency is
+     * computed only from authored cell zones.
      *
      * @param zoneId the zone to find neighbors of
      * @return bordering zones; empty if {@code zoneId} has no cells on this map, or none

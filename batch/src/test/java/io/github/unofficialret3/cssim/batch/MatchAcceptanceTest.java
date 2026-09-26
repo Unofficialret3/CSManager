@@ -30,7 +30,7 @@ class MatchAcceptanceTest {
         var loaded = MatchInputs.load(MatchInputs.DIAGNOSTIC_POOL, 3);
         var setup = loaded.setup();
         var inputs = loaded.withSetup(new FullMatchSetup(setup.teamA(), setup.teamB(), setup.mapPool(),
-                new MatchFormat(3, 1, 1, 8, 50_000)));
+                new MatchFormat(3, 1, 1, 20, 50_000)));
         var a = Engine.series(inputs.setup(), inputs.economy(), inputs.veto(), Map.of(), 101);
         var b = Engine.series(inputs.setup(), inputs.economy(), inputs.veto(), Map.of(), 101);
         drive(a, inputs, false, true);

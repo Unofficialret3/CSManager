@@ -90,18 +90,19 @@ class SequenceRunnerTest {
         Scenario scenario = scenarioWithCtObservingIgl();
         var starting = SiteCommitmentTendency.initial(Side.T, scenario.map().mapId());
 
-        // Seeds 31 and 104 are known-reproducible against the scenarioWithCtObservingIgl
+        // Seeds 122 and 178 are known-reproducible against the scenarioWithCtObservingIgl
         // fixture exactly as written above: round 0 of a fresh SequenceRunner.run call
         // using either seed produces a real BombPlanted(A_SITE) - found via a one-time
         // seed search, same convention as ViewerSmokeCheck's own "seed 374 is a known,
-        // reproducible timeline" comment. Re-run the search if this fixture, or engine
-        // combat/AI, changes.
-        var first = SequenceRunner.run(scenario, starting, 1, 31L);
-        assertTrue(first.rounds().get(0).observedSite().isPresent(), "seed 31 must produce a real observation");
+        // reproducible timeline" comment. (Re-tuned once already, for Task 24's dead-IGL
+        // relay draw shifting the RNG-consumption order; the prior known-hit seeds were
+        // 31 and 104.) Re-run the search if this fixture, or engine combat/AI, changes.
+        var first = SequenceRunner.run(scenario, starting, 1, 122L);
+        assertTrue(first.rounds().get(0).observedSite().isPresent(), "seed 122 must produce a real observation");
         assertEquals(0, first.finalTendency().lastUpdatedRound());
 
-        var second = SequenceRunner.run(scenario, first.finalTendency(), 1, 104L);
-        assertTrue(second.rounds().get(0).observedSite().isPresent(), "seed 104 must produce a real observation");
+        var second = SequenceRunner.run(scenario, first.finalTendency(), 1, 178L);
+        assertTrue(second.rounds().get(0).observedSite().isPresent(), "seed 178 must produce a real observation");
         assertEquals(1, second.finalTendency().lastUpdatedRound(),
                 "round index must continue from the prior run's lastUpdatedRound, not reset to this run's own loop-local index");
     }
@@ -148,14 +149,19 @@ class SequenceRunnerTest {
      *  confirms what actually happens when a caller doesn't - the exact same round
      *  replays and folds in as a second, independent-looking observation. Flagged by
      *  P9b's final review as the one real seed-related hazard (distinct from the
-     *  correlation concern that review measured and cleared). */
+     *  correlation concern that review measured and cleared).
+     *  <p>Seed 33 is a known-reproducible A_SITE hit against the scenarioWithCtObservingIgl
+     *  fixture exactly as written above - found via the same one-time seed search as this
+     *  file's other tests. (Re-tuned once already, for Task 24's dead-IGL relay draw
+     *  shifting the RNG-consumption order; the prior known-hit seed was 31.) Re-run the
+     *  search if this fixture, or engine combat/AI, changes. */
     @Test
     void overlappingSeedRangesReplayIdenticalRoundsAndDoubleCountTheSameObservation() {
         Scenario scenario = scenarioWithCtObservingIgl();
         var starting = SiteCommitmentTendency.initial(Side.T, scenario.map().mapId());
 
-        var first = SequenceRunner.run(scenario, starting, 1, 31L);
-        var overlapping = SequenceRunner.run(scenario, first.finalTendency(), 1, 31L);
+        var first = SequenceRunner.run(scenario, starting, 1, 33L);
+        var overlapping = SequenceRunner.run(scenario, first.finalTendency(), 1, 33L);
 
         assertEquals(first.rounds().get(0).observedSite(), overlapping.rounds().get(0).observedSite(),
                 "replaying the identical seed against the identical scenario must reproduce the identical observation");

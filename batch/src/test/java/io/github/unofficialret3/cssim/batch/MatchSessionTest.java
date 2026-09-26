@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class MatchSessionTest {
     private static MatchInputs inputs() throws Exception {
         var i=MatchInputs.load(MatchInputs.DIAGNOSTIC_POOL,3);var s=i.setup();
-        return i.withSetup(new FullMatchSetup(s.teamA(),s.teamB(),s.mapPool(),new MatchFormat(3,1,1,8,50_000)));
+        return i.withSetup(new FullMatchSetup(s.teamA(),s.teamB(),s.mapPool(),new MatchFormat(3,1,1,20,50_000)));
     }
     private static void finish(MatchSession session,int budget) {
         int iterations=0;

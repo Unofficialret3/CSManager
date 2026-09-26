@@ -11,6 +11,7 @@ import java.util.*;
 public final class MatchSession {
     private final MatchInputs inputs;
     private final long seed;
+    private final Map<TeamId,List<MapId>> preferences;
     private Engine engine;
     private DecisionPoint pending;
     private boolean running;
@@ -18,17 +19,32 @@ public final class MatchSession {
     private int vi,si,pi,mi;
     private boolean replayPrefixEnd;
 
-    /** Opens a fresh series; no tick or decision is consumed until advance.
+    /** Opens a fresh series with no declared map preference (empty veto preferences for
+     * both teams); no tick or decision is consumed until advance.
      * @param inputs frozen content
      * @param seed the one series seed
      * @throws NullPointerException if inputs is null
      */
     public MatchSession(MatchInputs inputs,long seed) {
-        this.inputs=Objects.requireNonNull(inputs); this.seed=seed; reset();
+        this(inputs,seed,Map.of());
+    }
+    /** Opens a fresh series with an explicit per-team veto map preference; no tick or
+     * decision is consumed until advance.
+     * @param inputs frozen content
+     * @param seed the one series seed
+     * @param preferences each team's declared static veto map ranking (see {@link
+     *                     io.github.unofficialret3.cssim.engine.core.VetoPlanner}), most
+     *                     preferred first; a team absent from this map or with an empty
+     *                     list has no declared preference
+     * @throws NullPointerException if inputs or preferences is null
+     */
+    public MatchSession(MatchInputs inputs,long seed,Map<TeamId,List<MapId>> preferences) {
+        this.inputs=Objects.requireNonNull(inputs); this.seed=seed;
+        this.preferences=Objects.requireNonNull(preferences); reset();
     }
     /** Reconstructs the original setup/seed; a loaded replay restarts its recorded choices. */
     public void reset() {
-        engine=Engine.series(inputs.setup(),inputs.economy(),inputs.veto(),Map.of(),seed);
+        engine=Engine.series(inputs.setup(),inputs.economy(),inputs.veto(),preferences,seed);
         pending=null; running=false; vi=si=pi=mi=0; replayPrefixEnd=false;
     }
     /** Creates paced replay after strict content loading.

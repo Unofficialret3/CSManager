@@ -935,7 +935,7 @@ public final class Engine {
                 var assignment = new GameplanAssignment(RoundTactics.initial(entry.getValue()), ordered.get(entry.getKey()));
                 assignment.utilityObjectivesByPlayer().forEach((id, goal) -> assembly.tactical().applyGameplanUtilityCall(id, java.util.Optional.of(goal)));
             }
-            phases = new GameplanPhaseExecutor(driver, assembly.tactical(), selectedPlans, ordered, igls, assembly.map(), assembly.round().players(), roundSetup.tactics().roles());
+            phases = new GameplanPhaseExecutor(driver, assembly.tactical(), selectedPlans, ordered, igls, assembly.map(), assembly.round().players(), roundSetup.tactics().roles(), roundSetup.tactics().profiles());
             driver = phases;
         }
         RoundSimulator simulator = new RoundSimulator(this, assembly.round(), assembly.map(),

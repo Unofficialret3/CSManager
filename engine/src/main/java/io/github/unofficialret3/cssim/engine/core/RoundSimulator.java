@@ -695,6 +695,17 @@ public final class RoundSimulator {
     }
 
     /**
+     * Returns this round's single RNG instance — the same one every other
+     * roadmap-1.1-compliant draw in this round uses, in whatever fixed order each
+     * caller documents for its own draws.
+     *
+     * @return the round's RNG
+     */
+    public Rng rng() {
+        return engine.state().rng();
+    }
+
+    /**
      * Returns the current simulated tick — the same clock {@link #beliefStateOf} and
      * {@link #combatStatusOf} are read against, exposed for a driver like
      * {@link KnowledgeBasedFacing} that needs to judge how recent a belief is.

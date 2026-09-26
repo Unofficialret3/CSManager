@@ -14,6 +14,9 @@ import io.github.unofficialret3.cssim.engine.core.RoundDriver;
 import io.github.unofficialret3.cssim.engine.core.RoundSimulator;
 import io.github.unofficialret3.cssim.engine.core.RoundState;
 import io.github.unofficialret3.cssim.engine.core.Side;
+import io.github.unofficialret3.cssim.engine.igl.IglProfile;
+import io.github.unofficialret3.cssim.engine.igl.MidRoundCaller;
+import io.github.unofficialret3.cssim.engine.igl.MidRoundWeights;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
 import io.github.unofficialret3.cssim.engine.perception.EnemyBelief;
@@ -69,9 +72,11 @@ public final class GameplanPhaseExecutor implements RoundDriver {
     private final Map<Side, PlayerId> designatedIgls;
     private final GridMap map;
     private final List<Player> players;
+    private final Map<Side, IglProfile> iglProfiles;
 
     private final Map<Side, String> currentPhaseId = new LinkedHashMap<>();
     private final Map<Side, Integer> enteredPhaseTick = new LinkedHashMap<>();
+    private final Map<Side, String> previousLeadingOptionId = new LinkedHashMap<>();
     private final Map<Side, Integer> nextRevision = new LinkedHashMap<>();
     private final Map<PlayerId, Integer> lastDeliveredRevision = new LinkedHashMap<>();
     private final List<Call> pendingCalls = new ArrayList<>();
@@ -104,6 +109,50 @@ public final class GameplanPhaseExecutor implements RoundDriver {
     public GameplanPhaseExecutor(RoundDriver wrapped, TacticalAi tactical, Map<Side, GameplanPlan> plans,
             Map<Side, List<PlayerId>> orderedPlayersBySide, Map<Side, PlayerId> designatedIgls,
             GridMap map, List<Player> players) {
+        this(wrapped, tactical, plans, orderedPlayersBySide, designatedIgls, map, players, Map.of());
+    }
+
+    /** Creates the production executor with the catalog needed by phase role changes.
+     * @param wrapped existing facing/diagnostic driver
+     * @param tactical local action planner
+     * @param plans selected team graphs
+     * @param orderedPlayersBySide fixed bindings
+     * @param designatedIgls caller identities
+     * @param map map geometry
+     * @param players round players
+     * @param roleCatalog validated role definitions
+     */
+    public GameplanPhaseExecutor(RoundDriver wrapped, TacticalAi tactical, Map<Side, GameplanPlan> plans,
+            Map<Side,List<PlayerId>> orderedPlayersBySide,Map<Side,PlayerId> designatedIgls,
+            GridMap map,List<Player> players,RoleCatalog roleCatalog) {
+        this(wrapped, tactical, plans, orderedPlayersBySide, designatedIgls, map, players, roleCatalog, Map.of());
+    }
+
+    /**
+     * Creates a phase-graph executor wrapping another driver, with each designated
+     * side's IGL leadership profile for {@link MidRoundCaller} to score
+     * {@code CALLER_ISSUED} candidates against.
+     *
+     * @param wrapped               the driver to delegate to after this tick's own
+     *                              phase-graph work
+     * @param tactical              this round's {@link TacticalAi}, mutated on call
+     *                              delivery
+     * @param plans                 each designated side's phase graph; a side absent
+     *                              here does no phase-graph work at all
+     * @param orderedPlayersBySide  each designated side's five players, in the exact
+     *                              slot order their {@link GameplanAssignment} uses —
+     *                              the same order used to bind the plan's starting
+     *                              phase
+     * @param designatedIgls        each designated side's IGL {@link PlayerId}
+     * @param map                   the map being played
+     * @param players               every player in the round, in any order
+     * @param iglProfiles           each designated side's IGL leadership profile; a
+     *                              side absent here defaults to {@link IglProfile#NEUTRAL}
+     * @throws NullPointerException if any argument is null
+     */
+    public GameplanPhaseExecutor(RoundDriver wrapped, TacticalAi tactical, Map<Side, GameplanPlan> plans,
+            Map<Side, List<PlayerId>> orderedPlayersBySide, Map<Side, PlayerId> designatedIgls,
+            GridMap map, List<Player> players, Map<Side, IglProfile> iglProfiles) {
         this.wrapped = Objects.requireNonNull(wrapped, "wrapped");
         this.tactical = Objects.requireNonNull(tactical, "tactical");
         // Collections.unmodifiableMap(new LinkedHashMap<>(...)), not Map.copyOf: the
@@ -120,6 +169,8 @@ public final class GameplanPhaseExecutor implements RoundDriver {
                 new LinkedHashMap<>(Objects.requireNonNull(designatedIgls, "designatedIgls")));
         this.map = Objects.requireNonNull(map, "map");
         this.players = Objects.requireNonNull(players, "players");
+        this.iglProfiles = Collections.unmodifiableMap(
+                new LinkedHashMap<>(Objects.requireNonNull(iglProfiles, "iglProfiles")));
         for (Map.Entry<Side, GameplanPlan> entry : this.plans.entrySet()) {
             currentPhaseId.put(entry.getKey(), entry.getValue().startPhaseId());
             enteredPhaseTick.put(entry.getKey(), 0);
@@ -127,7 +178,8 @@ public final class GameplanPhaseExecutor implements RoundDriver {
         }
     }
 
-    /** Creates the production executor with the catalog needed by phase role changes.
+    /** Creates the production executor with the catalog needed by phase role changes,
+     * and each designated side's IGL leadership profile for {@link MidRoundCaller}.
      * @param wrapped existing facing/diagnostic driver
      * @param tactical local action planner
      * @param plans selected team graphs
@@ -136,12 +188,20 @@ public final class GameplanPhaseExecutor implements RoundDriver {
      * @param map map geometry
      * @param players round players
      * @param roleCatalog validated role definitions
+     * @param iglProfiles each designated side's IGL leadership profile; a side absent
+     *                    here defaults to {@link IglProfile#NEUTRAL}
      */
     public GameplanPhaseExecutor(RoundDriver wrapped, TacticalAi tactical, Map<Side, GameplanPlan> plans,
             Map<Side,List<PlayerId>> orderedPlayersBySide,Map<Side,PlayerId> designatedIgls,
-            GridMap map,List<Player> players,RoleCatalog roleCatalog) {
-        this(wrapped,tactical,plans,orderedPlayersBySide,designatedIgls,map,players);
+            GridMap map,List<Player> players,RoleCatalog roleCatalog, Map<Side, IglProfile> iglProfiles) {
+        this(wrapped,tactical,plans,orderedPlayersBySide,designatedIgls,map,players,iglProfiles);
         this.roleCatalog=Objects.requireNonNull(roleCatalog);
+    }
+
+    /** Returns this side's designated IGL's leadership profile, or {@link
+     *  IglProfile#NEUTRAL} if none was supplied. */
+    private IglProfile iglProfileFor(Side side) {
+        return iglProfiles.getOrDefault(side, IglProfile.NEUTRAL);
     }
 
     /**
@@ -198,17 +258,39 @@ public final class GameplanPhaseExecutor implements RoundDriver {
         // P6/§7 step 1).
         if (phase.transitions().isEmpty()) return;
         PlayerId igl = designatedIgls.get(side);
-        boolean iglAlive = igl != null && isAlive(igl);
         RestrictedRoundView view = buildView(side, igl, round, now);
         GameplanAssignment assignment = new GameplanAssignment(phase.definition(), orderedPlayersBySide.get(side));
+
         for (PhaseTransition transition : phase.transitions()) {
-            if (transition.kind() == TransitionKind.CALLER_ISSUED && !iglAlive) continue;
+            if (transition.kind() != TransitionKind.PRE_AGREED) continue;
             if (transition.predicate().evaluate(view, assignment) == TriState.TRUE) {
                 issueCall(side, transition.targetPhaseId(), assignment, now, igl);
-
-                break;
+                return;
             }
         }
+
+        // Unlike PRE_AGREED (an own-team/timer fact, never gated on an IGL at all),
+        // CALLER_ISSUED needs someone to actually make the judgment call - the only
+        // null-check left is "is a designated IGL assigned at all," never liveness
+        // (a dead-but-designated igl still reaches MidRoundCaller below).
+        if (igl == null) return;
+        List<MidRoundCaller.CandidateOption> eligible = new ArrayList<>();
+        for (PhaseTransition transition : phase.transitions()) {
+            if (transition.kind() != TransitionKind.CALLER_ISSUED) continue;
+            if (transition.predicate().evaluate(view, assignment) != TriState.TRUE) continue;
+            GameplanPhase target = phaseByIdOrNull(plans.get(side), transition.targetPhaseId());
+            if (target == null) continue; // Default's own merge already dropped ineligible
+                                           // targets (Phase 3, Task 17) - this guard only
+                                           // matters for hand-authored content that isn't
+                                           // as careful.
+            eligible.add(new MidRoundCaller.CandidateOption(transition, target.definition()));
+        }
+        if (eligible.isEmpty()) return;
+        int ticksInPhase = now - enteredPhaseTick.get(side);
+        var decision = MidRoundCaller.choose(view, eligible, iglProfileFor(side), ticksInPhase,
+                Optional.ofNullable(previousLeadingOptionId.get(side)), simulator.rng(), MidRoundWeights.DEFAULT);
+        decision.newLeadingOptionId().ifPresent(id -> previousLeadingOptionId.put(side, id));
+        decision.chosen().ifPresent(transition -> issueCall(side, transition.targetPhaseId(), assignment, now, igl));
     }
 
     private void issueCall(Side side, String targetPhaseId, GameplanAssignment assignment, int now, PlayerId issuer) {

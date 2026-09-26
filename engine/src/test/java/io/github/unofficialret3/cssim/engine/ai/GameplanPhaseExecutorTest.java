@@ -153,7 +153,7 @@ class GameplanPhaseExecutorTest {
     }
 
     @Test
-    void aCallerIssuedTransitionNeverFiresWhileTheDesignatedIglIsDead() {
+    void aCallerIssuedTransitionDoesNotFireOnWeakEvidenceRegardlessOfIglLiveness() {
         GridMap map = arena01();
         List<Player> players = tenPlayers(map);
         var tactical = new TacticalAi(map, players, new ZoneId("A_SITE"), new ZoneId("B_SITE"), weights(), new Rng(1L));
@@ -177,8 +177,17 @@ class GameplanPhaseExecutorTest {
             simulator.advanceOneTick();
         }
 
+        // There is no dead-IGL gate on CALLER_ISSUED transitions anymore (Task 22
+        // removed it - buildView only checks igl != null, never isAlive). The call
+        // still never fires here, but for a different reason: "end"'s target zone
+        // ("MID") isn't a site, so MidRoundCaller.choose sees zero evidence for it
+        // (only an uncertainty penalty, no siteWeakness term), and this test's 80
+        // ticks - only ~30 of them past MIN_PHASE_DURATION_TICKS - fall far short of
+        // the ~600-tick forced-call ceiling a NEUTRAL IglProfile's patience implies.
+        // Weak/no evidence plus not enough elapsed time is what suppresses the call,
+        // not the (now-removed) IGL-liveness check.
         List<TacticalAction> candidates = tactical.candidatesForTesting(players.get(1));
         assertFalse(candidates.stream().anyMatch(c -> c instanceof Push push && push.zone().equals(new ZoneId("MID"))),
-                "a CALLER_ISSUED transition must never fire once the designated IGL is dead");
+                "a CALLER_ISSUED transition must not fire on weak evidence within so few elapsed ticks");
     }
 }

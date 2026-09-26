@@ -183,17 +183,23 @@ class MidRoundCallerScenarioTest {
                 "evidence this early/weak must not have cleared margin yet");
 
         // Evaluation cycles 2 (ticks 200-229, a short window): evidence mildly shifts -
-        // B_SITE now also carries a sighting (siteWeakness 0.205) that, taken alone,
-        // edges out A_SITE's steady 0.20. But "opt-a" (not "opt-b") is the
-        // previousLeadingOptionId fed back into every evaluation, so low adaptability
-        // grants it a fixed 0.2 sticky bonus every tick here - keeping opt-a's total
-        // (0.40) ahead of opt-b's un-stickied 0.205, a gap (0.195) opt-b's tiny raw
-        // edge can't overturn even amplified by noise.
+        // B_SITE now also carries a sighting (siteWeakness 0.201) that, taken alone,
+        // edges out A_SITE's steady 0.20 - by design, only barely. "opt-a" (not
+        // "opt-b") is the previousLeadingOptionId fed back into every evaluation, so
+        // low adaptability grants it a fixed 0.2 sticky bonus every tick here, giving
+        // a noise-vs-margin gap of stickyBonusMagnitude(0.2) - (B's raw edge over A,
+        // here 0.001) = 0.199 between opt-a's total (0.401) and opt-b's un-stickied
+        // 0.201 - deliberately as close to the un-reachable 0.2 ceiling (stickyBonus
+        // itself, since noiseMagnitude*2 == stickyBonusMagnitude in this weight set)
+        // as this scenario's non-vacuousness allows: the SMALLER B's raw edge over A,
+        // the LARGER this gap, so making that edge razor-thin (rather than wider, as
+        // it might seem intuitive to try) is what maximizes safety margin against
+        // noise here - a wider raw edge for B would shrink the gap, not grow it.
         for (int tick = 200; tick < 230; tick++) {
             simulator.beliefStateOf(new PlayerId(1)).update(
                     new EnemyBelief(new PlayerId(6), new ZoneId("A_SITE"), simulator.currentTick(), 0.80, InfoSource.SIGHT));
             simulator.beliefStateOf(new PlayerId(1)).update(
-                    new EnemyBelief(new PlayerId(7), new ZoneId("B_SITE"), simulator.currentTick(), 0.795, InfoSource.SIGHT));
+                    new EnemyBelief(new PlayerId(7), new ZoneId("B_SITE"), simulator.currentTick(), 0.799, InfoSource.SIGHT));
             simulator.advanceOneTick();
         }
 
@@ -290,8 +296,14 @@ class MidRoundCallerScenarioTest {
         // margin-driven - a tied/negative base score can never clear
         // keepCurrentBaseMagnitude (0.6) + marginToCall (0.1) on its own, no matter
         // how the noise draws fall, so the *timing* of each commit is exactly
-        // deterministic (every 300 ticks from a phase's own entry), leaving only
-        // *which* of the two tied options wins to depend on that tick's noise.
+        // deterministic (every 300 ticks from a phase's own entry). Only the FIRST
+        // commit's winner is a real noise-driven coin flip (no previousLeadingOptionId
+        // exists yet at that first evaluation); the instant that first winner is
+        // recorded, its own un-amplified base score plus a full stickyBonusMagnitude
+        // (0.2, low adaptability) exactly equals the noise-difference range's own
+        // supremum, which is never actually attained - so from the very next tick
+        // onward that same option is locked in unconditionally, not just by
+        // likelihood, until the next forced-call tick re-evaluates from a fresh phase.
         List<String> observed = new ArrayList<>();
         for (int tick = 0; tick < 550; tick++) {
             simulator.advanceOneTick();

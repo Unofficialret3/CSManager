@@ -34,4 +34,6 @@ tasks.processResources {
     from(rootProject.file("data/match-rules")) { into("match-rules") }
     from(rootProject.file("data/match-pools")) { into("match-pools") }
     from(rootProject.file("data/tactics/phase-plans")) { into("tactics/phase-plans") }
+    from(rootProject.file("data/maps/analysis")) { into("maps/analysis") }
+    from(rootProject.file("data/tactics/templates")) { into("tactics/templates") }
 }

@@ -130,6 +130,38 @@ public final class MapAnalysisJson {
         return decode(root);
     }
 
+    /**
+     * Decodes a stamped analysis from an in-memory JSON string, verifying only the
+     * live {@link MapAnalyzer#ANALYZER_VERSION} stamp — <strong>not</strong> the
+     * source-map hash that {@link #loadStamped(Path, Path)} also checks. That check
+     * needs to re-hash a live filesystem {@link Path}, which isn't available for
+     * bundled content (e.g. the active match pool, loaded from a classpath
+     * resource): bundled analysis files are trusted, build-paired data, the same
+     * way every other bundled asset (maps, rosters, phase-plans, templates)
+     * already carries zero runtime hash verification. Use {@link
+     * #loadStamped(Path, Path)} instead for anything reading from a live,
+     * independently-editable filesystem location (the analysis editor, {@code
+     * RegenerateAnalysisCli}, tests) — there, the staleness check is exactly the
+     * point.
+     *
+     * @param json the stamped analysis file's content
+     * @return the loaded analysis
+     * @throws NullPointerException      if {@code json} is null
+     * @throws IllegalStateException     if the recorded analyzer version doesn't
+     *                                   match {@link MapAnalyzer#ANALYZER_VERSION}
+     * @throws IllegalArgumentException if the JSON is malformed
+     */
+    public static MapAnalysis decode(String json) {
+        Objects.requireNonNull(json, "json");
+        Map<?, ?> root = object(JsonParser.parse(json));
+        if (integer(root, "analyzerVersion") != MapAnalyzer.ANALYZER_VERSION) {
+            throw new IllegalStateException("Stale analysis: recorded analyzer version "
+                    + integer(root, "analyzerVersion") + " does not match live version "
+                    + MapAnalyzer.ANALYZER_VERSION + " - regenerate this map's analysis file");
+        }
+        return decode(root);
+    }
+
     private static MapAnalysis decode(Map<?, ?> root) {
         MapId mapId = new MapId(string(root, "mapId"));
         int analyzerVersion = integer(root, "analyzerVersion");

@@ -6,6 +6,7 @@ import io.github.unofficialret3.cssim.engine.core.*;
 import io.github.unofficialret3.cssim.engine.data.*;
 import io.github.unofficialret3.cssim.engine.economy.*;
 import io.github.unofficialret3.cssim.engine.map.*;
+import io.github.unofficialret3.cssim.engine.map.analysis.MapAnalysisJson;
 import io.github.unofficialret3.cssim.engine.tactics.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -73,20 +74,42 @@ public record MatchInputs(String name, boolean diagnostic, FullMatchSetup setup,
         var pool=new ArrayList<RoundSetup>();
         if(!(root.get("maps") instanceof List<?> maps) || maps.size()!=7) throw new IllegalArgumentException("Veto requires seven explicit map slots");
         for(Object item:maps) {
-            var entry=object(item); fields(entry,"id","map","tactics");
+            var entry=object(item);
+            boolean hasTactics=entry.containsKey("tactics"), hasTacticsSource=entry.containsKey("tacticsSource");
+            if(hasTactics==hasTacticsSource) throw new IllegalArgumentException("Map entry must have exactly one of \"tactics\" or \"tacticsSource\"");
+            fields(entry,hasTactics?new String[]{"id","map","tactics"}:new String[]{"id","map","tacticsSource"});
             var mapData=object(JsonParser.parse(read(resolve(location,text(entry,"map")),bundled)));
             String original=text(mapData,"mapId"), alias=text(entry,"id");
             var remapped=remap(mapData,original,alias);
-            var map=GridMapLoader.load(JsonWriter.write(remapped));
-            if(!(entry.get("tactics") instanceof List<?> tacticPaths)) throw new IllegalArgumentException("Expected tactics list");
-            var plans=new ArrayList<Object>();
-            for(Object file:tacticPaths) {
-                if(!(file instanceof String filename) || filename.isBlank())throw new IllegalArgumentException("Tactic paths must be strings");
-                Object graph=JsonParser.parse(read(resolve(location,filename),bundled));
-                if(!text(object(graph),"mapId").equals(original)) throw new IllegalArgumentException("Tactic targets another map");
-                plans.add(remap(graph,original,alias));
+            var baseMap=GridMapLoader.load(JsonWriter.write(remapped));
+            var map=baseMap;
+            List<GameplanPlan> instantiatedPlans;
+            if(hasTactics) {
+                if(!(entry.get("tactics") instanceof List<?> tacticPaths)) throw new IllegalArgumentException("Expected tactics list");
+                var plans=new ArrayList<Object>();
+                for(Object file:tacticPaths) {
+                    if(!(file instanceof String filename) || filename.isBlank())throw new IllegalArgumentException("Tactic paths must be strings");
+                    Object graph=JsonParser.parse(read(resolve(location,filename),bundled));
+                    if(!text(object(graph),"mapId").equals(original)) throw new IllegalArgumentException("Tactic targets another map");
+                    plans.add(remap(graph,original,alias));
+                }
+                instantiatedPlans=TacticsJson.decode(Map.of("plans",plans,"profiles",List.of()),map,roles).plans();
+            } else {
+                var tacticsSource=object(entry.get("tacticsSource")); fields(tacticsSource,"kind");
+                if(!"templates".equals(tacticsSource.get("kind"))) throw new IllegalArgumentException("Unsupported tacticsSource.kind: "+tacticsSource.get("kind"));
+                String mapFileName=Path.of(text(entry,"map")).getFileName().toString();
+                String mapBaseName=mapFileName.endsWith(".json")?mapFileName.substring(0,mapFileName.length()-5):mapFileName;
+                String analysisJson=read(resolve(location,"../maps/analysis/"+mapBaseName+".analysis.json"),bundled);
+                var analysis=MapAnalysisJson.decode(analysisJson);
+                map=baseMap.withDerivedZones(TemplateInstantiator.buildDerivedZoneMap(analysis));
+                java.util.function.Function<String,String> templateReader = id -> {
+                    try { return read(resolve(location,"../tactics/templates/"+id+".json"),bundled); }
+                    catch(IOException e) { throw new UncheckedIOException(e); }
+                };
+                instantiatedPlans=TemplatePoolAssembler.instantiateAll(analysis,map.mapId(),"gate2-v1",templateReader);
             }
-            var decoded=TacticsJson.decode(Map.of("plans",plans,"profiles",List.of()),map,roles);
+            for(var plan:instantiatedPlans) RoundTactics.validateCoordination(plan);
+            var decoded=new RoundTactics(instantiatedPlans,Map.of(),Optional.empty(),roles);
             var round=new Scenario(a,b,map,weapons,"ak_47",Side.T,weights,List.of(),decoded.plans()).toRoundSetup();
             round.tactics().validate(round); MapReadiness.inspect(round); pool.add(round);
         }

@@ -90,8 +90,16 @@ public record RoundTactics(List<GameplanPlan> plans, Map<Side, IglProfile> profi
         if(predicate instanceof AnyOf p) p.predicates().forEach(child -> validatePredicateZones(child,map));
     }
 
-    /** Shared validation for file-loaded and programmatically supplied coordination graphs. */
-    static void validateCoordination(GameplanPlan plan) {
+    /** Shared validation for file-loaded and programmatically supplied coordination
+     * graphs; public so template-sourced pool entries assembled outside {@code
+     * engine.tactics} (e.g. {@code batch.MatchInputs}) can validate instantiated
+     * plans the same way {@link #validate} validates file-loaded ones.
+     * @param plan graph to validate
+     * @throws IllegalArgumentException if predicate nesting exceeds four levels, or
+     *                                   a readiness wait lacks an unconditional
+     *                                   pre-agreed deadline to a terminal fallback
+     */
+    public static void validateCoordination(GameplanPlan plan) {
         for (var phase : plan.phases()) {
             for (var transition : phase.transitions()) validateDepth(transition.predicate(), 0);
             if (!phase.transitions().stream().anyMatch(t -> waitsForReadiness(t.predicate()))) continue;

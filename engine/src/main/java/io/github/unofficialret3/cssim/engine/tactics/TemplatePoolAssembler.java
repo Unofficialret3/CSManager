@@ -5,11 +5,17 @@ import io.github.unofficialret3.cssim.engine.map.MapId;
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
 import io.github.unofficialret3.cssim.engine.map.analysis.MapAnalysis;
 
+import io.github.unofficialret3.cssim.engine.data.JsonParser;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * Instantiates every eligible one of gate 2's fixed seven templates as a
@@ -35,7 +41,11 @@ public final class TemplatePoolAssembler {
     }
 
     /**
-     * Instantiates every eligible template for one map.
+     * Instantiates every eligible template for one map, reading templates from a
+     * real filesystem directory. Delegates to the {@link #instantiateAll(MapAnalysis,
+     * MapId, String, Function)} overload with a reader that resolves {@code
+     * templatesDir.resolve(id + ".json")}, so there is exactly one real
+     * implementation.
      *
      * @param analysis    the map's analysis
      * @param mapId       the plans' map id
@@ -44,18 +54,52 @@ public final class TemplatePoolAssembler {
      * @return every eligible instantiated plan, T and CT together; always includes
      *         {@code t-default} if {@code t-default} itself is eligible
      * @throws NullPointerException  if any argument is null
+     * @throws UncheckedIOException  if a required template file cannot be read
      * @throws IllegalStateException if {@code t-default}, {@code t-push} or {@code
      *                                t-split} (needed to build Default) fails to load
      */
     public static List<GameplanPlan> instantiateAll(MapAnalysis analysis, MapId mapId, String revision, Path templatesDir) {
+        Objects.requireNonNull(templatesDir, "templatesDir");
+        return instantiateAll(analysis, mapId, revision, id -> {
+            try {
+                return Files.readString(templatesDir.resolve(id + ".json"));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        });
+    }
+
+    /**
+     * Instantiates every eligible template for one map, reading each template's
+     * JSON through a caller-supplied function instead of a filesystem directory —
+     * the entry point for bundled callers (e.g. {@code batch.MatchInputs}'
+     * template-sourced pool entries) where template content is a classpath
+     * resource, not a real {@link Path}.
+     *
+     * @param analysis           the map's analysis
+     * @param mapId              the plans' map id
+     * @param revision           the plans' content revision
+     * @param templateJsonReader maps a bare template id (e.g. {@code "t-push"}, no
+     *                           {@code .json} suffix) to that template's JSON
+     *                           content; acquiring the content (bundled or
+     *                           filesystem, with whatever path/extension
+     *                           convention applies) is the caller's job
+     * @return every eligible instantiated plan, T and CT together; always includes
+     *         {@code t-default} if {@code t-default} itself is eligible
+     * @throws NullPointerException  if any argument is null
+     * @throws IllegalStateException if {@code t-default}, {@code t-push} or {@code
+     *                                t-split} (needed to build Default) fails to load
+     */
+    public static List<GameplanPlan> instantiateAll(MapAnalysis analysis, MapId mapId, String revision,
+            Function<String, String> templateJsonReader) {
         Objects.requireNonNull(analysis, "analysis");
         Objects.requireNonNull(mapId, "mapId");
         Objects.requireNonNull(revision, "revision");
-        Objects.requireNonNull(templatesDir, "templatesDir");
+        Objects.requireNonNull(templateJsonReader, "templateJsonReader");
 
         List<GameplanPlan> result = new ArrayList<>();
         for (CatalogEntry entry : STANDALONE_CATALOG) {
-            GameplanTemplate template = TemplateJson.load(templatesDir.resolve(entry.templateId() + ".json"));
+            GameplanTemplate template = TemplateJson.decode(JsonParser.parse(templateJsonReader.apply(entry.templateId())));
             if (entry.perSite()) {
                 for (ZoneId site : List.of(SiteCommitmentTracker.A_SITE, SiteCommitmentTracker.B_SITE)) {
                     if (isEligible(analysis, entry.templateId(), Optional.of(site.value()))) {
@@ -68,9 +112,9 @@ public final class TemplatePoolAssembler {
             }
         }
         if (isEligible(analysis, "t-default", Optional.empty())) {
-            GameplanTemplate defaultTemplate = TemplateJson.load(templatesDir.resolve("t-default.json"));
-            GameplanTemplate pushTemplate = TemplateJson.load(templatesDir.resolve("t-push.json"));
-            GameplanTemplate splitTemplate = TemplateJson.load(templatesDir.resolve("t-split.json"));
+            GameplanTemplate defaultTemplate = TemplateJson.decode(JsonParser.parse(templateJsonReader.apply("t-default")));
+            GameplanTemplate pushTemplate = TemplateJson.decode(JsonParser.parse(templateJsonReader.apply("t-push")));
+            GameplanTemplate splitTemplate = TemplateJson.decode(JsonParser.parse(templateJsonReader.apply("t-split")));
             result.add(TemplateInstantiator.instantiateDefault(defaultTemplate, pushTemplate, splitTemplate,
                     analysis, mapId, revision));
         }

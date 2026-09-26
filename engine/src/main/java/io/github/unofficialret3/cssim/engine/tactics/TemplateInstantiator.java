@@ -10,10 +10,12 @@ import io.github.unofficialret3.cssim.engine.map.analysis.SiteEntry;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Turns a map-agnostic {@link GameplanTemplate} into a real {@link GameplanPlan}
@@ -101,40 +103,32 @@ public final class TemplateInstantiator {
     }
 
     /**
-     * Resolves a template predicate to a concrete {@link CallPredicate} against one
-     * site (roadmap gate 2, §3.1/§4) — site-independent cases pass their wrapped
-     * {@link CallPredicate} through unchanged; site-dependent cases resolve their
-     * {@link TemplateZoneRef}(s) via {@link #resolve} first.
+     * Resolves a {@link TemplatePredicate} into a concrete {@link CallPredicate} — the
+     * predicate counterpart of {@link #resolve(TemplateZoneRef, Side, Optional,
+     * MapAnalysis)}, needed for exactly the same reason: a predicate referencing "the
+     * other site" isn't concrete until instantiated for a specific site.
      *
      * @param predicate    the template predicate to resolve
      * @param templateSide the referencing template's own side
      * @param site         the site being instantiated for, if any
      * @param analysis     the analysis to resolve zone references against
      * @return the resolved, concrete predicate
-     * @throws NullPointerException      if {@code predicate} or {@code analysis} is null
-     * @throws IllegalStateException     if a contained zone reference fails to resolve
-     *                                   (see {@link #resolve})
-     * @throws UnsupportedOperationException if {@code predicate} is a {@link
-     *                                   TemplatePredicate.BombPlantedAt} — resolving this
-     *                                   case requires {@code BombPlantedInZone}, which
-     *                                   does not exist yet at this point in the plan
-     *                                   (it is added in a later task); wiring this case
-     *                                   in is explicitly deferred, not a bug to work around
+     * @throws NullPointerException  if {@code predicate} or {@code analysis} is null
+     * @throws IllegalStateException if a contained {@link TemplateZoneRef} fails to
+     *                                resolve (see {@link #resolve})
      */
-    private static CallPredicate resolvePredicate(TemplatePredicate predicate, Side templateSide,
-            Optional<ZoneId> site, MapAnalysis analysis) {
+    static CallPredicate resolvePredicate(TemplatePredicate predicate, Side templateSide, Optional<ZoneId> site,
+            MapAnalysis analysis) {
         Objects.requireNonNull(predicate, "predicate");
+        Objects.requireNonNull(analysis, "analysis");
         return switch (predicate) {
             case TemplatePredicate.Literal l -> l.predicate();
-            case TemplatePredicate.EnemyConfidenceAtLeast e -> new EnemyConfidenceInZoneAtLeast(
-                    resolve(e.zone(), templateSide, site, analysis), e.threshold());
+            case TemplatePredicate.EnemyConfidenceAtLeast e ->
+                    new EnemyConfidenceInZoneAtLeast(resolve(e.zone(), templateSide, site, analysis), e.threshold());
             case TemplatePredicate.ResistanceAtMost r -> new EstimatedResistanceAtMost(
                     resolve(r.zone(), templateSide, site, analysis),
-                    r.alternatives().stream().map(a -> resolve(a, templateSide, site, analysis)).toList(),
-                    r.level());
-            case TemplatePredicate.BombPlantedAt ignored -> throw new UnsupportedOperationException(
-                    "BombPlantedAt predicate resolution requires BombPlantedInZone, "
-                            + "not yet available at this point in the plan - deferred to a later task");
+                    r.alternatives().stream().map(z -> resolve(z, templateSide, site, analysis)).toList(), r.level());
+            case TemplatePredicate.BombPlantedAt b -> new BombPlantedInZone(resolve(b.zone(), templateSide, site, analysis));
             case TemplatePredicate.AllOf a -> new AllOf(a.children().stream()
                     .map(c -> resolvePredicate(c, templateSide, site, analysis)).toList());
             case TemplatePredicate.AnyOf a -> new AnyOf(a.children().stream()
@@ -173,6 +167,33 @@ public final class TemplateInstantiator {
         }
         checkEligible(template, analysis, site);
 
+        List<GameplanPhase> phases = instantiatePhases(template, analysis, site, "", revision, mapId);
+        String planId = site.map(s -> template.id() + "-" + s.value()).orElse(template.id());
+        return new GameplanPlan(planId, revision, mapId, template.side(), planId, phases, template.startPhaseId());
+    }
+
+    /**
+     * Builds one template's phases into concrete {@link GameplanPhase}s, resolving
+     * every zone reference, predicate, and outgoing transition target against a
+     * specific site — the shared core behind {@link #instantiateStandalone} (empty
+     * prefix) and {@link #instantiateDefault} (a per-follow-up prefix, so a merged
+     * template's phases don't collide with another follow-up's or Default's own).
+     *
+     * @param template      the template whose phases to build
+     * @param analysis      the map's analysis
+     * @param site          the site being instantiated for, if any
+     * @param phaseIdPrefix prepended to every phase id this template produces, and
+     *                      to every one of its own transitions' target phase id
+     *                      (empty string for no prefix)
+     * @param revision      the plan's content revision
+     * @param mapId         the plan's map id
+     * @return this template's phases, in template order
+     * @throws NullPointerException  if any argument except {@code site} is null
+     * @throws IllegalStateException if a reference inside the template fails to
+     *                                resolve (see {@link #resolve})
+     */
+    private static List<GameplanPhase> instantiatePhases(GameplanTemplate template, MapAnalysis analysis,
+            Optional<ZoneId> site, String phaseIdPrefix, String revision, MapId mapId) {
         List<GameplanPhase> phases = new ArrayList<>();
         for (TemplatePhase templatePhase : template.phases()) {
             List<GameplanSlot> slots = new ArrayList<>();
@@ -186,27 +207,117 @@ public final class TemplateInstantiator {
             }
             List<PhaseTransition> transitions = new ArrayList<>();
             for (TemplateTransition t : templatePhase.transitions()) {
-                transitions.add(new PhaseTransition(t.targetPhaseId(), resolvePredicate(t.predicate(), template.side(), site, analysis), t.kind()));
+                String prefixedTarget = phaseIdPrefix.isEmpty() ? t.targetPhaseId() : phaseIdPrefix + t.targetPhaseId();
+                CallPredicate resolvedPredicate = resolvePredicate(t.predicate(), template.side(), site, analysis);
+                transitions.add(new PhaseTransition(prefixedTarget, resolvedPredicate, t.kind()));
             }
-            String definitionId = template.id() + "-" + templatePhase.id();
+            String phaseId = phaseIdPrefix + templatePhase.id();
+            String definitionId = template.id() + "-" + templatePhase.id() + site.map(s -> "-" + s.value()).orElse("");
             GameplanDefinition definition = new GameplanDefinition(definitionId, revision, mapId, template.side(),
                     definitionId, template.tags(), slots);
-            phases.add(new GameplanPhase(templatePhase.id(), definition, transitions));
+            phases.add(new GameplanPhase(phaseId, definition, transitions));
         }
-        String planId = site.map(s -> template.id() + "-" + s.value()).orElse(template.id());
-        return new GameplanPlan(planId, revision, mapId, template.side(), planId, phases, template.startPhaseId());
+        return phases;
     }
 
-    private static void checkEligible(GameplanTemplate template, MapAnalysis analysis, Optional<ZoneId> site) {
+    /**
+     * Reports whether one template/site combination is eligible on this map, per
+     * {@link MapAnalysis#eligibility()} — a template/site pair with no matching
+     * {@link io.github.unofficialret3.cssim.engine.map.analysis.TemplateEligibility}
+     * entry is treated as ineligible, never assumed eligible by default.
+     *
+     * @param template the template to check
+     * @param analysis the map's analysis
+     * @param site     the site being checked, if any
+     * @return {@code true} iff a matching eligibility entry exists and is eligible
+     * @throws NullPointerException if any argument except {@code site} is null
+     */
+    private static boolean isEligible(GameplanTemplate template, MapAnalysis analysis, Optional<ZoneId> site) {
         Optional<String> siteValue = site.map(ZoneId::value);
-        boolean eligible = analysis.eligibility().stream()
+        return analysis.eligibility().stream()
                 .filter(e -> e.templateId().equals(template.id()) && e.site().equals(siteValue))
                 .findFirst()
                 .map(io.github.unofficialret3.cssim.engine.map.analysis.TemplateEligibility::eligible)
                 .orElse(false);
-        if (!eligible) {
+    }
+
+    /**
+     * Guards instantiation of an ineligible template/site combination.
+     *
+     * @param template the template to check
+     * @param analysis the map's analysis
+     * @param site     the site being checked, if any
+     * @throws NullPointerException  if any argument except {@code site} is null
+     * @throws IllegalStateException if {@link #isEligible} reports {@code false}
+     */
+    private static void checkEligible(GameplanTemplate template, MapAnalysis analysis, Optional<ZoneId> site) {
+        if (!isEligible(template, analysis, site)) {
             throw new IllegalStateException("Template " + template.id() + (site.isPresent() ? "/" + site.get() : "")
                     + " is not eligible on this map - check MapAnalysis.eligibility() before instantiating");
         }
+    }
+
+    /**
+     * Instantiates T's Default plan: its own {@code gather} phase merged with every
+     * eligible push/split follow-up's phases, linked by {@code CALLER_ISSUED}
+     * transitions the new {@code MidRoundCaller} (Phase 4) will score among (roadmap
+     * gate 2, §3/§9's refinement note — see this plan's Phase 3 introduction).
+     *
+     * @param defaultTemplate the {@code t-default} template (must not be {@code perSite})
+     * @param pushTemplate    the {@code t-push} template (must be {@code perSite})
+     * @param splitTemplate   the {@code t-split} template (must be {@code perSite})
+     * @param analysis        the map's analysis
+     * @param mapId           the plan's map id
+     * @param revision        the plan's content revision
+     * @return the merged plan; a push/split instance ineligible on this map (per
+     *         {@code analysis.eligibility()}) is neither instantiated nor left as a
+     *         dangling transition target in {@code gather}
+     * @throws NullPointerException     if any argument is null
+     * @throws IllegalArgumentException if {@code defaultTemplate.perSite()} is true
+     * @throws IllegalStateException    if {@code t-default} itself is ineligible on
+     *                                   this map
+     */
+    public static GameplanPlan instantiateDefault(GameplanTemplate defaultTemplate, GameplanTemplate pushTemplate,
+            GameplanTemplate splitTemplate, MapAnalysis analysis, MapId mapId, String revision) {
+        Objects.requireNonNull(defaultTemplate, "defaultTemplate");
+        Objects.requireNonNull(pushTemplate, "pushTemplate");
+        Objects.requireNonNull(splitTemplate, "splitTemplate");
+        Objects.requireNonNull(analysis, "analysis");
+        Objects.requireNonNull(mapId, "mapId");
+        Objects.requireNonNull(revision, "revision");
+        if (defaultTemplate.perSite()) {
+            throw new IllegalArgumentException("defaultTemplate must not be perSite");
+        }
+        checkEligible(defaultTemplate, analysis, Optional.empty());
+
+        List<GameplanPhase> mergedPhases = new ArrayList<>();
+        Set<String> mergedPhaseIds = new LinkedHashSet<>();
+        for (ZoneId site : List.of(SiteCommitmentTracker.A_SITE, SiteCommitmentTracker.B_SITE)) {
+            String letter = site.equals(SiteCommitmentTracker.A_SITE) ? "a" : "b";
+            for (GameplanTemplate followUp : List.of(pushTemplate, splitTemplate)) {
+                if (isEligible(followUp, analysis, Optional.of(site))) {
+                    var phases = instantiatePhases(followUp, analysis, Optional.of(site),
+                            followUp.id() + "-" + letter + "-", revision, mapId);
+                    mergedPhases.addAll(phases);
+                    phases.forEach(p -> mergedPhaseIds.add(p.id()));
+                }
+            }
+        }
+
+        List<GameplanPhase> gatherPhases = instantiatePhases(defaultTemplate, analysis, Optional.empty(), "", revision, mapId);
+        Set<String> gatherPhaseIds = gatherPhases.stream().map(GameplanPhase::id)
+                .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
+        List<GameplanPhase> filteredGatherPhases = gatherPhases.stream()
+                .map(phase -> new GameplanPhase(phase.id(), phase.definition(),
+                        phase.transitions().stream()
+                                .filter(t -> mergedPhaseIds.contains(t.targetPhaseId())
+                                        || gatherPhaseIds.contains(t.targetPhaseId()))
+                                .toList()))
+                .toList();
+
+        List<GameplanPhase> allPhases = new ArrayList<>(filteredGatherPhases);
+        allPhases.addAll(mergedPhases);
+        return new GameplanPlan(defaultTemplate.id(), revision, mapId, defaultTemplate.side(), defaultTemplate.id(),
+                allPhases, defaultTemplate.startPhaseId());
     }
 }

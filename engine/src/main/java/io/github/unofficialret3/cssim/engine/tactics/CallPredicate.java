@@ -8,7 +8,8 @@ package io.github.unofficialret3.cssim.engine.tactics;
  */
 public sealed interface CallPredicate
         permits ElapsedRoundTicksAtLeast, OwnSurvivorCount, BombStateIs, TeammateReady,
-        EnemyConfidenceInZoneAtLeast, EstimatedResistanceAtMost, AllOf, AnyOf, UtilityEffectReady, EnemyUtilityObserved {
+        EnemyConfidenceInZoneAtLeast, EstimatedResistanceAtMost, AllOf, AnyOf, UtilityEffectReady,
+        EnemyUtilityObserved, BombPlantedInZone {
 
     /**
      * Evaluates this predicate against the current tick's evidence.

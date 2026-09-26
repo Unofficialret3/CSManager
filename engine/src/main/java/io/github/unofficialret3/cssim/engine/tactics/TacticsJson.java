@@ -119,6 +119,7 @@ public final class TacticsJson {
             case TeammateReady x -> obj("type","teammate","slot",x.slotIndex());
             case UtilityEffectReady x -> obj("type","utilityReady","slot",x.slotIndex());
             case EnemyUtilityObserved x -> obj("type","enemyUtility","zone",x.zone().value(),"kind",x.kind().name(),"maxAgeTicks",x.maxAgeTicks());
+            case BombPlantedInZone x -> obj("type","bombPlantedInZone","zone",x.zone().value());
             case EnemyConfidenceInZoneAtLeast x -> obj("type","enemy","zone",x.zone().value(),"threshold",x.threshold());
             case EstimatedResistanceAtMost x -> obj("type","resistance","zone",x.zone().value(),"alternatives",x.alternativeZones().stream().map(ZoneId::value).toList(),"level",x.level().name());
             case AllOf x -> obj("type","all","children",x.predicates().stream().map(TacticsJson::predicate).toList());
@@ -135,6 +136,7 @@ public final class TacticsJson {
             case "teammate" -> { fields(p,"type","slot"); yield new TeammateReady(integer(p,"slot")); }
             case "utilityReady" -> { fields(p,"type","slot"); yield new UtilityEffectReady(integer(p,"slot")); }
             case "enemyUtility" -> { fields(p,"type","zone","kind","maxAgeTicks"); yield new EnemyUtilityObserved(new ZoneId(string(p,"zone")),UtilityKind.valueOf(string(p,"kind")),integer(p,"maxAgeTicks")); }
+            case "bombPlantedInZone" -> { fields(p,"type","zone"); yield new BombPlantedInZone(new ZoneId(string(p,"zone"))); }
             case "enemy" -> { fields(p,"type","zone","threshold"); yield new EnemyConfidenceInZoneAtLeast(new ZoneId(string(p,"zone")),number(p,"threshold")); }
             case "resistance" -> { fields(p,"type","zone","alternatives","level"); yield new EstimatedResistanceAtMost(new ZoneId(string(p,"zone")),list(p,"alternatives").stream().map(x -> new ZoneId((String)x)).toList(),ResistanceLevel.valueOf(string(p,"level"))); }
             case "all", "any" -> { fields(p,"type","children"); var children=list(p,"children").stream().map(x -> predicate(object(x),depth+1)).toList(); yield string(p,"type").equals("all") ? new AllOf(children) : new AnyOf(children); }

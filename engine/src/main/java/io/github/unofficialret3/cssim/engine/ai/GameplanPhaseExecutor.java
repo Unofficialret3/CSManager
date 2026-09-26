@@ -303,6 +303,8 @@ public final class GameplanPhaseExecutor implements RoundDriver {
         double observerGameSense = igl != null ? playerById(igl).attributes().gameSense() : 50.0;
         List<EnemyBelief> beliefs = igl != null ? simulator.beliefStateOf(igl).allBeliefs() : List.of();
         BombStateSummary bombState = summarize(round.bomb().state());
+        Optional<ZoneId> plantedSite = round.bomb().state() instanceof Planted planted
+                ? Optional.of(planted.site()) : Optional.empty();
         List<TeammateStatus> statuses = new ArrayList<>();
         for (Player player : round.players()) {
             if (player.side() != side) continue;
@@ -311,7 +313,7 @@ public final class GameplanPhaseExecutor implements RoundDriver {
         }
         return new RestrictedRoundView(side, simulator.elapsedRoundTicks(), observerGameSense, bombState, statuses, beliefs,
                 utilityReadiness.stream().filter(r -> playerById(r.thrower()).side()==side).toList(),
-                igl != null ? simulator.beliefStateOf(igl).utilityBeliefs() : List.of(), now);
+                igl != null ? simulator.beliefStateOf(igl).utilityBeliefs() : List.of(), now, plantedSite);
     }
 
     private static BombStateSummary summarize(BombState state) {

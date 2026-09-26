@@ -1,10 +1,12 @@
 package io.github.unofficialret3.cssim.engine.tactics;
 
 import io.github.unofficialret3.cssim.engine.core.Side;
+import io.github.unofficialret3.cssim.engine.map.ZoneId;
 import io.github.unofficialret3.cssim.engine.perception.EnemyBelief;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * The information a designated IGL is permitted to read this tick (roadmap I, P6/§7.2):
@@ -24,10 +26,33 @@ import java.util.Objects;
  * @param teammateStatuses  every own-team player's coarse status this tick
  * @param enemyBeliefs      the designated IGL's own tracked enemy beliefs, exactly as
  *                          their {@code BeliefState} holds them — read-only
+ * @param plantedSite       the bomb's planted site, if it is currently planted;
+ *                          {@code Optional.empty()} otherwise (including before plant
+ *                          or after defuse/explode)
  */
 public record RestrictedRoundView(Side side, int roundTick, double observerGameSense,
         BombStateSummary bombState, List<TeammateStatus> teammateStatuses, List<EnemyBelief> enemyBeliefs, List<UtilityReadiness> utilityReadiness,
-        List<io.github.unofficialret3.cssim.engine.perception.EnemyUtilityBelief> enemyUtility, int globalTick) {
+        List<io.github.unofficialret3.cssim.engine.perception.EnemyUtilityBelief> enemyUtility, int globalTick,
+        Optional<ZoneId> plantedSite) {
+
+    /** Compatibility view defaulting {@code plantedSite} to {@link Optional#empty()}.
+     * @param side team
+     * @param roundTick elapsed and absolute tick
+     * @param observerGameSense observer skill
+     * @param bombState public bomb state
+     * @param teammateStatuses own statuses
+     * @param enemyBeliefs positional evidence
+     * @param utilityReadiness own utility progress
+     * @param enemyUtility observed spending
+     * @param globalTick absolute tick used to age timestamped evidence
+     */
+    public RestrictedRoundView(Side side, int roundTick, double observerGameSense,
+            BombStateSummary bombState, List<TeammateStatus> teammateStatuses,
+            List<EnemyBelief> enemyBeliefs, List<UtilityReadiness> utilityReadiness,
+            List<io.github.unofficialret3.cssim.engine.perception.EnemyUtilityBelief> enemyUtility, int globalTick) {
+        this(side, roundTick, observerGameSense, bombState, teammateStatuses, enemyBeliefs,
+                utilityReadiness, enemyUtility, globalTick, Optional.empty());
+    }
 
     /** Compatibility view for a round whose global origin is zero.
      * @param side team
@@ -74,6 +99,7 @@ public record RestrictedRoundView(Side side, int roundTick, double observerGameS
         Objects.requireNonNull(bombState, "bombState");
         teammateStatuses = List.copyOf(Objects.requireNonNull(teammateStatuses, "teammateStatuses"));
         enemyBeliefs = List.copyOf(Objects.requireNonNull(enemyBeliefs, "enemyBeliefs"));
+        Objects.requireNonNull(plantedSite, "plantedSite");
         if (roundTick < 0 || globalTick < roundTick) {
             throw new IllegalArgumentException("roundTick must be nonnegative, was " + roundTick);
         }

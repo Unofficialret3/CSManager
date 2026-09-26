@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "t-push",
+  "side": "T",
+  "perSite": true,
+  "tags": ["RUSH", "FAST_TEMPO"],
+  "startPhaseId": "execute",
+  "phases": [
+    {
+      "id": "execute",
+      "slotGroups": [
+        {
+          "size": 5,
+          "target": { "kind": "site" },
+          "utility": { "kind": "FLASH", "target": { "kind": "entry", "index": 0 } }
+        }
+      ],
+      "transitions": []
+    }
+  ]
+}

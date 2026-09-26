@@ -11,7 +11,8 @@ import java.util.Objects;
  */
 public sealed interface TemplateZoneRef
         permits TemplateZoneRef.Site, TemplateZoneRef.OtherSite, TemplateZoneRef.Entry,
-        TemplateZoneRef.Staging, TemplateZoneRef.CtApproach, TemplateZoneRef.ControlPoint, TemplateZoneRef.Spawn {
+        TemplateZoneRef.Staging, TemplateZoneRef.CtApproach, TemplateZoneRef.ControlPoint, TemplateZoneRef.Spawn,
+        TemplateZoneRef.ControlPointOrRotationMidpoint, TemplateZoneRef.LiteralZone, TemplateZoneRef.OpposingEntry {
 
     /** This template's own site parameter (only valid on a {@code perSite} template). */
     record Site() implements TemplateZoneRef {
@@ -63,6 +64,40 @@ public sealed interface TemplateZoneRef
         /** @throws NullPointerException if {@code side} is null */
         public Spawn {
             Objects.requireNonNull(side, "side");
+        }
+    }
+
+    /** The control point if the map has one; otherwise the CT rotation path's
+     *  midpoint cell if a rotation path exists; otherwise {@code CT_SPAWN}. Used
+     *  where geometry the referencing template's own eligibility doesn't guarantee
+     *  (e.g. a control point) needs a well-defined fallback instead of failing. */
+    record ControlPointOrRotationMidpoint() implements TemplateZoneRef {
+    }
+
+    /** A literal, already-concrete zone id (e.g. {@code "A_SITE"}) — the escape hatch
+     *  for a non-{@code perSite} template that still needs to name a specific site
+     *  directly, since it has no {@code site} parameter to build {@link Site}/{@link
+     *  OtherSite} from.
+     *
+     *  @param zoneId the literal zone id
+     */
+    record LiteralZone(String zoneId) implements TemplateZoneRef {
+        /** @throws IllegalArgumentException if {@code zoneId} is blank */
+        public LiteralZone {
+            if (zoneId == null || zoneId.isBlank()) throw new IllegalArgumentException("zoneId must not be blank");
+        }
+    }
+
+    /** The {@code index}-th entry into this template's own site, on the *opposite*
+     *  side from the referencing template's own side — e.g. a CT template's group
+     *  moving into a T-side contact point ("explore into T territory").
+     *
+     *  @param index the entry's position in {@code MapAnalysis.entriesFor(otherSide, site)}
+     */
+    record OpposingEntry(int index) implements TemplateZoneRef {
+        /** @throws IllegalArgumentException if {@code index} is negative */
+        public OpposingEntry {
+            if (index < 0) throw new IllegalArgumentException("index must be nonnegative, was " + index);
         }
     }
 }

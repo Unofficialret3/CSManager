@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "t-split",
+  "side": "T",
+  "perSite": true,
+  "tags": ["SPLIT", "EXECUTE"],
+  "startPhaseId": "stage",
+  "phases": [
+    {
+      "id": "stage",
+      "slotGroups": [
+        { "size": 3, "target": { "kind": "staging", "entryIndex": 0 } },
+        {
+          "size": 2, "target": { "kind": "staging", "entryIndex": 1 },
+          "utility": { "kind": "SMOKE", "target": { "kind": "ctApproach" } }
+        }
+      ],
+      "transitions": [
+        { "target": "execute", "kind": "PRE_AGREED",
+          "predicate": { "type": "all", "children": [
+            { "type": "teammate", "slot": 0 }, { "type": "teammate", "slot": 3 } ] } },
+        { "target": "execute", "kind": "PRE_AGREED",
+          "predicate": { "type": "elapsed", "ticks": 150 } }
+      ]
+    },
+    {
+      "id": "execute",
+      "slotGroups": [
+        {
+          "size": 3, "target": { "kind": "site" },
+          "utility": { "kind": "FLASH", "target": { "kind": "entry", "index": 0 } }
+        },
+        { "size": 2, "target": { "kind": "site" } }
+      ],
+      "transitions": []
+    }
+  ]
+}

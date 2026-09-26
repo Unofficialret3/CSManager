@@ -42,6 +42,10 @@ public final class TemplateInstantiator {
         Map<ZoneId, List<GridPosition>> result = new LinkedHashMap<>();
         for (SiteEntry entry : analysis.tEntries()) registerEntry(result, entry);
         for (SiteEntry entry : analysis.ctEntries()) registerEntry(result, entry);
+        if (!analysis.ctRotationPathCells().isEmpty()) {
+            GridPosition midpoint = analysis.ctRotationPathCells().get(analysis.ctRotationPathCells().size() / 2);
+            result.put(new ZoneId("__derived:ROTATION_MIDPOINT"), List.of(midpoint));
+        }
         return result;
     }
 
@@ -82,7 +86,27 @@ public final class TemplateInstantiator {
             case TemplateZoneRef.ControlPoint ignored -> analysis.controlPoint()
                     .orElseThrow(() -> new IllegalStateException("No control point on this map"));
             case TemplateZoneRef.Spawn s -> new ZoneId(s.side() + "_SPAWN");
+            case TemplateZoneRef.ControlPointOrRotationMidpoint ignored -> analysis.controlPoint()
+                    .orElseGet(() -> analysis.ctRotationPathCells().isEmpty()
+                            ? new ZoneId("CT_SPAWN")
+                            : new ZoneId("__derived:ROTATION_MIDPOINT"));
+            case TemplateZoneRef.LiteralZone z -> new ZoneId(z.zoneId());
+            case TemplateZoneRef.OpposingEntry e -> entryAt(analysis, opposite(templateSide), requireSite(site), e.index()).derivedZoneId();
         };
+    }
+
+    /**
+     * Returns the side opposite {@code side} — used by {@link
+     * TemplateZoneRef.OpposingEntry} to resolve against the referencing template's
+     * non-own side.
+     *
+     * @param side the side to invert
+     * @return {@link Side#CT} if {@code side} is {@link Side#T}, otherwise {@link Side#T}
+     * @throws NullPointerException if {@code side} is null
+     */
+    private static Side opposite(Side side) {
+        Objects.requireNonNull(side, "side");
+        return side == Side.T ? Side.CT : Side.T;
     }
 
     private static ZoneId requireSite(Optional<ZoneId> site) {

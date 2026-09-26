@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "ct-retake",
+  "side": "CT",
+  "perSite": true,
+  "tags": ["RETAKE_ORIENTED"],
+  "startPhaseId": "light-hold",
+  "phases": [
+    {
+      "id": "light-hold",
+      "slotGroups": [
+        { "size": 3, "target": { "kind": "staging", "entryIndex": 0 } },
+        { "size": 2, "target": { "kind": "staging", "entryIndex": 1 } }
+      ],
+      "transitions": [
+        { "target": "retake-execute", "kind": "CALLER_ISSUED",
+          "predicate": { "type": "bombPlantedAt", "zone": { "kind": "site" } } },
+        { "target": "rotate-away", "kind": "CALLER_ISSUED",
+          "predicate": { "type": "bombPlantedAt", "zone": { "kind": "otherSite" } } }
+      ]
+    },
+    {
+      "id": "retake-execute",
+      "slotGroups": [
+        {
+          "size": 3, "target": { "kind": "site" },
+          "utility": { "kind": "FLASH", "target": { "kind": "entry", "index": 0 } }
+        },
+        { "size": 2, "target": { "kind": "site" } }
+      ],
+      "transitions": []
+    },
+    { "id": "rotate-away", "slotGroups": [ { "size": 5, "target": { "kind": "otherSite" } } ], "transitions": [] }
+  ]
+}

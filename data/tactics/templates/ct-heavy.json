@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "ct-heavy",
+  "side": "CT",
+  "perSite": true,
+  "tags": ["SLOW_TEMPO"],
+  "startPhaseId": "hold",
+  "phases": [
+    {
+      "id": "hold",
+      "slotGroups": [
+        { "size": 3, "target": { "kind": "site" } },
+        { "size": 1, "target": { "kind": "controlPointOrRotationMidpoint" } },
+        { "size": 1, "target": { "kind": "otherSite" } }
+      ],
+      "transitions": [
+        { "target": "rotate", "kind": "CALLER_ISSUED",
+          "predicate": { "type": "enemyConfidence", "zone": { "kind": "otherSite" }, "threshold": 0.5 } }
+      ]
+    },
+    { "id": "rotate", "slotGroups": [ { "size": 5, "target": { "kind": "otherSite" } } ], "transitions": [] }
+  ]
+}

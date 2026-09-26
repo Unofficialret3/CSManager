@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "ct-heavy-mid",
+  "side": "CT",
+  "perSite": false,
+  "tags": ["MID_CONTROL", "SLOW_TEMPO"],
+  "startPhaseId": "hold",
+  "phases": [
+    {
+      "id": "hold",
+      "slotGroups": [
+        { "size": 3, "target": { "kind": "controlPoint" } },
+        { "size": 1, "target": { "kind": "literalZone", "zoneId": "A_SITE" } },
+        { "size": 1, "target": { "kind": "literalZone", "zoneId": "B_SITE" } }
+      ],
+      "transitions": [
+        { "target": "rotate-a", "kind": "CALLER_ISSUED",
+          "predicate": { "type": "enemyConfidence", "zone": { "kind": "literalZone", "zoneId": "A_SITE" }, "threshold": 0.5 } },
+        { "target": "rotate-b", "kind": "CALLER_ISSUED",
+          "predicate": { "type": "enemyConfidence", "zone": { "kind": "literalZone", "zoneId": "B_SITE" }, "threshold": 0.5 } }
+      ]
+    },
+    { "id": "rotate-a", "slotGroups": [ { "size": 5, "target": { "kind": "literalZone", "zoneId": "A_SITE" } } ], "transitions": [] },
+    { "id": "rotate-b", "slotGroups": [ { "size": 5, "target": { "kind": "literalZone", "zoneId": "B_SITE" } } ], "transitions": [] }
+  ]
+}

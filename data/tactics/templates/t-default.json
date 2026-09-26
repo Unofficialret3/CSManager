@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "t-default",
+  "side": "T",
+  "perSite": false,
+  "tags": ["DEFAULT", "SLOW_TEMPO"],
+  "startPhaseId": "gather",
+  "phases": [
+    {
+      "id": "gather",
+      "slotGroups": [ { "size": 5, "target": { "kind": "spawn", "side": "T" } } ],
+      "transitions": [
+        { "target": "t-push-a-execute", "kind": "CALLER_ISSUED",
+          "predicate": { "type": "survivors", "comparison": "AT_LEAST", "threshold": 3 } },
+        { "target": "t-push-b-execute", "kind": "CALLER_ISSUED",
+          "predicate": { "type": "survivors", "comparison": "AT_LEAST", "threshold": 3 } },
+        { "target": "t-split-a-stage", "kind": "CALLER_ISSUED",
+          "predicate": { "type": "survivors", "comparison": "AT_LEAST", "threshold": 3 } },
+        { "target": "t-split-b-stage", "kind": "CALLER_ISSUED",
+          "predicate": { "type": "survivors", "comparison": "AT_LEAST", "threshold": 3 } }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "ct-explore",
+  "side": "CT",
+  "perSite": true,
+  "tags": ["CONTACT_PLAY"],
+  "startPhaseId": "explore",
+  "phases": [
+    {
+      "id": "explore",
+      "slotGroups": [
+        { "size": 3, "target": { "kind": "opposingEntry", "index": 0 } },
+        { "size": 2, "target": { "kind": "otherSite" } }
+      ],
+      "transitions": [
+        { "target": "fallback", "kind": "PRE_AGREED", "predicate": { "type": "elapsed", "ticks": 300 } }
+      ]
+    },
+    {
+      "id": "fallback",
+      "slotGroups": [ { "size": 3, "target": { "kind": "site" } }, { "size": 2, "target": { "kind": "otherSite" } } ],
+      "transitions": []
+    }
+  ]
+}

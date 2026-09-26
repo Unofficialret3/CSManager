@@ -156,6 +156,9 @@ public final class TemplateJson {
             case "ctApproach" -> { fields(value, "kind"); yield new TemplateZoneRef.CtApproach(); }
             case "controlPoint" -> { fields(value, "kind"); yield new TemplateZoneRef.ControlPoint(); }
             case "spawn" -> { fields(value, "kind", "side"); yield new TemplateZoneRef.Spawn(Side.valueOf(string(value, "side"))); }
+            case "controlPointOrRotationMidpoint" -> { fields(value, "kind"); yield new TemplateZoneRef.ControlPointOrRotationMidpoint(); }
+            case "literalZone" -> { fields(value, "kind", "zoneId"); yield new TemplateZoneRef.LiteralZone(string(value, "zoneId")); }
+            case "opposingEntry" -> { fields(value, "kind", "index"); yield new TemplateZoneRef.OpposingEntry(integer(value, "index")); }
             default -> throw new IllegalArgumentException("Unknown zone ref kind: " + kind);
         };
     }

@@ -58,4 +58,27 @@ class IglProfileTest {
 
         assertEquals(List.of(TacticArchetype.RUSH), profile.tagPreferenceOrder());
     }
+
+    @Test
+    void patienceDefaultsToNeutralOnTheThreeArgConstructor() {
+        IglProfile profile = new IglProfile(List.of(), 0.0, 0.0);
+        assertEquals(0.5, profile.patience());
+    }
+
+    @Test
+    void fourArgConstructorSetsPatienceExplicitly() {
+        IglProfile profile = new IglProfile(List.of(), 0.0, 0.0, 0.9);
+        assertEquals(0.9, profile.patience());
+    }
+
+    @Test
+    void patienceOutOfRangeThrows() {
+        assertThrows(IllegalArgumentException.class, () -> new IglProfile(List.of(), 0.0, 0.0, 1.5));
+        assertThrows(IllegalArgumentException.class, () -> new IglProfile(List.of(), 0.0, 0.0, -0.1));
+    }
+
+    @Test
+    void neutralHasMidRangePatience() {
+        assertEquals(0.5, IglProfile.NEUTRAL.patience());
+    }
 }

@@ -42,7 +42,7 @@ public final class TacticsJson {
         for (Side side : List.of(Side.T,Side.CT)) if (config.profiles().containsKey(side)) {
             var p=config.profiles().get(side);
             profiles.add(obj("side",side.name(),"tags",p.tagPreferenceOrder().stream().map(Enum::name).toList(),
-                    "risk",p.riskTolerance(),"adaptability",p.adaptability()));
+                    "risk",p.riskTolerance(),"adaptability",p.adaptability(),"patience",p.patience()));
         }
         var result=obj("plans",config.plans().stream().map(TacticsJson::encodeGraph).toList(),"profiles",profiles);
         config.tendency().ifPresent(t -> result.put("tendency",obj("side",t.observedSide().name(),"map",t.map().value(),
@@ -61,9 +61,10 @@ public final class TacticsJson {
         var plans=list(v,"plans").stream().map(p -> graph(object(p),map,roles)).toList();
         Map<Side,IglProfile> profiles=new EnumMap<>(Side.class);
         for (Object raw : list(v,"profiles")) {
-            var p=object(raw); fields(p,"side","tags","risk","adaptability");
+            var p=object(raw); fields(p,"side","tags","risk","adaptability","patience");
             var side=Side.valueOf(string(p,"side"));
-            if (profiles.put(side,new IglProfile(list(p,"tags").stream().map(t -> TacticArchetype.valueOf((String)t)).toList(),number(p,"risk"),number(p,"adaptability")))!=null)
+            var patience = p.containsKey("patience") ? number(p,"patience") : IglProfile.NEUTRAL.patience();
+            if (profiles.put(side,new IglProfile(list(p,"tags").stream().map(t -> TacticArchetype.valueOf((String)t)).toList(),number(p,"risk"),number(p,"adaptability"),patience))!=null)
                 throw new IllegalArgumentException("Duplicate profile");
         }
         Optional<SiteCommitmentTendency> tendency=Optional.empty();

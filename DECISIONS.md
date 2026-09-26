@@ -4777,3 +4777,36 @@ to go stale against, since nothing reads it automatically — and this project's
 JSON codecs (`MapAnalysisJson`, `engine.tactics.TacticsJson`) already each keep their
 own small encode/decode helpers rather than sharing one implementation, a convention the
 new `DenseContactFieldJson` follows rather than breaks.
+
+---
+
+## 2026-09-26 — A dead designated IGL keeps receiving relayed reports
+
+**Decision:** Narrowed three delivery/relay recipient checks — `perception.Comms.relay`'s
+recipient loop, `RoundSimulator.relaySight`'s teammate filter, and
+`RoundSimulator.deliverPendingComms`'s delivery guard — from "recipient is alive" to
+"recipient is alive OR is their side's designated IGL." A dead non-IGL teammate's
+behavior is completely unchanged: still never queued, never delivered. A dead
+designated IGL now keeps receiving relayed sighting reports from living teammates, with
+the exact same delay/drop/Communication-discount math any living recipient gets.
+
+**Alternatives:** Leave the dead IGL's delivery path closed, matching every other dead
+player (the status quo before this change). Build a real spectator/limited-report
+contract for a dead commander (`IGL-prework.md` §7.3's "dead-IGL calling from limited
+team reports" alternative) rather than just reopening the existing delivery filter.
+
+**Rationale:** Resolves the product decision `IGL-prework.md` §7.3 explicitly deferred
+("record this as a product decision before implementing it; do not accidentally create
+an omniscient dead commander") — see also
+`docs/superpowers/specs/2026-09-25-gate2-organic-tactics-design.md` §5. The designated
+IGL's own belief state keeps decaying exactly as it did at the moment of death; nothing
+new feeds it except the same relayed reports a living recipient would get, on the same
+timing/drop terms. Explicitly no spectator vision was added: no new read path into live
+`RoundState`, other players' perception, or anything else was introduced — only an
+existing "is this player allowed to receive this delivery" filter was narrowed, in the
+three places that filter is checked, all still driven by the one existing
+`PendingComm`/`Comms.relay` mechanism. This also changes RNG consumption order for any
+round where the designated IGL dies mid-round: a dead designated IGL now reaches
+`Comms.relay`'s `rng.nextDouble()` draw per relay where they previously never did
+(skipped via `continue` before the draw) — documented at the `rng` parameter's Javadoc
+as a deliberate, not accidental, change.

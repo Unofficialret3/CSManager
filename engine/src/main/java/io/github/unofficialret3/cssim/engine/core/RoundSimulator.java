@@ -250,7 +250,8 @@ public final class RoundSimulator {
         while (pending.hasNext()) {
             PendingComm comm = pending.next();
             if (comm.deliveryTick() <= tick) {
-                if (playerById(comm.recipient()).alive()) {
+                Player recipient = playerById(comm.recipient());
+                if (recipient.alive() || recipient.isDesignatedIgl()) {
                     beliefs.get(comm.recipient())
                             .update(new EnemyBelief(comm.enemyId(), comm.zone(), tick, comm.confidence(), InfoSource.COMM));
                 }
@@ -265,8 +266,9 @@ public final class RoundSimulator {
         if (zone == null) {
             return;
         }
-        Comms.relay(pendingComms, observer, ordered.stream().filter(p -> p.alive() && p.side() == observer.side()).toList(), target.id(), zone,
-                Perception.SIGHT_CONFIDENCE, engine.state().rng(), engine.state().tickIndex());
+        Comms.relay(pendingComms, observer,
+                ordered.stream().filter(p -> p.side() == observer.side() && (p.alive() || p.isDesignatedIgl())).toList(),
+                target.id(), zone, Perception.SIGHT_CONFIDENCE, engine.state().rng(), engine.state().tickIndex());
     }
 
     /** A plant is a global audio/HUD cue in real CS — heard by every living player, both sides. */

@@ -88,6 +88,12 @@ class RoundSimulatorTest {
         return new Player(new PlayerId(id), side, mover, attributes);
     }
 
+    private static Player player(
+            GridMap map, int id, Side side, GridPosition at, Attributes attributes, boolean isDesignatedIgl) {
+        Mover mover = new Mover(map, map.cellCenter(at), 100.0);
+        return new Player(new PlayerId(id), side, mover, attributes, Disposition.NEUTRAL, isDesignatedIgl);
+    }
+
     @Test
     void adjacentPlayersFightAndTheRoundEndsByElimination() {
         GridMap map = openMap(10);
@@ -304,6 +310,64 @@ class RoundSimulatorTest {
         assertTrue(relayed.isPresent(), "ct2 should have learned about t through comms, despite the wall");
         assertEquals(io.github.unofficialret3.cssim.engine.perception.InfoSource.COMM, relayed.get().source());
     }
+
+    @Test
+    void aDeadDesignatedIglStillGetsRelayedSightingsDelivered() {
+        GridMap map = wallSeparatedSingleZoneMap();
+        List<SightBlocker> blockers = List.of(new StaticSightBlocker(map));
+        // Same shape as aSightingIsRelayedByCommsToATeammateWhoNeverSawItDirectly, but
+        // the teammate behind the wall is already dead - and the designated IGL - before
+        // the round even starts, rather than merely lacking direct LOS.
+        Attributes strongCombat = new Attributes(100, 100, 100, 100, 100, 100, 50);
+        Attributes weakCombatGoodComms = new Attributes(0, 0, 0, 0, 0, 100, 100);
+        Attributes goodComms = new Attributes(50, 50, 50, 50, 50, 50, 100);
+        Player t = player(map, 1, Side.T, new GridPosition(1, 0), strongCombat);
+        Player observer = player(map, 2, Side.CT, new GridPosition(2, 0), weakCombatGoodComms);
+        Player deadIgl = player(map, 3, Side.CT, new GridPosition(5, 0), goodComms, true);
+        List<Player> players = List.of(t, observer, deadIgl);
+
+        RoundRules rules = new RoundRules(300, 32, 100, 400, List.of());
+        RoundState round = new RoundState(rules, map, players, t.id());
+        round.reportDeath(deadIgl.id());
+        PlaceholderAi ai = new PlaceholderAi(map, players, new GridPosition(6, 0), new GridPosition(0, 0));
+        Engine engine = new Engine(new MatchSetup(map.mapId()), 7L);
+        RoundSimulator simulator = new RoundSimulator(engine, round, map, blockers, weapon(), ai);
+
+        simulator.runToCompletion();
+
+        var relayed = simulator.beliefStateOf(deadIgl.id()).beliefAbout(t.id());
+        assertTrue(relayed.isPresent(), "a dead designated IGL should still receive a relayed sighting");
+        assertEquals(InfoSource.COMM, relayed.get().source());
+    }
+
+    @Test
+    void aDeadNonIglTeammateNeverGetsAnythingDelivered() {
+        GridMap map = wallSeparatedSingleZoneMap();
+        List<SightBlocker> blockers = List.of(new StaticSightBlocker(map));
+        // Identical setup to aDeadDesignatedIglStillGetsRelayedSightingsDelivered except
+        // the dead teammate behind the wall is NOT the designated IGL - the regression
+        // guard that a merely-dead teammate's behavior stays exactly as before.
+        Attributes strongCombat = new Attributes(100, 100, 100, 100, 100, 100, 50);
+        Attributes weakCombatGoodComms = new Attributes(0, 0, 0, 0, 0, 100, 100);
+        Attributes goodComms = new Attributes(50, 50, 50, 50, 50, 50, 100);
+        Player t = player(map, 1, Side.T, new GridPosition(1, 0), strongCombat);
+        Player observer = player(map, 2, Side.CT, new GridPosition(2, 0), weakCombatGoodComms);
+        Player deadNonIgl = player(map, 3, Side.CT, new GridPosition(5, 0), goodComms, false);
+        List<Player> players = List.of(t, observer, deadNonIgl);
+
+        RoundRules rules = new RoundRules(300, 32, 100, 400, List.of());
+        RoundState round = new RoundState(rules, map, players, t.id());
+        round.reportDeath(deadNonIgl.id());
+        PlaceholderAi ai = new PlaceholderAi(map, players, new GridPosition(6, 0), new GridPosition(0, 0));
+        Engine engine = new Engine(new MatchSetup(map.mapId()), 7L);
+        RoundSimulator simulator = new RoundSimulator(engine, round, map, blockers, weapon(), ai);
+
+        simulator.runToCompletion();
+
+        assertTrue(simulator.beliefStateOf(deadNonIgl.id()).beliefAbout(t.id()).isEmpty(),
+                "a dead non-IGL teammate must never receive anything from a relay");
+    }
+
     @Test
     void facingAwayCannotReturnFireOrInventASighting() {
         GridMap map = singleZoneMap(10);

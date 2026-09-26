@@ -1,9 +1,12 @@
 package io.github.unofficialret3.cssim.engine.perception;
 
 import io.github.unofficialret3.cssim.engine.core.Attributes;
+import io.github.unofficialret3.cssim.engine.core.Disposition;
 import io.github.unofficialret3.cssim.engine.core.Player;
 import io.github.unofficialret3.cssim.engine.core.PlayerId;
 import io.github.unofficialret3.cssim.engine.core.Rng;
+import io.github.unofficialret3.cssim.engine.core.RoundRules;
+import io.github.unofficialret3.cssim.engine.core.RoundState;
 import io.github.unofficialret3.cssim.engine.core.Side;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.GridMapLoader;
@@ -16,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -37,9 +41,22 @@ class CommsTest {
     }
 
     private static Player player(GridMap map, int id, double communication) {
+        return player(map, id, communication, false);
+    }
+
+    private static Player player(GridMap map, int id, double communication, boolean isDesignatedIgl) {
         Mover mover = new Mover(map, map.cellCenter(new GridPosition(0, 0)), 100.0);
         Attributes attributes = new Attributes(50, 50, 50, 50, 50, 50, communication);
-        return new Player(new PlayerId(id), Side.T, mover, attributes);
+        return new Player(new PlayerId(id), Side.T, mover, attributes, Disposition.NEUTRAL, isDesignatedIgl);
+    }
+
+    /** Kills {@code target} outright via a throwaway {@link RoundState} — the same
+     * indirection {@code PerceptionTest} uses, since {@code Player.kill()} is
+     * package-private to {@code engine.core} and unreachable from this package. */
+    private static void kill(GridMap map, Player bombCarrier, List<Player> players, Player target) {
+        RoundRules rules = new RoundRules(30, 32, 100, 400, List.of());
+        RoundState round = new RoundState(rules, map, players, bombCarrier.id());
+        round.reportDeath(target.id());
     }
 
     @Test
@@ -119,6 +136,43 @@ class CommsTest {
         Comms.relay(queue, sender, List.of(sender), ENEMY, MID, 1.0, new Rng(0), 0);
 
         assertTrue(queue.isEmpty());
+    }
+
+    @Test
+    void aDeadNonIglTeammateStillNeverReceivesARelay() {
+        GridMap map = map();
+        Player sender = player(map, 1, 100);
+        Player deadTeammate = player(map, 2, 100, false);
+        kill(map, sender, List.of(sender, deadTeammate), deadTeammate);
+        assertFalse(deadTeammate.alive());
+        List<PendingComm> queue = new ArrayList<>();
+
+        Comms.relay(queue, sender, List.of(sender, deadTeammate), ENEMY, MID, 1.0, new Rng(0), 0);
+
+        assertTrue(queue.isEmpty(), "a dead non-IGL teammate must never receive a relay");
+    }
+
+    @Test
+    void aDeadDesignatedIglStillReceivesARelay() {
+        GridMap map = map();
+        Player sender = player(map, 1, 100);
+        Player deadIgl = player(map, 2, 100, true);
+        Player livingControl = player(map, 3, 100, false);
+        kill(map, sender, List.of(sender, deadIgl), deadIgl);
+        assertFalse(deadIgl.alive());
+        assertTrue(deadIgl.isDesignatedIgl());
+
+        List<PendingComm> queueForDeadIgl = new ArrayList<>();
+        Comms.relay(queueForDeadIgl, sender, List.of(sender, deadIgl), ENEMY, MID, 1.0, new Rng(7), 0);
+
+        List<PendingComm> queueForLivingControl = new ArrayList<>();
+        Comms.relay(queueForLivingControl, sender, List.of(sender, livingControl), ENEMY, MID, 1.0, new Rng(7), 0);
+
+        assertEquals(1, queueForLivingControl.size());
+        assertEquals(1, queueForDeadIgl.size(), "a dead designated IGL should still receive a relay");
+        assertEquals(queueForLivingControl.get(0).confidence(), queueForDeadIgl.get(0).confidence(), 1e-9,
+                "a dead designated IGL gets the same delay/confidence-discount math as a living recipient");
+        assertEquals(queueForLivingControl.get(0).deliveryTick(), queueForDeadIgl.get(0).deliveryTick());
     }
 
     @Test

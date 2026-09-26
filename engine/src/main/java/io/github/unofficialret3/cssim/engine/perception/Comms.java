@@ -51,7 +51,12 @@ public final class Comms {
     /**
      * Queues a relay of {@code sender}'s sighting of {@code enemyId} to every other
      * living player in {@code teammates}, for {@code RoundSimulator} to deliver once
-     * each message's delivery tick arrives. Dead senders and teammates are ignored.
+     * each message's delivery tick arrives. Dead senders and dead non-designated-IGL
+     * teammates are ignored — a dead designated IGL is the one exception: gate 2
+     * (roadmap §5; {@code IGL-prework.md} §7.3's deferred "dead IGL calling" question,
+     * resolved here) keeps their delivery path alive so living teammates can still call
+     * out to them, on the theory that a shotcaller doesn't stop being the shotcaller the
+     * instant they die.
      *
      * @param queue      the round's pending-comms queue to append to
      * @param sender     the player who directly saw the enemy
@@ -63,9 +68,15 @@ public final class Comms {
      * @param confidence the sighting's own confidence, before any comms discount,
      *                   {@code [0, 1]}
      * @param rng        the match's one RNG instance — exactly one draw per teammate in
-     *                   {@code teammates} (excluding dead players and {@code sender}), in that list's
-     *                   iteration order, every time this is called (roadmap 1.1: fixed
-     *                   per-tick consumption order)
+     *                   {@code teammates} (excluding dead non-designated-IGL players and
+     *                   {@code sender}), in that list's iteration order, every time this
+     *                   is called (roadmap 1.1: fixed per-tick consumption order). A dead
+     *                   designated IGL now reaches this draw — previously they were
+     *                   skipped via {@code continue} before ever calling
+     *                   {@code rng.nextDouble()}, so any round where the designated IGL
+     *                   dies mid-round now consumes one additional draw per relay,
+     *                   compared to before gate 2. This is a deliberate, documented
+     *                   RNG-consumption-order change, not an oversight.
      * @param now        the current tick
      * @throws NullPointerException if any argument is null
      */
@@ -74,7 +85,8 @@ public final class Comms {
             double confidence, Rng rng, int now) {
         if (!sender.alive()) return;
         for (Player teammate : teammates) {
-            if (!teammate.alive() || teammate.id().equals(sender.id())) {
+            boolean deadAndNotDesignatedIgl = !teammate.alive() && !teammate.isDesignatedIgl();
+            if (deadAndNotDesignatedIgl || teammate.id().equals(sender.id())) {
                 continue;
             }
             double quality = (sender.attributes().communication() + teammate.attributes().communication()) / 200.0;

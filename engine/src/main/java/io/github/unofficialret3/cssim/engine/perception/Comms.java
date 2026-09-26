@@ -50,7 +50,8 @@ public final class Comms {
 
     /**
      * Queues a relay of {@code sender}'s sighting of {@code enemyId} to every other
-     * living player in {@code teammates}, for {@code RoundSimulator} to deliver once
+     * eligible player in {@code teammates} (a living teammate, or the designated IGL
+     * even if dead), for {@code RoundSimulator} to deliver once
      * each message's delivery tick arrives. Dead senders and dead non-designated-IGL
      * teammates are ignored — a dead designated IGL is the one exception: gate 2
      * (roadmap §5; {@code IGL-prework.md} §7.3's deferred "dead IGL calling" question,
@@ -60,9 +61,12 @@ public final class Comms {
      *
      * @param queue      the round's pending-comms queue to append to
      * @param sender     the player who directly saw the enemy
-     * @param teammates  {@code sender}'s living teammates, {@code sender} included —
-     *                   skipped internally rather than requiring callers to filter them
-     *                   out — typically {@code round.livingPlayers(sender.side())}
+     * @param teammates  {@code sender}'s side, {@code sender} included — dead
+     *                   non-designated-IGL players and {@code sender} are skipped
+     *                   internally rather than requiring callers to filter them out;
+     *                   the sole production caller passes every teammate on the side
+     *                   regardless of life status (living or the designated IGL),
+     *                   since this method is where the real filtering happens
      * @param enemyId    the enemy that was seen
      * @param zone       the zone the enemy was seen in
      * @param confidence the sighting's own confidence, before any comms discount,

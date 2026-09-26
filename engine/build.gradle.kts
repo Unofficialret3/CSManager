@@ -8,3 +8,12 @@ tasks.test {
     // gradlew and IDE test runners.
     systemProperty("cssim.dataDir", rootProject.layout.projectDirectory.dir("data").asFile.absolutePath)
 }
+
+// Bundle MidRoundWeights' default coefficients as a classpath resource so
+// MidRoundWeights.DEFAULT resolves at class-init time regardless of working
+// directory — same processResources-from(data/...) mechanism batch/viewer already
+// use to bundle data/ content, just engine's first use of it (engine otherwise only
+// reads data/ through the cssim.dataDir test-time system property above).
+tasks.processResources {
+    from(rootProject.file("data/ai/igl-caller-weights.json")) { into("ai") }
+}

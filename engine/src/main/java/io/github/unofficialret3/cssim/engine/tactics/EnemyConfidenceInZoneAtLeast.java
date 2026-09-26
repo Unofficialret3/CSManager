@@ -39,9 +39,10 @@ public record EnemyConfidenceInZoneAtLeast(ZoneId zone, double threshold) implem
         return maxConfidence >= threshold ? TriState.TRUE : TriState.UNKNOWN;
     }
 
-    /** Shared by {@link EstimatedResistanceAtMost} — the freshest decayed confidence
-     *  of any tracked enemy belief in {@code zone}, {@code 0} if none exists. */
-    static double maxDecayedConfidenceInZone(RestrictedRoundView view, ZoneId zone) {
+    /** Shared by {@link EstimatedResistanceAtMost} and, cross-package, by {@code
+     *  engine.igl.MidRoundCaller} — the freshest decayed confidence of any tracked
+     *  enemy belief in {@code zone}, {@code 0} if none exists. */
+    public static double maxDecayedConfidenceInZone(RestrictedRoundView view, ZoneId zone) {
         double max = 0.0;
         for (EnemyBelief belief : view.enemyBeliefs()) {
             if (belief.lastKnownZone().equals(zone)) {

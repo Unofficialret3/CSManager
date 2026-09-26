@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "marginToCall": 0.1,
+  "keepCurrentBaseMagnitude": 0.6,
+  "minForcedCallTicks": 300,
+  "maxForcedCallTicks": 900,
+  "uncertaintyPenaltyMagnitude": 0.3,
+  "tagBonusMagnitude": 0.15,
+  "stickyBonusMagnitude": 0.2,
+  "noiseMagnitude": 0.1
+}

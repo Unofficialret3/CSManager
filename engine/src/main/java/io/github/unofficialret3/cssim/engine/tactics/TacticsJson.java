@@ -111,7 +111,7 @@ public final class TacticsJson {
         return plan;
     }
     /** Exhaustive encoding keeps new predicate kinds from being silently omitted in replay. */
-    private static Map<String,Object> predicate(CallPredicate p) {
+    static Map<String,Object> predicate(CallPredicate p) {
         return switch(p) {
             case ElapsedRoundTicksAtLeast x -> obj("type","elapsed","ticks",x.ticks());
             case OwnSurvivorCount x -> obj("type","survivors","comparison",x.comparison().name(),"threshold",x.threshold());
@@ -126,7 +126,7 @@ public final class TacticsJson {
         };
     }
     /** Bounded decoding rejects unknown predicate fields and excessive nesting. */
-    private static CallPredicate predicate(Map<?,?> p,int depth) {
+    static CallPredicate predicate(Map<?,?> p,int depth) {
         if (depth>4) throw new IllegalArgumentException("Predicate nesting exceeds four levels");
         return switch(string(p,"type")) {
             case "elapsed" -> { fields(p,"type","ticks"); yield new ElapsedRoundTicksAtLeast(integer(p,"ticks")); }

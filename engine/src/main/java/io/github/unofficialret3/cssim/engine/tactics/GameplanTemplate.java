@@ -30,7 +30,8 @@ public record GameplanTemplate(String id, Side side, boolean perSite, Set<Tactic
      * @throws NullPointerException     if any argument, or any list/set element, is null
      * @throws IllegalArgumentException if {@code id} or {@code startPhaseId} is
      *                                  blank, {@code phases} is empty, two phases
-     *                                  share an id, or {@code startPhaseId}/any
+     *                                  share an id, any phase's slotGroups don't sum
+     *                                  to exactly five, or {@code startPhaseId}/any
      *                                  transition target references an unknown
      *                                  phase of this same template (a {@code
      *                                  CALLER_ISSUED} transition's target phase is

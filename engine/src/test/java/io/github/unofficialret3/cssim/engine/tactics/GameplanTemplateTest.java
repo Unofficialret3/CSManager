@@ -19,10 +19,8 @@ class GameplanTemplateTest {
 
     @Test
     void slotGroupSizesMustSumToFive() {
-        var badPhase = new TemplatePhase("execute",
-                List.of(new TemplateSlotGroup(3, new TemplateZoneRef.Site(), Optional.empty())), List.of());
-        assertThrows(IllegalArgumentException.class, () -> new GameplanTemplate(
-                "t-push", Side.T, true, Set.of(TacticArchetype.RUSH), List.of(badPhase), "execute"));
+        assertThrows(IllegalArgumentException.class, () -> new TemplatePhase("execute",
+                List.of(new TemplateSlotGroup(3, new TemplateZoneRef.Site(), Optional.empty())), List.of()));
     }
 
     @Test

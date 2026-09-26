@@ -29,5 +29,9 @@ public record TemplatePhase(String id, List<TemplateSlotGroup> slotGroups, List<
         if (id.isBlank()) {
             throw new IllegalArgumentException("id must not be blank");
         }
+        int total = slotGroups.stream().mapToInt(TemplateSlotGroup::size).sum();
+        if (total != 5) {
+            throw new IllegalArgumentException("slotGroups must sum to exactly five slots, got " + total);
+        }
     }
 }

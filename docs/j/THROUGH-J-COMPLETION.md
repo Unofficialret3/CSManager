@@ -15,6 +15,29 @@ statistics/ledger/score reconciliation. The neutral J-series reducer gap is clos
 Replay provenance, malformed immediate replay rejection and zero-round abort reporting
 are fixed. See [J-11 review](J-11-review.md) and its retained evidence.
 
+**Stale as of gate 2 (2026-09-26):** the diagnostic pool's specific hash/round-count/
+winner evidence above no longer reproduces under current code, and is not expected to
+again. Gate 2 Phase 5 (`10e056e`, "a dead designated IGL keeps receiving relayed
+reports") added a new RNG draw that fires whenever a relay reaches a dead designated
+IGL — conditional, but common, since an IGL dying mid-round is the ordinary case in a
+CS-style round, not an edge case. Roadmap 1.1's own rule ("changing consumption order
+shifts the entire downstream stream") means this single, intentional change shifts
+every later round's RNG sequence for any match where it fires, which for the diagnostic
+pool is effectively every match — all 20 of its BO3 series diverge from this baseline's
+recorded hashes, confirmed by a direct before/after re-run (gate 2 plan, Task 25).
+**What still holds**: this is a deterministic shift, not new non-determinism — the same
+seed on the same (current) code still reproduces identically, and serial/parallel/
+replay/pacing-mode consistency for the *current* code was re-validated as part of the
+same Task 25 follow-up (`c4c2f4b`; four previously-passing `batch` tests that hardcoded
+specific seeds/round-count margins had to be re-tuned, without weakening what any of
+them verify, once their fixed seeds' behavior legitimately changed). **What does not
+hold**: this document's own recorded hash/round-count numbers above, which describe a
+pre-gate-2 code snapshot and should not be treated as a regression target for any
+future diagnostic-pool run. Re-run `--config diagnostic` and record fresh numbers here
+if this baseline needs to be current again; do not silently update the numbers above
+without noting the code version they were captured against, or a future reader will
+assume old and new hashes are directly comparable when they are not.
+
 **Active pool now means `Map1.json` through `Map7.json`, in that order**, configured in
 [`active-v1.json`](../../data/match-pools/active-v1.json). CLI and desktop default to it.
 These are the user's maps; **reviewed and approved for freeze on 2026-09-25** — see

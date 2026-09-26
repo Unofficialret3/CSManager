@@ -4810,3 +4810,44 @@ round where the designated IGL dies mid-round: a dead designated IGL now reaches
 `Comms.relay`'s `rng.nextDouble()` draw per relay where they previously never did
 (skipped via `continue` before the draw) — documented at the `rng` parameter's Javadoc
 as a deliberate, not accidental, change.
+
+## 2026-09-26 — Diagnostic-pool baseline invalidated by the dead-IGL RNG shift; retune, don't reseed defensively
+
+**Decision:** Accept that the change above invalidates the diagnostic pool's recorded
+hash/round-count baseline in `docs/j/THROUGH-J-COMPLETION.md` (flagged there directly,
+not left implicit), rather than trying to preserve it. Where that shift broke real
+tests — 4 `batch`-module tests that hardcoded a specific seed and asserted a specific
+downstream outcome (`MatchSessionTest.allPacingModesAndResetHaveIdenticalEventsAndJournals`,
+`MatchAcceptanceTest.rejectedInputsAndReversedArrivalPreserveWholeSeriesAndRng`,
+`SequenceRunnerTest.overlappingSeedRangesReplayIdenticalRoundsAndDoubleCountTheSameObservation`,
+`SequenceRunnerTest.resumingASequenceContinuesRoundIndexingWithoutThrowing`) — fixed each
+by the most durable available mechanism for that test, not by chasing a specific seed:
+the two full-match tests got a wider `maxRoundsPerMap` safety margin (8→20; the exact
+round-cap value was never what either test was actually verifying), and the two
+`SequenceRunner` tests got a fresh seed via the seed-search procedure their own doc
+comments already prescribed for exactly this situation ("re-run the search if this
+fixture, or engine combat/AI, changes").
+
+**Alternatives:** Design Task 24's change to avoid touching the shared RNG stream at all
+(e.g. a separate RNG instance for comms-to-a-dead-IGL) so no downstream sequence would
+shift. Freeze the diagnostic pool's format/margins defensively ahead of time, anticipating
+RNG-order sensitivity, rather than fixing tests reactively when they break.
+
+**Rationale:** A second RNG instance would violate roadmap 1.1's "exactly one RNG
+instance per match" rule for a purely cosmetic goal (stable diagnostic-pool hashes across
+unrelated code changes) — not worth breaking a non-negotiable invariant over. Defensive
+margin-widening ahead of time isn't possible in general: any test that hardcodes a seed
+and asserts a specific outcome is *inherently* coupled to the exact RNG-consumption
+sequence in force at the time it was written, and no fixed margin is safe against every
+future consumption-order change; the correct response is exactly what the `SequenceRunner`
+authors already documented — treat a broken hardcoded seed as a signal to re-tune, not as
+a regression to chase away. This is the same phenomenon Task 25's before/after batch
+comparison surfaced at the diagnostic-pool level (all 20 series' hashes changed, far more
+broadly than the plan anticipated) and the 4 broken unit tests exposed at the assertion
+level — one root cause, confirmed by bisecting to the exact commit (`10e056e`) that
+introduces it. No leakage bug and no new non-determinism were found: the same seed on the
+same code still reproduces byte-identically (re-confirmed via the same pacing/reset/replay
+tests once retuned), and `GameplanPhaseExecutor.buildView`/`MidRoundCaller` were
+independently traced and confirmed to read only decayed belief state, never live enemy
+position, so the shift is exactly what changing RNG consumption order is documented to do
+— nothing more.

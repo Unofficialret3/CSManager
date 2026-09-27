@@ -66,6 +66,18 @@ public final class RoundState {
         this.roundTicksRemaining = rules.roundTimeTicks();
     }
 
+    /**
+     * Returns the public round clock: ticks left before the round times out. Frozen once
+     * the bomb is planted (only a defuse or detonation ends a planted round), so it is
+     * meaningful as a deadline only before a plant — a read-only accessor for objective
+     * deadline checks (roadmap §2.1-D), never mutated by callers.
+     *
+     * @return the remaining round-time ticks
+     */
+    public int roundTicksRemaining() {
+        return roundTicksRemaining;
+    }
+
     /** Returns the immutable pre-round score/importance context.
      * @return public context; neutral for standalone diagnostics
      */

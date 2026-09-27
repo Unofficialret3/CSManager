@@ -1386,7 +1386,8 @@ public final class Engine {
      * or combat. Since roadmap 2.1-C the snapshot also carries each player's latest
      * cached spatial destination review ({@link SpatialSnapshot#candidates()} and
      * {@link SpatialSnapshot#review()}), read from the tactical driver's retained
-     * decision rather than rescored.
+     * decision rather than rescored; since 2.1-D also its latest cached route-policy
+     * plan ({@link SpatialSnapshot#routePlan()}).
      *
      * @return one snapshot per current round player, in round roster order
      * @throws IllegalStateException if this engine is not round-aware, or no round has
@@ -1403,7 +1404,8 @@ public final class Engine {
                     player.mover().remainingWaypointCount(), assembly.look().facingDegrees(player.id()),
                     assembly.tactical().attentionZone(player.id()), assembly.look().attentionAnchor(player.id()),
                     assembly.tactical().spatialCandidatesFor(player.id()),
-                    assembly.tactical().spatialReviewFor(player.id())));
+                    assembly.tactical().spatialReviewFor(player.id()),
+                    assembly.tactical().routePlanFor(player.id())));
         }
         return List.copyOf(result);
     }

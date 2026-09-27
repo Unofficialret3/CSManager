@@ -409,7 +409,13 @@ final class SpatialEvaluator {
             boolean retreat, int escapeBranches) {
     }
 
-    private double threatDistance(ThreatRef threat, int id) {
+    /** Package-private so {@link RoutePolicy}'s exposure field measures "threatward" with
+     *  exactly this evaluator's definition: travel distance to a threat zone, octile
+     *  distance to a threat point, NaN without a reference.
+     * @param threat the permitted-information threat reference
+     * @param id     a walkable world cell ID
+     * @return the cell's threat distance in cells (possibly infinite or NaN) */
+    double threatDistance(ThreatRef threat, int id) {
         if (threat.zone() != null) {
             return objectives.distanceCells(threat.zone(), id);
         }

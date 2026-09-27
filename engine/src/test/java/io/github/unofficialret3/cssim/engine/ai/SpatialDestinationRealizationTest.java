@@ -380,19 +380,31 @@ class SpatialDestinationRealizationTest {
             assembly.look().attachSimulator(simulator);
             assembly.tactical().attachSimulator(simulator);
             int reviews = 0;
+            int plans = 0;
             for (int tick = 0; tick < 3000 && !assembly.round().isOver(); tick++) {
                 simulator.advanceOneTick();
+                int reviewTick = assembly.engine().state().tickIndex() - 1;
                 for (Player p : assembly.round().players()) {
                     var review = assembly.tactical().spatialReviewFor(p.id());
-                    if (review.isPresent() && review.get().tick() == assembly.engine().state().tickIndex() - 1) {
+                    if (review.isPresent() && review.get().tick() == reviewTick) {
                         reviews++;
                         assertTrue(review.get().routeQueries() <= RouteBudget.MAX_ROUTE_QUERIES);
+                        assertEquals(0, review.get().refusedRouteQueries(), "the shared budget never had to refuse");
                         assertTrue(review.get().inspectedEntries() <= 128);
                         assertTrue(review.get().candidateCount() <= 32);
+                    }
+                    // Roadmap §2.1-D: every route plan spends at most its direct + risk-aware
+                    // pair from the same budget and is never refused.
+                    var plan = assembly.tactical().routePlanFor(p.id());
+                    if (plan.isPresent() && plan.get().tick() == reviewTick) {
+                        plans++;
+                        assertTrue(plan.get().queries() <= 2, plan.get().toString());
+                        assertNotEquals("budget-refused", plan.get().status(), plan.get().toString());
                     }
                 }
             }
             assertTrue(reviews > 10, "real spatial reviews happened: " + reviews);
+            assertTrue(plans > 10, "real route plans happened: " + plans);
             assertTrue(assembly.tactical().maxRouteQueriesObserved() <= RouteBudget.MAX_ROUTE_QUERIES);
             assertTrue(assembly.tactical().maxRouteQueriesObserved() >= 1);
             String hash = assembly.engine().state().eventStream().contentHash();

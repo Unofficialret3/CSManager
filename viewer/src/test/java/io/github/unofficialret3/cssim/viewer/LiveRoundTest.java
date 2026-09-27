@@ -335,8 +335,10 @@ class LiveRoundTest {
         // reconfirmed seed 122 (and 178) as real A_SITE observations post-shift,
         // while 31 and 41 now produce no observation at all. Re-tuned again for roadmap
         // §2.1-C spatial destination realization: a 1..200 search of this exact
-        // fixture now hits 59/72/77/85/120/154/172/187/190 (41 is still a miss).
-        var live = new LiveRound(scenario, 59);
+        // fixture now hits 59/72/77/85/120/154/172/187/190 (41 is still a miss). Re-tuned
+        // for roadmap §2.1-D route policy: the same search now hits
+        // 22/25/74/85/96/113/118/127/130/153/174/196 (41 still a miss); 85 hit both times.
+        var live = new LiveRound(scenario, 85);
         live.finish();
 
         var next = live.nextSessionTendency();
@@ -344,7 +346,7 @@ class LiveRoundTest {
         assertTrue(next.isPresent());
         assertEquals(Side.T, next.get().observedSide());
         assertEquals(map.mapId(), next.get().map());
-        assertEquals(1, next.get().opportunities(), "seed 59 must produce exactly one real observation");
+        assertEquals(1, next.get().opportunities(), "seed 85 must produce exactly one real observation");
         assertNotEquals(SiteCommitmentTendency.NEUTRAL_PRIOR, next.get().aSiteEstimate(),
                 "a real observation must move the estimate away from the neutral prior");
     }

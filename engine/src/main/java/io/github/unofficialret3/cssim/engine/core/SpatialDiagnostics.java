@@ -11,7 +11,8 @@ public final class SpatialDiagnostics {
     /** Formats one snapshot as a single readable diagnostic line.
      * @param snapshot the snapshot to render
      * @return a one-line summary of tick/player/side/position/action/destination/facing,
-     *         plus the cached spatial review summary and best candidate when present
+     *         plus the cached spatial review summary, best candidate and route plan when
+     *         present
      * @throws NullPointerException if {@code snapshot} is null
      */
     public static String text(SpatialSnapshot snapshot) {
@@ -37,7 +38,25 @@ public final class SpatialDiagnostics {
                         + (r.fallbackReason().isBlank() ? "" : " fallback=" + r.fallbackReason())
                         + (r.objectiveOverride().isBlank() ? "" : " override=" + r.objectiveOverride()) + "]")
                         .orElse("")
-                + (snapshot.candidates().isEmpty() ? "" : " best=" + describe(snapshot.candidates().get(0)));
+                + (snapshot.candidates().isEmpty() ? "" : " best=" + describe(snapshot.candidates().get(0)))
+                + snapshot.routePlan().map(SpatialDiagnostics::describe).orElse("");
+    }
+
+    /** Renders one cached route-policy plan compactly (roadmap §2.1-D). */
+    private static String describe(SpatialSnapshot.RoutePlan plan) {
+        return " routePlan=[tick=" + plan.tick() + " purpose=" + plan.purpose() + " trigger=" + plan.trigger()
+                + " to=" + plan.destination() + " status=" + plan.status() + " kind=" + plan.kind()
+                + " reason=" + plan.reason() + " threat=" + plan.threat()
+                + " deadline=" + plan.deadlineTicks().map(Object::toString).orElse("none")
+                + plan.direct().map(c -> " direct=" + describe(c)).orElse("")
+                + plan.riskAware().map(c -> " riskAware=" + describe(c)).orElse("")
+                + " queries=" + plan.queries()
+                + " nextCorner=" + plan.nextCorner().map(Object::toString).orElse("none") + "]";
+    }
+
+    /** Renders one corridor cost breakdown compactly. */
+    private static String describe(SpatialSnapshot.RouteCost cost) {
+        return String.format(java.util.Locale.ROOT, "%.2fc/%.2fr/%dt", cost.cells(), cost.risk(), cost.travelTicks());
     }
 
     /** Renders one candidate's cell, total and terms compactly. */

@@ -49,6 +49,28 @@ class PathfinderTest {
         assertEquals(plain, withEmptyHazards);
     }
 
+    /** Roadmap §2.1-D: a negative or NaN extra cost would break the octile heuristic's
+     *  admissibility (and so A*'s optimality), so it is rejected loudly instead of
+     *  silently producing a wrong route. Zero is fine, and {@code +Infinity} keeps its
+     *  existing meaning — an impassable cell, avoided when any detour exists. */
+    @Test
+    void rejectsNegativeOrNaNHazardCostsButKeepsInfinityAsImpassable() {
+        GridMap map = TestMaps.openMap("...", "...", "...");
+        for (double bad : new double[]{-0.5, Double.NaN, Double.NEGATIVE_INFINITY}) {
+            PathHazard hazard = cell -> cell.equals(new GridPosition(1, 0)) ? bad : 0.0;
+            org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                    () -> Pathfinder.findPath(map, new GridPosition(0, 0), new GridPosition(2, 0), List.of(hazard)),
+                    "extra cost " + bad);
+        }
+        PathHazard zero = cell -> 0.0;
+        assertEquals(Pathfinder.findPath(map, new GridPosition(0, 0), new GridPosition(2, 0)),
+                Pathfinder.findPath(map, new GridPosition(0, 0), new GridPosition(2, 0), List.of(zero)));
+        PathHazard wall = cell -> cell.equals(new GridPosition(1, 0)) ? Double.POSITIVE_INFINITY : 0.0;
+        List<GridPosition> around = Pathfinder.findPath(map, new GridPosition(0, 0), new GridPosition(2, 0), List.of(wall))
+                .orElseThrow();
+        assertFalse(around.contains(new GridPosition(1, 0)), "an infinite cost is avoided, not rejected");
+    }
+
     @Test
     void detoursAroundAHighCostHazardCell() {
         GridMap map = TestMaps.openMap("...", "...", "...");

@@ -117,6 +117,9 @@ public final class Pathfinder {
      *         or no walkable path connects them
      * @throws IndexOutOfBoundsException if {@code start} or {@code goal} is outside the
      *                                    map's bounds
+     * @throws IllegalArgumentException  if a hazard returns a negative or NaN extra cost
+     *                                    for a cell the search expands ({@code +Infinity}
+     *                                    is allowed and makes that cell impassable)
      */
     public static Optional<List<GridPosition>> findPath(
             GridMap map, GridPosition start, GridPosition goal, List<PathHazard> hazards) {
@@ -189,7 +192,11 @@ public final class Pathfinder {
     }
 
     /** Sums every hazard's extra cost at one cell - additive, since multiple fires
-     * overlapping a cell should be worse to cross than either alone. */
+     * overlapping a cell should be worse to cross than either alone. Rejects a negative
+     * or NaN term (roadmap §2.1-D): the octile heuristic is only admissible, and this
+     * search only optimal, while every step costs at least its base move cost. {@code
+     * +Infinity} stays legal — it marks a cell impassable (callers such as batch map
+     * readiness probes rely on that) and never lets the heuristic overestimate. */
     private static double extraCostAt(int x, int y, List<PathHazard> hazards) {
         if (hazards.isEmpty()) {
             return 0.0;
@@ -197,7 +204,12 @@ public final class Pathfinder {
         GridPosition cell = new GridPosition(x, y);
         double extra = 0.0;
         for (PathHazard hazard : hazards) {
-            extra += hazard.extraCost(cell);
+            double term = hazard.extraCost(cell);
+            if (!(term >= 0.0)) {
+                throw new IllegalArgumentException("PathHazard extra cost must be nonnegative and not NaN, was "
+                        + term + " at " + cell);
+            }
+            extra += term;
         }
         return extra;
     }

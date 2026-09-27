@@ -45,6 +45,11 @@ import java.util.Optional;
  *                                empty before the player's first spatial review
  * @param review                 the latest spatial review's summary, absent before the
  *                                player's first spatial review
+ * @param routePlan              the latest route-policy plan (roadmap §2.1-D) for this
+ *                                player's movement — direct or risk-aware corridor, cost
+ *                                breakdown, next-corner preview and selection reason —
+ *                                cached when the real movement decision was made; absent
+ *                                before the player's first planned route
  */
 public record SpatialSnapshot(
         int tick,
@@ -60,7 +65,34 @@ public record SpatialSnapshot(
         Optional<ZoneId> attentionZone,
         Optional<GridPosition> attentionAnchor,
         List<Candidate> candidates,
-        Optional<Review> review) {
+        Optional<Review> review,
+        Optional<RoutePlan> routePlan) {
+
+    /** Creates a snapshot without a route plan — the §2.1-C shape, kept source-compatible.
+     * @param tick                   see the record components
+     * @param player                 see the record components
+     * @param side                   see the record components
+     * @param alive                  see the record components
+     * @param position               see the record components
+     * @param action                 see the record components
+     * @param destination            see the record components
+     * @param route                  see the record components
+     * @param remainingWaypointCount see the record components
+     * @param facingDegrees          see the record components
+     * @param attentionZone          see the record components
+     * @param attentionAnchor        see the record components
+     * @param candidates             see the record components
+     * @param review                 see the record components
+     * @throws NullPointerException if any argument is null
+     * @throws IllegalArgumentException if a bounded collection exceeds its declared limit
+     */
+    public SpatialSnapshot(int tick, PlayerId player, Side side, boolean alive, Position position,
+            Optional<TacticalAction> action, Optional<GridPosition> destination, List<GridPosition> route,
+            int remainingWaypointCount, double facingDegrees, Optional<ZoneId> attentionZone,
+            Optional<GridPosition> attentionAnchor, List<Candidate> candidates, Optional<Review> review) {
+        this(tick, player, side, alive, position, action, destination, route, remainingWaypointCount, facingDegrees,
+                attentionZone, attentionAnchor, candidates, review, Optional.empty());
+    }
 
     /** Creates a snapshot without a spatial review summary — the pre-§2.1-C shape, kept
      *  so producers with nothing to review (and older callers) stay source-compatible.
@@ -85,7 +117,7 @@ public record SpatialSnapshot(
             int remainingWaypointCount, double facingDegrees, Optional<ZoneId> attentionZone,
             Optional<GridPosition> attentionAnchor, List<Candidate> candidates) {
         this(tick, player, side, alive, position, action, destination, route, remainingWaypointCount, facingDegrees,
-                attentionZone, attentionAnchor, candidates, Optional.empty());
+                attentionZone, attentionAnchor, candidates, Optional.empty(), Optional.empty());
     }
 
     /** Upper bound on {@link #route()}'s retained preview length. */
@@ -105,6 +137,7 @@ public record SpatialSnapshot(
         Objects.requireNonNull(destination, "destination"); Objects.requireNonNull(route, "route");
         Objects.requireNonNull(attentionZone, "attentionZone"); Objects.requireNonNull(attentionAnchor, "attentionAnchor");
         Objects.requireNonNull(candidates, "candidates"); Objects.requireNonNull(review, "review");
+        Objects.requireNonNull(routePlan, "routePlan");
         if (route.size() > MAX_ROUTE_CELLS) throw new IllegalArgumentException("route exceeds MAX_ROUTE_CELLS");
         if (candidates.size() > MAX_CANDIDATES) throw new IllegalArgumentException("candidates exceeds MAX_CANDIDATES");
         route = List.copyOf(route);
@@ -175,6 +208,65 @@ public record SpatialSnapshot(
             if (routeQueries < 0 || refusedRouteQueries < 0 || inspectedEntries < 0 || candidateCount < 0)
                 throw new IllegalArgumentException("counters must be nonnegative");
             if (candidateCount > MAX_CANDIDATES) throw new IllegalArgumentException("candidateCount exceeds MAX_CANDIDATES");
+        }
+    }
+
+    /** One corridor's immutable cost breakdown (roadmap §2.1-D): route cost is time plus
+     * nonnegative permitted-information risk.
+     * @param cells       path length in cell (time) units
+     * @param risk        summed nonnegative exposure extra cost of the entered cells
+     * @param travelTicks continuous-position travel ticks at the player's speed
+     */
+    public record RouteCost(double cells, double risk, int travelTicks) {
+        /** Validates this breakdown.
+         * @throws IllegalArgumentException if a cost is negative or not finite, or
+         *         {@code travelTicks} is negative
+         */
+        public RouteCost {
+            if (!Double.isFinite(cells) || cells < 0 || !Double.isFinite(risk) || risk < 0 || travelTicks < 0)
+                throw new IllegalArgumentException("route costs must be finite and nonnegative");
+        }
+    }
+
+    /** Immutable summary of one route-policy plan (roadmap §2.1-D), cached when the real
+     * movement decision was made — never recomputed on read.
+     * @param tick          the tick the plan was made
+     * @param purpose       which movement entry point asked (e.g. {@code "zone:HOLD|A_SITE|-1"},
+     *                      {@code "defuse"}, {@code "peek-out"})
+     * @param trigger       why a route was planned now (e.g. {@code "review"}, {@code
+     *                      "repath"}, {@code "replan:threat-changed"}, {@code "objective"})
+     * @param destination   the planned destination cell
+     * @param status        {@code "routed"}, {@code "no-route"} or {@code "budget-refused"}
+     * @param kind          the selected corridor, {@code "direct"} or {@code "risk-aware"}
+     * @param reason        why that corridor was selected (e.g. {@code "risk-aware:safer"},
+     *                      {@code "direct:deadline"}, {@code "direct:detour-cap"})
+     * @param threat        the permitted threat reference label the risk was measured against
+     * @param deadlineTicks the objective deadline's maximum travel ticks, absent if none
+     * @param deadlineLabel the deadline's source, {@code "none"} if none
+     * @param direct        the direct corridor's cost, absent if it was not searched
+     * @param riskAware     the risk-aware corridor's cost, absent if it was not searched
+     * @param queries       route queries this plan spent from the shared four-query budget
+     * @param nextCorner    the selected path's first turn (its destination when straight)
+     * @param waypointCount the selected path's waypoint count, 0 when not routed
+     */
+    public record RoutePlan(int tick, String purpose, String trigger, GridPosition destination, String status,
+            String kind, String reason, String threat, Optional<Integer> deadlineTicks, String deadlineLabel,
+            Optional<RouteCost> direct, Optional<RouteCost> riskAware, int queries, Optional<GridPosition> nextCorner,
+            int waypointCount) {
+        /** Validates this summary.
+         * @throws NullPointerException if any reference argument is null
+         * @throws IllegalArgumentException if {@code queries} is negative or exceeds four,
+         *         or {@code waypointCount} is negative
+         */
+        public RoutePlan {
+            Objects.requireNonNull(purpose, "purpose"); Objects.requireNonNull(trigger, "trigger");
+            Objects.requireNonNull(destination, "destination"); Objects.requireNonNull(status, "status");
+            Objects.requireNonNull(kind, "kind"); Objects.requireNonNull(reason, "reason");
+            Objects.requireNonNull(threat, "threat"); Objects.requireNonNull(deadlineTicks, "deadlineTicks");
+            Objects.requireNonNull(deadlineLabel, "deadlineLabel"); Objects.requireNonNull(direct, "direct");
+            Objects.requireNonNull(riskAware, "riskAware"); Objects.requireNonNull(nextCorner, "nextCorner");
+            if (queries < 0 || queries > 4) throw new IllegalArgumentException("queries must be within [0, 4]");
+            if (waypointCount < 0) throw new IllegalArgumentException("waypointCount must be nonnegative");
         }
     }
 

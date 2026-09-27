@@ -91,15 +91,16 @@ Per-map content hashes (SHA-256) at freeze, `data/maps/`:
 Content is now frozen for subsequent campaigns: any later geometry/tactic change to
 these files invalidates the affected behavioral acceptance and requires re-review.
 
-### 2. Author and validate the tactical library (I + J6) — ONE ITEM OPEN, 2026-09-27
+### 2. Author and validate the tactical library (I + J6) — CLOSED 2026-09-27
 
 - [x] Author map-specific T/CT plans for Maps 2–7 and review Map1's plans against its
   intended geometry. Do not copy another map's tactical objectives blindly.
-- [ ] Provide actual T executes for **both A and B**, sensible defaults, CT defenses,
+- [x] Provide actual T executes for **both A and B**, sensible defaults, CT defenses,
   rotations/retake behavior and bounded fallbacks; Map1's existing library lacks a
   T B-site execute. Validate roles, zone references, phase conditions and timing.
   **T executes, CT defenses and rotations are done; retake behavior is functionally
-  present but not yet closed — see the known-limitation note below.**
+  present with one accepted, documented limitation — see the known-limitation note
+  below, accepted as-is by the project owner (2026-09-27) rather than fixed now.**
 - [x] Check dead-caller, interrupted/dead-slot, unreachable-objective and utility
   readiness fallbacks; no indefinite waits or dependencies on unsupported equipment.
 - [x] Observe the authored plans on the active maps. Preserve failed/poor plans as
@@ -151,21 +152,21 @@ requirement.
   copy of the pool with genuinely-empty tactics for Maps 2–7 in memory; confirmed
   resolved on a fresh relaunch against the current pool.
 
-**Known limitation flagged during human review, not yet closed:** CT retake positioning
-is functionally present but qualitatively poor — a retaking player was observed standing
-at the exposed edge of the site rather than a covered position with a sightline and a
+**Known, accepted limitation (project owner, 2026-09-27):** CT retake positioning is
+functionally present but qualitatively poor — a retaking player was observed standing at
+the exposed edge of the site rather than a covered position with a sightline and a
 fallback route. Root cause confirmed by code inspection: `ct-retake.json`'s templates
 target only `{"kind":"staging"}` and `{"kind":"site"}` zone references; `SiteEntry
 .holdPosition()` (the doorway/corridor hold-position analysis this same gate built and
 independently re-verified — see the Phase 2 follow-up work above) is never referenced,
 because `TemplateZoneRef`'s sealed interface has no case for it at all. The analysis
 data is correct; it was simply never wired into the template vocabulary that could use
-it. This is real, in-scope, gate-2 work — tracked as an immediate follow-up, not deferred
-to a later gate, since it sits squarely inside this gate's own "retake behavior" exit
-criterion. Every other part of gate 2 is done and evidenced above; this is the one
-remaining item before gate 2 can be marked closed. Owner: implementation agent, pending
-the project owner's go-ahead (fix now vs. accept as a documented, deferred limitation —
-this document does not waive it either way without that explicit call).
+it. This is real, in-scope gate-2 work that was **not** fixed as part of this closure —
+the project owner explicitly chose to accept it as a documented limitation rather than
+fix it now, wanting to consider a related, similar change first before committing to an
+approach here. Not waived silently: recorded here so a future pass (gate-2 follow-up, or
+whatever the project owner's related consideration turns into) has the exact root cause
+without re-deriving it.
 
 A dense, sampled T/CT contact-timing field now exists per map
 (`data/maps/analysis/dense-contact/*.dense-contact-field.json`, regenerate via
@@ -302,15 +303,13 @@ scope reconciled with the authoritative roadmap. Do not turn a deferral into a s
 
 ## Next work
 
-Gate 1 (map review and freeze) is closed. Gate 2 (tactical library) is functionally
-complete with one open item — CT retake positioning doesn't yet use the doorway/corridor
-hold-position data this gate itself built (see gate 2's own section above) — pending the
-project owner's decision on fixing it now vs. accepting it as a documented gap. Once
-resolved either way, continue with gate 3 (rule/effect evidence), then gates 4–5
-(behavioral and technical acceptance — gate 4 now also carries the buy-policy
-calibration and movement/pathfinding-realism items surfaced during gate 2's human
-review, see above), and perform gate 6 (which now also carries three viewer-tooling
-bugs surfaced the same way).
+Gate 1 (map review and freeze) and gate 2 (tactical library) are both closed — gate 2
+with one accepted, documented limitation (CT retake positioning; see gate 2's own
+section above). Continue with gate 3 (rule/effect evidence), then gates 4–5 (behavioral
+and technical acceptance — gate 4 now also carries the buy-policy calibration and
+movement/pathfinding-realism items surfaced during gate 2's human review, see above),
+and perform gate 6 (which now also carries three viewer-tooling bugs surfaced the same
+way).
 
 Selection-change verification only: `:batch:compileTestJava`,
 `:viewer:compileTestJava`, `:batch:javadoc` and `:batch:jar` passed. The active

@@ -25,9 +25,10 @@ public final class MatchApp extends Application {
     private Timeline timeline;
     private String config=System.getProperty("cssim.matchPool", "");
     private final Label status=new Label(),error=new Label(),poolLabel=new Label();
-    private final TextArea own=new TextArea(),results=new TextArea();
+    private final TextArea own=new TextArea(),results=new TextArea(),spatial=new TextArea();
     private final Canvas canvas=new Canvas(680,580);
-    private final CheckBox automatic=new CheckBox("Accept my recommendations automatically"),debug=new CheckBox("Omniscient debug map (both teams)");
+    private final CheckBox automatic=new CheckBox("Accept my recommendations automatically"),debug=new CheckBox("Omniscient debug map (both teams)"),
+            spatialToggle=new CheckBox("Spatial diagnostics (debug)");
     private final ComboBox<String> speed=new ComboBox<>();
     private final ComboBox<Integer> bestOf=new ComboBox<>();
     private final TextField seed=new TextField("42");
@@ -42,14 +43,15 @@ public final class MatchApp extends Application {
      */
     @Override public void start(Stage primaryStage) throws Exception {
         stage=primaryStage;stage.setTitle("CS Manager — Full match");
-        automatic.setId("match-auto");debug.setId("match-debug");speed.setId("match-speed");
+        automatic.setId("match-auto");debug.setId("match-debug");speed.setId("match-speed");spatialToggle.setId("match-spatial-toggle");
         speed.getItems().addAll("Live","10×","Fast","Instant");speed.setValue("Live");
         bestOf.getItems().addAll(1,3,5);bestOf.setValue(3);bestOf.setId("match-bestof");
         seed.setPrefColumnCount(7);seed.setId("match-seed");
         play.setId("match-play");decide.setId("match-decide");save.setId("match-save");resume.setId("match-resume");
-        own.setId("match-own");results.setId("match-results");status.setId("match-status");error.setId("match-error");
-        own.setEditable(false);results.setEditable(false);own.setPrefRowCount(13);results.setPrefRowCount(14);
-        own.setWrapText(true);results.setWrapText(true);error.setStyle("-fx-text-fill: #f3ae82;");
+        own.setId("match-own");results.setId("match-results");status.setId("match-status");error.setId("match-error");spatial.setId("match-spatial");
+        own.setEditable(false);results.setEditable(false);spatial.setEditable(false);own.setPrefRowCount(13);results.setPrefRowCount(14);spatial.setPrefRowCount(11);
+        own.setWrapText(true);results.setWrapText(true);spatial.setWrapText(true);error.setStyle("-fx-text-fill: #f3ae82;");
+        spatialToggle.setOnAction(e->render());spatial.setVisible(false);spatial.setManaged(false);
         var fresh=new Button("New match");fresh.setId("match-new");fresh.setOnAction(e->guard(this::newMatch));
         var reset=new Button("Reset");reset.setId("match-reset");reset.setOnAction(e->guard(()->{ pause();session.reset();session.advance(0,false);render(); }));
         var browse=new Button("Load pool…");browse.setOnAction(e->guard(()-> {
@@ -73,7 +75,8 @@ public final class MatchApp extends Application {
                 poolLabel,new HBox(8,play,step,speed,decide,automatic,resume),status,error);
         top.setPadding(new Insets(12));
         var mapBox=new VBox(8,new Label("Own-team positions; opponent positions appear only in debug mode"),debug,canvas);
-        var sidebar=new VBox(10,new Label("TEAM A — own money and equipment"),own,new Label("Completed-round statistics"),results);
+        var sidebar=new VBox(10,new Label("TEAM A — own money and equipment"),own,new Label("Completed-round statistics"),results,
+                spatialToggle,spatial);
         sidebar.setPrefWidth(420);VBox.setVgrow(results,Priority.ALWAYS);
         var root=new BorderPane(new ScrollPane(mapBox),top,sidebar,null,null);root.setPadding(new Insets(10));
         root.setStyle("-fx-base: #202b38; -fx-background: #141c26; -fx-control-inner-background: #18222e; -fx-text-fill: #e7edf5; -fx-font-size: 12px;");
@@ -194,7 +197,32 @@ public final class MatchApp extends Application {
         results.setText(engine.isFinished()?MatchExport.summary(session):"Final player statistics appear when the series finishes.");
         decide.setDisable(session.pending().isEmpty()||session.replaying());resume.setDisable(!session.atReplayPrefixEnd());
         rewatch.setDisable(!engine.isFinished()||session.replaying());
-        save.setDisable(session.replaying()||(!engine.isFinished()&&session.pending().isEmpty()));draw();
+        save.setDisable(session.replaying()||(!engine.isFinished()&&session.pending().isEmpty()));draw();renderSpatial();
+    }
+    /** Debug-only spatial-diagnostics overlay (roadmap 2.1 §A): read-only presentation of
+     * {@link Engine#spatialSnapshots()} via {@link SpatialDiagnostics#text}, one line per
+     * player at the current tick. Never invoked unless the toggle is checked, never calls
+     * anything but the existing snapshot accessor, and never affects engine/session state —
+     * same "diagnostics observe snapshots" contract as the batch text output. Renders an
+     * honest placeholder when there is no active round, and empty candidate lists render as
+     * {@code candidates=0} rather than being hidden or faked. */
+    private void renderSpatial() {
+        boolean show=spatialToggle.isSelected();spatial.setVisible(show);spatial.setManaged(show);
+        if(show)spatial.setText(spatialOverlayText(session));
+    }
+    /** Package-local, JavaFX-free rendering of the spatial-diagnostics overlay's text, kept
+     * separate from {@link #renderSpatial()} so a plain unit test can prove it renders
+     * honestly (including the current empty-candidates state) and never touches anything
+     * but {@link Engine#spatialSnapshots()} — no scoring, no session mutation, no RNG.
+     * @param session the session to read from
+     * @return one {@link SpatialDiagnostics#text} line per current-round player, oldest
+     *         player first, or an honest placeholder when there is no active round to read
+     */
+    static String spatialOverlayText(MatchSession session) {
+        if(!session.hasRound()||session.pending().isPresent())return "(no active round)";
+        var lines=new StringBuilder();
+        for(var snapshot:session.engine().spatialSnapshots())lines.append(SpatialDiagnostics.text(snapshot)).append('\n');
+        return lines.toString();
     }
     /** Own inventory labels avoid exposing ledger implementation details to players. */
     private String equipment(Loadout l) {

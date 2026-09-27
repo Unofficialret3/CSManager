@@ -1,0 +1,37 @@
+# Route-policy active-map evidence (roadmap §2.1-D; Task 1 traces 3 and 4)
+# Reproduce: ./gradlew :batch:test --tests '*RouteExposureAcceptanceTest'
+# risk = summed exposure extra cost (declared units); 'direct' = the plain shortest route the
+# pre-§2.1-D code would have taken for the same move; reduction/detour are selected vs direct.
+fixture           plans routed riskAw   share   dirRisk   selRisk  reduce  dirCells  selCells  detour  ddln  dDir   inf q/plan
+Map1-BO1            948    948    428   45.1%   23130.8   21002.7    9.2%   36947.0   37464.8    1.4%   301     5    14   0.97
+Map2-BO1           1286   1286    492   38.3%   33832.9   30426.0   10.1%   47960.8   48490.7    1.1%   420     8    30   0.96
+Map3-BO1           1260   1260    430   34.1%   30636.5   29120.3    4.9%   40932.1   41266.4    0.8%   405     8     8   0.97
+Map4-BO1           1060   1060    510   48.1%   21061.9   17933.1   14.9%   31079.5   31640.5    1.8%   131     0     0   1.05
+Map5-BO1            960    960    331   34.5%   22487.7   19709.8   12.4%   31934.0   32742.0    2.5%   266     2     4   0.98
+Map6-BO1            870    870    329   37.8%   19581.3   18297.8    6.6%   26066.2   26210.1    0.6%   165     0     3   1.00
+Map7-BO1           1068   1068    319   29.9%   19338.4   18134.7    6.2%   27945.9   28176.0    0.8%   227    15    16   0.93
+TOTAL              7452   7452   2839   38.1%  170069.4  154624.4    9.1%  242865.6  245990.5    1.3%  1915    38    75   0.98
+long(direct>=40)   2488   2488   2050   82.4%  140010.4  126557.4    9.6%  189726.5  192425.3    1.4%   550    26    15   1.09
+Fallback            351    351    143   40.7%    4401.3    3936.3   10.6%    6707.6    6787.0    1.2%    22     3     3   0.84
+
+# round outcomes, RoundEndReason order: [BOMB_EXPLODED, BOMB_DEFUSED, ELIMINATION, TIME_EXPIRED]
+Map1-BO1         [12, 4, 2, 3]
+Map2-BO1         [13, 9, 5, 2]
+Map3-BO1         [5, 21, 4, 0]
+Map4-BO1         [6, 2, 12, 3]
+Map5-BO1         [11, 4, 5, 2]
+Map6-BO1         [6, 5, 11, 2]
+Map7-BO1         [6, 8, 5, 2]
+
+# selection reasons (all fixtures)
+direct:deadline                                  17
+direct:deadline;deadline-infeasible              21
+direct:marginal-risk-reduction                 1628
+direct:marginal-risk-reduction;deadline-infeasible     23
+direct:same-corridor                           1144
+direct:same-corridor;deadline-infeasible         11
+direct:short-route                              929
+direct:short-route;deadline-infeasible            1
+direct:unexposed                                820
+direct:unexposed;deadline-infeasible             19
+risk-aware:safer                               2839

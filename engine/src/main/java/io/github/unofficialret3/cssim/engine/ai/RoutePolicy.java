@@ -1,5 +1,6 @@
 package io.github.unofficialret3.cssim.engine.ai;
 
+import io.github.unofficialret3.cssim.engine.core.TeamSmoke;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.GridPosition;
 import io.github.unofficialret3.cssim.engine.map.PathHazard;
@@ -47,12 +48,22 @@ import java.util.Optional;
  * otherwise the direct corridor is selected with an explicit reason. There is no
  * randomness and no variety detour: equal inputs give the identical plan.
  *
- * <p><b>Hazards.</b> Dynamic hazards are deliberately absent. Fire is the only engine
- * {@link PathHazard} today and fire-route preference stays disabled because its
- * conditional capability gate has not passed (THROUGH-J-COMPLETION "Conditional
- * capabilities": molotov AI needs fire parity first; {@code GameplanLoader} and
- * {@code TemplateJson} reject molotov objectives and no AI code throws one). Smoke is a
- * sight blocker, not a path cost; observer-scoped hazard knowledge is Task 5's snapshot.
+ * <p><b>Hazards.</b> The only dynamic hazard input is the routing player's <em>own
+ * team's</em> active smoke ({@link TeamSmoke}, from {@code
+ * RoundSimulator.activeTeamSmokes}): a team knows its own utility the instant it exists
+ * (spatial design "Review clarifications": own/team utility announcements may expose
+ * their cells and timing), so no observation credit is involved. Walking through one's
+ * own smoke is walking blind into whatever holds its far side, so each entered covered
+ * cell costs {@link #OWN_SMOKE_COST_PER_CELL} extra ({@link OwnSmokeCover}) — the same
+ * shape and scale as a fully exposed cell, added to the exposure term, bounded, finite
+ * and nonnegative (so admissibility holds exactly as above). Enemy-thrown utility is
+ * deliberately absent: it may only enter through actual facing-cone/LOS observation
+ * credit (Task 5's hazard-knowledge snapshot), never through physical simulator state.
+ * Fire is absent too: fire-route preference stays disabled because its conditional
+ * capability gate has not passed (THROUGH-J-COMPLETION "Conditional capabilities":
+ * molotov AI needs fire parity first; {@code GameplanLoader} and {@code TemplateJson}
+ * reject molotov objectives, {@code RoundSimulator.throwMolotov} refuses equipped
+ * players and no AI code throws one), so own-team molotovs are not a route term either.
  * Physical fire still damages whoever walks through it — only the preference is off.
  *
  * <p>Package-private: owned by {@link TacticalAi}, one instance per round driver; its
@@ -63,6 +74,11 @@ final class RoutePolicy {
     /** Extra A* cost of entering a fully exposed cell, in step-cost (cell) units: a
      *  fully exposed step costs at most twice a covered one. Placeholder. */
     static final double RISK_COST_PER_CELL = 1.0;
+    /** Extra A* cost of entering a cell covered by the routing player's own team's active
+     *  smoke, in step-cost (cell) units — equal to a fully exposed cell, since crossing
+     *  one's own smoke is blind to whatever holds its far side. Not additive across
+     *  overlapping smokes. Placeholder, like {@link #RISK_COST_PER_CELL}. */
+    static final double OWN_SMOKE_COST_PER_CELL = 1.0;
     /** Sightline length (cells) at which one threatward sector's exposure saturates. */
     static final double RISK_RANGE_NORM_CELLS = 12.0;
     /** Saturated threatward sectors at which a cell counts as fully exposed: one long
@@ -161,11 +177,15 @@ final class RoutePolicy {
      * @param queries    route queries this plan spent from the shared budget
      * @param nextCorner the first turn of the selected path (its destination when
      *                   straight), empty when not routed
+     * @param ownSmokes  throw ids of the own-team active smokes the risk included, in
+     *                   throw order (empty when none)
      */
     record Plan(Status status, List<GridPosition> path, Kind kind, String reason, String threat, String threatKey,
-            Deadline deadline, Cost direct, Cost riskAware, int queries, Optional<GridPosition> nextCorner) {
+            Deadline deadline, Cost direct, Cost riskAware, int queries, Optional<GridPosition> nextCorner,
+            List<Integer> ownSmokes) {
         Plan {
             path = List.copyOf(path);
+            ownSmokes = List.copyOf(ownSmokes);
         }
 
         /** @return whether a path was selected */
@@ -246,6 +266,49 @@ final class RoutePolicy {
     }
 
     /**
+     * The routing player's own team's active smoke as a {@link PathHazard}: an immutable
+     * plan-time snapshot of {@link TeamSmoke} coverage. Entering a covered cell costs
+     * exactly {@link #OWN_SMOKE_COST_PER_CELL} (once, however many smokes overlap it);
+     * any other cell costs 0 — finite and nonnegative, the admissibility precondition.
+     * Built only from own-team utility; never from enemy-thrown or physical-only state.
+     */
+    static final class OwnSmokeCover implements PathHazard {
+        /** No own-team smoke is active: every cell costs 0. */
+        static final OwnSmokeCover NONE = new OwnSmokeCover(List.of());
+
+        private final List<TeamSmoke> smokes;
+
+        /** @param smokes own-team active smokes, in throw order; copied */
+        OwnSmokeCover(List<TeamSmoke> smokes) {
+            this.smokes = List.copyOf(smokes);
+        }
+
+        /** @return whether no own-team smoke is active */
+        boolean isEmpty() {
+            return smokes.isEmpty();
+        }
+
+        /** @return the included smokes' throw ids, in throw order */
+        List<Integer> throwIds() {
+            return smokes.stream().map(TeamSmoke::throwId).toList();
+        }
+
+        /** {@inheritDoc}
+         * @param cell the cell being entered
+         * @return {@link #OWN_SMOKE_COST_PER_CELL} if any included smoke covers {@code
+         *         cell}, else 0 */
+        @Override
+        public double extraCost(GridPosition cell) {
+            for (TeamSmoke smoke : smokes) {
+                if (smoke.covers(cell)) {
+                    return OWN_SMOKE_COST_PER_CELL;
+                }
+            }
+            return 0;
+        }
+    }
+
+    /**
      * Returns (building once per threat key, then caching) the exposure field for a
      * permitted threat reference. Without a reference every cell has zero exposure.
      *
@@ -295,11 +358,30 @@ final class RoutePolicy {
     }
 
     /**
+     * {@link #plan(RouteBudget, GridPosition, Position, double, GridPosition,
+     * SpatialEvaluator.ThreatRef, Deadline, List, List)} with no own-team smoke.
+     *
+     * @param budget        the player's shared per-tick route budget
+     * @param from          the start cell (the player's current cell)
+     * @param fromPosition  the player's continuous position, for travel ticks
+     * @param unitsPerTick  the player's movement speed in world units per tick
+     * @param to            the destination cell
+     * @param threat        the permitted threat reference for exposure
+     * @param deadline      the objective deadline, or {@link Deadline#NONE}
+     * @param knownDirect   an already-searched direct path, or null
+     * @return the plan (never null)
+     */
+    Plan plan(RouteBudget budget, GridPosition from, Position fromPosition, double unitsPerTick, GridPosition to,
+            SpatialEvaluator.ThreatRef threat, Deadline deadline, List<GridPosition> knownDirect) {
+        return plan(budget, from, fromPosition, unitsPerTick, to, threat, deadline, knownDirect, List.of());
+    }
+
+    /**
      * Plans one movement: the direct corridor first (or {@code knownDirect}, a direct
      * path the caller already searched from {@code from} to {@code to} this tick), then
      * at most one risk-aware query, choosing between them as described in the class
-     * documentation. Draws no randomness and spends at most two of {@code budget}'s
-     * queries.
+     * documentation. Risk is static exposure against {@code threat} plus own-team smoke
+     * coverage. Draws no randomness and spends at most two of {@code budget}'s queries.
      *
      * @param budget        the player's shared per-tick route budget
      * @param from          the start cell (the player's current cell)
@@ -310,10 +392,15 @@ final class RoutePolicy {
      * @param deadline      the objective deadline, or {@link Deadline#NONE}
      * @param knownDirect   an already-searched direct path from {@code from} to {@code
      *                      to}, or null
+     * @param ownSmokes     the routing player's own team's active smokes (never enemy
+     *                      utility), in throw order; may be empty
      * @return the plan (never null)
      */
     Plan plan(RouteBudget budget, GridPosition from, Position fromPosition, double unitsPerTick, GridPosition to,
-            SpatialEvaluator.ThreatRef threat, Deadline deadline, List<GridPosition> knownDirect) {
+            SpatialEvaluator.ThreatRef threat, Deadline deadline, List<GridPosition> knownDirect,
+            List<TeamSmoke> ownSmokes) {
+        OwnSmokeCover smoke = ownSmokes.isEmpty() ? OwnSmokeCover.NONE : new OwnSmokeCover(ownSmokes);
+        List<Integer> smokeIds = smoke.throwIds();
         int before = budget.used();
         List<GridPosition> direct;
         if (knownDirect != null && !knownDirect.isEmpty() && knownDirect.get(0).equals(from)
@@ -325,33 +412,35 @@ final class RoutePolicy {
                 Status status = result.refused() ? Status.BUDGET_REFUSED : Status.NO_ROUTE;
                 return new Plan(status, List.of(), Kind.DIRECT,
                         result.refused() ? "stopped:route-budget-refused" : "stopped:no-route",
-                        threat.label(), threat.key(), deadline, null, null, budget.used() - before, Optional.empty());
+                        threat.label(), threat.key(), deadline, null, null, budget.used() - before, Optional.empty(),
+                        smokeIds);
             }
             direct = result.path().get();
         }
         RiskField field = riskField(threat);
-        Cost directCost = cost(direct, field, fromPosition, unitsPerTick);
+        List<PathHazard> hazards = smoke.isEmpty() ? List.of(field) : List.of(field, smoke);
+        Cost directCost = cost(direct, hazards, fromPosition, unitsPerTick);
         Cost riskCost = null;
         List<GridPosition> selected = direct;
         Kind kind = Kind.DIRECT;
         String reason;
-        if (!threat.present()) {
-            reason = "direct:no-threat-reference";
-        } else if (directCost.risk() <= 0) {
-            reason = "direct:unexposed";
+        // Without a threat reference the exposure field is all zero, so the risk is own
+        // smoke only; with neither, the reasons below are exactly the pre-smoke ones.
+        if (directCost.risk() <= 0) {
+            reason = threat.present() ? "direct:unexposed" : "direct:no-threat-reference";
         } else if (direct.size() - 1 <= SHORT_ROUTE_STEPS) {
             reason = "direct:short-route";
         } else if (budget.remaining() <= 0) {
             reason = "direct:budget";
         } else {
-            RouteBudget.Result result = budget.query(map, from, to, List.of(field));
+            RouteBudget.Result result = budget.query(map, from, to, hazards);
             if (result.path().isEmpty()) {
                 // Unreachable in practice (the direct path proves connectivity and the
                 // budget had room); kept explicit rather than silently assumed.
                 reason = result.refused() ? "direct:risk-query-refused" : "direct:risk-query-empty";
             } else {
                 List<GridPosition> riskPath = result.path().get();
-                riskCost = cost(riskPath, field, fromPosition, unitsPerTick);
+                riskCost = cost(riskPath, hazards, fromPosition, unitsPerTick);
                 reason = choose(directCost, riskCost, riskPath.equals(direct), deadline);
                 if (reason.startsWith("risk-aware")) {
                     selected = riskPath;
@@ -363,7 +452,7 @@ final class RoutePolicy {
             reason = reason + ";deadline-infeasible";
         }
         return new Plan(Status.ROUTED, selected, kind, reason, threat.label(), threat.key(), deadline, directCost,
-                riskCost, budget.used() - before, nextCorner(selected));
+                riskCost, budget.used() - before, nextCorner(selected), smokeIds);
     }
 
     /**
@@ -396,23 +485,25 @@ final class RoutePolicy {
     }
 
     /**
-     * Costs one path: its length in cells, its summed risk extra cost over every entered
-     * cell (the start cell is not entered), and continuous-position travel ticks from
-     * {@code fromPosition} through every waypoint's cell center — the same travel
-     * measure the urgent-defuse deadline check uses.
+     * Costs one path: its length in cells, its summed risk extra cost (every hazard term,
+     * in list order) over every entered cell (the start cell is not entered), and
+     * continuous-position travel ticks from {@code fromPosition} through every waypoint's
+     * cell center — the same travel measure the urgent-defuse deadline check uses.
      *
      * @param path         the path, start inclusive
-     * @param field        the risk field
+     * @param hazards      the risk terms (exposure field, then own-team smoke if any)
      * @param fromPosition the mover's continuous position
      * @param unitsPerTick world units per tick
      * @return the cost breakdown
      */
-    Cost cost(List<GridPosition> path, RiskField field, Position fromPosition, double unitsPerTick) {
+    Cost cost(List<GridPosition> path, List<PathHazard> hazards, Position fromPosition, double unitsPerTick) {
         double cells = 0;
         double risk = 0;
         for (int i = 1; i < path.size(); i++) {
             cells += SpatialEvaluator.octile(path.get(i - 1), path.get(i));
-            risk += field.extraCost(path.get(i));
+            for (PathHazard hazard : hazards) {
+                risk += hazard.extraCost(path.get(i));
+            }
         }
         return new Cost(cells, risk, travelTicks(map, path, fromPosition, unitsPerTick));
     }

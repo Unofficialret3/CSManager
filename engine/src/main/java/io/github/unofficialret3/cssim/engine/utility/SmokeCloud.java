@@ -139,6 +139,37 @@ public final class SmokeCloud implements SightBlocker {
     }
 
     /**
+     * Returns whether this cloud is currently in its active (sight-blocking) window —
+     * landed, fully bloomed and not yet dissipated. Equivalent to {@link #isBlocked}
+     * answering {@code true} for {@link #center}.
+     *
+     * @return {@code true} while active
+     */
+    public boolean isActive() {
+        int ticksUntilActive = flightTicks + bloomTicks;
+        return elapsedTicks >= ticksUntilActive && elapsedTicks < ticksUntilActive + activeTicks;
+    }
+
+    /**
+     * Returns the radius, in cells, this cloud blocks sight within while active.
+     *
+     * @return the blocking radius in cells
+     */
+    public double radiusCells() {
+        return radiusCells;
+    }
+
+    /**
+     * Returns how many more ticks this cloud stays active from right now, counting the
+     * current tick: positive exactly while {@link #isActive} is {@code true}, else 0.
+     *
+     * @return the remaining active ticks, or 0 when not active
+     */
+    public int activeTicksLeft() {
+        return isActive() ? flightTicks + bloomTicks + activeTicks - elapsedTicks : 0;
+    }
+
+    /**
      * Returns how many ticks this cloud will remain active for, from right now — only
      * meaningful the tick {@link #justActivated} is {@code true}.
      *

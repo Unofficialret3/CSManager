@@ -116,8 +116,9 @@ class RouteExposureAcceptanceTest {
         StringBuilder text = new StringBuilder();
         text.append("# Route-policy active-map evidence (roadmap §2.1-D; Task 1 traces 3 and 4)\n");
         text.append("# Reproduce: ./gradlew :batch:test --tests '*RouteExposureAcceptanceTest'\n");
-        text.append("# risk = summed exposure extra cost (declared units); 'direct' = the plain shortest route the\n");
-        text.append("# pre-§2.1-D code would have taken for the same move; reduction/detour are selected vs direct.\n");
+        text.append("# risk = summed exposure + own-team-smoke extra cost (declared units); 'direct' = the plain\n");
+        text.append("# shortest route the pre-§2.1-D code would have taken for the same move; reduction/detour\n");
+        text.append("# are selected vs direct.\n");
         text.append(String.format(Locale.ROOT, "%-16s %6s %6s %6s %7s %9s %9s %7s %9s %9s %7s %5s %5s %5s %6s%n",
                 "fixture", "plans", "routed", "riskAw", "share", "dirRisk", "selRisk", "reduce", "dirCells", "selCells",
                 "detour", "ddln", "dDir", "inf", "q/plan"));

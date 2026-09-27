@@ -18,6 +18,7 @@ import io.github.unofficialret3.cssim.engine.core.RoundSimulator;
 import io.github.unofficialret3.cssim.engine.core.RoundState;
 import io.github.unofficialret3.cssim.engine.core.Side;
 import io.github.unofficialret3.cssim.engine.core.SpatialSnapshot;
+import io.github.unofficialret3.cssim.engine.core.TeamSmoke;
 import io.github.unofficialret3.cssim.engine.core.UtilityKind;
 import io.github.unofficialret3.cssim.engine.tactics.UtilityObjective;
 import io.github.unofficialret3.cssim.engine.utility.GrenadeFlight;
@@ -354,9 +355,12 @@ public final class TacticalAi implements RoundDriver {
 
     /** The route a player's mover is currently following (roadmap §2.1-D commitment):
      *  retained until its destination changes or a meaningful route-level invalidation
-     *  (a changed permitted threat reference, or an objective deadline the committed
-     *  risk-aware corridor would now miss) — never re-searched merely because a review ran. */
-    private record RouteCommitment(GridPosition destination, RoutePolicy.Kind kind, String threatKey) {
+     *  (a changed permitted threat reference, a new own-team smoke over the remaining
+     *  route, or an objective deadline the committed risk-aware corridor would now miss)
+     *  — never re-searched merely because a review ran. {@code ownSmokes} are the throw
+     *  ids of own-team smokes the committed plan already priced. */
+    private record RouteCommitment(GridPosition destination, RoutePolicy.Kind kind, String threatKey,
+            List<Integer> ownSmokes) {
     }
 
     /** A destination commitment whose last review found no legal routed destination:
@@ -1969,7 +1973,7 @@ public final class TacticalAi implements RoundDriver {
      *  targets (bomb/defuse cell), which never reserved one before §2.1-D either. */
     private void followUnreserved(Player player, GridPosition cell, RoutePolicy.Plan plan) {
         player.mover().followPath(plan.path());
-        routeCommitments.put(player.id(), new RouteCommitment(cell, plan.kind(), plan.threatKey()));
+        routeCommitments.put(player.id(), new RouteCommitment(cell, plan.kind(), plan.threatKey(), plan.ownSmokes()));
     }
 
     /** Whether {@code plan} is a routed plan starting at the player's current cell and
@@ -1988,7 +1992,8 @@ public final class TacticalAi implements RoundDriver {
      * "audit every tactical movement call"): zone realization, re-paths, Peek legs,
      * Reposition, plant, defuse and pickup all call this, and it draws its (at most two)
      * A* queries from the player's shared per-tick {@link RouteBudget}. The risk basis is
-     * {@link #routeThreat} — permitted information only. Caches the plan for diagnostics.
+     * {@link #routeThreat} plus the player's own team's active smokes ({@link
+     * #ownTeamSmokes}) — permitted information only. Caches the plan for diagnostics.
      *
      * @return the plan (never null); follow it only if {@link RoutePolicy.Plan#routed()}
      */
@@ -1998,7 +2003,7 @@ public final class TacticalAi implements RoundDriver {
         SpatialEvaluator.ThreatRef threat = routeThreat(player, round, now);
         RouteBudget budget = budget(player, now);
         RoutePolicy.Plan plan = routes().plan(budget, from, player.mover().position(), unitsPerTick(player), to,
-                threat, deadline, knownDirect);
+                threat, deadline, knownDirect, ownTeamSmokes(player));
         maxRouteQueriesObserved = Math.max(maxRouteQueriesObserved, budget.used());
         routePlans.put(player.id(), diagnostic(now, purpose, trigger, to, plan));
         return plan;
@@ -2012,8 +2017,11 @@ public final class TacticalAi implements RoundDriver {
             case NO_ROUTE -> "no-route";
             case BUDGET_REFUSED -> "budget-refused";
         };
+        String risk = plan.ownSmokes().isEmpty() ? plan.threat()
+                : plan.threat() + "+own-smoke:" + plan.ownSmokes().stream().map(String::valueOf)
+                        .collect(java.util.stream.Collectors.joining(","));
         return new SpatialSnapshot.RoutePlan(now, purpose, trigger, to, status, plan.kind().label(), plan.reason(),
-                plan.threat(), plan.deadline().present() ? Optional.of(plan.deadline().availableTicks()) : Optional.empty(),
+                risk, plan.deadline().present() ? Optional.of(plan.deadline().availableTicks()) : Optional.empty(),
                 plan.deadline().label(), Optional.ofNullable(plan.direct()).map(TacticalAi::diagnostic),
                 Optional.ofNullable(plan.riskAware()).map(TacticalAi::diagnostic), plan.queries(), plan.nextCorner(),
                 plan.path().size());
@@ -2026,7 +2034,9 @@ public final class TacticalAi implements RoundDriver {
     /**
      * Roadmap §2.1-D route-level invalidation of a destination the mover is already
      * heading to: the permitted threat reference the committed route was costed against
-     * changed (strong evidence), or the committed risk-aware corridor's remaining travel
+     * changed (strong evidence), an own-team smoke the committed plan did not price now
+     * covers a cell of the remaining route (once per smoke: the replan prices it), or
+     * the committed risk-aware corridor's remaining travel
      * would now miss the objective deadline (a deadline crossing — the replacement is
      * direct, so it invalidates once). A destination change, new call or bomb event
      * already arrive as a new commitment key. Checked only at reviews, so repeated
@@ -2041,6 +2051,18 @@ public final class TacticalAi implements RoundDriver {
         }
         if (!committed.threatKey().equals(routeThreat(player, round, now).key())) {
             return "threat-changed";
+        }
+        List<GridPosition> remainingRoute = null;
+        for (TeamSmoke smoke : ownTeamSmokes(player)) {
+            if (committed.ownSmokes().contains(smoke.throwId())) {
+                continue;
+            }
+            if (remainingRoute == null) {
+                remainingRoute = player.mover().remainingRoute(player.mover().remainingWaypointCount());
+            }
+            if (remainingRoute.stream().anyMatch(smoke::covers)) {
+                return "own-smoke";
+            }
         }
         if (committed.kind() == RoutePolicy.Kind.RISK_AWARE) {
             RoutePolicy.Deadline deadline = zoneDeadline(player, round, destination);
@@ -2063,6 +2085,16 @@ public final class TacticalAi implements RoundDriver {
         int bombId = bombCellId(round);
         SpatialProfile basis = player.side() == Side.CT && bombId >= 0 ? SpatialProfile.RETAKE : SpatialProfile.HOLD;
         return threatFor(player, basis, bombId, now);
+    }
+
+    /**
+     * The route's only dynamic hazard input: this player's own team's currently active
+     * smokes (spatial design: own/team utility may expose its cells and timing). Never
+     * enemy-thrown utility — that needs Task 5's facing-cone/LOS observation credit —
+     * and never fire, whose route preference stays behind its capability gate.
+     */
+    private List<TeamSmoke> ownTeamSmokes(Player player) {
+        return simulator == null ? List.of() : simulator.activeTeamSmokes(player.side());
     }
 
     /**

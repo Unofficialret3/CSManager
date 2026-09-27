@@ -238,6 +238,80 @@ class RoutePolicyTest {
                 new RoutePolicy.Deadline(0, "test")));
     }
 
+    /** Two identical corridors (rows 1 and 3) between (1,2) and (11,2), nothing else. */
+    private static GridMap twinCorridorMap() {
+        return GridMapLoader.load("""
+            {"mapId":"twin_corridors","cellSize":32,"width":13,"height":5,
+            "legend":{".":{"walkable":true,"blocksSight":false},"#":{"walkable":false,"blocksSight":true}},
+            "cells":["#############",
+                     "#...........#",
+                     "#.#########.#",
+                     "#...........#",
+                     "#############"],
+            "zoneLegend":{"#":null,".":null},
+            "zones":["#############",
+                     "#...........#",
+                     "#.#########.#",
+                     "#...........#",
+                     "#############"]}
+            """);
+    }
+
+    /** Own-team smoke is a route cost: with two otherwise identical corridors and no
+     *  threat reference (so static exposure is zero everywhere), an own smoke over the
+     *  corridor the direct query picked makes that corridor strictly costlier than the
+     *  identical clear one, and the clear one is selected; the same smoke over the other
+     *  corridor changes nothing. The term is bounded by {@link
+     *  RoutePolicy#OWN_SMOKE_COST_PER_CELL} per entered cell. */
+    @Test
+    void anOwnTeamSmokeMakesACorridorCostlierThanTheIdenticalClearOne() {
+        Setup s = setup(twinCorridorMap());
+        GridPosition from = new GridPosition(1, 2), to = new GridPosition(11, 2);
+        SpatialEvaluator.ThreatRef none = SpatialEvaluator.ThreatRef.none();
+        RoutePolicy.Plan clear = plan(s, new RouteBudget(), from, to, none, RoutePolicy.Deadline.NONE, null);
+        assertEquals("direct:no-threat-reference", clear.reason());
+        int row = clear.path().get(1).y();
+        int otherRow = row == 1 ? 3 : 1;
+        assertTrue(row == 1 || row == 3, clear.path().toString());
+        List<GridPosition> otherCorridor = new ArrayList<>(clear.path().stream()
+                .map(c -> c.y() == row ? new GridPosition(c.x(), otherRow) : c).toList());
+
+        TeamSmoke onRoute = new TeamSmoke(0, new PlayerId(9), new GridPosition(6, row), 1.5, 100);
+        RoutePolicy.OwnSmokeCover cover = new RoutePolicy.OwnSmokeCover(List.of(onRoute));
+        Position start = s.map().cellCenter(from);
+        RoutePolicy.Cost smoked = s.policy().cost(clear.path(), List.of(cover), start, 32.0);
+        RoutePolicy.Cost clean = s.policy().cost(otherCorridor, List.of(cover), start, 32.0);
+        assertEquals(clean.cells(), smoked.cells(), 1e-9, "identical lengths");
+        assertEquals(3 * RoutePolicy.OWN_SMOKE_COST_PER_CELL, smoked.risk(), 1e-9, "three covered cells entered");
+        assertEquals(0.0, clean.risk());
+        assertTrue(smoked.total() > clean.total(), "the smoked corridor is strictly costlier");
+
+        RouteBudget budget = new RouteBudget();
+        RoutePolicy.Plan avoided = s.policy().plan(budget, from, start, 32.0, to, none, RoutePolicy.Deadline.NONE, null,
+                List.of(onRoute));
+        assertEquals(RoutePolicy.Kind.RISK_AWARE, avoided.kind(), avoided.reason());
+        assertEquals("risk-aware:safer", avoided.reason());
+        assertEquals(2, budget.used(), "same shared budget, direct + risk-aware");
+        assertEquals(List.of(0), avoided.ownSmokes());
+        assertTrue(avoided.path().stream().noneMatch(onRoute::covers), avoided.path().toString());
+        assertTrue(avoided.path().stream().anyMatch(c -> c.y() == otherRow));
+        assertEquals(avoided.direct().cells(), avoided.riskAware().cells(), 1e-9, "no detour, just the twin");
+        assertEquals(smoked.risk(), avoided.direct().risk(), 1e-9);
+        assertEquals(0.0, avoided.riskAware().risk());
+
+        TeamSmoke elsewhere = new TeamSmoke(1, new PlayerId(9), new GridPosition(6, otherRow), 1.5, 100);
+        RoutePolicy.Plan untouched = s.policy().plan(new RouteBudget(), from, start, 32.0, to, none,
+                RoutePolicy.Deadline.NONE, null, List.of(elsewhere));
+        assertEquals(clear.path(), untouched.path(), "a smoke off the route changes nothing");
+        assertEquals("direct:no-threat-reference", untouched.reason());
+
+        for (int y = 0; y < 5; y++)
+            for (int x = 0; x < 13; x++) {
+                double c = new RoutePolicy.OwnSmokeCover(List.of(onRoute, onRoute)).extraCost(new GridPosition(x, y));
+                assertTrue(c == 0 || c == RoutePolicy.OWN_SMOKE_COST_PER_CELL, "bounded, not additive: " + c);
+            }
+    }
+
     // ---- Unit level: A* correctness preserved ------------------------------------------
 
     /** Diagonal corners: risk-aware routes obey the same no-corner-cutting rule. At the
@@ -505,15 +579,25 @@ class RoutePolicyTest {
     /** Information invariance (hard requirement): with equal permitted information, a
      *  changed hidden enemy position and changed unseen hazards — an enemy molotov burning
      *  on the very corridor the CT will take and an enemy smoke over the lane, all out of
-     *  its sight — produce the identical route plan, path and movement. */
+     *  its sight — produce the identical route plan, path and movement.
+     *
+     *  <p>Variants 3 and 4 exercise the belief branch of the threat reference: the CT holds
+     *  the identical COMM belief (enemy 3 in MID, same tick and confidence) while enemy 3
+     *  is actually sealed in pocket Q in one world and pocket P in the other — so a route
+     *  that filtered, weighted or located beliefs by the believed enemy's real state would
+     *  diverge. (Alive-versus-dead is not a valid hidden pair here: a death is public and
+     *  {@code RoundSimulator} clears every belief about the victim, so it changes the
+     *  permitted information too.) */
     @Test
     void equalPermittedInformationWithChangedHiddenEnemiesAndUnseenHazardsGivesIdenticalRoutes() {
         List<Object> plans = new ArrayList<>();
         List<List<GridPosition>> trajectories = new ArrayList<>();
-        for (int variant = 0; variant < 3; variant++) {
+        ZoneId mid = new ZoneId("MID");
+        for (int variant = 0; variant < 5; variant++) {
             var f = new Fixture(corridorMap(true));
             f.add(1, Side.T, 23, 0);
-            var hidden = variant == 1 ? f.add(3, Side.T, 1, 7) : f.add(3, Side.T, 7, 7); // pocket P or Q
+            boolean inP = variant == 1 || variant == 4;
+            var hidden = inP ? f.add(3, Side.T, 1, 7) : f.add(3, Side.T, 7, 7); // pocket P or Q
             var ct = f.add(2, Side.CT, CT_START.x(), CT_START.y());
             f.start(42, 20, 400, weights(Map.of("Hold", "distanceConfidence")));
             f.tactical.applyGameplanZoneCall(ct.id(), CT_SPAWN);
@@ -529,22 +613,83 @@ class RoutePolicyTest {
                 assertTrue(flight < 40 && 40 < flight + io.github.unofficialret3.cssim.engine.utility.MolotovFire.ACTIVE_TICKS,
                         "the unseen fire is physically burning on the corridor when the route is planned");
             }
+            EnemyBelief call = new EnemyBelief(hidden.id(), mid, f.sim.currentTick(), 1.0, InfoSource.COMM);
+            if (variant >= 3) {
+                f.sim.beliefStateOf(ct.id()).update(call);
+            }
             f.tactical.applyGameplanZoneCall(ct.id(), A_SITE);
             for (int i = 0; i < 6; i++) {
                 f.ticks(1);
                 trajectory.add(f.cellOf(ct));
             }
-            assertTrue(f.sim.beliefStateOf(ct.id()).allBeliefs().isEmpty(), "nothing hidden was perceived");
             var plan = f.tactical.routePlanFor(ct.id()).orElseThrow();
-            assertEquals("risk-aware", plan.kind(), "routes through the (unseen) burning weave");
+            if (variant < 3) {
+                assertTrue(f.sim.beliefStateOf(ct.id()).allBeliefs().isEmpty(), "nothing hidden was perceived");
+                assertEquals("risk-aware", plan.kind(), "routes through the (unseen) burning weave");
+            } else {
+                assertEquals(List.of(call), f.sim.beliefStateOf(ct.id()).allBeliefs(),
+                        "only the identical permitted call, nothing hidden perceived");
+                assertEquals("belief:MID", plan.threat(), "the belief branch is exercised");
+            }
             plans.add(plan);
             plans.add(ct.mover().remainingRoute(SpatialSnapshot.MAX_ROUTE_CELLS));
             trajectories.add(trajectory);
         }
         assertEquals(plans.subList(0, 2), plans.subList(2, 4), "hidden enemy moved");
         assertEquals(plans.subList(0, 2), plans.subList(4, 6), "unseen fire and smoke");
+        assertEquals(plans.subList(6, 8), plans.subList(8, 10), "same belief, hidden believed enemy moved");
         assertEquals(trajectories.get(0), trajectories.get(1));
         assertEquals(trajectories.get(0), trajectories.get(2));
+        assertEquals(trajectories.get(3), trajectories.get(4));
+    }
+
+    /** Own-team smoke reaches routing through TacticalAi, enemy smoke does not. The same
+     *  smoke thrown onto the covered weave from sealed pocket Q changes the CT's route only
+     *  when a teammate threw it: an enemy's identical, unseen smoke leaves plan, route and
+     *  movement identical to the no-smoke world. Rosters are paired per side of the
+     *  pocket player so both comparisons differ in exactly the smoke. */
+    @Test
+    void ownTeamSmokeChangesTheRouteWhileAnIdenticalEnemySmokeDoesNot() {
+        GridPosition smokeAt = new GridPosition(13, 5);
+        List<List<Object>> worlds = new ArrayList<>();
+        for (int variant = 0; variant < 4; variant++) {
+            boolean teammate = variant >= 2, smoke = variant % 2 == 1;
+            var f = new Fixture(corridorMap(true));
+            f.add(1, Side.T, 23, 0);
+            var pocket = f.add(3, teammate ? Side.CT : Side.T, 7, 7);
+            var ct = f.add(2, Side.CT, CT_START.x(), CT_START.y());
+            f.start(42, 20, 400, weights(Map.of("Hold", "distanceConfidence")));
+            f.tactical.applyGameplanZoneCall(ct.id(), CT_SPAWN);
+            if (smoke) {
+                f.sim.throwSmoke(pocket.id(), smokeAt);
+            }
+            f.ticks(40);
+            assertEquals(smoke && teammate ? 1 : 0, f.sim.activeTeamSmokes(Side.CT).size(), "variant " + variant);
+            f.tactical.applyGameplanZoneCall(ct.id(), A_SITE);
+            List<GridPosition> trajectory = new ArrayList<>();
+            for (int i = 0; i < 6; i++) {
+                f.ticks(1);
+                trajectory.add(f.cellOf(ct));
+            }
+            assertTrue(f.sim.beliefStateOf(ct.id()).allBeliefs().isEmpty(), "nothing hidden was perceived");
+            assertTrue(f.sim.beliefStateOf(ct.id()).utilityBeliefs().isEmpty(), "no enemy utility observed");
+            var plan = f.tactical.routePlanFor(ct.id()).orElseThrow();
+            worlds.add(List.of(plan, ct.mover().remainingRoute(SpatialSnapshot.MAX_ROUTE_CELLS), trajectory));
+        }
+        assertEquals(worlds.get(0), worlds.get(1), "an unseen enemy smoke never affects the route");
+        var clear = (SpatialSnapshot.RoutePlan) worlds.get(2).get(0);
+        var smoked = (SpatialSnapshot.RoutePlan) worlds.get(3).get(0);
+        assertEquals("static:enemy-spawn", clear.threat());
+        assertEquals("static:enemy-spawn+own-smoke:0", smoked.threat());
+        assertNotEquals(worlds.get(2).get(1), worlds.get(3).get(1), "own smoke re-routes: " + clear + " / " + smoked);
+        @SuppressWarnings("unchecked")
+        List<GridPosition> smokedRoute = (List<GridPosition>) worlds.get(3).get(1);
+        TeamSmoke cloud = new TeamSmoke(0, new PlayerId(3), smokeAt,
+                io.github.unofficialret3.cssim.engine.utility.SmokeCloud.RADIUS_CELLS, 1);
+        @SuppressWarnings("unchecked")
+        List<GridPosition> clearRoute = (List<GridPosition>) worlds.get(2).get(1);
+        assertTrue(smokedRoute.stream().filter(cloud::covers).count() < clearRoute.stream().filter(cloud::covers).count(),
+                "fewer smoked cells: " + clearRoute + " vs " + smokedRoute);
     }
 
     /** The route policy draws no randomness: an exposed-lane map (risk-aware route) and a

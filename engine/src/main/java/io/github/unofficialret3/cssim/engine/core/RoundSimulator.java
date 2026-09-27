@@ -350,6 +350,30 @@ public final class RoundSimulator {
     public List<UtilityProgress> friendlyUtility(Side side) {
         return utilityProgress.stream().filter(p -> playerById(p.thrower()).side()==side).toList();
     }
+    /**
+     * Returns every currently active smoke thrown by a member of {@code side}, as
+     * immutable snapshots in throw order (spatial design: own/team utility may expose its
+     * cells and timing). Smoke thrown by the other side is never included, whatever the
+     * observer can see — enemy utility needs actual observation credit, which this does
+     * not grant. Smokes not thrown through {@link #throwSmoke} (e.g. blockers a test
+     * passed at construction) have no owner and are excluded.
+     *
+     * @param side the observing team
+     * @return this team's active smokes, possibly empty, never null
+     */
+    public List<TeamSmoke> activeTeamSmokes(Side side) {
+        List<TeamSmoke> smokes = new ArrayList<>();
+        for (Map.Entry<SmokeCloud, Integer> entry : smokeIdentities.entrySet()) {
+            SmokeCloud smoke = entry.getKey();
+            PlayerId thrower = utilityProgress.get(entry.getValue()).thrower();
+            if (smoke.isActive() && playerById(thrower).side() == side) {
+                smokes.add(new TeamSmoke(entry.getValue(), thrower, smoke.center(), smoke.radiusCells(),
+                        smoke.activeTicksLeft()));
+            }
+        }
+        return List.copyOf(smokes);
+    }
+
     /** Emits deterministic tactical diagnostics on the existing stream.
      * @param side own team
      * @param player recipient, or null for team-level decisions

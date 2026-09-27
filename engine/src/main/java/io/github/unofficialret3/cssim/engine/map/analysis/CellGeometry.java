@@ -3,7 +3,7 @@ package io.github.unofficialret3.cssim.engine.map.analysis;
 /**
  * The exhaustive static geometric facts {@link SpatialAtlas} records for one walkable
  * cell (roadmap §2.1-B) — deliberately geometry only: no action, role weight, hazard
- * or damage-modifier value ever lives here. A cell's {@link #cover()} bit is a
+ * or damage-modifier value ever lives here. A cell's {@link #FLAG_COVER} bit is a
  * physical fact ("sight-blocking and walkable"), not a promise of reduced damage; the
  * action evaluator (Task 3+) alone turns geometry into desirability.
  *

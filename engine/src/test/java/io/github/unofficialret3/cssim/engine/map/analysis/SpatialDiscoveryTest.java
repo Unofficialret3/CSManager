@@ -105,6 +105,54 @@ class SpatialDiscoveryTest {
         assertEquals("objective-unreachable", result.fallbackReason());
     }
 
+    /**
+     * Reproduces the "shortlist-empty" fallback branch: {@code inspected} is shared
+     * across the support-anchor loop and the zone-member loop, so feeding {@link
+     * DiscoveryQuery#supportAnchors()} with {@link SpatialDiscovery#MAX_INSPECTED}
+     * entries belonging to a different (illegal) connectivity component exhausts the
+     * inspection budget before the zone-member loop runs a single iteration, leaving
+     * {@code candidates} empty while {@link SpatialObjectives#firstReachable} (which
+     * doesn't consume the inspected budget) still finds a real fallback.
+     */
+    @Test
+    void exhaustingInspectedBudgetOnIllegalSupportAnchorsYieldsShortlistEmptyFallback() {
+        // 1x12 corridor (row 0) identical to fixture(), plus a walled-off row 1 (all
+        // non-walkable) and a single isolated walkable cell in row 2 - its own
+        // connectivity component, disconnected from the corridor both orthogonally and
+        // diagonally by row 1's walls.
+        Cell[][] cells = new Cell[3][12];
+        for (int x = 0; x < 12; x++) {
+            ZoneId zone = x == 0 ? SPAWN : (x >= 6 && x <= 10) ? SITE : null;
+            cells[0][x] = new Cell(true, false, zone, false);
+            cells[1][x] = new Cell(false, true, null, false);
+            cells[2][x] = new Cell(false, true, null, false);
+        }
+        cells[2][0] = new Cell(true, false, null, false); // isolated, own component
+        GridMap map = GridMapLoader.loadForTesting(new MapId("discovery-shortlist-empty"), 32, 12, 3, cells);
+        SpatialAtlas atlas = SpatialAtlasComputer.compute(map);
+        SpatialObjectives objectives = SpatialObjectives.compute(map, atlas);
+
+        int observerId = atlas.cellId(new GridPosition(0, 0));
+        int illegalAnchorId = atlas.cellId(new GridPosition(0, 2));
+        assertNotEquals(atlas.component(observerId), atlas.component(illegalAnchorId),
+                "the anchor cell must belong to a different connectivity component than the observer");
+
+        List<Integer> illegalAnchors = java.util.Collections.nCopies(SpatialDiscovery.MAX_INSPECTED, illegalAnchorId);
+        var query = new DiscoveryQuery(observerId, SITE, -1, List.of(), illegalAnchors, 32);
+        DiscoveryResult result = SpatialDiscovery.discover(atlas, objectives, query);
+
+        assertEquals(SpatialDiscovery.MAX_INSPECTED, result.inspectedEntries());
+        assertEquals("shortlist-empty", result.fallbackReason());
+        int expectedFallback = objectives.firstReachable(SITE, atlas.component(observerId));
+        assertTrue(expectedFallback >= 0, "the corridor's SITE must be reachable from the observer's component");
+        assertEquals(expectedFallback, result.fallbackId());
+        // The exhausted-budget shortlist itself found nothing legal; the only entry in
+        // the final result is the component-aware fallback, not the illegal anchor.
+        assertEquals(List.of(expectedFallback), result.candidateIds());
+        assertTrue(objectives.contains(SITE, result.fallbackId()),
+                "the fallback must be a real reachable SITE cell, not the illegal anchor");
+    }
+
     @Test
     void exactExhaustiveScanAgreesWithDiscoveryOnFullyReachableSite() {
         Fixture f = fixture();

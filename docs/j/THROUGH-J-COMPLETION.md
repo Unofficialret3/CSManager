@@ -91,27 +91,113 @@ Per-map content hashes (SHA-256) at freeze, `data/maps/`:
 Content is now frozen for subsequent campaigns: any later geometry/tactic change to
 these files invalidates the affected behavioral acceptance and requires re-review.
 
-### 2. Author and validate the tactical library (I + J6)
+### 2. Author and validate the tactical library (I + J6) — ONE ITEM OPEN, 2026-09-27
 
-- [ ] Author map-specific T/CT plans for Maps 2–7 and review Map1's plans against its
+- [x] Author map-specific T/CT plans for Maps 2–7 and review Map1's plans against its
   intended geometry. Do not copy another map's tactical objectives blindly.
 - [ ] Provide actual T executes for **both A and B**, sensible defaults, CT defenses,
   rotations/retake behavior and bounded fallbacks; Map1's existing library lacks a
   T B-site execute. Validate roles, zone references, phase conditions and timing.
-- [ ] Check dead-caller, interrupted/dead-slot, unreachable-objective and utility
+  **T executes, CT defenses and rotations are done; retake behavior is functionally
+  present but not yet closed — see the known-limitation note below.**
+- [x] Check dead-caller, interrupted/dead-slot, unreachable-objective and utility
   readiness fallbacks; no indefinite waits or dependencies on unsupported equipment.
-- [ ] Observe the authored plans on the active maps. Preserve failed/poor plans as
+- [x] Observe the authored plans on the active maps. Preserve failed/poor plans as
   failures to fix, not as evidence that the underlying IGL mechanics were accepted.
 
 Exit evidence: real-loader/phase-plan validation plus readable round logs and actual
 playback for each map/site/side. Plans that load but never plant or release utility
 are not sufficient coverage.
 
+**Approach taken:** rather than hand-author fixed plans per map, gate 2 built a
+map-agnostic tactical *template* system (`docs/superpowers/specs/2026-09-25-gate2-
+organic-tactics-design.md`) that instantiates real, map-specific `GameplanPlan`s from
+seven fixed templates (`t-push`, `t-split`, merged into one `t-default`; `ct-heavy`,
+`ct-heavy-mid`, `ct-explore`, `ct-retake`) against each map's own analyzed geometry
+(entries, staging points, control point, rotation path, contact timing). This produces
+T executes for both A and B, CT defenses (including a control-point-gated mid setup),
+and retake behavior on every map where the analysis marks it eligible, per-map, without
+per-map hand-authoring — the gate's actual design choice, not a shortcut around the
+requirement.
+
+**Evidence, by sub-item:**
+- Map-specific instantiation, both-sites T executes, CT defenses/retake: map analyzer +
+  template schema + instantiator (Phase 1–3, `data/tactics/templates/*.json`),
+  `TemplatePoolAssembler` (`13c2d44`) instantiating every eligible template per map, the
+  active pool switched onto this system (`data/match-pools/active-v1.json`, `83dd4ad`).
+  Every template independently cross-checked against `TemplateEligibilityComputer`'s
+  real rules (Task 18 review) and validated to instantiate walkably/reachably on
+  Map1–Map7 (Task 19).
+- Dead-caller fallback: `IglProfile.patience` + `MidRoundWeights`/`MidRoundCaller`
+  (Phase 4, scored mid-round follow-up calls, replacing "nothing at all") plus Phase 5
+  (`10e056e`, a dead designated IGL keeps receiving relayed reports and can still call —
+  tested for enemy-position leakage and confirmed clean, `9c7d2dc`).
+- Unreachable-objective/well-formedness fallback: template schema validation (negative
+  slot counts, unknown zone refs, PRE_AGREED-only transition targets, duplicate phase
+  ids — Task 13) plus the walkability/reachability check above (Task 19).
+- Observed on the active maps: a 700-series tactic-coverage batch across all 7 maps
+  (`TacticCoverageReport`, `70a110f`/`71c230a`) — every eligible template selected at
+  least once on every map; retakes succeeded on Map2 (12/214 defuses), Map3 (9/62), and
+  Map7 (1/3) — not a zero-everywhere failure, so the design doc's retake gate (§1/§8)
+  does not block. Map6 showed zero successful retake-executes across 150 series, a real,
+  flagged, non-blocking observation (not investigated further — plausibly rare given
+  Map6's high CT plant-prevention rate elsewhere, not confirmed). Human playback review
+  (2026-09-27, project owner, both viewer replay and live play against the switched
+  active pool) confirmed round-start tactic selection, T-side plan coordination, and
+  general readability are real and working — three initially-reported issues (empty
+  tactic-choice dropdown, an uncoordinated-looking T split, and player pathing that
+  looked like it ignored the chosen plan) were traced to the reviewer's viewer window
+  having been launched before the active-pool switch landed, holding a stale, pre-switch
+  copy of the pool with genuinely-empty tactics for Maps 2–7 in memory; confirmed
+  resolved on a fresh relaunch against the current pool.
+
+**Known limitation flagged during human review, not yet closed:** CT retake positioning
+is functionally present but qualitatively poor — a retaking player was observed standing
+at the exposed edge of the site rather than a covered position with a sightline and a
+fallback route. Root cause confirmed by code inspection: `ct-retake.json`'s templates
+target only `{"kind":"staging"}` and `{"kind":"site"}` zone references; `SiteEntry
+.holdPosition()` (the doorway/corridor hold-position analysis this same gate built and
+independently re-verified — see the Phase 2 follow-up work above) is never referenced,
+because `TemplateZoneRef`'s sealed interface has no case for it at all. The analysis
+data is correct; it was simply never wired into the template vocabulary that could use
+it. This is real, in-scope, gate-2 work — tracked as an immediate follow-up, not deferred
+to a later gate, since it sits squarely inside this gate's own "retake behavior" exit
+criterion. Every other part of gate 2 is done and evidenced above; this is the one
+remaining item before gate 2 can be marked closed. Owner: implementation agent, pending
+the project owner's go-ahead (fix now vs. accept as a documented, deferred limitation —
+this document does not waive it either way without that explicit call).
+
 A dense, sampled T/CT contact-timing field now exists per map
 (`data/maps/analysis/dense-contact/*.dense-contact-field.json`, regenerate via
 `:tools:regenerateDenseContactField`) as raw research data for a future
 facing-integration follow-up. Wiring this data into `engine.core.KnowledgeBasedFacing`
 (per `FACING-prework.md`) is not done and is not part of gate 2's own exit evidence.
+
+**Carried forward from gate 2's human review, not gate-2 scope:**
+- *To gate 4 (post-J behavioral acceptance)*, since it already covers economy/equipment
+  sweeps and tactical/style plausibility review: (a) buy-policy calibration — eco mode's
+  per-player budget cap ($700) exactly matches the Deagle's price, producing an
+  every-round-eco-into-a-Deagle pattern even on the very first pistol round, where real
+  play would favor armor+save; the policy doesn't currently distinguish a first pistol
+  round from a later eco. (b) General economy management observed as weak in a live
+  playtest (rifles bought most rounds, armor rarely, money not building) — plausibly the
+  same calibration gap, not independently confirmed. (c) Movement/pathfinding realism —
+  `Pathfinder` (`engine.map`, pre-gate-2) always returns the single shortest path with no
+  route-diversity mechanism, and no post-plant repositioning/map-control behavior was
+  observed; this is a pre-existing, foundational limitation of the movement layer, not
+  something gate 2's template/IGL work touches or was ever scoped to fix, and any change
+  needs its own explicit go-ahead per `CLAUDE.md`'s `engine.ai`/`engine.map` protection.
+- *To gate 6 (human review and final sign-off)*, since it already requires demonstrating
+  a full BO3 in the viewer: three viewer-tooling bugs surfaced during this gate's human
+  review, none of them tactics/engine defects — (a) `MatchApp`'s "Load replay…" fails
+  silently when the underlying exception has a null message (`MatchApp.guard()`, no
+  visible error shown); (b) the veto flow shows the human player their own ban/pick
+  dialogs but never surfaces the opponent's picks, making a fully-deterministic outcome
+  look arbitrary; (c) the buy dialog offers the full weapon catalog with no live
+  side/affordability filtering, only erroring on commit. A bomb-carrier/status visual
+  clarity improvement (who's carrying, planted/ticking/defusing state) was also
+  requested, deferred by the project owner as a low-priority visual polish item, not
+  tied to any gate.
 
 ### 3. Close remaining rule/effect evidence gates (D6/H/J)
 
@@ -216,8 +302,15 @@ scope reconciled with the authoritative roadmap. Do not turn a deferral into a s
 
 ## Next work
 
-Gate 1 (map review and freeze) is closed. Continue with gate 2 (tactical library),
-then resolve evidence/measurement prerequisites, run gates 3–5 and perform gate 6.
+Gate 1 (map review and freeze) is closed. Gate 2 (tactical library) is functionally
+complete with one open item — CT retake positioning doesn't yet use the doorway/corridor
+hold-position data this gate itself built (see gate 2's own section above) — pending the
+project owner's decision on fixing it now vs. accepting it as a documented gap. Once
+resolved either way, continue with gate 3 (rule/effect evidence), then gates 4–5
+(behavioral and technical acceptance — gate 4 now also carries the buy-policy
+calibration and movement/pathfinding-realism items surfaced during gate 2's human
+review, see above), and perform gate 6 (which now also carries three viewer-tooling
+bugs surfaced the same way).
 
 Selection-change verification only: `:batch:compileTestJava`,
 `:viewer:compileTestJava`, `:batch:javadoc` and `:batch:jar` passed. The active

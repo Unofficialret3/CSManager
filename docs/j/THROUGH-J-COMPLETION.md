@@ -1,9 +1,18 @@
 # What remains before roadmap A–J can be called complete
 
-Status: 2026-09-25. This is the consolidated closure checklist for **everything through
+Status: 2026-09-27. This is the consolidated closure checklist for **everything through
 Block J, including J**, not just J-11. `roadmap.md` remains authoritative. Completed
 implementation and successful diagnostic runs do not close unmet behavioral or human
 acceptance criteria. No acceptance criterion is waived by this document.
+
+**Scope update (project owner, 2026-09-27):** gate 2 is reopened for spatial AI
+(cell evaluation, tactical destinations, routes and facing). Its original tactical
+library work remains completed; the new work and its downstream acceptance are open.
+Documentation flag **`revaluatingPathfindingFacing`** refers to the
+[detailed assessment](revaluatingPathfindingFacing.md) for rationale, source inspection,
+examples and cost estimates. This checklist owns required work; the assessment is
+supporting documentation, not a second completion plan. Optional learning/LOD proposals
+in that assessment are not prerequisites for J.
 
 ## Current baseline
 
@@ -43,9 +52,10 @@ assume old and new hashes are directly comparable when they are not.
 These are the user's maps; **reviewed and approved for freeze on 2026-09-25** — see
 gate 1 below for the human sign-off, per-map hashes and known limitations. Their
 editor IDs currently read `untitled`; explicit pool IDs Map1–Map7 remap loaded copies
-without rewriting authored files. Map1 retains its existing six tactics; Maps 2–7 have
-empty tactic lists awaiting map-specific authoring. Empty lists are not an assertion of
-tactical completeness (gate 2, still open). Ordinary runtime validation remains enabled.
+without rewriting authored files. The initial Map1-only authored library has since been
+replaced as the active pool's approach by map-specific template instantiation on all
+seven maps (original gate-2 closure below). The spatial follow-up remains open.
+Ordinary runtime validation remains enabled.
 
 The old diagnostic pool is retained explicitly via `--config diagnostic` and for
 regression/CI acceptance tooling. None of its geometry, gameplay or hash evidence is
@@ -91,7 +101,10 @@ Per-map content hashes (SHA-256) at freeze, `data/maps/`:
 Content is now frozen for subsequent campaigns: any later geometry/tactic change to
 these files invalidates the affected behavioral acceptance and requires re-review.
 
-### 2. Author and validate the tactical library (I + J6) — CLOSED 2026-09-27
+### 2. Tactical library and spatial AI (F/I/J6) — REOPENED 2026-09-27
+
+The original library scope below was closed on 2026-09-27. Preserve its checked items
+and historical evidence; they do not close the newly required spatial work in §2.1.
 
 - [x] Author map-specific T/CT plans for Maps 2–7 and review Map1's plans against its
   intended geometry. Do not copy another map's tactical objectives blindly.
@@ -152,7 +165,7 @@ requirement.
   copy of the pool with genuinely-empty tactics for Maps 2–7 in memory; confirmed
   resolved on a fresh relaunch against the current pool.
 
-**Known, accepted limitation (project owner, 2026-09-27):** CT retake positioning is
+**Previously accepted limitation (original closure, 2026-09-27; now targeted by §2.1):** CT retake positioning is
 functionally present but qualitatively poor — a retaking player was observed standing at
 the exposed edge of the site rather than a covered position with a sightline and a
 fallback route. Root cause confirmed by code inspection: `ct-retake.json`'s templates
@@ -166,15 +179,138 @@ the project owner explicitly chose to accept it as a documented limitation rathe
 fix it now, wanting to consider a related, similar change first before committing to an
 approach here. Not waived silently: recorded here so a future pass (gate-2 follow-up, or
 whatever the project owner's related consideration turns into) has the exact root cause
-without re-deriving it.
+without re-deriving it. The subsequent scope update now requires fixing and reviewing
+this behavior; the earlier acceptance is not an exemption from the reopened gate.
 
 A dense, sampled T/CT contact-timing field now exists per map
 (`data/maps/analysis/dense-contact/*.dense-contact-field.json`, regenerate via
 `:tools:regenerateDenseContactField`) as raw research data for a future
 facing-integration follow-up. Wiring this data into `engine.core.KnowledgeBasedFacing`
-(per `FACING-prework.md`) is not done and is not part of gate 2's own exit evidence.
+(per `FACING-prework.md`) was not part of the original gate-2 exit evidence. The new
+work must evaluate its usefulness, not assume sampled contacts are production priors
+or require loading these raw research files directly.
 
-**Carried forward from gate 2's human review, not gate-2 scope:**
+#### 2.1 Required spatial follow-up — `revaluatingPathfindingFacing`
+
+Implement in the following order, with observable, reviewable slices. Keep the existing
+team planner, belief system, role/disposition model, additive Gaussian action noise,
+combat timing and authoritative movement/LOS rules. Preserve gate 1's geometry freeze.
+This is an extension of the spatial decision layer, not a wholesale AI replacement.
+
+**A. Baseline, contracts and diagnostics**
+
+- [ ] Freeze source/content and retain reproducible retake, post-plant, exposed-route
+  and poor-facing traces. Record full-match CPU/wall time and memory before changing
+  behavior; separate cold loading/building from warm simulation. Predeclare a bounded
+  runtime/memory budget for the slices, rather than accepting any overhead afterward.
+- [ ] Define the ownership contract: received call/role and permitted information →
+  action → candidate positions and route costs → committed destination/route intent →
+  movement and attention. Specify action legality, objective deadlines, review cadence,
+  strong-event invalidation and fallback behavior. Keep movement/turning/perception on
+  ticks; more frequent spatial reviews are a behavior/cost change, not assumed savings.
+- [ ] Expose destination candidates, selected route/attention anchor, score components,
+  evidence sources and rejection/switch reasons in readable diagnostics and a viewer
+  overlay. Diagnostics must not consume RNG or change decisions.
+
+**B. Exhaustive static cell atlas**
+
+- [ ] Extend the existing map-analysis approach with stable IDs and coverage of **every
+  walkable cell** on Map1–Map7, including unzoned/disconnected and walkable-but-sight-
+  blocking cells. Record connectivity and unsupported/degenerate cases explicitly.
+- [ ] Derive directional exposure/cover opportunities, visible approaches and occlusion
+  boundaries, useful sightline ranges, local clearance, escape connectivity and
+  objective/rotation travel features. Separate geometric facts from role-dependent
+  desirability; neither nearby walls nor the existing `cover` flag grants a damage buff.
+- [ ] Provide bounded spatial/approach queries for candidate discovery. Reuse the
+  authoritative LOS and no-corner-cutting rules; validate approximation shortlists
+  against exact queries. Do not require all-pairs routes or a cell × situation policy
+  table. If full static visibility caching is chosen, explicitly revise the facing
+  prework's initial-scope decision and preserve authoritative live dynamic LOS.
+- [ ] Add schema/analyzer versions, geometry-content hashes and movement/LOS assumptions
+  to runtime artifacts; define rejection or explicit deterministic fallback for missing,
+  malformed or stale data. Pool IDs or authored `untitled` IDs alone are insufficient.
+  Pin artifact identity in replay provenance or guarantee exact reconstruction.
+- [ ] Keep expensive generation offline and immutable indexes reusable across matches;
+  bound runtime allocations/caches. Sampled dense-contact timing remains a static
+  opportunity estimate, not enemy occupancy or a learned probability. Validate/version
+  any data promoted from the unstamped research files.
+
+**C. Tactical destination selection**
+
+- [ ] Replace nearest-zone-edge/farthest-in-zone selection with a bounded, explainable
+  position scorer, starting with Hold/CT retake and Reposition. Include objective value,
+  directional exposure, useful angles, support/trade opportunity, escape, role fit,
+  travel cost and teammate redundancy. Preserve hard legality/reachability constraints.
+- [ ] Evaluate route feasibility/cost with the destination; avoid A* per map cell per
+  review. Keep deterministic fallback discovery when the shortlist fails and compare
+  shortlists with an exhaustive offline reference to detect missed useful positions.
+- [ ] Repair retake positioning through usable hold/approach geometry and an explicit
+  transition to entry/defuse as evidence or deadlines require. Connect existing
+  `SiteEntry.holdPosition()` where appropriate or document its replacement; merely
+  exposing it in template syntax does not prove the behavioral fix.
+- [ ] Extend the shared destination contract to the remaining applicable zone actions,
+  including push/rotate/fallback/trade, and implement meaningful post-plant bomb-defense
+  repositioning and map-control positioning. Preserve dedicated plant/defuse/pickup
+  targets and locks. Being anywhere in a zone is not sufficient tactical completion.
+- [ ] Use soft teammate reservations/coverage and switching margins to avoid stacking
+  and oscillation without making a full zone unreachable. Normalize/cap scoring terms;
+  review candidate-count effects on existing decision noise instead of silently adding
+  a second randomness or attribute mechanism.
+
+**D. Route policy and execution**
+
+- [ ] Retain deterministic A* correctness while supporting declared time/risk costs from
+  beliefs, observed hazards and teammate context. Audit every movement entry point:
+  existence of a hazard-aware overload is not evidence callers use it. Use nonnegative
+  costs and an admissible heuristic; add directional edge costs only where needed.
+- [ ] Select bounded, meaningfully different corridors/waypoints when topology and
+  intent justify them. Commit to routes and replan on meaningful changes; do not use
+  random tie-breaking or forced detours as a proxy for tactical variety.
+- [ ] Respect urgency: prefer a viable direct route when a safer detour misses the
+  objective deadline. Keep physical hazards distinct from what the player knows about
+  them; route preference must not reveal unseen utility. Fire-policy activation remains
+  subject to the conditional capability gates below.
+
+**E. Facing integration**
+
+- [ ] Share static approach features with position evaluation and supply actual route
+  preview/next-corner intent to attention. Rank a bounded set of useful angles from
+  beliefs, objective, recent observation and pre-turn teammate coverage; do not store
+  one universal best direction per cell.
+- [ ] Preserve approach identity/attention across movement where geometrically valid;
+  retain dwell/switch hysteresis and timely evidence interrupts. Represent multiple
+  plausible routes for coarse enemy reports without multiplying one belief across
+  samples or treating a shortest path as certainty.
+- [ ] Keep observable-target tracking, physical turn limits and the existing perception
+  order. Credit actual cone/LOS observation, not desired gaze. Restrict dynamic hazard
+  preference inputs to permitted observations; real blockers still govern detection.
+  No hidden target tracking, extra reaction delay or second GameSense combat bonus.
+
+**F. Controlled integration acceptance**
+
+- [ ] Verify directional-cover alternatives, useful escape/support positions, urgent
+  retakes, post-plant defense, longer-safe versus shorter-exposed routes, single-route
+  maps, disconnected regions, diagonal corners, corner approach and retreat-facing.
+- [ ] Prove information invariance for changed hidden enemies/unseen hazards with equal
+  permitted information; verify smoke, blindness and teammate coverage without shared
+  angle abandonment. Verify objective completion and no indefinite safe-position waits.
+- [ ] Check stable enumeration and the single match RNG, cold/warm-cache equivalence,
+  diagnostics on/off equivalence, replay and serial/parallel-independent-match agreement
+  for each slice. New behavior may change old hashes; current-version determinism may not.
+- [ ] Review active-map traces across sites/sides and intended roles; show that the
+  retained poor-position examples improve without hiding regressions. Record slice
+  performance against A's declared budget and update the former retake limitation with
+  evidence. Unresolved behavioral failures remain open or require an explicit scope decision.
+
+Exit evidence for the reopened gate: atlas coverage/validation, artifact and information
+contracts, integrated position/route/facing behavior, controlled tests, readable active-
+map playback and measured slice costs. This closes implementation readiness only;
+population-level calibration belongs to gate 4, final technical acceptance to gate 5,
+and human play-feel sign-off to gate 6. Independent gate-3 evidence work may proceed
+alongside this work. Offline ML, new personality attributes and background LOD are not
+required to close gate 2.
+
+**Other work carried forward from gate 2's original human review:**
 - *To gate 4 (post-J behavioral acceptance)*, since it already covers economy/equipment
   sweeps and tactical/style plausibility review: (a) buy-policy calibration — eco mode's
   per-player budget cap ($700) exactly matches the Deagle's price, producing an
@@ -182,12 +318,9 @@ facing-integration follow-up. Wiring this data into `engine.core.KnowledgeBasedF
   play would favor armor+save; the policy doesn't currently distinguish a first pistol
   round from a later eco. (b) General economy management observed as weak in a live
   playtest (rifles bought most rounds, armor rarely, money not building) — plausibly the
-  same calibration gap, not independently confirmed. (c) Movement/pathfinding realism —
-  `Pathfinder` (`engine.map`, pre-gate-2) always returns the single shortest path with no
-  route-diversity mechanism, and no post-plant repositioning/map-control behavior was
-  observed; this is a pre-existing, foundational limitation of the movement layer, not
-  something gate 2's template/IGL work touches or was ever scoped to fix, and any change
-  needs its own explicit go-ahead per `CLAUDE.md`'s `engine.ai`/`engine.map` protection.
+  same calibration gap, not independently confirmed. Movement/pathfinding realism and
+  missing post-plant/map-control behavior now have implementation work in §2.1;
+  gate 4 retains their distribution-level evaluation, not the first implementation.
 - *To gate 6 (human review and final sign-off)*, since it already requires demonstrating
   a full BO3 in the viewer: three viewer-tooling bugs surfaced during this gate's human
   review, none of them tactics/engine defects — (a) `MatchApp`'s "Load replay…" fails
@@ -214,6 +347,12 @@ facing-integration follow-up. Wiring this data into `engine.core.KnowledgeBasedF
   armor/loadout/economy/lifecycle data. Extend the shared demo/simulator comparison
   path for the J-appropriate reference cohort. The new independent J reducer proves
   simulator metric consistency, not comparability with every professional metric.
+- [ ] `revaluatingPathfindingFacing`: verify the spatial integration against controlled
+  smoke/flash/facing/LOS cases and the existing combat-effect approximation. Separate
+  actual dynamic blocking from observation-limited policy knowledge. Directional cover
+  scores must not silently change damage or armor mechanics; changed exposure must not
+  be fitted away by altering reaction/turn/combat constants. Repeat affected effect
+  evidence on final integrated code; pure geometry does not establish physical realism.
 
 Unsupported shot counts, discrete hitgroups, movement states or fire capabilities
 must remain N/A rather than invented zeroes or fitted-away gaps.
@@ -223,6 +362,10 @@ must remain N/A rather than invented zeroes or fitted-away gaps.
 The earlier measurement passes are complete, but **F7/G3/H5 distribution acceptance
 was not achieved**. Read `BALANCE.md`, the pre-J acceptance report and the J-09 pilot
 before designing new experiments; retain their adverse/null findings.
+
+Dependency: complete gate 2's spatial implementation and applicable gate-3 contracts
+before freezing this campaign. Earlier template/facing evidence remains historical;
+new policy requires fresh affected behavioral acceptance.
 
 - [ ] Predeclare frozen content, policies, fresh training/validation/confirmation seed
   ranges, independent sample units, primary metrics and acceptance/precision rules.
@@ -246,6 +389,18 @@ before designing new experiments; retain their adverse/null findings.
   independent match/series level, and update `BALANCE.md` with the decision.
 - [ ] Read at least 20 suitably sampled round logs for F's plausibility DoD and inspect
   visible role/disposition/style differences on the intended maps.
+- [ ] `revaluatingPathfindingFacing`: predeclare matched baseline/slice comparisons and
+  held-out confirmation across the active maps, sides, roles, equipment and tactics.
+  Freeze atlas/policy hashes with content; use independent matches/series for uncertainty.
+  Measure route detour, exposed stopping time, useful bomb coverage, deadline failures,
+  stuck time, position/angle switching, contact timing, opening-victim visibility,
+  trades, plants/defuses and post-plant/retake outcomes. Investigate passive exploits,
+  route/position monopolies and sparse failures rather than accepting a win-rate gain alone.
+- [ ] `revaluatingPathfindingFacing`: repeat relevant attribute/disposition/discipline
+  sweeps after candidate generation changes; verify readable support/crossfire, rotation
+  and attention differences without multiplying noise/skill effects. Review fresh sampled
+  traces alongside aggregate results and retain all regressions/rejected candidates in
+  `BALANCE.md`. Any further policy change invalidates affected confirmation evidence.
 
 Exit evidence: declared gates actually pass, or the user explicitly revises the
 relevant scope/DoD. A completed experiment, rejected weight candidate or unresolved
@@ -271,6 +426,18 @@ from deterministic replay or agreement between Java and Python.
 - [ ] Re-measure D's performance claim with the full-match unit. The historical
   “10,000 rounds in under five minutes” result is not a 10,000-match benchmark. Record
   a real match benchmark or explicitly resolve the roadmap's round/match scope first.
+- [ ] `revaluatingPathfindingFacing`: include final atlas/schema/analyzer/rules identity
+  in reproducibility evidence. Exercise stale/malformed/missing artifacts, deterministic
+  fallback, cold/warm caches and diagnostics enabled/disabled. Confirm cross-platform
+  choices and replay hashes with immutable shared indexes and isolated per-match state.
+- [ ] `revaluatingPathfindingFacing`: benchmark complete BO1/BO3 simulation and a declared
+  manager-style batch workload on the target MacBook. Report cold generation/loading
+  separately, warm CPU-seconds per match, wall throughput at bounded concurrency, peak
+  memory/allocation and viewer tick responsiveness. Include representative long/OT cases
+  and sustained runs; distinguish rendering/output retention from AI cost. Compare to
+  gate 2's declared budget, record hardware/build/workers/output mode, and resolve any
+  unacceptable overhead before sign-off. Do not claim background affordability from
+  cell-count arithmetic, round-only timings or advertised core count.
 
 ### 6. Human review and final sign-off (F/H/I/J)
 
@@ -278,6 +445,12 @@ from deterministic replay or agreement between Java and Python.
   including legal purchases, carry, side swaps, supported OT and identical replay.
 - [ ] Human reviews map/play feel, readable actions, utility before executes, CT-anchor
   defensive utility and tactical/style behavior. Record concrete failures and fixes.
+- [ ] `revaluatingPathfindingFacing`: review retake cover-to-entry/defuse transitions,
+  post-plant defense, route choices under danger/deadlines, support/crossfires and gaze
+  while holding, approaching corners and retreating. Use overlays to explain choices,
+  then review ordinary playback for readability, unwanted jitter/passivity/stacking and
+  responsiveness. Explicitly accept the replacement retake behavior and record any
+  remaining limitations; the earlier accepted defect does not close this review.
 - [ ] Update this checklist, `roadmap.md`, J-prework and balance reports with evidence
   links. Separate accepted approximations, conditional future capabilities and still
   unmet DoDs. Only then label A–J complete within the explicitly accepted scope.
@@ -297,21 +470,30 @@ or enable unvalidated mechanics while closing the current J implementation:
   unsupported metrics as measured or call project rating a professional rating.
 - Career/tournament/map-familiarity effects remain neutral where the roadmap assigns
   them to later work. Manager/tournament/database blocks K+ are outside this checklist.
+- `revaluatingPathfindingFacing`: offline learned approach/role/position priors are
+  optional follow-up after the interpretable spatial baseline. If introduced later,
+  require support/uncertainty, training-policy provenance, held-out seeds/tactics/maps
+  and stale-model handling; never label raw contact timing a learned probability.
+  Learned map knowledge retains the roadmap's familiarity seam. Actual manager-week
+  scheduling and statistically validated background LOD remain L/M work; gate 5 measures
+  feasibility without implementing a second match-outcome model. No exhaustive
+  cell-by-game-situation policy, new attribute/noise model or runtime ML dependency is
+  required for J.
 
 Any claim of *literal* completion that includes an excluded capability first needs its
 scope reconciled with the authoritative roadmap. Do not turn a deferral into a success.
 
 ## Next work
 
-Gate 1 (map review and freeze) and gate 2 (tactical library) are both closed — gate 2
-with one accepted, documented limitation (CT retake positioning; see gate 2's own
-section above). Continue with gate 3 (rule/effect evidence), then gates 4–5 (behavioral
-and technical acceptance — gate 4 now also carries the buy-policy calibration and
-movement/pathfinding-realism items surfaced during gate 2's human review, see above),
-and perform gate 6 (which now also carries three viewer-tooling bugs surfaced the same
-way).
+Gate 1 remains closed. Gate 2's original tactical library remains completed, but gate 2
+is **reopened for §2.1, `revaluatingPathfindingFacing`**. Start with baseline/contracts,
+then static atlas, destination selection, route policy, facing and controlled integration
+acceptance. Independent gate-3 rule/effect evidence can proceed in parallel; rerun
+integration-sensitive evidence afterward. Only then freeze gate 4's behavioral campaign,
+including the retained buy-policy issues, and gate 5's final technical/performance cohort.
+Finish with gate 6's human spatial-behavior review and the retained viewer-tooling issues.
 
-Selection-change verification only: `:batch:compileTestJava`,
+Historical selection-change verification only (not verification of the new scope): `:batch:compileTestJava`,
 `:viewer:compileTestJava`, `:batch:javadoc` and `:batch:jar` passed. The active
 configuration's seven file references and packaged resource names were checked.
 No active-map loader, connectivity, tactics or gameplay checks were run. The earlier

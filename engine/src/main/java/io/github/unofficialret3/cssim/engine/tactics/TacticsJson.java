@@ -14,6 +14,10 @@ public final class TacticsJson {
     /** Static codec only; no mutable codec instance or external dependency. */
     private TacticsJson() { }
     /** Loads compatible graphs, accepting historical single-phase files as well.
+     * Only files directly inside {@code directory} are read; subdirectories (e.g. a
+     * bundled {@code phase-plans/} or {@code templates/} library used by other tooling)
+     * are not descended into, since their files follow a different schema without a
+     * top-level {@code mapId}.
      * @param directory library directory
      * @param map target map
      * @param roles role catalog
@@ -23,7 +27,7 @@ public final class TacticsJson {
      */
     public static List<GameplanPlan> load(Path directory, GridMap map, RoleCatalog roles) {
         if (!Files.exists(directory)) throw new IllegalArgumentException("Missing tactics directory: " + directory);
-        try (var files=Files.walk(directory)) {
+        try (var files=Files.list(directory)) {
             List<GameplanPlan> result=new ArrayList<>();
             for (var path : files.filter(p -> p.toString().endsWith(".json")).sorted().toList()) {
                 var value=object(JsonParser.parse(Files.readString(path)));

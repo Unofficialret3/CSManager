@@ -16,6 +16,19 @@ tasks.named<JavaExec>("run") {
     systemProperty("cssim.dataDir", rootProject.layout.projectDirectory.dir("data").asFile.absolutePath)
 }
 
+// org.openjfx.javafxplugin only patches the task literally named "run" with the
+// --module-path/--add-modules args JavaFX needs when launched via classpath; every
+// other JavaExec task we register below (matchRun, batchRun, the *SmokeCheck tasks)
+// opens a real javafx.application.Application and needs the same treatment, or the
+// JVM refuses to start with "JavaFX runtime components are missing".
+fun JavaExec.fixJavaFxModulePath() {
+    doFirst {
+        val javafxJars = classpath.filter { it.name.startsWith("javafx-") }
+        classpath = classpath - javafxJars
+        jvmArgs("--module-path", javafxJars.asPath, "--add-modules", "javafx.controls,javafx.graphics")
+    }
+}
+
 // Explicit opt-in: this check opens a real window and is not part of headless CI.
 tasks.register<JavaExec>("desktopSmokeCheck") {
     dependsOn(tasks.testClasses)
@@ -25,6 +38,7 @@ tasks.register<JavaExec>("desktopSmokeCheck") {
     if (project.hasProperty("viewerSnapshot")) args(project.property("viewerSnapshot").toString())
     if (project.hasProperty("viewerSnapshot2")) args(project.property("viewerSnapshot2").toString())
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    fixJavaFxModulePath()
 }
 
 // Every repository map is packaged and indexed, including user-created maps.
@@ -61,6 +75,7 @@ tasks.register<JavaExec>("batchRun") {
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass.set("io.github.unofficialret3.cssim.viewer.BatchLauncher")
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    fixJavaFxModulePath()
 }
 
 // Opens a real window and checks small runs; intentionally excluded from headless CI.
@@ -70,6 +85,7 @@ tasks.register<JavaExec>("batchDesktopSmokeCheck") {
     mainClass.set("io.github.unofficialret3.cssim.viewer.BatchWorkbenchSmokeCheck")
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     if (project.hasProperty("batchSnapshot")) args(project.property("batchSnapshot").toString())
+    fixJavaFxModulePath()
 }
 
 // Real configured IGL dialogs; separate from historical no-plan rendering fixtures.
@@ -79,6 +95,7 @@ tasks.register<JavaExec>("tacticsDesktopSmokeCheck") {
     mainClass.set("io.github.unofficialret3.cssim.viewer.ViewerTacticsSmokeCheck")
     systemProperty("cssim.dataDir", rootProject.layout.projectDirectory.dir("data").asFile.absolutePath)
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    fixJavaFxModulePath()
 }
 
 // Full-match desktop uses the shared batch MatchSession, not the legacy round owner.
@@ -88,6 +105,7 @@ tasks.register<JavaExec>("matchRun") {
     mainClass.set("io.github.unofficialret3.cssim.viewer.MatchApp")
     if (project.hasProperty("matchPool")) systemProperty("cssim.matchPool", project.property("matchPool").toString())
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    fixJavaFxModulePath()
 }
 
 tasks.register<JavaExec>("matchDesktopSmokeCheck") {
@@ -96,6 +114,7 @@ tasks.register<JavaExec>("matchDesktopSmokeCheck") {
     mainClass.set("io.github.unofficialret3.cssim.viewer.MatchDesktopSmokeCheck")
     systemProperty("cssim.matchPool", "diagnostic")
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    fixJavaFxModulePath()
 }
 
 tasks.named<JavaExec>("matchDesktopSmokeCheck") {

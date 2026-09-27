@@ -1909,9 +1909,77 @@ Fünf Taktiken × 24+ Runden manuell wählen ist viel Klickarbeit. Der IGL-Vorsc
 [`THROUGH-J-COMPLETION.md`](docs/j/THROUGH-J-COMPLETION.md) konsolidiert die noch
 offenen Technik-, F7/G3/H5-/Armor-/Effekt-Kalibrierungs-, Map-/Taktik- und menschlichen
 Abnahme-Gates. Aktiver Pool ist auf Nutzerwunsch jetzt **Map1–Map7**
-(`data/match-pools/active-v1.json`). Auswahl ist keine Map-Abnahme; Prüfung ist vom
-Nutzer ausdrücklich auf später verschoben. Map2–Map7 benötigen noch eigene Taktiken.
+(`data/match-pools/active-v1.json`). Gate 1 (Map-Prüfung und Freeze) ist seit
+2026-09-25 geschlossen. Die ursprüngliche Gate-2-Taktikbibliothek ist seit
+2026-09-27 mit map-spezifisch instanziierten Templates für alle sieben Maps abgeschlossen.
+**Gate 2 ist am 2026-09-27 auf Nutzerwunsch für räumliche AI wieder geöffnet worden**;
+die bisherigen Implementierungsnachweise bleiben erhalten, ersetzen aber nicht die
+Abnahme des neuen Verhaltens. Gates 3–6 bleiben offen.
 Diagnose-/CI-Läufe wählen weiter explizit den historischen Diagnosepool.
+
+**Verbindlicher räumlicher Nachtrag vor A–J-Abschluss (2026-09-27), Flag
+`revaluatingPathfindingFacing`:** Die detaillierte Arbeitsliste steht in
+[`THROUGH-J-COMPLETION.md`, Gate 2.1](docs/j/THROUGH-J-COMPLETION.md#21-required-spatial-follow-up--revaluatingpathfindingfacing).
+Die [Bewertung](docs/j/revaluatingPathfindingFacing.md) dient als Hintergrunddokument
+für Begründungen, Codebefunde, Beispiele und ausdrücklich ungemessene Kostenschätzungen.
+Dieser Nachtrag übernimmt den räumlichen Ausbau in den aktuellen J-Abschlussumfang;
+er behauptet weder erfolgte Implementierung noch bestandene Abnahme.
+
+- **Gate 2 — jetzt bauen:** Baseline-Traces und gemessene Vollmatch-Kosten einfrieren,
+  Informations-/Ausführungsverträge und nachvollziehbare Diagnostik festlegen. Einen
+  statischen Atlas für **jede begehbare Zelle** ableiten: Zusammenhang/Erreichbarkeit,
+  gerichtete Exposition und Deckungsmöglichkeiten, Sichtansätze, Fluchtverbindungen,
+  Ziel-/Rotationsdistanzen. Bestehende Map-Analyse erweitern; teure Erzeugung offline,
+  unveränderliche Daten zwischen Matches wiederverwenden. Laufzeit-Artefakte erhalten
+  Inhalts-Hash, Schema-/Analyzer-Version, Bewegungs-/LOS-Annahmen und Replay-Provenienz
+  mit definierter Behandlung fehlender/veralteter Daten.
+- **Gate 2 — Verhalten integrieren:** Zuerst taktische Zielzellen für Hold/Retake und
+  Reposition bewerten, danach die übrigen passenden Zonenaktionen sowie Post-Plant-
+  Verteidigung/Map-Control anbinden. Kleine Kandidatenmengen, Wegkosten/Erreichbarkeit,
+  Objective-Deadlines, Teamabdeckung und Commitment gemeinsam berücksichtigen. Die
+  bisher akzeptierte schlechte CT-Retake-Position ist jetzt zu beheben und erneut zu
+  prüfen; ein neues Template-Feld allein genügt nicht. Anschließend deterministische
+  Routen mit nichtnegativen Zeit-/Risiko-/bekannten Hazard-Kosten und sinnvollen
+  Alternativkorridoren integrieren. Kein zufälliges A*-Wackeln als Routenvielfalt.
+- **Gate 2 — Facing und lokale Abnahme:** Gemeinsame statische Ansatzdaten, tatsächliche
+  Routen-/Eckenabsicht, stabile Aufmerksamkeitsanker und mehrere plausible Gegnerwege
+  nutzen. Sichtbares Zieltracking, Turn-Limit, Beliefs und Tick-Reihenfolge erhalten;
+  unbekannte Gegner/Utility dürfen Präferenzen nicht verraten. Kontrollierte Geometrie-,
+  Retake-/Post-Plant-, Routen-, Informationsinvarianz- und Determinismusfälle sowie
+  aktive Map-Playbacks und Kosten pro Umsetzungsschritt belegen die Integration.
+- **Gate 3 — Effektnachweise:** Betroffene Smoke-/Flash-/Facing-/LOS-Evidenz auf dem
+  integrierten Stand prüfen; geometrischer Positionswert ist kein Schadensbonus.
+  Geänderte Exposition nicht durch neue Reaktions-/Combat-Konstanten wegkalibrieren.
+  Unabhängige Armor-/Effektarbeit darf während Gate 2 weiterlaufen.
+- **Gate 4 — Verhalten kalibrieren:** Erst nach der räumlichen Integration Content,
+  Atlas und Policy für die Kampagne einfrieren. Vorab definierte Baseline-/Schritt-
+  Vergleiche und unabhängige Bestätigung über Maps, Rollen, Seiten und Equipment;
+  Wege/Umwege, exponierte Stopps, Bombenabdeckung, Deadline-Verletzungen, Stillstand,
+  Blick-/Positionswechsel, Kontakte, Trades und Plant-/Defuse-Ergebnisse auswerten.
+  Attribut-/Dispositionseffekte erneut prüfen, Null-/Negativbefunde behalten und
+  verständliche Traces neben Verteilungen abnehmen. Winrate allein genügt nicht.
+- **Gate 5 — Technik und Kosten:** Finale Artefakt-/Replay-Identität, kalte/warme Caches,
+  Diagnostik an/aus, unabhängige Parallelmatches und echte Drei-OS-Nachweise prüfen.
+  BO1/BO3 und eine deklarierte Manager-artige Batchlast auf dem Ziel-MacBook messen:
+  Offline-Erzeugung/Laden getrennt von CPU-Zeit pro Match, Durchsatz bei begrenzter
+  Parallelität, Speicher/Allokation und Viewer-Reaktionsfähigkeit, einschließlich
+  langer/OT- und Dauerlastfälle. Gegen das vorab festgelegte Budget prüfen;
+  Zellzahlen oder alte Rundenbenchmarks sind keine Vollmatch-Performance-Abnahme.
+- **Gate 6 — menschliche Abnahme:** Deckung→Entry/Defuse, Post-Plant, Unterstützung/
+  Crossfires, Routen unter Gefahr/Zeitdruck und Blickführung beim Halten, Vorstoßen
+  und Rückzug ansehen; Jitter, Passivität und Stapeln offen dokumentieren. Den Ersatz
+  der zuvor akzeptierten Retake-Schwäche ausdrücklich bewerten.
+
+**Grenzen des Nachtrags:** Team-IGL, Belief-System, Rollen/Disposition, vorhandenes
+additives Entscheidungsrauschen und Combat-Timing bleiben die Grundlage. Keine neue
+Attributliste, kein universeller bester Blickwinkel pro Zelle und keine Tabelle aller
+Spielsituationen. Statische Sichtdaten ersetzen niemals dynamische LOS; eine volle
+Sichtmatrix wäre eine ausdrücklich zu dokumentierende Änderung des bisherigen
+Facing-Prework-Scopes, keine implizite Pflicht. Das gesampelte Dense-Contact-Feld ist
+Forschungsgeometrie, keine gelernte Gegnerwahrscheinlichkeit. Fire-AI bleibt an ihre
+bestehenden Capability-Gates gebunden. Die Map-Geometrie bleibt eingefroren;
+Policy-Änderungen verlangen neue betroffene Verhaltens-/Hash-/Performance-Nachweise,
+aber heben die bisherige menschliche Map-Freigabe nicht pauschal auf.
 
 **Implementierung begonnen (2026-09-24):**
 [`J-prework.md`](J-prework.md) beschreibt Architektur, Regel-Snapshot, Umsetzungsschritte,
@@ -2089,6 +2157,16 @@ Grob, bewusst noch nicht ausgeplant:
 - **Q** *Optional, sehr spät:* Import echter Spieler — siehe Teil 7
 
 **Performance-Vorwarnung für Block M** (Größenordnung, mit Annahmen): Tick 100 ms, Runde ~60 s effektiv = 600 Ticks × 10 Spieler = 6.000 Spieler-Updates. Bei ~2 µs pro Update inklusive LOS-Raycast sind das ~12 ms pro Runde, ~300 ms pro Match. 10.000 Matches ≈ 50 Minuten single-threaded, ~7 Minuten auf 8 Kernen — für Balancing völlig okay.
+
+**Einordnung nach `revaluatingPathfindingFacing` (2026-09-27):** Diese Zahlen sind
+historische Annahmen, keine Messung der aktuellen J-Engine oder der neuen räumlichen
+AI. Gate 5 muss Vollmatch-Kosten nachweisen. Offline gelernte Ansatz-/Rollen-/Positions-
+Priors bleiben optional nach der interpretierbaren räumlichen Basis; sie brauchen
+Support/Unsicherheit, Trainings-/Policy-Provenienz, Bestätigung auf zurückgehaltenen
+Seeds/Taktiken/Maps und Invalidierung nach relevanten Regeländerungen. Map-Vertrautheit
+bleibt am Wissens-Seam aus 1.10/K. Tatsächliche Weltsimulationsplanung und validiertes
+Hintergrund-LOD bleiben L/M; weder ML noch eine zweite Match-Ergebnisformel ist eine
+neue J-Abschlussvoraussetzung.
 
 Aber: eine Manager-Woche mit 50 Hintergrundmatches wären ~15 Sekunden Wartezeit pro Klick auf „Weiter". Das ist der Punkt, an dem dein „eine Engine für alles"-Prinzip unter Druck gerät. Die saubere Antwort ist LOD **mit statistischer Validierung**, nicht eine zweite, unabhängige Formel. Plane es ein, statt in Block L überrascht zu werden.
 

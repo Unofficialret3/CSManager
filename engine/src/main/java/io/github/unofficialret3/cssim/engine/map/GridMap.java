@@ -274,6 +274,21 @@ public final class GridMap {
     }
 
     /**
+     * Returns every derived zone registered via {@link #withDerivedZones(Map)} on this
+     * map, keyed by zone ID, each value already defensively copied and immutable —
+     * used by {@code engine.map.analysis}'s {@code SpatialObjectives} to enumerate the
+     * effective (authored + derived) zone catalog and its replay-identity digest,
+     * without inferring membership from {@link #cellAt}/{@link #zoneNeighbors}, which
+     * only ever see authored zones.
+     *
+     * @return an immutable map from derived zone ID to its walkable cells; empty if no
+     *         derived zones have been registered
+     */
+    public Map<ZoneId, List<GridPosition>> derivedZones() {
+        return derivedZones;
+    }
+
+    /**
      * Returns every zone that borders {@code zoneId} — sharing at least one 4-directional
      * cell edge with it — in first-discovered (row-major scan) order. Roadmap F1's
      * `Peek` action is the first consumer: no other engine code tracked which zones are

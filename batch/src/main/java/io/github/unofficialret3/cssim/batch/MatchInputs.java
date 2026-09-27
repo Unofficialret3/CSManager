@@ -7,6 +7,7 @@ import io.github.unofficialret3.cssim.engine.data.*;
 import io.github.unofficialret3.cssim.engine.economy.*;
 import io.github.unofficialret3.cssim.engine.map.*;
 import io.github.unofficialret3.cssim.engine.map.analysis.MapAnalysisJson;
+import io.github.unofficialret3.cssim.engine.map.analysis.SpatialAtlasRepository;
 import io.github.unofficialret3.cssim.engine.tactics.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -83,6 +84,18 @@ public record MatchInputs(String name, boolean diagnostic, FullMatchSetup setup,
             var remapped=remap(mapData,original,alias);
             var baseMap=GridMapLoader.load(JsonWriter.write(remapped));
             var map=baseMap;
+            String mapFileName=Path.of(text(entry,"map")).getFileName().toString();
+            String mapBaseName=mapFileName.endsWith(".json")?mapFileName.substring(0,mapFileName.length()-5):mapFileName;
+            // Cold content loading, not warm simulation (roadmap §2.1-B): a packaged
+            // artifact is strictly validated and used as-is; a missing one (custom maps)
+            // reconstructs deterministically. Never recomputed silently if invalid.
+            Optional<String> suppliedSpatialAtlas;
+            try {
+                suppliedSpatialAtlas=Optional.of(read(resolve(location,"../maps/analysis/spatial/"+mapBaseName+".spatial.json"),bundled));
+            } catch(IOException noPackagedArtifact) {
+                suppliedSpatialAtlas=Optional.empty();
+            }
+            SpatialAtlasRepository.ACTIVE.resolve(baseMap,suppliedSpatialAtlas);
             List<GameplanPlan> instantiatedPlans;
             if(hasTactics) {
                 if(!(entry.get("tactics") instanceof List<?> tacticPaths)) throw new IllegalArgumentException("Expected tactics list");
@@ -97,8 +110,6 @@ public record MatchInputs(String name, boolean diagnostic, FullMatchSetup setup,
             } else {
                 var tacticsSource=object(entry.get("tacticsSource")); fields(tacticsSource,"kind");
                 if(!"templates".equals(tacticsSource.get("kind"))) throw new IllegalArgumentException("Unsupported tacticsSource.kind: "+tacticsSource.get("kind"));
-                String mapFileName=Path.of(text(entry,"map")).getFileName().toString();
-                String mapBaseName=mapFileName.endsWith(".json")?mapFileName.substring(0,mapFileName.length()-5):mapFileName;
                 String analysisJson=read(resolve(location,"../maps/analysis/"+mapBaseName+".analysis.json"),bundled);
                 var analysis=MapAnalysisJson.decode(analysisJson);
                 map=baseMap.withDerivedZones(TemplateInstantiator.buildDerivedZoneMap(analysis));

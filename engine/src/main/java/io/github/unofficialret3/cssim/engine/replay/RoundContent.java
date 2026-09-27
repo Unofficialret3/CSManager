@@ -3,6 +3,9 @@ package io.github.unofficialret3.cssim.engine.replay;
 import io.github.unofficialret3.cssim.engine.core.RoundSetup;
 import io.github.unofficialret3.cssim.engine.ai.*;
 import io.github.unofficialret3.cssim.engine.data.JsonWriter;
+import io.github.unofficialret3.cssim.engine.map.analysis.SpatialAtlasComputer;
+import io.github.unofficialret3.cssim.engine.map.analysis.SpatialAtlasJson;
+import io.github.unofficialret3.cssim.engine.map.analysis.SpatialGeometryDigest;
 import io.github.unofficialret3.cssim.engine.tactics.TacticsJson;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
@@ -22,6 +25,14 @@ public final class RoundContent {
         var map=setup.map();
         text.append(map.mapId()).append(':').append(map.cellSize()).append(':').append(map.width()).append(':').append(map.height()).append('\n');
         for(int y=0;y<map.height();y++) for(int x=0;x<map.width();x++) text.append(map.cellAt(x,y)).append('\n');
+        // Spatial reconstruction identity/geometry/effective-zone digest (roadmap §2.1-B):
+        // pins the atlas algorithm a replay would reconstruct under, plus a derived-zone
+        // coordinate change even when every authored cell and plan stays byte-identical -
+        // the existing per-cell dump above never sees GridMap.derivedZones() at all.
+        text.append(SpatialAtlasJson.SCHEMA_VERSION).append(':').append(SpatialAtlasComputer.ANALYZER_VERSION)
+                .append(':').append(SpatialAtlasComputer.MOVEMENT_MODEL).append(':').append(SpatialAtlasComputer.LOS_MODEL)
+                .append(':').append(SpatialGeometryDigest.canonicalGeometryHash(map))
+                .append(':').append(SpatialGeometryDigest.effectiveZoneDigest(map)).append('\n');
         text.append(setup.weapon()).append('\n').append(setup.players()).append('\n');
         setup.roleAssignments().entrySet().stream().sorted(Comparator.comparingInt(e -> e.getKey().value())).forEach(e -> text.append(e.getKey()).append(':').append(role(e.getValue().role())).append(e.getValue().zone()).append('\n'));
         setup.gameplanZoneObjectives().entrySet().stream().sorted(Comparator.comparingInt(e -> e.getKey().value())).forEach(e -> text.append(e).append('\n'));

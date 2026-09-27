@@ -48,6 +48,19 @@ tasks.register<JavaExec>("regenerateDenseContactField") {
     )
 }
 
+// Batch-regenerates every data/maps/*.json map's stamped SpatialAtlas file under
+// data/maps/analysis/spatial/ - run after any change to SpatialAtlasComputer or to a
+// bundled map. See roadmap §2.1-B.
+tasks.register<JavaExec>("regenerateSpatialAtlas") {
+    dependsOn(tasks.classes)
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("io.github.unofficialret3.cssim.tools.mapeditor.RegenerateSpatialAtlasCli")
+    args(
+        rootProject.layout.projectDirectory.dir("data/maps").asFile.absolutePath,
+        rootProject.layout.projectDirectory.dir("data/maps/analysis/spatial").asFile.absolutePath
+    )
+}
+
 dependencies {
     implementation(project(":engine"))
 }

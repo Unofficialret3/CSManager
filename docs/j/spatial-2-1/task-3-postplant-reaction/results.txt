@@ -1,0 +1,11 @@
+# Post-plant reaction evidence (roadmap §2.1-C review Finding 1)
+# Reproduce: ./gradlew :batch:test --tests '*PostPlantReactionAcceptanceTest'
+fixture        plants    onSitePlant  froze45  defused exploded  eliminate    timeExp
+Map1-BO1           16              7        0        7        9          1          2
+Map2-BO1           10              5        0        7        3          6          1
+Map3-BO1           17              4        0        7       10          4          2
+Map4-BO1            7              3        0        4        3          8          3
+Map5-BO1           34              0        0        7       27          7          0
+Map6-BO1           12              1        0        6        6         10          1
+Map7-BO1           15              3        0        9        6          8          1
+TOTAL             111             23        0       47       64         44         10

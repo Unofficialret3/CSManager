@@ -136,6 +136,42 @@ class SpatialDestinationRealizationTest {
                 .filter(c -> c.position().equals(f.cellOf(ct))).findFirst().orElseThrow().label());
     }
 
+    /** Review Finding 2 (map-control positioning): the shared destination contract is not
+     * site-specific. A CT given a received Hold call to a non-site catalog zone
+     * (T_SPAWN — a multi-cell zone with no dedicated objective) is realized through the
+     * same {@link SpatialProfile#HOLD} profile as a site Hold, with real, multi-candidate
+     * scoring — not a stub or a bare "arrived in zone" fallback. This is "map-control
+     * positioning" (roadmap {@code THROUGH-J-COMPLETION.md} §2.1-C): the generic
+     * HOLD/PUSH profile already covers any catalog zone, so there is no separate
+     * mechanism to add — only this coverage gap to close. */
+    @Test
+    void holdRealizesMapControlPositioningInANonSiteZone() {
+        var f = new Fixture(retakeMap(false));
+        ZoneId tSpawn = new ZoneId("T_SPAWN");
+        f.add(1, Side.T, 12, 0); // isolated filler keeps the T side alive
+        var ct = f.add(2, Side.CT, 9, 7); // starts on A_SITE, far from T_SPAWN
+        f.start(17, 5, 5, 400, weights(Map.of("Hold", "distanceConfidence")));
+        f.tactical.applyGameplanZoneCall(ct.id(), tSpawn);
+        f.ticks(90);
+
+        assertEquals(tSpawn, f.map.cellAt(f.cellOf(ct).x(), f.cellOf(ct).y()).zoneId(),
+                "walked all the way to the received non-site zone");
+        assertFalse(ct.mover().isMoving());
+        assertEquals(new Hold(tSpawn), f.tactical.currentActionFor(ct.id()));
+
+        var review = f.tactical.spatialReviewFor(ct.id()).orElseThrow();
+        assertTrue(review.key().startsWith("HOLD|T_SPAWN|"), review.key());
+        assertEquals(f.cellOf(ct), review.selected().orElseThrow(), "completion is the selected cell");
+
+        var candidates = f.tactical.spatialCandidatesFor(ct.id());
+        assertFalse(candidates.isEmpty());
+        assertTrue(candidates.size() > 1, "a real multi-cell zone scores more than one candidate, not a stub");
+        assertEquals("selected", candidates.stream().filter(c -> c.position().equals(f.cellOf(ct))).findFirst()
+                .orElseThrow().label());
+        // Real scoring, not a degenerate all-zero fallback: at least one term is nonzero.
+        assertTrue(candidates.get(0).terms().stream().anyMatch(t -> t.value() != 0.0));
+    }
+
     /** Equal inputs across ordinary reviews keep the commitment (switch margin), instead of
      *  re-deciding or oscillating every 30 ticks. */
     @Test

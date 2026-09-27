@@ -1,6 +1,7 @@
 package io.github.unofficialret3.cssim.engine.core;
 
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
+import io.github.unofficialret3.cssim.engine.ai.TacticalAction;
 import io.github.unofficialret3.cssim.engine.economy.*;
 import io.github.unofficialret3.cssim.engine.tactics.*;
 import io.github.unofficialret3.cssim.engine.igl.Recommendation;
@@ -1375,6 +1376,34 @@ public final class Engine {
      */
     public RoundState round() {
         return activeAssembly().round();
+    }
+
+    /**
+     * Returns an immutable, bounded diagnostic snapshot of every current round player's
+     * spatial state (roadmap 2.1 §A) — destination, route preview, facing and attention,
+     * plus the committed tactical action. Computed fresh on demand from already-decided
+     * state: consumes no RNG, mutates nothing, and never influences movement, perception
+     * or combat. Later slices (roadmap 2.1 C–E) enrich the same {@link SpatialSnapshot}
+     * with real position-candidate scoring; until then {@link
+     * SpatialSnapshot#candidates()} is legitimately empty rather than fabricated.
+     *
+     * @return one snapshot per current round player, in round roster order
+     * @throws IllegalStateException if this engine is not round-aware, or no round has
+     *                                 been assembled yet
+     */
+    public List<SpatialSnapshot> spatialSnapshots() {
+        var assembly = activeAssembly();
+        var result = new ArrayList<SpatialSnapshot>();
+        for (Player player : assembly.round().players()) {
+            TacticalAction action = assembly.tactical().currentActionFor(player.id());
+            result.add(new SpatialSnapshot(state.tickIndex(), player.id(), player.side(), player.alive(),
+                    player.mover().position(), java.util.Optional.ofNullable(action),
+                    player.mover().destination(), player.mover().remainingRoute(SpatialSnapshot.MAX_ROUTE_CELLS),
+                    player.mover().remainingWaypointCount(), assembly.look().facingDegrees(player.id()),
+                    assembly.tactical().attentionZone(player.id()), assembly.look().attentionAnchor(player.id()),
+                    List.of()));
+        }
+        return List.copyOf(result);
     }
 
     /**

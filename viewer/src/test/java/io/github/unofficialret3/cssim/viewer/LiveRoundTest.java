@@ -324,13 +324,17 @@ class LiveRoundTest {
         GridMap map = Inputs.map("arena_01");
         var b = designatedIglRoster("igl", new IglProfile(List.of(), 0.0, 0.6), 50);
         var scenario = new Scenario(Inputs.roster("", true), b, map, Inputs.weapons(""), "ak_47", Side.T);
-        // Seed 31 is a known-reproducible hit against this exact fixture shape
+        // Seed 122 is a known-reproducible hit against this exact fixture shape
         // (bundled default T roster, an all-50/leadership-50/adaptability-0.6 CT IGL
         // roster, arena_01, ak_47, DummyController both sides): it produces a real
-        // BombPlanted(A_SITE) - found via the same seed search this session already
-        // used for P9b's SequenceRunnerTest (seeds 31/104/150/... all hit this
-        // fixture shape identically regardless of which side carries the IglProfile).
-        var live = new LiveRound(scenario, 31);
+        // BombPlanted(A_SITE). Previously seed 31 hit this fixture, but gate-2 commit
+        // 10e056e added dead-designated-IGL relay RNG consumption, shifting this
+        // fixture's draw sequence — the same shift P9b's SequenceRunnerTest was
+        // retuned for in c4c2f4b (seeds 31/104 -> 122/178). See
+        // docs/j/spatial-2-1/baseline-test-investigation.md for the probe that
+        // reconfirmed seed 122 (and 178) as real A_SITE observations post-shift,
+        // while 31 and 41 now produce no observation at all.
+        var live = new LiveRound(scenario, 122);
         live.finish();
 
         var next = live.nextSessionTendency();
@@ -338,7 +342,7 @@ class LiveRoundTest {
         assertTrue(next.isPresent());
         assertEquals(Side.T, next.get().observedSide());
         assertEquals(map.mapId(), next.get().map());
-        assertEquals(1, next.get().opportunities(), "seed 31 must produce exactly one real observation");
+        assertEquals(1, next.get().opportunities(), "seed 122 must produce exactly one real observation");
         assertNotEquals(SiteCommitmentTendency.NEUTRAL_PRIOR, next.get().aSiteEstimate(),
                 "a real observation must move the estimate away from the neutral prior");
     }

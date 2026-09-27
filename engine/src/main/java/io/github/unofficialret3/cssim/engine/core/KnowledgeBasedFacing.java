@@ -93,6 +93,16 @@ public final class KnowledgeBasedFacing implements RoundDriver {
         return wrapped.attentionZone(playerId);
     }
 
+    /** Returns the geometry-based planner's currently retained approach anchor cell,
+     * without rescoring — a read-only diagnostic accessor (roadmap 2.1 §A) for {@link
+     * SpatialSnapshot}. Never consulted by decision code.
+     * @param playerId round player
+     * @return the retained attention anchor cell, if one has been selected yet
+     */
+    Optional<io.github.unofficialret3.cssim.engine.map.GridPosition> attentionAnchor(PlayerId playerId) {
+        return planner.attentionAnchor(playerId);
+    }
+
     /**
      * Advances movement through the wrapped driver, then updates every living player's
      * facing one turn-rate-limited step toward its current desired direction (active

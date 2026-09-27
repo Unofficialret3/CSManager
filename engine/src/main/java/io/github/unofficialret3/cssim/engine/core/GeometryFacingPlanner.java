@@ -180,6 +180,18 @@ final class GeometryFacingPlanner {
         return false;
     }
 
+    /** Returns the currently retained approach anchor cell without rescoring — a
+     * read-only diagnostic accessor (roadmap 2.1 §A) consulted only by {@link
+     * KnowledgeBasedFacing#attentionAnchor(PlayerId)}. May be empty even for a player
+     * with candidates, if no facing review has committed one yet.
+     * @param id round player
+     * @return the retained attention target cell, if one has been selected
+     */
+    Optional<GridPosition> attentionAnchor(PlayerId id) {
+        Attention current = attention.get(id);
+        return current == null ? Optional.empty() : Optional.ofNullable(current.target);
+    }
+
     /** Returns cached static candidates in stable angular order. */
     List<Candidate> candidatesFrom(GridPosition observer) {
         return candidateCache.computeIfAbsent(observer, this::generateCandidates);

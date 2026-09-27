@@ -3,6 +3,7 @@ package io.github.unofficialret3.cssim.engine.map;
 import io.github.unofficialret3.cssim.engine.core.Engine;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * An entity moving through a {@link GridMap} at a fixed speed, following a path —
@@ -95,5 +96,44 @@ public final class Mover {
                 remainingDistance = 0;
             }
         }
+    }
+
+    /**
+     * Returns an immutable, bounded preview of this mover's remaining route, oldest
+     * (next) waypoint first — a read-only diagnostic accessor (roadmap 2.1 §A) that
+     * never advances or otherwise mutates progress. Empty once {@link #isMoving()} is
+     * {@code false}.
+     *
+     * @param limit maximum number of waypoints to return, nonnegative
+     * @return an unmodifiable copy of at most {@code limit} remaining waypoints
+     * @throws IllegalArgumentException if {@code limit} is negative
+     */
+    public List<GridPosition> remainingRoute(int limit) {
+        if (limit < 0) throw new IllegalArgumentException("limit must be nonnegative");
+        if (!isMoving()) return List.of();
+        int end = Math.min(path.size(), nextWaypointIndex + limit);
+        return List.copyOf(path.subList(nextWaypointIndex, end));
+    }
+
+    /**
+     * Returns how many waypoints remain to be reached, including the final destination —
+     * a read-only diagnostic accessor (roadmap 2.1 §A), independent of {@link
+     * #remainingRoute(int)}'s bound.
+     *
+     * @return the actual remaining waypoint count, {@code 0} once {@link #isMoving()} is
+     *         {@code false}
+     */
+    public int remainingWaypointCount() {
+        return isMoving() ? path.size() - nextWaypointIndex : 0;
+    }
+
+    /**
+     * Returns this mover's final path waypoint — its current destination — a read-only
+     * diagnostic accessor (roadmap 2.1 §A).
+     *
+     * @return the current destination, absent once {@link #isMoving()} is {@code false}
+     */
+    public Optional<GridPosition> destination() {
+        return isMoving() ? Optional.of(path.get(path.size() - 1)) : Optional.empty();
     }
 }

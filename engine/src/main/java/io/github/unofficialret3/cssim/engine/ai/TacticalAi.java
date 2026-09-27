@@ -209,8 +209,9 @@ import java.util.Optional;
  * Post-plant, CT holds at the bomb site use the RETAKE profile (guard the planted cell or
  * stage at CT {@code SiteEntry} hold/staging cells) and T pushes use BOMB_DEFENSE (sight
  * of the planted cell from range). Plant/defuse/pickup keep their exact targets and
- * locks. After ordinary scoring, an urgent feasible defuse deterministically overrides
- * the noisy winner ({@link #DEFUSE_SAFETY_MARGIN_TICKS}); see {@code
+ * locks. After ordinary scoring, a feasible defuse deterministically overrides the noisy
+ * winner when it is urgent ({@link #DEFUSE_SAFETY_MARGIN_TICKS}) or uncontested (no
+ * enemy alive, a public count); see {@code
  * applyObjectiveDeadline}. Every review is cached immutably for {@code SpatialSnapshot}
  * diagnostics and never recomputed on read.
  *
@@ -815,12 +816,26 @@ public final class TacticalAi implements RoundDriver {
      * unbounded. No candidate is added, no draw is made and no review is scheduled; an
      * infeasible deadline is traced, not forced.
      *
+     * <p>The same feasibility-gated replacement also applies, with an {@code
+     * "uncontested-defuse"} trace, while the bomb is {@link Planted} and no enemy is alive
+     * (the public living count: kill feed/scoreboard). Defuse's ordinary considerations
+     * weigh the risk of committing to an uninterruptible defuse early ({@link
+     * FuseUrgencyConsideration}: "there is still time to clear first"; {@link
+     * TeammatesCoveringConsideration}: "nobody covers me") — judgments that only mean
+     * something while an enemy can still interrupt. With none left, their floored
+     * factors still capped Defuse far below a sticky retake Hold, so a lone CT could
+     * stand next to the bomb until the deadline window (Map3-BO1, seed 210102). This is
+     * a second trigger into the one override, not a second mechanism: it reuses the
+     * deadline check (and its route, which the defuse pursuit reuses) and never
+     * pre-empts the urgent trace.
+     *
      * @param player      the deciding player
      * @param round       the round
      * @param now         the current tick
      * @param legal       the candidate list before role/call rule filtering
      * @param ordinary    the ordinary Gaussian-scored winner
-     * @return {@code ordinary}, or the legal Defuse candidate under deadline override
+     * @return {@code ordinary}, or the legal Defuse candidate under an urgent or
+     *         uncontested override
      */
     private TacticalAction applyObjectiveDeadline(Player player, RoundState round, int now,
             List<TacticalAction> legal, TacticalAction ordinary) {
@@ -837,10 +852,21 @@ public final class TacticalAi implements RoundDriver {
             objectiveOverrides.put(player.id(), "urgent-defuse over " + actionName(ordinary) + ": " + deadline.trace());
             return defuse;
         }
+        if (deadline.feasible() && round.bomb().state() instanceof Planted && noEnemyAlive(player, round)) {
+            objectiveOverrides.put(player.id(), "uncontested-defuse over " + actionName(ordinary)
+                    + ": livingEnemies=0 " + deadline.trace());
+            return defuse;
+        }
         if (!deadline.feasible()) {
             objectiveOverrides.put(player.id(), "defuse-deadline-infeasible: " + deadline.trace());
         }
         return ordinary;
+    }
+
+    /** Whether the public living count shows no enemy of {@code player} left — the only
+     *  information the uncontested-defuse trigger reads (no belief or hidden position). */
+    private static boolean noEnemyAlive(Player player, RoundState round) {
+        return round.livingPlayers(player.side() == Side.T ? Side.CT : Side.T).isEmpty();
     }
 
     /**

@@ -312,6 +312,78 @@ class SpatialDestinationRealizationTest {
         assertEquals(nextDraws.get(0), nextDraws.get(1), "no extra or missing Gaussian draw");
     }
 
+    /** The uncontested-defuse rule (Map3-BO1 seed 210102 regression): with the bomb
+     *  planted, plenty of fuse left and no enemy alive (a public count), a CT whose
+     *  ordinary scoring prefers its retake Hold still starts the defuse at its very next
+     *  review instead of holding until the deadline window. The planter is the only T,
+     *  removed right after planting, so the T side is empty from the first AI tick. */
+    @Test
+    void anUncontestedCtDefusesAtOnceInsteadOfHoldingUntilTheDeadline() {
+        var f = new Fixture(retakeMap(false));
+        var planter = f.add(1, Side.T, 6, 5);
+        var ct = f.add(2, Side.CT, 9, 7);
+        f.start(7, 3, 20, 400, weights(Map.of("Hold", "healthConfidence")));
+        f.plantAndRemovePlanter(planter, 3);
+        assertTrue(f.round.livingPlayers(Side.T).isEmpty(), "no enemy left to contest the defuse");
+
+        f.ticks(1);
+        assertInstanceOf(Defuse.class, f.tactical.currentActionFor(ct.id()), "no reason left to hold");
+        assertTrue(f.tactical.objectiveOverrideFor(ct.id()).startsWith("uncontested-defuse over Hold"),
+                f.tactical.objectiveOverrideFor(ct.id()));
+        int ticks = 1;
+        while (!f.round.isOver()) {
+            f.ticks(1);
+            ticks++;
+        }
+        assertEquals(RoundEndReason.BOMB_DEFUSED, f.round.outcome().reason());
+        // Walk to the bomb (a few cells), the 20-tick defuse, and a start tick: nowhere
+        // near the 400-tick fuse or its deadline window.
+        assertTrue(ticks <= 45, "defused within the post-plant reaction window, took " + ticks);
+    }
+
+    /** The uncontested rule only fires while Defuse is a legal candidate: once a teammate
+     *  is defusing, a second CT has no Defuse candidate and keeps its ordinary action. */
+    @Test
+    void anUncontestedCtDoesNotContestATeammatesDefuse() {
+        var f = new Fixture(retakeMap(false));
+        var planter = f.add(1, Side.T, 6, 5);
+        var defuser = f.add(2, Side.CT, 6, 5);
+        var other = f.add(3, Side.CT, 9, 3);
+        f.start(7, 3, 200, 400, weights(Map.of("Hold", "healthConfidence")));
+        f.plantAndRemovePlanter(planter, 3);
+        f.round.startDefuse(defuser.id());
+        assertInstanceOf(Defusing.class, f.round.bomb().state());
+
+        f.ticks(1);
+        assertInstanceOf(Hold.class, f.tactical.currentActionFor(other.id()));
+        assertEquals("", f.tactical.objectiveOverrideFor(other.id()));
+    }
+
+    /** The uncontested rule shares the deadline rule's feasibility gate and draws no
+     *  randomness: with no enemy alive, a feasible fuse forces Defuse while an infeasible
+     *  one is traced and not forced, from the same review with identical RNG state. */
+    @Test
+    void theUncontestedDefuseIsGatedByFeasibilityAndDrawsNoRandomness() {
+        List<Object> actions = new ArrayList<>();
+        List<String> overrides = new ArrayList<>();
+        List<Double> nextDraws = new ArrayList<>();
+        for (int fuse : new int[]{400, 150}) {
+            var f = new Fixture(retakeMap(false));
+            var planter = f.add(1, Side.T, 6, 5);
+            var ct = f.add(2, Side.CT, 9, 7);
+            f.start(11, 3, 200, fuse, weights(Map.of("Hold", "healthConfidence")));
+            f.plantAndRemovePlanter(planter, 3);
+            f.ticks(1);
+            actions.add(f.tactical.currentActionFor(ct.id()).getClass());
+            overrides.add(f.tactical.objectiveOverrideFor(ct.id()));
+            nextDraws.add(f.engine.state().rng().nextDouble());
+        }
+        assertEquals(List.of(Defuse.class, Hold.class), actions);
+        assertTrue(overrides.get(0).startsWith("uncontested-defuse over Hold"), overrides.get(0));
+        assertTrue(overrides.get(1).startsWith("defuse-deadline-infeasible"), overrides.get(1));
+        assertEquals(nextDraws.get(0), nextDraws.get(1), "no extra or missing Gaussian draw");
+    }
+
     /** Scoring more or fewer spatial candidates never multiplies action noise: a site
      *  with 25 cells and one with 15 cells give the same RNG state after the review. */
     @Test

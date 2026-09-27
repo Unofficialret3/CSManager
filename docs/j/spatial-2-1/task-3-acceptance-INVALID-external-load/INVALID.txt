@@ -1,0 +1,21 @@
+INVALID acceptance run (retained per protocol: "an externally interrupted run is retained
+and labeled invalid before rerunning").
+
+Command (Task 3 tree, uncommitted then, same code as the Task 3 commit):
+  /usr/bin/time -l java -Xms512m -Xmx2g -XX:+UseSerialGC -cp 'batch/build/install/batch/lib/*' \
+    io.github.unofficialret3.cssim.batch.SpatialAcceptance docs/j/spatial-2-1/task-3-acceptance 3
+
+Why invalid: the protocol requires no concurrent jobs. During this session an unrelated
+user process (a game, ~175% CPU, visible in `ps`) was running and could not be stopped
+by the implementer. A same-session control rerun of the untouched base commit f31d582
+under the same load measured 2.3x-3.6x the frozen baseline's CPU/tick with identical
+event hashes and ticks, and 536 MB peak RSS (frozen baseline: 321.5 MB), so the machine
+state, not the code, dominated these numbers. Every fixture completed normally and
+repeats were hash-identical. The Task 3 performance gate therefore has NOT been
+evaluated validly; rerun this cohort on a quiet machine.
+
+Raw numbers from this run (vs frozen baseline, per-fixture median CPU/tick ratio):
+Map1 1.599, Map2 1.553, Map3 1.319, Map4 1.135, Map5 1.434, Map6 1.748, Map7 1.855,
+BO3 1.430; peak RSS 532824064 bytes. Same-session control ratios (Task 3 vs base f31d582,
+both under the same load, run back-to-back): Map1 1.170, Map2 0.712, Map3 0.875,
+Map4 0.892, Map5 0.664, Map6 0.736, Map7 0.553, BO3 0.540 (noise-dominated; indicative only).

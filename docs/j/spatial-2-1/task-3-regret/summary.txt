@@ -1,0 +1,8 @@
+queries=4656 misses(regret>0)=798 overBudget(regret>0.10)=0 maxRegret=0.0547 p99=0.0240 p95=0.0083 meanRegret=0.00123 criticalTargetsMissed=0 maxShortlist=32 maxInspected=56
+Map1 queries=768 misses=134 maxRegret=0.0547 meanRegret=0.00147
+Map2 queries=768 misses=98 maxRegret=0.0426 meanRegret=0.00105
+Map3 queries=624 misses=89 maxRegret=0.0274 meanRegret=0.00101
+Map4 queries=672 misses=136 maxRegret=0.0314 meanRegret=0.00102
+Map5 queries=576 misses=121 maxRegret=0.0486 meanRegret=0.00190
+Map6 queries=624 misses=126 maxRegret=0.0302 meanRegret=0.00117
+Map7 queries=624 misses=94 maxRegret=0.0339 meanRegret=0.00104

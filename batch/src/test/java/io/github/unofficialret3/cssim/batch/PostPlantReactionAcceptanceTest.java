@@ -30,15 +30,33 @@ import static org.junit.jupiter.api.Assertions.*;
  *   in the same (still-running) round, must have left that exact grid cell — no CT
  *   silently freezes on the site for the whole post-plant reaction window. Roadmap
  *   §2.1-D refinement: a CT whose plant-time cell is its own <em>selected RETAKE
- *   destination</em> with static sight of the planted bomb is a scored decision to
- *   guard the bomb, not trace 1's unscored freeze; it is counted in a separate
- *   {@code heldRetake45} column (bounded to at most a tenth of on-site CTs, minimum
- *   one) rather than silently passed.</li>
+ *   destination</em> with static sight of the planted bomb, while at least one T is
+ *   still alive to contest a defuse (or a teammate's defuse is in progress), is a
+ *   scored decision to guard the bomb, not trace 1's unscored freeze; it is counted in
+ *   a separate {@code heldRetake45} column rather than silently passed. The exemption is bounded structurally, not by a tuned count:
+ *   at most <em>one</em> guard per plant (one CT watching the bomb is a guard; further
+ *   stationary CTs on the same plant are the frozen-team shape and count as {@code
+ *   froze45}), and none once every T is dead (the public living count then makes
+ *   standing instead of defusing wrong). Guards must also stay a strict minority of
+ *   on-site CTs, so reacting remains the norm.</li>
+ *   <li><b>Uncontested stays ({@code uncontested45}):</b> a CT still on its plant-time
+ *   cell 45 ticks after the plant while <em>no</em> T is alive and the bomb is not
+ *   being defused should have been defusing. This is a separate, retained defect
+ *   column, not a hold. The Task 4 fix-round tightening exposed exactly one such case
+ *   (Map3-BO1, player 5 at (107,65), one cell from the bomb at (107,66), tick 13866,
+ *   4 CTs / 0 Ts alive), which the previous RETAKE-hold exemption had silently
+ *   credited as a guard. Its probable root cause (not yet traced tick by tick) is
+ *   action selection — Defuse is Gaussian-scored like any action and the §2.1-C
+ *   urgent-defuse override only fires at the last safe review — outside route policy;
+ *   the count is pinned to {@link
+ *   #KNOWN_UNCONTESTED_STAYS} so any change — the fix or a new occurrence — must be
+ *   reviewed and the pin updated, never absorbed.</li>
  *   <li><b>Objective outcome shift:</b> across all seven maps, the defused share of
  *   plant-decided rounds ({@code defused / (defused + exploded)}) must clear a floor far
  *   above the old nearest-edge/no-reaction code's ~4% (5 defused / 123 exploded, per the
- *   report's uncommitted probe on base {@code f31d582}) — this run measured 47 defused /
- *   64 exploded, a ~42% share.</li>
+ *   report's uncommitted probe on base {@code f31d582}) — the committed reference run
+ *   (Task 4, commit {@code 17a5b3e} onward) measures 53 defused / 59 exploded, a ~47%
+ *   share.</li>
  * </ul>
  *
  * <p>Per-fixture and aggregate counts are written to {@code
@@ -49,10 +67,14 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class PostPlantReactionAcceptanceTest {
 
+    /** Retained, reviewed count of uncontested stays (see the class Javadoc): a known
+     *  action-selection defect, pinned rather than bounded so it cannot drift silently. */
+    private static final int KNOWN_UNCONTESTED_STAYS = 1;
+
     private record PendingCheck(int checkTick, PlayerId player, GridPosition at) { }
 
     private record FixtureResult(String name, int plants, int onSitePlantCts, int froze45, int heldRetake45,
-            int defused, int exploded, int elimination, int timeExpired) { }
+            int uncontested45, int defused, int exploded, int elimination, int timeExpired) { }
 
     @Test
     void ctsOnTheSiteAtPlantReactWithin45TicksAndDefusesOutnumberExplosions() throws Exception {
@@ -71,20 +93,25 @@ class PostPlantReactionAcceptanceTest {
         text.append("# Reproduce: ./gradlew :batch:test --tests '*PostPlantReactionAcceptanceTest'\n");
         text.append("# froze45: stayed on its plant-time cell without a scored retake reason (the trace-1 shape).\n");
         text.append("# heldRetake45: stayed because that cell IS its selected RETAKE destination with static sight\n");
-        text.append("#   of the planted bomb (roadmap §2.1-D: reported separately, never counted as a reaction).\n");
-        text.append(String.format(Locale.ROOT, "%-14s %6s %14s %8s %12s %8s %8s %10s %10s%n", "fixture", "plants",
-                "onSitePlant", "froze45", "heldRetake45", "defused", "exploded", "eliminate", "timeExp"));
-        int plants = 0, onSite = 0, froze = 0, held = 0, defused = 0, exploded = 0, elimination = 0, timeExpired = 0;
+        text.append("#   of the planted bomb while a T lives or a teammate defuses; at most one per plant (roadmap\n");
+        text.append("#   §2.1-D: reported separately, never counted as a reaction).\n");
+        text.append("# uncontested45: stayed although no T was alive and nobody defused -- should have defused\n");
+        text.append("#   (retained known action-selection defect, pinned; see the test's Javadoc).\n");
+        text.append(String.format(Locale.ROOT, "%-14s %6s %14s %8s %12s %13s %8s %8s %10s %10s%n", "fixture", "plants",
+                "onSitePlant", "froze45", "heldRetake45", "uncontested45", "defused", "exploded", "eliminate", "timeExp"));
+        int plants = 0, onSite = 0, froze = 0, held = 0, uncontested = 0, defused = 0, exploded = 0, elimination = 0,
+                timeExpired = 0;
         for (FixtureResult r : results) {
-            text.append(String.format(Locale.ROOT, "%-14s %6d %14d %8d %12d %8d %8d %10d %10d%n", r.name(), r.plants(),
-                    r.onSitePlantCts(), r.froze45(), r.heldRetake45(), r.defused(), r.exploded(), r.elimination(),
-                    r.timeExpired()));
+            text.append(String.format(Locale.ROOT, "%-14s %6d %14d %8d %12d %13d %8d %8d %10d %10d%n", r.name(),
+                    r.plants(), r.onSitePlantCts(), r.froze45(), r.heldRetake45(), r.uncontested45(), r.defused(),
+                    r.exploded(), r.elimination(), r.timeExpired()));
             plants += r.plants(); onSite += r.onSitePlantCts(); froze += r.froze45(); held += r.heldRetake45();
+            uncontested += r.uncontested45();
             defused += r.defused(); exploded += r.exploded(); elimination += r.elimination(); timeExpired += r.timeExpired();
         }
         text.append(String.format(Locale.ROOT,
-                "%-14s %6d %14d %8d %12d %8d %8d %10d %10d%n", "TOTAL", plants, onSite, froze, held, defused, exploded,
-                elimination, timeExpired));
+                "%-14s %6d %14d %8d %12d %13d %8d %8d %10d %10d%n", "TOTAL", plants, onSite, froze, held, uncontested,
+                defused, exploded, elimination, timeExpired));
         System.out.println(text);
 
         Path out = Path.of("build/reports/postplant-reaction");
@@ -95,12 +122,15 @@ class PostPlantReactionAcceptanceTest {
         assertTrue(onSite > 0, "the sample includes CTs on the site at plant time: nonvacuous check");
         assertEquals(0, froze, "no CT on the planted site may freeze for the whole 45-tick reaction window "
                 + "without a selected retake position that sees the bomb");
-        // Staying is only exempt when it IS the scored retake decision; it must stay rare.
-        assertTrue(held <= Math.max(1, onSite / 10), "held-retake stays " + held + " of " + onSite);
+        // Staying is only exempt as one contested bomb guard per plant (classifier above);
+        // guards must stay a strict minority of on-site CTs so reacting remains the norm.
+        assertTrue(2 * held < onSite, "held-retake stays " + held + " of " + onSite);
+        assertEquals(KNOWN_UNCONTESTED_STAYS, uncontested, "uncontested stays changed: review the retained defect "
+                + "(a fix lowers it, a new occurrence raises it) and update the pin deliberately");
         int finalDefused = defused, finalExploded = exploded;
         double defusedShare = (double) defused / (defused + exploded);
         // The base (pre-Task-3) probe measured a ~4% defused share (5/123); this floor is
-        // set well above that and comfortably below this run's observed ~42% (47/64), so a
+        // set well above that and comfortably below the reference run's ~47% (53/59), so a
         // regression back toward the old no-reaction behavior fails loudly.
         assertTrue(defusedShare > 0.20, () -> "defused share " + defusedShare + " (" + finalDefused + " defused / "
                 + finalExploded + " exploded) fell back toward the old no-reaction baseline");
@@ -111,6 +141,7 @@ class PostPlantReactionAcceptanceTest {
         int plants = 0, onSite = 0, defused = 0, exploded = 0, elimination = 0, timeExpired = 0;
         int[] froze = {0};
         int[] held = {0};
+        int[] uncontested = {0};
         List<PendingCheck> pending = new ArrayList<>();
         int seenEvents = 0;
         while (!session.engine().isFinished()) {
@@ -150,24 +181,41 @@ class PostPlantReactionAcceptanceTest {
                         default -> null;
                     };
                     List<SpatialSnapshot> snapshots = session.engine().spatialSnapshots();
+                    // A hold only guards something while a T could still contest the
+                    // defuse (the living-T count is public: kill feed/scoreboard) or a
+                    // teammate's defuse is in progress; otherwise the stay is uncontested
+                    // and the CT should have been defusing.
+                    boolean contested = !session.engine().round().livingPlayers(Side.T).isEmpty()
+                            || session.engine().round().bomb().state() instanceof Defusing;
+                    // All due checks share one plant (same plant tick + 45): at most one
+                    // CT per plant may be credited as that plant's bomb guard.
+                    boolean[] guardCredited = {false};
                     for (PendingCheck check : due) {
                         session.engine().round().players().stream().filter(p -> p.id().equals(check.player())
                                 && p.alive()).findFirst().ifPresent(p -> {
                             GridPosition at = map.gridPositionOf(p.mover().position());
                             if (!at.equals(check.at())) return;
-                            boolean heldRetake = bomb != null && snapshots.stream()
+                            boolean heldRetake = bomb != null && contested && !guardCredited[0] && snapshots.stream()
                                     .filter(s -> s.player().equals(p.id())).findFirst()
                                     .flatMap(SpatialSnapshot::review)
                                     .filter(r -> r.key().startsWith("RETAKE|") && r.selected().equals(java.util.Optional.of(at)))
                                     .isPresent()
                                     && LineOfSight.isVisible(at, bomb, List.of(new StaticSightBlocker(map)));
-                            if (heldRetake) held[0]++; else froze[0]++;
+                            if (!contested) {
+                                uncontested[0]++;
+                            } else if (heldRetake) {
+                                held[0]++;
+                                guardCredited[0] = true;
+                            } else {
+                                froze[0]++;
+                            }
                         });
                     }
                     pending.removeAll(due);
                 }
             }
         }
-        return new FixtureResult(name, plants, onSite, froze[0], held[0], defused, exploded, elimination, timeExpired);
+        return new FixtureResult(name, plants, onSite, froze[0], held[0], uncontested[0], defused, exploded, elimination,
+                timeExpired);
     }
 }

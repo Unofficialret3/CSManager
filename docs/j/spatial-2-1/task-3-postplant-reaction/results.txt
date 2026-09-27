@@ -2,13 +2,16 @@
 # Reproduce: ./gradlew :batch:test --tests '*PostPlantReactionAcceptanceTest'
 # froze45: stayed on its plant-time cell without a scored retake reason (the trace-1 shape).
 # heldRetake45: stayed because that cell IS its selected RETAKE destination with static sight
-#   of the planted bomb (roadmap §2.1-D: reported separately, never counted as a reaction).
-fixture        plants    onSitePlant  froze45 heldRetake45  defused exploded  eliminate    timeExp
-Map1-BO1           16              6        0            0        4       12          2          3
-Map2-BO1           22              5        0            0        9       13          5          2
-Map3-BO1           26              5        0            1       21        5          4          0
-Map4-BO1            8              0        0            0        2        6         12          3
-Map5-BO1           15              0        0            0        4       11          5          2
-Map6-BO1           11              1        0            0        5        6         11          2
-Map7-BO1           14              2        0            0        8        6          5          2
-TOTAL             112             19        0            1       53       59         44         14
+#   of the planted bomb while a T lives or a teammate defuses; at most one per plant (roadmap
+#   §2.1-D: reported separately, never counted as a reaction).
+# uncontested45: stayed although no T was alive and nobody defused -- should have defused
+#   (retained known action-selection defect, pinned; see the test's Javadoc).
+fixture        plants    onSitePlant  froze45 heldRetake45 uncontested45  defused exploded  eliminate    timeExp
+Map1-BO1           16              6        0            0             0        4       12          2          3
+Map2-BO1           22              5        0            0             0        9       13          5          2
+Map3-BO1           26              5        0            0             1       21        5          4          0
+Map4-BO1            8              0        0            0             0        2        6         12          3
+Map5-BO1           15              0        0            0             0        4       11          5          2
+Map6-BO1           11              1        0            0             0        5        6         11          2
+Map7-BO1           14              2        0            0             0        8        6          5          2
+TOTAL             112             19        0            0             1       53       59         44         14

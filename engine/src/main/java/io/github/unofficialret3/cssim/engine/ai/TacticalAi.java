@@ -17,6 +17,7 @@ import io.github.unofficialret3.cssim.engine.core.RoundRules;
 import io.github.unofficialret3.cssim.engine.core.RoundSimulator;
 import io.github.unofficialret3.cssim.engine.core.RoundState;
 import io.github.unofficialret3.cssim.engine.core.Side;
+import io.github.unofficialret3.cssim.engine.core.SpatialSnapshot;
 import io.github.unofficialret3.cssim.engine.core.UtilityKind;
 import io.github.unofficialret3.cssim.engine.tactics.UtilityObjective;
 import io.github.unofficialret3.cssim.engine.utility.GrenadeFlight;
@@ -27,6 +28,13 @@ import io.github.unofficialret3.cssim.engine.map.GridPosition;
 import io.github.unofficialret3.cssim.engine.map.Pathfinder;
 import io.github.unofficialret3.cssim.engine.map.Position;
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
+import io.github.unofficialret3.cssim.engine.map.analysis.SiteEntry;
+import io.github.unofficialret3.cssim.engine.map.analysis.SiteEntryComputer;
+import io.github.unofficialret3.cssim.engine.map.analysis.SpatialAtlas;
+import io.github.unofficialret3.cssim.engine.map.analysis.SpatialAtlasRepository;
+import io.github.unofficialret3.cssim.engine.map.analysis.SpatialObjectives;
+import io.github.unofficialret3.cssim.engine.map.analysis.TravelTimeComputer;
+import io.github.unofficialret3.cssim.engine.map.analysis.TravelTimeField;
 import io.github.unofficialret3.cssim.engine.perception.BeliefState;
 import io.github.unofficialret3.cssim.engine.perception.EnemyBelief;
 import io.github.unofficialret3.cssim.engine.perception.InfoSource;
@@ -35,6 +43,7 @@ import io.github.unofficialret3.cssim.engine.perception.Perception;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -185,6 +194,24 @@ import java.util.Optional;
  * reusable rule types ({@link ForbidElsewhereRule}, {@link PreferZoneRule}); the full
  * catalog (Entry, Lurker, Support, Rotation, Map Control, ...) is a deliberately
  * separate follow-up.
+ *
+ * <p><b>Roadmap §2.1-C — spatial destination realization.</b> The action selector above
+ * still owns <em>which</em> action is chosen (same candidates, same Gaussian draws in the
+ * same order); a deterministic {@link SpatialEvaluator} now owns <em>where</em> a zone
+ * action is realized. At the existing review cadence (every {@link #COMMIT_TICKS} or a
+ * strong trigger, at most one spatial review per player per tick) Push/Hold/Rotate/
+ * Fallback/Trade, Peek's outbound leg and a carrier's staging goal score at most 32
+ * bounded-discovery candidates on normalized objective, cover, angle, support, escape,
+ * role, travel and spacing terms, keep a still-legal commitment unless a challenger
+ * clears {@link SpatialEvaluator#SWITCH_MARGIN}, and route through one shared four-query
+ * {@link RouteBudget}. Completion is reaching the selected cell, not entering the zone.
+ * Post-plant, CT holds at the bomb site use the RETAKE profile (guard the planted cell or
+ * stage at CT {@code SiteEntry} hold/staging cells) and T pushes use BOMB_DEFENSE (sight
+ * of the planted cell from range). Plant/defuse/pickup keep their exact targets and
+ * locks. After ordinary scoring, an urgent feasible defuse deterministically overrides
+ * the noisy winner ({@link #DEFUSE_SAFETY_MARGIN_TICKS}); see {@code
+ * applyObjectiveDeadline}. Every review is cached immutably for {@code SpatialSnapshot}
+ * diagnostics and never recomputed on read.
  */
 public final class TacticalAi implements RoundDriver {
 
@@ -254,6 +281,25 @@ public final class TacticalAi implements RoundDriver {
     /** Same placeholder treatment as {@link #SMOKES_PER_ROUND}, for flashbangs. */
     static final int FLASHES_PER_ROUND = 2;
 
+    /** Roadmap §2.1-C objective deadline: extra ticks of slack an urgent-defuse check
+     *  keeps beyond actual travel, defuse duration and the next-review window, so the
+     *  last-chance review still leaves a small real margin. Placeholder, like this
+     *  file's other timing constants. */
+    static final int DEFUSE_SAFETY_MARGIN_TICKS = 10;
+    /** Minimum straight-line distance (cells) a {@link Reposition} target keeps from the
+     *  player's current cell when any such alternative exists — a reposition is a real
+     *  change of angle, not a one-step shuffle. */
+    static final double REPOSITION_MIN_CELLS = 3.0;
+    /** A route finalist whose actual path is longer than this factor times its
+     *  straight-line estimate (plus {@link #DETOUR_SLACK_CELLS}) triggers one runner-up
+     *  route check within the shared four-query budget. */
+    static final double DETOUR_FACTOR = 1.5;
+    /** Absolute slack for {@link #DETOUR_FACTOR}, so short routes never count as detours. */
+    static final double DETOUR_SLACK_CELLS = 2.0;
+    /** Maximum retake critical anchors (CT {@code SiteEntry} hold/staging cells) kept per
+     *  site — well under discovery's 32-candidate capacity. */
+    static final int MAX_RETAKE_ANCHORS = 8;
+
     private enum PeekPhase { GOING_OUT, HOLDING, RETURNING }
 
     /** Mutable per-player runtime state; mirrors {@code RoundSimulator}'s own private
@@ -264,6 +310,36 @@ public final class TacticalAi implements RoundDriver {
         private int committedAtTick;
         private PeekPhase peekPhase;
         private int peekHoldUntilTick;
+        /** This tick's shared four-query route budget (roadmap §2.1 clarification). */
+        private RouteBudget budget;
+        private int budgetTick = Integer.MIN_VALUE;
+        /** Coalesces spatial reviews: at most one per player per tick. */
+        private int lastSpatialReviewTick = Integer.MIN_VALUE;
+        /** The urgent-defuse deadline check's route, reused by this tick's defuse pursuit
+         *  so the same path is not searched twice. */
+        private List<GridPosition> defusePath;
+        private int defusePathTick = Integer.MIN_VALUE;
+    }
+
+    /** A durable destination commitment, separate from movement state (the old {@link
+     *  #destinations} map only tracks an in-flight path end). {@code key} is profile,
+     *  zone and public objective version; a new key invalidates the commitment. */
+    private record SpatialCommitment(String key, ZoneId zone, int cellId, int sinceTick, int stickyUntilTick) {
+    }
+
+    /** The cached, immutable result of one spatial review, retained for diagnostics and
+     *  for reposition alternatives; never recomputed on read. */
+    private record SpatialDecision(ZoneId zone, List<SpatialEvaluator.Scored> scored,
+            List<SpatialSnapshot.Candidate> candidates, SpatialSnapshot.Review review) {
+    }
+
+    /** The outcome of one destination review: the chosen cell (or -1) and, when a route
+     *  query was already spent on it, that route. */
+    private record ReviewOutcome(int cellId, List<GridPosition> path) {
+    }
+
+    /** Result of the §2.1-C urgent-defuse deadline check. */
+    private record DefuseDeadline(boolean feasible, boolean urgent, String trace) {
     }
 
     private final GridMap map;
@@ -304,6 +380,27 @@ public final class TacticalAi implements RoundDriver {
     private final Map<ZoneId, List<GridPosition>> utilityZoneSamples = new LinkedHashMap<>();
     private Class<? extends BombState> lastBombStateClass;
     private RoundSimulator simulator;
+    /** Roadmap §2.1-C spatial state. Lazily resolved from the process-wide immutable
+     *  atlas repository on first use (deterministic: a cache hit or a rebuild yield the
+     *  same atlas), so constructing a driver stays cheap for callers that never move. */
+    private SpatialEvaluator spatialEvaluator;
+    private final Map<PlayerId, SpatialCommitment> spatialCommitments = new LinkedHashMap<>();
+    private final Map<PlayerId, SpatialDecision> spatialDecisions = new LinkedHashMap<>();
+    /** This tick's objective-deadline override trace per player, kept apart from scores. */
+    private final Map<PlayerId, String> objectiveOverrides = new LinkedHashMap<>();
+    /** Process-wide bounded cache of CT retake anchors: pure static geometry, keyed by
+     *  the atlas's canonical geometry hash and site, immutable values, deterministic
+     *  eviction — a hit or miss never changes a result, only the work done. Guarded by
+     *  its own monitor because batch runs independent matches in parallel. */
+    private static final int RETAKE_ANCHOR_CACHE_LIMIT = 64;
+    private static final LinkedHashMap<String, List<Integer>> RETAKE_ANCHOR_CACHE = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, List<Integer>> eldest) {
+            return size() > RETAKE_ANCHOR_CACHE_LIMIT;
+        }
+    };
+    /** Test/diagnostic counter: the most route queries any single player-tick spent. */
+    private int maxRouteQueriesObserved;
 
     /**
      * Creates the execution state every player needs.
@@ -661,14 +758,94 @@ public final class TacticalAi implements RoundDriver {
                 best = candidate;
             }
         }
+        best = applyObjectiveDeadline(player, round, now, beforeRules, best);
         if (best instanceof Peek) {
             lastPeekTick.put(player.id(), now);
         }
-        if (best instanceof Reposition) {
+        if (best instanceof Reposition reposition) {
             lastRepositionTick.put(player.id(), now);
+            commitReposition(player, round, reposition.cell(), now);
         }
         traceUtilityDecision(player, beforeRules, candidates, best);
         return relabelIfSwitchingSites(player, best);
+    }
+
+    /**
+     * Roadmap §2.1-C urgent-defuse rule, applied only after every existing candidate has
+     * already been scored with its normal Gaussian draw (so RNG consumption is exactly
+     * unchanged): when the already-legal {@link Defuse} candidate exists in the
+     * pre-role-rule list (a received staging goal or role filter cannot veto it) and the
+     * deadline test says this review is the last safe chance, Defuse deterministically
+     * replaces the noisy winner. A finite score bonus would not do: Gaussian noise is
+     * unbounded. No candidate is added, no draw is made and no review is scheduled; an
+     * infeasible deadline is traced, not forced.
+     *
+     * @param player      the deciding player
+     * @param round       the round
+     * @param now         the current tick
+     * @param legal       the candidate list before role/call rule filtering
+     * @param ordinary    the ordinary Gaussian-scored winner
+     * @return {@code ordinary}, or the legal Defuse candidate under deadline override
+     */
+    private TacticalAction applyObjectiveDeadline(Player player, RoundState round, int now,
+            List<TacticalAction> legal, TacticalAction ordinary) {
+        objectiveOverrides.remove(player.id());
+        if (ordinary instanceof Defuse) {
+            return ordinary;
+        }
+        TacticalAction defuse = legal.stream().filter(Defuse.class::isInstance).findFirst().orElse(null);
+        if (defuse == null) {
+            return ordinary;
+        }
+        DefuseDeadline deadline = defuseDeadline(player, round, now);
+        if (deadline.feasible() && deadline.urgent()) {
+            objectiveOverrides.put(player.id(), "urgent-defuse over " + actionName(ordinary) + ": " + deadline.trace());
+            return defuse;
+        }
+        if (!deadline.feasible()) {
+            objectiveOverrides.put(player.id(), "defuse-deadline-infeasible: " + deadline.trace());
+        }
+        return ordinary;
+    }
+
+    /**
+     * The urgent-defuse deadline test: actual continuous-position route travel to the
+     * public planted cell (one A* through this tick's shared budget), plus this player's
+     * own defuse duration and one start tick, must fit inside the remaining fuse
+     * (feasible); it is urgent once waiting up to one more ordinary review ({@link
+     * #COMMIT_TICKS}) plus {@link #DEFUSE_SAFETY_MARGIN_TICKS} could miss the deadline.
+     */
+    private DefuseDeadline defuseDeadline(Player player, RoundState round, int now) {
+        if (!(round.bomb().state() instanceof Planted planted)) {
+            return new DefuseDeadline(true, false, "not-planted");
+        }
+        GridPosition here = map.gridPositionOf(player.mover().position());
+        double travelUnits = 0;
+        if (!here.equals(planted.position())) {
+            Optional<List<GridPosition>> path = routeQuery(player, now, here, planted.position());
+            if (path.isEmpty()) {
+                return new DefuseDeadline(false, false, "no-route fuse=" + planted.fuseTicksRemaining());
+            }
+            Execution exec = executions.get(player.id());
+            exec.defusePath = path.get();
+            exec.defusePathTick = now;
+            Position previous = player.mover().position();
+            for (GridPosition step : path.get()) {
+                Position center = map.cellCenter(step);
+                travelUnits += distanceBetween(previous, center);
+                previous = center;
+            }
+        }
+        double unitsPerTick = player.mover().speedUnitsPerSecond()
+                * io.github.unofficialret3.cssim.engine.core.Engine.TICK_MS / 1000.0;
+        int travel = unitsPerTick > 0 ? (int) Math.ceil(travelUnits / unitsPerTick - 1e-9) : Integer.MAX_VALUE / 4;
+        int defuse = player.expectedDefuseTicks(round.rules().defuseTicks());
+        int need = travel + defuse + 1;
+        int fuse = planted.fuseTicksRemaining();
+        boolean feasible = need <= fuse;
+        boolean urgent = fuse <= need + COMMIT_TICKS + DEFUSE_SAFETY_MARGIN_TICKS;
+        return new DefuseDeadline(feasible, urgent, "fuse=" + fuse + " travel=" + travel + " defuse=" + defuse
+                + " window=" + (COMMIT_TICKS + DEFUSE_SAFETY_MARGIN_TICKS));
     }
 
     /** Diagnostics inspect the existing decision; they never draw an extra obedience roll. */
@@ -796,7 +973,7 @@ public final class TacticalAi implements RoundDriver {
         }
         if (atDestination && !player.mover().isMoving()
                 && now - lastRepositionTick.get(player.id()) >= REPOSITION_COOLDOWN_TICKS) {
-            pickRepositionCell(player).ifPresent(cell -> candidates.add(new Reposition(cell)));
+            pickRepositionCell(player, round, now).ifPresent(cell -> candidates.add(new Reposition(cell)));
         }
         return candidates;
     }
@@ -1094,16 +1271,16 @@ public final class TacticalAi implements RoundDriver {
 
     private void execute(Player player, Execution exec, RoundState round, int now, boolean justCommitted) {
         switch (exec.action) {
-            case Push push -> moveToZoneAndStop(player, push.zone(), justCommitted);
-            case Hold hold -> moveToZoneAndStop(player, hold.zone(), justCommitted);
-            case Rotate rotate -> moveToZoneAndStop(player, rotate.zone(), justCommitted);
-            case Fallback fallback -> moveToZoneAndStop(player, fallback.zone(), justCommitted);
-            case Trade trade -> moveToZoneAndStop(player, trade.zone(), justCommitted);
-            case Reposition reposition -> moveToCellAndStop(player, reposition.cell(), justCommitted);
-            case Peek peek -> executePeek(player, exec, peek, now);
-            case Plant ignored -> pursuePlant(player, round, justCommitted);
-            case Defuse ignored -> pursueDefuse(player, round, justCommitted);
-            case PickupBomb ignored -> pursuePickup(player, round, justCommitted);
+            case Push push -> realizeZoneAction(player, exec, push, push.zone(), round, now, justCommitted);
+            case Hold hold -> realizeZoneAction(player, exec, hold, hold.zone(), round, now, justCommitted);
+            case Rotate rotate -> realizeZoneAction(player, exec, rotate, rotate.zone(), round, now, justCommitted);
+            case Fallback fallback -> realizeZoneAction(player, exec, fallback, fallback.zone(), round, now, justCommitted);
+            case Trade trade -> realizeZoneAction(player, exec, trade, trade.zone(), round, now, justCommitted);
+            case Reposition reposition -> moveToCellAndStop(player, now, reposition.cell(), justCommitted);
+            case Peek peek -> executePeek(player, exec, peek, round, now);
+            case Plant ignored -> pursuePlant(player, exec, round, now, justCommitted);
+            case Defuse ignored -> pursueDefuse(player, exec, round, now, justCommitted);
+            case PickupBomb ignored -> pursuePickup(player, round, now, justCommitted);
             case ThrowSmoke throwSmoke -> executeThrowSmoke(player, exec, throwSmoke);
             case ThrowFlash throwFlash -> executeThrowFlash(player, exec, throwFlash);
         }
@@ -1144,10 +1321,10 @@ public final class TacticalAi implements RoundDriver {
                 simulator.currentTick() + flight + effect));
     }
 
-    private void executePeek(Player player, Execution exec, Peek peek, int now) {
+    private void executePeek(Player player, Execution exec, Peek peek, RoundState round, int now) {
         if (exec.peekPhase == null) {
             exec.peekPhase = PeekPhase.GOING_OUT;
-            pathTo(player, nearestCellInZone(player, peek.intoZone()));
+            pathTo(player, now, peekDestination(player, exec, peek.intoZone(), round, now));
         }
         switch (exec.peekPhase) {
             case GOING_OUT -> {
@@ -1159,7 +1336,13 @@ public final class TacticalAi implements RoundDriver {
             case HOLDING -> {
                 if (now >= exec.peekHoldUntilTick) {
                     exec.peekPhase = PeekPhase.RETURNING;
-                    pathTo(player, nearestCellInZone(player, peek.fromZone()));
+                    // Return to the held position the peek left, when one is committed
+                    // for that zone; otherwise the nearest reachable cell as before.
+                    SpatialCommitment held = spatialCommitments.get(player.id());
+                    Optional<GridPosition> back = held != null && held.zone().equals(peek.fromZone())
+                            ? Optional.of(spatial().atlas().cell(held.cellId()))
+                            : nearestCellInZone(player, peek.fromZone());
+                    pathTo(player, now, back);
                 }
             }
             case RETURNING -> {
@@ -1169,22 +1352,50 @@ public final class TacticalAi implements RoundDriver {
         }
     }
 
+    /** A Peek's outbound cell: the shared destination contract with the travel- and
+     *  angle-heavy {@link SpatialProfile#PEEK} profile, not persisted as the player's
+     *  hold commitment (so the return leg can go back to it). */
+    private Optional<GridPosition> peekDestination(Player player, Execution exec, ZoneId zone, RoundState round, int now) {
+        SpatialEvaluator evaluator = spatial();
+        if (!evaluator.objectives().zones().contains(zone)) {
+            return nearestCellInZone(player, zone);
+        }
+        exec.lastSpatialReviewTick = now;
+        ReviewOutcome outcome = reviewDestination(player, zone, SpatialProfile.PEEK,
+                SpatialProfile.PEEK.name() + "|" + zone.value() + "|" + bombCellId(round), bombCellId(round), round, now, null);
+        return outcome.cellId() >= 0 ? Optional.of(evaluator.atlas().cell(outcome.cellId())) : nearestCellInZone(player, zone);
+    }
+
     /** A received staging/site goal also governs planting preparation, without forcing action selection. */
-    private void pursuePlant(Player player, RoundState round, boolean force) {
+    private void pursuePlant(Player player, Execution exec, RoundState round, int now, boolean force) {
         ZoneId received = receivedZoneGoals.get(player.id());
         if (received != null) {
+            boolean receivedIsSite = received.equals(siteA) || received.equals(siteB);
+            if (!receivedIsSite) {
+                // Staged, awaiting a later call: a scored staging cell inside the received
+                // zone (roadmap §2.1-C "staging movement"), not merely its nearest edge.
+                // Passing another site on the way must not bypass the received destination.
+                if (spatial().objectives().zones().contains(received)) {
+                    realize(player, exec, received, SpatialProfile.STAGING,
+                            SpatialProfile.STAGING.name() + "|" + received.value() + "|-1", -1, round, now, force);
+                } else if (!received.equals(Perception.zoneOf(map, player)) && (force || !player.mover().isMoving())) {
+                    pathTo(player, now, nearestCellInZone(player, received));
+                }
+                return;
+            }
             ZoneId current = Perception.zoneOf(map, player);
             if (!received.equals(current)) {
-                if (force || !player.mover().isMoving()) pathTo(player, nearestCellInZone(player, received));
+                if (force || !player.mover().isMoving()) pathTo(player, now, nearestCellInZone(player, received));
                 return; // passing another site must not bypass the received destination
             }
-            if (!received.equals(siteA) && !received.equals(siteB)) return; // staged, awaiting a later call
         }
         if (force || !player.mover().isMoving()) {
             ZoneId zone = Perception.zoneOf(map, player);
             boolean onSite = zone != null && (zone.equals(siteA) || zone.equals(siteB));
             if (!onSite) {
-                pathTo(player, nearestCellInZone(player, nearestSiteTo(player)));
+                // Dedicated objective target: the nearest reachable plantable cell, kept
+                // exact (planting anywhere on the site is the objective, not a preference).
+                pathTo(player, now, nearestCellInZone(player, nearestSiteTo(player)));
             }
         }
         try {
@@ -1194,12 +1405,23 @@ public final class TacticalAi implements RoundDriver {
         }
     }
 
-    private void pursueDefuse(Player player, RoundState round, boolean force) {
+    private void pursueDefuse(Player player, Execution exec, RoundState round, int now, boolean force) {
         destinations.remove(player.id());
-        if (round.bomb().state() instanceof Planted planted && (force || !player.mover().isMoving())
-                && !map.gridPositionOf(player.mover().position()).equals(planted.position())) {
-            Pathfinder.findPath(map, map.gridPositionOf(player.mover().position()), planted.position())
-                    .ifPresent(player.mover()::followPath);
+        if (round.bomb().state() instanceof Planted planted && (force || !player.mover().isMoving())) {
+            GridPosition here = map.gridPositionOf(player.mover().position());
+            if (!here.equals(planted.position())) {
+                // Dedicated interaction target: always the exact planted cell. Reuses the
+                // deadline check's route from this same tick instead of searching twice.
+                List<GridPosition> reused = exec.defusePathTick == now && exec.defusePath != null
+                        && exec.defusePath.get(0).equals(here)
+                        && exec.defusePath.get(exec.defusePath.size() - 1).equals(planted.position())
+                        ? exec.defusePath : null;
+                if (reused != null) {
+                    player.mover().followPath(reused);
+                } else {
+                    routeQuery(player, now, here, planted.position()).ifPresent(player.mover()::followPath);
+                }
+            }
         }
         try {
             round.startDefuse(player.id());
@@ -1208,13 +1430,13 @@ public final class TacticalAi implements RoundDriver {
         }
     }
 
-    private void pursuePickup(Player player, RoundState round, boolean force) {
+    private void pursuePickup(Player player, RoundState round, int now, boolean force) {
         destinations.remove(player.id());
         if (round.bomb().state() instanceof Dropped dropped && (force || !player.mover().isMoving())) {
             GridPosition bombCell = map.gridPositionOf(dropped.position());
-            if (!map.gridPositionOf(player.mover().position()).equals(bombCell)) {
-                Pathfinder.findPath(map, map.gridPositionOf(player.mover().position()), bombCell)
-                        .ifPresent(player.mover()::followPath);
+            GridPosition here = map.gridPositionOf(player.mover().position());
+            if (!here.equals(bombCell)) {
+                routeQuery(player, now, here, bombCell).ifPresent(player.mover()::followPath);
             }
         }
         try {
@@ -1224,34 +1446,451 @@ public final class TacticalAi implements RoundDriver {
         }
     }
 
-    private void moveToZoneAndStop(Player player, ZoneId zone, boolean force) {
+    // ---- Spatial destination realization (roadmap §2.1-C) ---------------------------
+
+    /**
+     * Realizes a Push/Hold/Rotate/Fallback/Trade action through the shared destination
+     * contract. Replaces the old {@code moveToZoneAndStop}, whose early return on zone
+     * membership treated the first edge cell as arrival: completion is now reaching the
+     * committed, scored cell.
+     */
+    private void realizeZoneAction(Player player, Execution exec, TacticalAction action, ZoneId zone,
+            RoundState round, int now, boolean justCommitted) {
+        SpatialEvaluator evaluator = spatial();
+        if (!evaluator.objectives().zones().contains(zone)) {
+            legacyMoveToZoneAndStop(player, zone, now, justCommitted);
+            return;
+        }
+        int bombId = bombCellId(round);
+        SpatialProfile profile = profileFor(action, player, zone, round);
+        realize(player, exec, zone, profile, profile.name() + "|" + zone.value() + "|" + bombId, bombId, round, now,
+                justCommitted);
+    }
+
+    /**
+     * Keeps (or, at an existing action review or on commitment-key invalidation, re-
+     * reviews) this player's committed destination, then moves toward it. Reviews happen
+     * only at the existing cadence — the action review ({@code review}) or a changed
+     * commitment key — and at most once per player per tick; a route already heading to
+     * the committed cell is retained rather than searched again.
+     */
+    private void realize(Player player, Execution exec, ZoneId zone, SpatialProfile profile, String key, int bombId,
+            RoundState round, int now, boolean review) {
+        SpatialCommitment prior = spatialCommitments.get(player.id());
+        boolean keyChanged = prior == null || !prior.key().equals(key);
+        List<GridPosition> freshPath = null;
+        if ((review || keyChanged) && exec.lastSpatialReviewTick != now) {
+            exec.lastSpatialReviewTick = now;
+            ReviewOutcome outcome = reviewDestination(player, zone, profile, key, bombId, round, now,
+                    keyChanged ? null : prior);
+            if (outcome.cellId() >= 0) {
+                boolean kept = !keyChanged && prior.cellId() == outcome.cellId();
+                spatialCommitments.put(player.id(), kept ? prior
+                        : new SpatialCommitment(key, zone, outcome.cellId(), now, Integer.MIN_VALUE));
+                freshPath = outcome.path();
+            } else if (keyChanged) {
+                // No legal routed destination this review: stop with the recorded reason
+                // and retry at the next ordinary review.
+                spatialCommitments.remove(player.id());
+            }
+        }
+        SpatialCommitment current = spatialCommitments.get(player.id());
+        if (current == null || !current.key().equals(key)) {
+            return;
+        }
+        GridPosition destination = spatial().atlas().cell(current.cellId());
+        GridPosition here = map.gridPositionOf(player.mover().position());
+        Optional<GridPosition> heading = player.mover().destination();
+        if (heading.isPresent() ? heading.get().equals(destination) : here.equals(destination)) {
+            return; // retained route, or arrived: the selected cell, not the zone edge, completes it
+        }
+        if (freshPath != null && freshPath.get(0).equals(here)
+                && freshPath.get(freshPath.size() - 1).equals(destination)) {
+            follow(player, destination, freshPath);
+            return;
+        }
+        routeQuery(player, now, here, destination).ifPresent(path -> follow(player, destination, path));
+    }
+
+    /**
+     * One bounded spatial destination review: bounded discovery (≤32 candidates, ≤128
+     * inspected entries), deterministic scoring, commitment switch margin, then route
+     * finalists within the shared four-A* budget, reserving the last query for the
+     * component-aware fallback. Caches an immutable {@link SpatialDecision} for
+     * diagnostics. Draws no randomness.
+     *
+     * @return the chosen cell (or -1 with a recorded stop reason) and its route if one
+     *         was already searched
+     */
+    private ReviewOutcome reviewDestination(Player player, ZoneId zone, SpatialProfile profile, String key, int bombId,
+            RoundState round, int now, SpatialCommitment prior) {
+        SpatialEvaluator evaluator = spatial();
+        SpatialAtlas atlas = evaluator.atlas();
+        RouteBudget budget = budget(player, now);
+        GridPosition here = map.gridPositionOf(player.mover().position());
+        int observerId = atlas.cellId(here);
+        String override = objectiveOverrides.getOrDefault(player.id(), "");
+        if (observerId < 0) {
+            recordDecision(player, zone, key, now, -1, "stopped:observer-off-atlas", budget, 0, "", "none", override,
+                    List.of(), -1, -1);
+            return new ReviewOutcome(-1, null);
+        }
+        SpatialEvaluator.ThreatRef threat = threatFor(player, profile, bombId, now);
+        List<Integer> critical = profile == SpatialProfile.RETAKE && bombId >= 0 ? retakeAnchors(zone) : List.of();
+        int commitmentId = prior != null && atlas.isWalkableCellId(prior.cellId())
+                && atlas.reachable(observerId, prior.cellId()) ? prior.cellId() : -1;
+        SpatialEvaluator.Request request = new SpatialEvaluator.Request(observerId, zone, profile, threat, bombId,
+                teammateAnchors(player), commitmentId, critical, player.disposition().aggression());
+        SpatialEvaluator.Shortlist shortlist = evaluator.shortlist(request);
+        List<SpatialEvaluator.Scored> scored = shortlist.scored();
+        int inspected = shortlist.discovery().inspectedEntries();
+        String fallbackReason = shortlist.discovery().fallbackReason();
+        if (scored.isEmpty()) {
+            recordDecision(player, zone, key, now, -1, "stopped:no-legal-destination", budget, inspected, fallbackReason,
+                    threat.label(), override, scored, -1, -1);
+            return new ReviewOutcome(-1, null);
+        }
+
+        SpatialEvaluator.Scored best = scored.get(0);
+        SpatialEvaluator.Scored committed = null;
+        for (SpatialEvaluator.Scored candidate : scored) {
+            if (candidate.cellId() == commitmentId) {
+                committed = candidate;
+            }
+        }
+        double margin = prior != null && now < prior.stickyUntilTick()
+                ? SpatialEvaluator.REPOSITION_STICKY_MARGIN : SpatialEvaluator.SWITCH_MARGIN;
+        SpatialEvaluator.Scored chosen;
+        String decision;
+        if (committed != null && best.total() - committed.total() <= margin) {
+            chosen = committed;
+            decision = committed == best ? "kept:best" : "kept:within-margin";
+        } else {
+            chosen = best;
+            decision = committed != null ? "switched:margin-exceeded"
+                    : prior == null ? "new" : "new:commitment-unreachable";
+        }
+
+        // Route finalists: at most the selection share of the four-query budget.
+        GridPosition target = atlas.cell(chosen.cellId());
+        Optional<GridPosition> heading = player.mover().destination();
+        boolean noRouteNeeded = heading.isPresent() ? heading.get().equals(target) : here.equals(target);
+        List<GridPosition> path = null;
+        int routeCellsBefore = -1;
+        if (!noRouteNeeded) {
+            Optional<List<GridPosition>> first = budget.remainingForSelection() > 0
+                    ? routeQuery(player, now, here, target) : Optional.empty();
+            if (first.isPresent()) {
+                path = first.get();
+                double pathCells = pathCells(path);
+                routeCellsBefore = (int) Math.round(pathCells);
+                SpatialEvaluator.Scored runnerUp = null;
+                for (SpatialEvaluator.Scored candidate : scored) {
+                    if (candidate != chosen) {
+                        runnerUp = candidate;
+                        break;
+                    }
+                }
+                if (runnerUp != null && committed != chosen
+                        && pathCells > DETOUR_FACTOR * SpatialEvaluator.octile(here, target) + DETOUR_SLACK_CELLS
+                        && budget.remainingForSelection() > 0) {
+                    GridPosition alternative = atlas.cell(runnerUp.cellId());
+                    Optional<List<GridPosition>> second = alternative.equals(here) ? Optional.of(List.of(here))
+                            : routeQuery(player, now, here, alternative);
+                    if (second.isPresent()) {
+                        SpatialEvaluator.Scored routedChosen = evaluator.withRouteTravel(request, chosen, pathCells);
+                        SpatialEvaluator.Scored routedRunner = evaluator.withRouteTravel(request, runnerUp,
+                                pathCells(second.get()));
+                        if (routedRunner.total() > routedChosen.total()) {
+                            chosen = runnerUp;
+                            path = second.get();
+                            decision = decision + ";route-rerank";
+                        }
+                    }
+                }
+            } else {
+                int fallback = shortlist.discovery().fallbackId();
+                Optional<List<GridPosition>> fallbackPath = fallback >= 0 && fallback != chosen.cellId()
+                        ? routeQuery(player, now, here, atlas.cell(fallback)) : Optional.empty();
+                if (fallbackPath.isPresent()) {
+                    int fallbackId = fallback;
+                    chosen = scored.stream().filter(c -> c.cellId() == fallbackId).findFirst()
+                            .orElse(evaluator.score(request, List.of(fallbackId)).get(0));
+                    path = fallbackPath.get();
+                    decision = "fallback:first-reachable";
+                } else if (prior != null && commitmentId >= 0) {
+                    recordDecision(player, zone, key, now, commitmentId, "kept:no-route-within-budget", budget, inspected,
+                            fallbackReason, threat.label(), override, scored, -1, commitmentId);
+                    return new ReviewOutcome(commitmentId, null);
+                } else {
+                    recordDecision(player, zone, key, now, -1, "stopped:no-route-within-budget", budget, inspected,
+                            fallbackReason, threat.label(), override, scored, -1, -1);
+                    return new ReviewOutcome(-1, null);
+                }
+            }
+        }
+        recordDecision(player, zone, key, now, chosen.cellId(), decision, budget, inspected, fallbackReason,
+                threat.label(), override, scored, best.cellId(), commitmentId);
+        return new ReviewOutcome(chosen.cellId(), path);
+    }
+
+    /** Builds and caches the immutable diagnostic record of one review. */
+    private void recordDecision(Player player, ZoneId zone, String key, int now, int selectedId, String decision,
+            RouteBudget budget, int inspected, String fallbackReason, String threat, String override,
+            List<SpatialEvaluator.Scored> scored, int bestId, int commitmentId) {
+        SpatialAtlas atlas = spatial().atlas();
+        List<SpatialSnapshot.Candidate> candidates = new ArrayList<>();
+        for (SpatialEvaluator.Scored candidate : scored) {
+            if (candidates.size() >= SpatialSnapshot.MAX_CANDIDATES) {
+                break;
+            }
+            List<SpatialSnapshot.ScoreTerm> terms = new ArrayList<>();
+            for (int i = 0; i < SpatialProfile.TERM_LABELS.length; i++) {
+                terms.add(new SpatialSnapshot.ScoreTerm(SpatialProfile.TERM_LABELS[i], candidate.terms().get(i)));
+            }
+            List<String> evidence = new ArrayList<>();
+            evidence.add(candidate.member() ? "zone-member" : "critical-anchor");
+            if (candidate.cellId() == commitmentId) evidence.add("prior-commitment");
+            evidence.add("threat=" + threat);
+            String label;
+            if (candidate.cellId() == selectedId) {
+                label = "selected";
+            } else if (candidate.cellId() == bestId) {
+                label = "rejected:" + decision;
+            } else {
+                label = "rejected:lower-score";
+            }
+            candidates.add(new SpatialSnapshot.Candidate(atlas.cell(candidate.cellId()), candidate.total(), terms,
+                    evidence, label));
+        }
+        SpatialSnapshot.Review review = new SpatialSnapshot.Review(now, key,
+                selectedId >= 0 ? Optional.of(atlas.cell(selectedId)) : Optional.empty(), decision, budget.used(),
+                budget.refused(), inspected, Math.min(scored.size(), SpatialSnapshot.MAX_CANDIDATES), fallbackReason,
+                threat, override);
+        spatialDecisions.put(player.id(), new SpatialDecision(zone, List.copyOf(scored), List.copyOf(candidates), review));
+    }
+
+    /** Profile for a zone action: post-plant retake/bomb defense at the bomb site,
+     *  otherwise the side's hold/push profile, with Fallback/Trade keeping their own. */
+    private SpatialProfile profileFor(TacticalAction action, Player player, ZoneId zone, RoundState round) {
+        if (action instanceof Fallback) {
+            return SpatialProfile.FALLBACK;
+        }
+        if (action instanceof Trade) {
+            return SpatialProfile.TRADE;
+        }
+        boolean atBombSite = plantedSite(round).map(zone::equals).orElse(false);
+        if (player.side() == Side.CT) {
+            return atBombSite ? SpatialProfile.RETAKE : SpatialProfile.HOLD;
+        }
+        return atBombSite ? SpatialProfile.BOMB_DEFENSE : SpatialProfile.PUSH;
+    }
+
+    /** Public objective state: the planted (or being-defused) bomb's site. */
+    private static Optional<ZoneId> plantedSite(RoundState round) {
+        return switch (round.bomb().state()) {
+            case Planted planted -> Optional.of(planted.site());
+            case Defusing defusing -> Optional.of(defusing.site());
+            default -> Optional.empty();
+        };
+    }
+
+    /** Public objective state: the planted bomb cell's world ID, or -1. */
+    private int bombCellId(RoundState round) {
+        GridPosition cell = switch (round.bomb().state()) {
+            case Planted planted -> planted.position();
+            case Defusing defusing -> defusing.position();
+            default -> null;
+        };
+        return cell == null ? -1 : spatial().atlas().cellId(cell);
+    }
+
+    /**
+     * Picks the single permitted-information threat reference for directional terms:
+     * the public planted bomb for a retake; else this player's strongest decayed enemy
+     * belief (confidence at least 0.25, lowest enemy ID on ties); else the static enemy
+     * spawn zone every player knows from the map; else none. Never reads an enemy
+     * position, intention or unobserved hazard.
+     */
+    private SpatialEvaluator.ThreatRef threatFor(Player player, SpatialProfile profile, int bombId, int now) {
+        SpatialObjectives objectives = spatial().objectives();
+        if (profile == SpatialProfile.RETAKE && bombId >= 0) {
+            return new SpatialEvaluator.ThreatRef(null, bombId, "public:planted-bomb");
+        }
+        if (simulator != null) {
+            BeliefState beliefs = simulator.beliefStateOf(player.id());
+            ZoneId bestZone = null;
+            double bestConfidence = 0.25;
+            for (Player other : ordered) {
+                if (other.side() == player.side()) {
+                    continue;
+                }
+                Optional<EnemyBelief> belief = beliefs.beliefAbout(other.id());
+                if (belief.isEmpty() || !objectives.zones().contains(belief.get().lastKnownZone())) {
+                    continue;
+                }
+                double confidence = BeliefState.decayedConfidence(belief.get(), now, player.attributes().gameSense());
+                if (confidence >= bestConfidence && (bestZone == null || confidence > bestConfidence)) {
+                    bestConfidence = confidence;
+                    bestZone = belief.get().lastKnownZone();
+                }
+            }
+            if (bestZone != null) {
+                return new SpatialEvaluator.ThreatRef(bestZone, -1, "belief:" + bestZone.value());
+            }
+        }
+        ZoneId enemySpawn = new ZoneId(player.side() == Side.T ? "CT_SPAWN" : "T_SPAWN");
+        if (objectives.zones().contains(enemySpawn)) {
+            return new SpatialEvaluator.ThreatRef(enemySpawn, -1, "static:enemy-spawn");
+        }
+        return SpatialEvaluator.ThreatRef.none();
+    }
+
+    /** Own-team intents: each living teammate's committed destination while it still
+     *  executes a zone action, else its current cell. Soft: used only by the support and
+     *  spacing terms, never to exclude a cell. */
+    private List<Integer> teammateAnchors(Player player) {
+        SpatialAtlas atlas = spatial().atlas();
+        List<Integer> anchors = new ArrayList<>();
+        for (Player teammate : ordered) {
+            if (teammate == player || !teammate.alive() || teammate.side() != player.side()) {
+                continue;
+            }
+            SpatialCommitment commitment = spatialCommitments.get(teammate.id());
+            TacticalAction action = currentActionFor(teammate.id());
+            int anchor = commitment != null && action instanceof ZoneObjective zoneAction
+                    && zoneAction.zone().equals(commitment.zone())
+                    ? commitment.cellId() : atlas.cellId(map.gridPositionOf(teammate.mover().position()));
+            if (anchor >= 0) {
+                anchors.add(anchor);
+            }
+        }
+        return anchors;
+    }
+
+    /**
+     * CT retake critical anchors for one site: the {@link SiteEntry#holdPosition()}
+     * doorway and {@link SiteEntry#stagingPoint()} of each CT-side entry, computed once
+     * per map geometry and site from the map's own static analysis ({@link
+     * SiteEntryComputer}) and cached process-wide. Empty on maps without a {@code
+     * CT_SPAWN} or without computable entries.
+     */
+    private List<Integer> retakeAnchors(ZoneId site) {
+        SpatialAtlas atlas = spatial().atlas();
+        String key = atlas.identity().geometryHash() + "|" + site.value();
+        synchronized (RETAKE_ANCHOR_CACHE) {
+            List<Integer> cached = RETAKE_ANCHOR_CACHE.get(key);
+            if (cached != null) {
+                return cached;
+            }
+        }
+        List<Integer> anchors = new ArrayList<>();
+        try {
+            TravelTimeField ctSpawnField = TravelTimeComputer.compute(map, new ZoneId("CT_SPAWN"));
+            LinkedHashSet<Integer> ids = new LinkedHashSet<>();
+            for (SiteEntry entry : SiteEntryComputer.compute(map, site, Side.CT, ctSpawnField)) {
+                ids.add(atlas.cellId(entry.holdPosition()));
+                ids.add(atlas.cellId(entry.stagingPoint()));
+            }
+            ids.stream().filter(id -> id >= 0).limit(MAX_RETAKE_ANCHORS).forEach(anchors::add);
+        } catch (IllegalArgumentException | IllegalStateException noAnalysis) {
+            // no CT spawn / no computable entry: retake falls back to in-site scoring
+        }
+        List<Integer> result = List.copyOf(anchors);
+        synchronized (RETAKE_ANCHOR_CACHE) {
+            RETAKE_ANCHOR_CACHE.put(key, result);
+        }
+        return result;
+    }
+
+    /** After a Reposition wins, the new cell becomes the zone's hold commitment with a
+     *  temporary larger switch margin, so the next review does not walk straight back. */
+    private void commitReposition(Player player, RoundState round, GridPosition cell, int now) {
+        ZoneId zone = Perception.zoneOf(map, player);
+        SpatialEvaluator evaluator = spatial();
+        int cellId = evaluator.atlas().cellId(cell);
+        if (zone == null || cellId < 0 || !evaluator.objectives().zones().contains(zone)) {
+            return;
+        }
+        TacticalAction holdHere = player.side() == Side.CT ? new Hold(zone) : new Push(zone);
+        int bombId = bombCellId(round);
+        SpatialProfile profile = profileFor(holdHere, player, zone, round);
+        spatialCommitments.put(player.id(), new SpatialCommitment(profile.name() + "|" + zone.value() + "|" + bombId,
+                zone, cellId, now, now + REPOSITION_COOLDOWN_TICKS));
+    }
+
+    private void legacyMoveToZoneAndStop(Player player, ZoneId zone, int now, boolean force) {
         if (zone.equals(Perception.zoneOf(map, player))) {
             return;
         }
         if (!force && player.mover().isMoving()) {
             return;
         }
-        pathTo(player, nearestCellInZone(player, zone));
+        pathTo(player, now, nearestCellInZone(player, zone));
     }
 
-    private void moveToCellAndStop(Player player, GridPosition cell, boolean force) {
+    private void moveToCellAndStop(Player player, int now, GridPosition cell, boolean force) {
         if (cell.equals(map.gridPositionOf(player.mover().position()))) {
             return;
         }
         if (!force && player.mover().isMoving()) {
             return;
         }
-        pathTo(player, Optional.of(cell));
+        pathTo(player, now, Optional.of(cell));
     }
 
-    private void pathTo(Player player, Optional<GridPosition> target) {
-        target.ifPresent(cell -> Pathfinder.findPath(map, map.gridPositionOf(player.mover().position()), cell)
-                .ifPresent(path -> {
-                    destinations.put(player.id(), cell);
-                    player.mover().followPath(path);
-                }));
+    private void pathTo(Player player, int now, Optional<GridPosition> target) {
+        target.ifPresent(cell -> routeQuery(player, now, map.gridPositionOf(player.mover().position()), cell)
+                .ifPresent(path -> follow(player, cell, path)));
     }
 
+    private void follow(Player player, GridPosition cell, List<GridPosition> path) {
+        destinations.put(player.id(), cell);
+        player.mover().followPath(path);
+    }
+
+    /** The single choke point for every A* query this driver makes for a player: the
+     *  player's per-tick shared four-query {@link RouteBudget}. */
+    private Optional<List<GridPosition>> routeQuery(Player player, int now, GridPosition from, GridPosition to) {
+        RouteBudget budget = budget(player, now);
+        Optional<List<GridPosition>> path = budget.findPath(map, from, to);
+        maxRouteQueriesObserved = Math.max(maxRouteQueriesObserved, budget.used());
+        return path;
+    }
+
+    private RouteBudget budget(Player player, int now) {
+        Execution exec = executions.get(player.id());
+        if (exec.budgetTick != now || exec.budget == null) {
+            exec.budget = new RouteBudget();
+            exec.budgetTick = now;
+        }
+        return exec.budget;
+    }
+
+    private static double pathCells(List<GridPosition> path) {
+        double cells = 0;
+        for (int i = 1; i < path.size(); i++) {
+            cells += SpatialEvaluator.octile(path.get(i - 1), path.get(i));
+        }
+        return cells;
+    }
+
+    /** Lazily resolves this map's immutable atlas and objective catalog through the
+     *  process-wide deterministic repository (a packaged artifact when one was loaded,
+     *  otherwise the documented deterministic reconstruction). */
+    private SpatialEvaluator spatial() {
+        if (spatialEvaluator == null) {
+            SpatialAtlas atlas = SpatialAtlasRepository.ACTIVE.resolve(map, Optional.empty());
+            SpatialObjectives objectives = SpatialAtlasRepository.ACTIVE.resolveObjectives(map, atlas);
+            spatialEvaluator = new SpatialEvaluator(map, atlas, objectives);
+        }
+        return spatialEvaluator;
+    }
+
+    /** Nearest reachable cell of a zone, free of teammates first — kept for dedicated
+     *  objective pursuit (plant), peek return and zones outside the objective catalog.
+     *  Reachability is the atlas's connected component (identical to "A* finds a
+     *  path", same neighbor rules) rather than one A* per rejected cell. */
     private Optional<GridPosition> nearestCellInZone(Player player, ZoneId zone) {
         List<GridPosition> candidates = map.walkableCellsInZone(zone);
         if (candidates.isEmpty()) {
@@ -1266,20 +1905,72 @@ public final class TacticalAi implements RoundDriver {
 
     /** Walkability alone does not imply connectivity; soft reservations may not make a reachable zone unreachable. */
     private Optional<GridPosition> reachableCellByDistance(GridPosition start, List<GridPosition> candidates, boolean farthest) {
+        SpatialAtlas atlas = spatial().atlas();
+        int startId = atlas.cellId(start);
+        if (startId < 0) {
+            return Optional.empty();
+        }
         return candidates.stream().sorted(java.util.Comparator.comparingDouble(cell -> (farthest ? -1 : 1) * gridDistance(start, cell)))
-                .filter(cell -> Pathfinder.findPath(map, start, cell).isPresent()).findFirst();
+                .filter(cell -> {
+                    int id = atlas.cellId(cell);
+                    return id >= 0 && atlas.reachable(startId, id);
+                }).findFirst();
     }
 
-    private Optional<GridPosition> pickRepositionCell(Player player) {
+    /**
+     * The single {@link Reposition} candidate's target (roadmap §2.1-C: keep one
+     * Reposition candidate, pick its cell deterministically — adding spatial candidates
+     * to the action list would change Gaussian extreme-value selection and RNG use).
+     * Prefers, in order: the best-scored cell of this player's retained review for the
+     * current zone at least {@link #REPOSITION_MIN_CELLS} away and not held by a
+     * teammate; the zone's static tile representatives by static score under the same
+     * rule; the same ranked lists without the distance rule (zones too small for it);
+     * then the nearest other reachable zone cell. Eligibility is unchanged from the
+     * old farthest-cell rule: present exactly when the zone has another reachable cell.
+     * Reads retained/static data only — no new review, no A*, no randomness.
+     */
+    private Optional<GridPosition> pickRepositionCell(Player player, RoundState round, int now) {
         ZoneId zone = Perception.zoneOf(map, player);
         if (zone == null) {
             return Optional.empty();
         }
+        SpatialEvaluator evaluator = spatial();
+        SpatialAtlas atlas = evaluator.atlas();
         GridPosition current = map.gridPositionOf(player.mover().position());
-        var candidates = map.walkableCellsInZone(zone).stream().filter(cell -> !cell.equals(current)).toList();
-        var free = candidates.stream().filter(cell -> !takenByTeammate(player, cell)).toList();
-        var available = reachableCellByDistance(current, free, true);
-        return available.isPresent() ? available : reachableCellByDistance(current, candidates, true);
+        int currentId = atlas.cellId(current);
+        if (currentId < 0) {
+            return Optional.empty();
+        }
+        if (evaluator.objectives().zones().contains(zone)) {
+            List<Integer> ordered = new ArrayList<>();
+            SpatialDecision retained = spatialDecisions.get(player.id());
+            if (retained != null && retained.zone().equals(zone)) {
+                retained.scored().forEach(scored -> ordered.add(scored.cellId()));
+            }
+            TacticalAction holdHere = player.side() == Side.CT ? new Hold(zone) : new Push(zone);
+            SpatialProfile profile = profileFor(holdHere, player, zone, round);
+            ordered.addAll(evaluator.index(zone, threatFor(player, profile, bombCellId(round), now)).representatives());
+            // Passes: far enough and free, far enough, then (small zones) any ranked
+            // alternative free, then any ranked alternative.
+            for (int pass = 0; pass < 4; pass++) {
+                boolean requireDistance = pass < 2;
+                boolean allowTaken = pass % 2 == 1;
+                for (int id : ordered) {
+                    if (id == currentId || !evaluator.objectives().contains(zone, id) || !atlas.reachable(currentId, id)) {
+                        continue;
+                    }
+                    GridPosition cell = atlas.cell(id);
+                    if ((!requireDistance || SpatialEvaluator.octile(current, cell) >= REPOSITION_MIN_CELLS)
+                            && (allowTaken || !takenByTeammate(player, cell))) {
+                        return Optional.of(cell);
+                    }
+                }
+            }
+        }
+        var others = map.walkableCellsInZone(zone).stream().filter(cell -> !cell.equals(current)).toList();
+        var free = others.stream().filter(cell -> !takenByTeammate(player, cell)).toList();
+        var available = reachableCellByDistance(current, free, false);
+        return available.isPresent() ? available : reachableCellByDistance(current, others, false);
     }
 
     /** Only teammate positions and their own intended destinations are known; enemies never reserve cells. */
@@ -1363,6 +2054,48 @@ public final class TacticalAi implements RoundDriver {
         return action instanceof ZoneObjective objective ? Optional.of(objective.zone())
                 : action instanceof Peek peek ? Optional.of(peek.intoZone()) : Optional.empty();
     }
+    /**
+     * Returns the latest cached spatial destination review's scored candidates for one
+     * player (roadmap §2.1-C diagnostics), best-first — exactly the immutable list
+     * computed alongside the real decision. Consumes no RNG and never rescores.
+     *
+     * @param id player identity
+     * @return the candidates, bounded to {@link SpatialSnapshot#MAX_CANDIDATES}; empty
+     *         before the player's first spatial review or for an unknown identity
+     */
+    public List<SpatialSnapshot.Candidate> spatialCandidatesFor(PlayerId id) {
+        SpatialDecision decision = spatialDecisions.get(id);
+        return decision == null ? List.of() : decision.candidates();
+    }
+
+    /**
+     * Returns the latest cached spatial destination review summary for one player
+     * (roadmap §2.1-C diagnostics): commitment key, selected cell, switch/rejection
+     * decision, route-query counters and any objective-deadline override. Consumes no
+     * RNG and never rescores.
+     *
+     * @param id player identity
+     * @return the review summary, absent before the player's first spatial review or
+     *         for an unknown identity
+     */
+    public Optional<SpatialSnapshot.Review> spatialReviewFor(PlayerId id) {
+        SpatialDecision decision = spatialDecisions.get(id);
+        return decision == null ? Optional.empty() : Optional.of(decision.review());
+    }
+
+    /** Package-private test seam: the most A* route queries any single player spent in
+     *  one tick so far — the four-query aggregate budget must hold it at or below
+     *  {@link RouteBudget#MAX_ROUTE_QUERIES}. */
+    int maxRouteQueriesObserved() {
+        return maxRouteQueriesObserved;
+    }
+
+    /** Package-private test seam: this tick's objective-deadline override trace for a
+     *  player, blank if none applied at its latest action review. */
+    String objectiveOverrideFor(PlayerId id) {
+        return objectiveOverrides.getOrDefault(id, "");
+    }
+
     /** Economic players use simulator-owned inventory; old experiments retain explicit fixed counters. */
     private int remainingUtility(Player player, UtilityKind kind) {
         return player.loadout().map(gear -> kind == UtilityKind.SMOKE ? gear.smokes() : gear.flashes())

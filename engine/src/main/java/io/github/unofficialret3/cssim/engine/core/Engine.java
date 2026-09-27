@@ -1383,9 +1383,10 @@ public final class Engine {
      * spatial state (roadmap 2.1 §A) — destination, route preview, facing and attention,
      * plus the committed tactical action. Computed fresh on demand from already-decided
      * state: consumes no RNG, mutates nothing, and never influences movement, perception
-     * or combat. Later slices (roadmap 2.1 C–E) enrich the same {@link SpatialSnapshot}
-     * with real position-candidate scoring; until then {@link
-     * SpatialSnapshot#candidates()} is legitimately empty rather than fabricated.
+     * or combat. Since roadmap 2.1-C the snapshot also carries each player's latest
+     * cached spatial destination review ({@link SpatialSnapshot#candidates()} and
+     * {@link SpatialSnapshot#review()}), read from the tactical driver's retained
+     * decision rather than rescored.
      *
      * @return one snapshot per current round player, in round roster order
      * @throws IllegalStateException if this engine is not round-aware, or no round has
@@ -1401,7 +1402,8 @@ public final class Engine {
                     player.mover().destination(), player.mover().remainingRoute(SpatialSnapshot.MAX_ROUTE_CELLS),
                     player.mover().remainingWaypointCount(), assembly.look().facingDegrees(player.id()),
                     assembly.tactical().attentionZone(player.id()), assembly.look().attentionAnchor(player.id()),
-                    List.of()));
+                    assembly.tactical().spatialCandidatesFor(player.id()),
+                    assembly.tactical().spatialReviewFor(player.id())));
         }
         return List.copyOf(result);
     }

@@ -38,6 +38,16 @@ public final class RoundState {
         this(rules, map, players, bombCarrierId, RoundPressureContext.NEUTRAL);
     }
 
+    /**
+     * Returns this round's immutable timing rules — public round state (timers, plant/
+     * defuse durations, bomb sites) every participant knows.
+     *
+     * @return the round rules
+     */
+    public RoundRules rules() {
+        return rules;
+    }
+
     /** Starts a round with an immutable public score/importance snapshot.
      * @param rules round timings
      * @param map spatial input

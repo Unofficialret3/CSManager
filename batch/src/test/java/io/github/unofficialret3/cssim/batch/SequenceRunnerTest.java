@@ -63,13 +63,17 @@ class SequenceRunnerTest {
         Scenario scenario = scenarioWithCtObservingIgl();
         var starting = SiteCommitmentTendency.initial(Side.T, scenario.map().mapId());
 
-        // Seed 31 (round index 1 of this call) is a known-reproducible hit against the
+        // Seed 59 (round index 1 of this call) is a known-reproducible hit against the
         // scenarioWithCtObservingIgl fixture exactly as written above (team A's bundled
         // default attributes and team B's all-50/AVERAGE attributes both included) - it
         // produces a real BombPlanted(A_SITE) observation, guaranteeing the "present"
         // branch below is actually exercised. Re-run the search if this fixture, or
-        // engine combat/AI, changes.
-        var report = SequenceRunner.run(scenario, starting, 2, 30L);
+        // engine combat/AI, changes. (Re-tuned for roadmap §2.1-C spatial destination
+        // realization: a 1..200 search now hits 59/72/77/85/120/154/172/187/190; the
+        // prior hit 31 became a miss. The pre-change baseline hit 6/200 seeds, so the
+        // plant rate did not collapse.)
+        var report = SequenceRunner.run(scenario, starting, 2, 58L);
+        assertTrue(report.rounds().get(1).observedSite().isPresent(), "seed 59 must exercise the observed branch");
 
         SiteCommitmentTendency previous = starting;
         for (var round : report.rounds()) {
@@ -96,13 +100,15 @@ class SequenceRunnerTest {
         // seed search, same convention as ViewerSmokeCheck's own "seed 374 is a known,
         // reproducible timeline" comment. (Re-tuned once already, for Task 24's dead-IGL
         // relay draw shifting the RNG-consumption order; the prior known-hit seeds were
-        // 31 and 104.) Re-run the search if this fixture, or engine combat/AI, changes.
-        var first = SequenceRunner.run(scenario, starting, 1, 122L);
-        assertTrue(first.rounds().get(0).observedSite().isPresent(), "seed 122 must produce a real observation");
+        // 31 and 104; re-tuned again for roadmap §2.1-C spatial destination realization,
+        // from 122/178 to 59/72.) Re-run the search if this fixture, or engine
+        // combat/AI, changes.
+        var first = SequenceRunner.run(scenario, starting, 1, 59L);
+        assertTrue(first.rounds().get(0).observedSite().isPresent(), "seed 59 must produce a real observation");
         assertEquals(0, first.finalTendency().lastUpdatedRound());
 
-        var second = SequenceRunner.run(scenario, first.finalTendency(), 1, 178L);
-        assertTrue(second.rounds().get(0).observedSite().isPresent(), "seed 178 must produce a real observation");
+        var second = SequenceRunner.run(scenario, first.finalTendency(), 1, 72L);
+        assertTrue(second.rounds().get(0).observedSite().isPresent(), "seed 72 must produce a real observation");
         assertEquals(1, second.finalTendency().lastUpdatedRound(),
                 "round index must continue from the prior run's lastUpdatedRound, not reset to this run's own loop-local index");
     }
@@ -150,18 +156,20 @@ class SequenceRunnerTest {
      *  replays and folds in as a second, independent-looking observation. Flagged by
      *  P9b's final review as the one real seed-related hazard (distinct from the
      *  correlation concern that review measured and cleared).
-     *  <p>Seed 33 is a known-reproducible A_SITE hit against the scenarioWithCtObservingIgl
+     *  <p>Seed 77 is a known-reproducible A_SITE hit against the scenarioWithCtObservingIgl
      *  fixture exactly as written above - found via the same one-time seed search as this
-     *  file's other tests. (Re-tuned once already, for Task 24's dead-IGL relay draw
-     *  shifting the RNG-consumption order; the prior known-hit seed was 31.) Re-run the
-     *  search if this fixture, or engine combat/AI, changes. */
+     *  file's other tests. (Re-tuned for Task 24's dead-IGL relay draw shifting the
+     *  RNG-consumption order, 31 -> 33, and again for roadmap §2.1-C spatial destination
+     *  realization, 33 -> 77.) Re-run the search if this fixture, or engine combat/AI,
+     *  changes. */
     @Test
     void overlappingSeedRangesReplayIdenticalRoundsAndDoubleCountTheSameObservation() {
         Scenario scenario = scenarioWithCtObservingIgl();
         var starting = SiteCommitmentTendency.initial(Side.T, scenario.map().mapId());
 
-        var first = SequenceRunner.run(scenario, starting, 1, 33L);
-        var overlapping = SequenceRunner.run(scenario, first.finalTendency(), 1, 33L);
+        var first = SequenceRunner.run(scenario, starting, 1, 77L);
+        assertTrue(first.rounds().get(0).observedSite().isPresent(), "seed 77 must produce a real observation");
+        var overlapping = SequenceRunner.run(scenario, first.finalTendency(), 1, 77L);
 
         assertEquals(first.rounds().get(0).observedSite(), overlapping.rounds().get(0).observedSite(),
                 "replaying the identical seed against the identical scenario must reproduce the identical observation");
@@ -179,11 +187,12 @@ class SequenceRunnerTest {
         Scenario scenario = scenarioWithCtObservingIgl();
         var starting = SiteCommitmentTendency.initial(Side.T, scenario.map().mapId());
 
-        // Seeds 31, 104 and 150 are known-reproducible A_SITE hits against this exact
-        // fixture (same seed search this file's other tests already document).
-        var report = SequenceRunner.run(scenario, starting, 1, 31L);
-        report = SequenceRunner.run(scenario, report.finalTendency(), 1, 104L);
-        report = SequenceRunner.run(scenario, report.finalTendency(), 1, 150L);
+        // Seeds 85, 120 and 154 are known-reproducible A_SITE hits against this exact
+        // fixture (same seed search this file's other tests already document; re-tuned
+        // for roadmap §2.1-C spatial destination realization from 31/104/150).
+        var report = SequenceRunner.run(scenario, starting, 1, 85L);
+        report = SequenceRunner.run(scenario, report.finalTendency(), 1, 120L);
+        report = SequenceRunner.run(scenario, report.finalTendency(), 1, 154L);
         var learned = report.finalTendency();
         assertTrue(learned.opportunities() > 0, "real simulated rounds must have produced at least one observation");
         assertNotEquals(SiteCommitmentTendency.NEUTRAL_PRIOR, learned.aSiteEstimate(),

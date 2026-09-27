@@ -48,6 +48,16 @@ public final class Mover {
     }
 
     /**
+     * Returns this mover's constant speed — a read-only accessor so a planner can convert
+     * an actual route length into travel ticks (roadmap §2.1-C objective deadlines).
+     *
+     * @return the speed, in game units per second
+     */
+    public double speedUnitsPerSecond() {
+        return speedUnitsPerSecond;
+    }
+
+    /**
      * Returns whether the mover still has path waypoints left to reach.
      *
      * @return {@code true} if there are unreached waypoints

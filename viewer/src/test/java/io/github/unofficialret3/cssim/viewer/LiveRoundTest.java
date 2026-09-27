@@ -333,8 +333,10 @@ class LiveRoundTest {
         // retuned for in c4c2f4b (seeds 31/104 -> 122/178). See
         // docs/j/spatial-2-1/baseline-test-investigation.md for the probe that
         // reconfirmed seed 122 (and 178) as real A_SITE observations post-shift,
-        // while 31 and 41 now produce no observation at all.
-        var live = new LiveRound(scenario, 122);
+        // while 31 and 41 now produce no observation at all. Re-tuned again for roadmap
+        // §2.1-C spatial destination realization: a 1..200 search of this exact
+        // fixture now hits 59/72/77/85/120/154/172/187/190 (41 is still a miss).
+        var live = new LiveRound(scenario, 59);
         live.finish();
 
         var next = live.nextSessionTendency();
@@ -342,7 +344,7 @@ class LiveRoundTest {
         assertTrue(next.isPresent());
         assertEquals(Side.T, next.get().observedSide());
         assertEquals(map.mapId(), next.get().map());
-        assertEquals(1, next.get().opportunities(), "seed 122 must produce exactly one real observation");
+        assertEquals(1, next.get().opportunities(), "seed 59 must produce exactly one real observation");
         assertNotEquals(SiteCommitmentTendency.NEUTRAL_PRIOR, next.get().aSiteEstimate(),
                 "a real observation must move the estimate away from the neutral prior");
     }

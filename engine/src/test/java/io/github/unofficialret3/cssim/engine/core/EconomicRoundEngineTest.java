@@ -134,9 +134,18 @@ class EconomicRoundEngineTest {
         e.round().startPlant(p(0));
         while (!(e.round().bomb().state() instanceof Planted)) e.advanceOneTick();
         var bomb=(Planted)e.round().bomb().state();
-        var actor=e.round().players().stream().filter(p->p.side()==Side.CT
-                &&template.map().gridPositionOf(p.mover().position()).equals(bomb.position())).findFirst().orElseThrow();
-        e.round().startDefuse(actor.id());finish(e);
+        // Roadmap §2.1-C: CTs no longer freeze on the first in-zone cell (their shared
+        // spawn cell here), so wait until a CT actually stands on the planted cell (the
+        // retake deadline rule guarantees one walks there) and start the legal defuse
+        // for it, unless the real AI already started that same legal interaction itself.
+        Player actor=null;
+        while(actor==null && e.round().bomb().state() instanceof Planted && !e.round().isOver()) {
+            actor=e.round().players().stream().filter(p->p.side()==Side.CT && p.alive()
+                    &&template.map().gridPositionOf(p.mover().position()).equals(bomb.position())).findFirst().orElse(null);
+            if(actor==null) e.advanceOneTick();
+        }
+        if(e.round().bomb().state() instanceof Planted) e.round().startDefuse(actor.id());
+        finish(e);
         assertEquals(RoundEndReason.BOMB_DEFUSED,e.round().outcome().reason());
         var defuser=e.simulator().completedDefuser().orElseThrow();
         assertEquals(4200,e.economy().account(defuser).money()); // 800 - 400 kit + 3500 win + 300 defuse

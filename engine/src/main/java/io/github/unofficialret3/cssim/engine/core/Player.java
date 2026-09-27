@@ -57,6 +57,14 @@ public final class Player {
     /** Actual kit ownership determines the duration at the start of each attempt. */
     int defuseTicks(int fallback) { return physicalLoadout == null ? fallback : equippedDefuseTicks; }
 
+    /** Returns how long this player's own defuse attempt would take — own-state
+     * information (kit ownership) a planner may read to check an objective deadline
+     * (roadmap §2.1-C), with exactly the duration {@link RoundState#startDefuse} uses.
+     * @param fallback the round rules' default defuse duration, used without owned gear
+     * @return the defuse duration in ticks
+     */
+    public int expectedDefuseTicks(int fallback) { return defuseTicks(fallback); }
+
     /** The simulator consumes a real grenade once, after validating the physical request. */
     void consumeUtility(UtilityKind kind) {
         if (physicalLoadout == null) return;

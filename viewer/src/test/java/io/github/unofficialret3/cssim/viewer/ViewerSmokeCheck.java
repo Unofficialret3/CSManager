@@ -16,7 +16,7 @@ public final class ViewerSmokeCheck {
     /**
      * Opens the real viewer and exercises its playback controls.
      * @param args optional output PNG path for the support-swing view, and an optional
-     *             second output PNG path for the nade-visuals check (seed 374)
+     *             second output PNG path for the nade-visuals check (seed 65)
      */
     public static void main(String[] args) {
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
@@ -49,19 +49,21 @@ public final class ViewerSmokeCheck {
                 button(stage, "Step").fire();
                 check(tick(stage) == 1, "single step");
 
-                // Nade visuals (roadmap Block H follow-up): seed 374 on arena_01/ak_47
-                // is a known, reproducible timeline - two flashes land at tick ~2, a
-                // smoke is thrown at tick 18 and blooms around tick 39-41 - exercising
-                // the traveling/landed/active render states and the log text for
-                // UtilityThrown/UtilityActive/PlayerBlinded without scripting a fixture.
-                ((javafx.scene.control.TextField) stage.getScene().lookup("#seed-input")).setText("374");
+                // Nade visuals (roadmap Block H follow-up): seed 65 on arena_01/ak_47
+                // is a known, reproducible timeline - a flash is thrown at tick 5 and
+                // blinds the same tick, a smoke is thrown at tick 16 and blooms around
+                // tick 31 - exercising the traveling/landed/active render states and the
+                // log text for UtilityThrown/UtilityActive/PlayerBlinded without
+                // scripting a fixture. The seed was 374 until spatial AI §2.1-C
+                // (e1761ea) moved that round's first flash out of the window; stepping
+                // until the text appears (bounded) keeps the check from depending on the
+                // exact tick again, while still failing if the events never happen.
+                ((javafx.scene.control.TextField) stage.getScene().lookup("#seed-input")).setText("65");
                 button(stage, "Load round").fire();
-                for (int i = 0; i < 5; i++) button(stage, "Step").fire();
-                String nadeLog = ((javafx.scene.control.TextArea) stage.getScene().lookup("#round-log")).getText();
+                String nadeLog = stepUntil(stage, 30, "throws FLASH", "blinds");
                 check(nadeLog.contains("throws FLASH"), "flash throw reaches the log");
                 check(nadeLog.contains("blinds"), "flash exposure reaches the log");
-                for (int i = 0; i < 40; i++) button(stage, "Step").fire();
-                nadeLog = ((javafx.scene.control.TextArea) stage.getScene().lookup("#round-log")).getText();
+                nadeLog = stepUntil(stage, 60, "throws SMOKE", "SMOKE active");
                 check(nadeLog.contains("throws SMOKE"), "smoke throw reaches the log");
                 check(nadeLog.contains("SMOKE active"), "smoke bloom reaches the log");
                 if (args.length > 1) {
@@ -148,6 +150,16 @@ public final class ViewerSmokeCheck {
     private static Button button(Stage stage, String text) {
         return stage.getScene().getRoot().lookupAll(".button").stream().map(Button.class::cast)
                 .filter(button -> button.getText().equals(text)).findFirst().orElseThrow();
+    }
+
+    /** Internal: presses Step until every expected fragment is in the round log, or
+     *  {@code maxSteps} presses have happened; returns the log either way so the
+     *  caller's {@link #check} still reports exactly which fragment was missing. */
+    private static String stepUntil(Stage stage, int maxSteps, String... expected) {
+        var log = (javafx.scene.control.TextArea) stage.getScene().lookup("#round-log");
+        for (int i = 0; i < maxSteps && !java.util.Arrays.stream(expected).allMatch(log.getText()::contains); i++)
+            button(stage, "Step").fire();
+        return log.getText();
     }
 
     private static int tick(Stage stage) {

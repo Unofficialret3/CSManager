@@ -21,6 +21,10 @@ public final class JsonParser {
 
     private final String text;
     private int pos;
+    // Lookup-only (never iterated): one canonical instance per distinct object key in
+    // this document, so large artifacts with millions of repeated keys (the spatial
+    // atlases' per-approach objects) don't retain a separate String per occurrence.
+    private final Map<String, String> keys = new LinkedHashMap<>();
 
     private JsonParser(String text) {
         this.text = text;
@@ -70,7 +74,7 @@ public final class JsonParser {
         }
         while (true) {
             skipWhitespace();
-            String key = parseString();
+            String key = canonicalKey(parseString());
             skipWhitespace();
             expect(':');
             skipWhitespace();
@@ -88,6 +92,13 @@ public final class JsonParser {
             }
         }
         return result;
+    }
+
+    // Equal keys are interchangeable as map keys and values; sharing one instance
+    // changes only memory footprint, never the parsed result.
+    private String canonicalKey(String key) {
+        String canonical = keys.putIfAbsent(key, key);
+        return canonical == null ? key : canonical;
     }
 
     private List<Object> parseArray() {

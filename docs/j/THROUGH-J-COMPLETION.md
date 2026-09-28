@@ -1,7 +1,8 @@
 # What remains before roadmap A–J can be called complete
 
-Status: 2026-09-27; §2.1 implementation-readiness update 2026-09-28 (see §2.1 and
-"Next work"). This is the consolidated closure checklist for **everything through
+Status: 2026-09-27; §2.1 implementation-readiness update 2026-09-29 (see §2.1 and
+"Next work"): implementation readiness is closed, while its behavioral residuals stay open
+and are routed to gate 4 by explicit scope decision. This is the consolidated closure checklist for **everything through
 Block J, including J**, not just J-11. `roadmap.md` remains authoritative. Completed
 implementation and successful diagnostic runs do not close unmet behavioral or human
 acceptance criteria. No acceptance criterion is waived by this document.
@@ -55,8 +56,9 @@ gate 1 below for the human sign-off, per-map hashes and known limitations. Their
 editor IDs currently read `untitled`; explicit pool IDs Map1–Map7 remap loaded copies
 without rewriting authored files. The initial Map1-only authored library has since been
 replaced as the active pool's approach by map-specific template instantiation on all
-seven maps (original gate-2 closure below). The spatial follow-up (§2.1) is implemented
-as of 2026-09-28, with named items still open (see §2.1-F and "Next work").
+seven maps (original gate-2 closure below). For the spatial follow-up (§2.1),
+implementation readiness is closed as of 2026-09-29, while the behavioral residuals named
+in §2.1-F are open and routed to gate 4 by explicit scope decision (see §2.1-F and "Next work").
 Ordinary runtime validation remains enabled.
 
 The old diagnostic pool is retained explicitly via `--config diagnostic` and for
@@ -103,7 +105,7 @@ Per-map content hashes (SHA-256) at freeze, `data/maps/`:
 Content is now frozen for subsequent campaigns: any later geometry/tactic change to
 these files invalidates the affected behavioral acceptance and requires re-review.
 
-### 2. Tactical library and spatial AI (F/I/J6) — REOPENED 2026-09-27; §2.1 implemented 2026-09-28, named items still open
+### 2. Tactical library and spatial AI (F/I/J6) — REOPENED 2026-09-27; §2.1 implementation readiness closed 2026-09-29, behavioral residuals open and routed to gate 4
 
 The original library scope below was closed on 2026-09-27. Preserve its checked items
 and historical evidence; they do not close the newly required spatial work in §2.1.
@@ -212,12 +214,17 @@ team planner, belief system, role/disposition model, additive Gaussian action no
 combat timing and authoritative movement/LOS rules. Preserve gate 1's geometry freeze.
 This is an extension of the spatial decision layer, not a wholesale AI replacement.
 
-**Status 2026-09-28:** A–E are implemented, and F's controlled and equivalence items are
-done, on branch `spatial-ai-2-1` (`47c89c7`…`d6a8389`). Final closure evidence is indexed in
-[`spatial-2-1/task-6-final/README.md`](spatial-2-1/task-6-final/README.md). F's last item
-stays **open**: one performance verdict needs an owner decision, and two behavioral
-observations are retained for gate 4. Each checked item below cites its evidence. Checked
-items close implementation readiness only; they do not close gates 4–6.
+**Status 2026-09-29:** A–F are implemented and checked on branch `spatial-ai-2-1`
+(`47c89c7`…`2c3dff0`). **§2.1 implementation readiness is closed as of 2026-09-29; the
+behavioral residuals below are open and routed to gate 4 by explicit scope decision**
+([DECISIONS.md 2026-09-29](../../DECISIONS.md)): trace 2's facing-direction shift (survival
+significance unknown), the 11 exploded rounds where two or more living CTs held elsewhere
+until detonation, and the uncalibrated placeholder constants. They are not fixed. Closure
+evidence is indexed in [`spatial-2-1/task-6-final/README.md`](spatial-2-1/task-6-final/README.md)
+and, for the memory budget, [`spatial-2-1/task-6-allocation/README.md`](spatial-2-1/task-6-allocation/README.md).
+The `89799d9` peak-footprint result failed the budget and was fixed by `a14f6e8` + `2c3dff0`
+(see A). Each checked item below cites its evidence. Checked items close implementation
+readiness only; they do not close gates 4–6.
 
 **A. Baseline, contracts and diagnostics**
 
@@ -233,9 +240,26 @@ items close implementation readiness only; they do not close gates 4–6.
   [invalid](spatial-2-1/baseline-rss-unavailable/INVALID.md). Four cited traces (post-plant/
   retake, 180° back-turn, two exposed routes) are in
   [`baseline-failure-traces.md`](spatial-2-1/baseline-failure-traces.md). The budget was
-  predeclared before any behavior change: warm CPU/wall per tick ≤1.35× per fixture, atlas
-  ≤32 MiB, peak memory ≤ baseline +128 MiB, offline generation ≤120 s. The operative memory
-  metric is [DECISIONS.md 2026-09-28](../../DECISIONS.md) (peak footprint, median of ≥3 runs).
+  predeclared before any behavior change, in the design spec's
+  [Predeclared budget and acceptance](../superpowers/specs/2026-09-27-spatial-ai-design.md#predeclared-budget-and-acceptance)
+  section: warm CPU/wall per tick ≤1.35× per fixture, atlas ≤32 MiB, peak memory ≤ baseline
+  +128 MiB, offline generation ≤120 s. The spec says "peak RSS"; this was interpreted as
+  peak **footprint**, and the budget metric is peak footprint (`/usr/bin/time -l`, median of
+  ≥3 runs) against the **pooled** baseline median, 272.9 MiB (7 runs of `47c89c7`; all 10
+  pooled runs give 274.7), per [DECISIONS.md 2026-09-28](../../DECISIONS.md) as amended
+  2026-09-29. Result history: the `89799d9` final **failed**, median 404.9 MiB, +132.0 MiB
+  vs pooled 272.9, over the +128 MiB budget by 4.0 MiB. The fix commits `a14f6e8`
+  (incremental line-of-sight stepping) and `2c3dff0` (release an ended round's
+  static-geometry memo caches) brought the final median to **364.2 MiB** (runs 368.1 /
+  364.2 / 363.0), **+91.3 MiB**, margin 36.7 MiB, every run passing (per-run deltas +95.2 /
+  +91.3 / +90.0); evidence in
+  [task-6-allocation/README.md](spatial-2-1/task-6-allocation/README.md) and its
+  [comparison.txt](spatial-2-1/task-6-allocation/perf/comparison.txt). The earlier single
+  4-run rebaseline reading (median 279.8, "passes by 2.9 MiB") is **superseded**: the same
+  baseline code's sample medians differ by 7.4 MiB across sessions, so the pooled median is
+  the reference. The **literal max-RSS reading still exceeds** the +128 MiB budget (final
+  median 516.0 MiB, +160.9 MiB vs the pooled baseline max-RSS median 355.2); it is reported
+  only, with the metric switch recorded in DECISIONS.md.
 - [x] Define the ownership contract: received call/role and permitted information →
   action → candidate positions and route costs → committed destination/route intent →
   movement and attention. Specify action legality, objective deadlines, review cadence,
@@ -260,7 +284,8 @@ items close implementation readiness only; they do not close gates 4–6.
   attention (`b816bd8`). The viewer has an opt-in debug overlay (`c60a9c0`,
   `MatchAppSpatialOverlayTest`). No-RNG/no-decision-change tests:
   `SpatialDiagnosticsTest` (diagnostic pool, plus a frozen active-map BO1 with populated
-  route/attention/candidate diagnostics, `d6a8389`; an injected RNG draw makes it fail),
+  route/attention/candidate diagnostics, `d6a8389`; an injected RNG draw makes it fail
+  (verified manually, not committed as a test)),
   `SpatialDestinationRealizationTest.readingSpatialDiagnosticsNeverRescoresOrDraws`,
   `RoutePolicyTest.readingRouteDiagnosticsNeverChangesTheMatch` and
   `FacingAttentionTest.readingAttentionDiagnosticsNeverChangesFacing`. Readable output:
@@ -497,13 +522,23 @@ items close implementation readiness only; they do not close gates 4–6.
   urgent and uncontested defuse tests and by `PostPlantReactionAcceptanceTest`
   ([results](spatial-2-1/task-3-postplant-reaction/results.txt): 0 uncontested stays,
   longest no-T wait 42 ticks). All frozen fixtures and 6 active-pool BO3s complete without
-  aborts.
+  aborts. **Scope note (F2, objective completion / no indefinite safe-position waits):** this
+  evidence covers **on-site CTs and stretches with no T alive** only. It does not cover the
+  off-site case: in 11 exploded rounds on the seven frozen BO1s, two or more living CTs held
+  elsewhere (a kept pre-plant call) and never came within 6 cells of the bomb before
+  detonation (for example Map1 round 6: 4 CTs alive, 0 approached, first actions
+  `Hold(CT_MID)`/`Reposition`, in
+  [postplant-ct-final-89799d9.txt](spatial-2-1/task-6-final/active-map/postplant-ct-final-89799d9.txt); see
+  [task-6-final/README.md](spatial-2-1/task-6-final/README.md#active-map-post-plant-ct-reaction-seven-frozen-bo1s)).
+  That off-site residual is **open** and routed to gate 4 by explicit scope decision
+  ([DECISIONS.md 2026-09-29](../../DECISIONS.md)); the box is checked for the on-site and
+  uncontested scope stated here only, and it makes no claim about off-site holds.
 - [x] Check stable enumeration and the single match RNG, cold/warm-cache equivalence,
   diagnostics on/off equivalence, replay and serial/parallel-independent-match agreement
   for each slice. New behavior may change old hashes; current-version determinism may not.
   *Evidence:* each slice commit added its own no-RNG/diagnostics tests (see A–E). The final
   HEAD evidence is in [task-6-final/README.md § Equivalence](spatial-2-1/task-6-final/README.md#equivalence-at-final-head).
-  The full suite passes (1,165 tests, 2026-09-28), including `DeterminismTest`,
+  The full suite passed (1,165 tests, 2026-09-28; 1,167 tests at `2c3dff0`, 2026-09-29), including `DeterminismTest`,
   `FullMatchReplayTest`, `BatchRunnerTest` (serial == parallel) and `SpatialDiagnosticsTest`.
   Fresh-JVM cold orders, including fully reversed, reproduce the warm hashes for all 8
   fixtures ([cold-order.txt](spatial-2-1/task-6-final/equivalence/cold-order.txt)). On 6
@@ -511,55 +546,56 @@ items close implementation readiness only; they do not close gates 4–6.
   ([verification.json](spatial-2-1/task-6-final/equivalence/match-acceptance-active-6xBO3/verification.json)).
   Map1–Map7 hashes are unchanged from the gate-1 freeze
   ([map-hashes.txt](spatial-2-1/task-6-final/map-hashes.txt)).
-- [ ] Review active-map traces across sites/sides and intended roles; show that the
+- [x] Review active-map traces across sites/sides and intended roles; show that the
   retained poor-position examples improve without hiding regressions. Record slice
   performance against A's declared budget and update the former retake limitation with
   evidence. Unresolved behavioral failures remain open or require an explicit scope decision.
+  *Checked 2026-09-29 for implementation readiness only. The behavioral residuals below are
+  **not fixed**: they stay open and are carried to gate 4 by explicit scope decision
+  ([DECISIONS.md 2026-09-29](../../DECISIONS.md)).*
   **Done:** active-map post-plant CT reaction across all seven frozen BO1s, before vs final.
   The share of CTs that never approached the bomb fell from 67% to 35%, and exploded rounds
   with ≥2 living CTs of which none approached fell from 62 to 11
   ([comparison](spatial-2-1/task-6-final/README.md#active-map-post-plant-ct-reaction-seven-frozen-bo1s)).
   Per-player spot-check traces for both sides and sites on Map1/Map4/Map6/Map7 are in
   [spot-check](spatial-2-1/task-6-final/active-map/spot-check-Map1-Map4-Map6-Map7.txt).
-  Route traces 3 and 4 are covered under D. The former retake limitation is updated in §2
-  above. Performance was measured under the frozen protocol during the plan (Task-3-era
-  recheck, before and after the cold-load fix in
-  [task-6-performance-fix/SUMMARY.md](spatial-2-1/task-6-performance-fix/SUMMARY.md)) and
-  at final HEAD ([comparison.txt](spatial-2-1/task-6-final/perf/comparison.txt)): warm CPU/wall per tick
-  passes on every fixture (worst ratio 0.93–0.95 against budget 1.35), atlas 30.01 MiB
-  passes against 32 MiB, and offline generation (~0.8 s) passes against 120 s.
-  **Still open, why this box stays unchecked:**
-  1. **Peak-footprint verdict — owner decision required.** The final median is 404.9 MiB.
-     Against the rebaseline the DECISIONS.md 2026-09-28 decision used (`rebaseline-47c89c7`,
-     median 279.8 MiB) it is +125.1 MiB, **passing by 2.9 MiB**. Against three same-session
-     control runs of the *identical* baseline code (median 272.4 MiB) it is +132.5 MiB,
-     **over budget by 4.5 MiB**. The two baseline medians of the same code differ by
-     7.4 MiB across sessions, so the verdict depends on which baseline sample is used. This
-     is not decided here. The open question is which baseline sample(s) a budget comparison
-     uses, and how much session-to-session baseline noise is acceptable against a thin
-     margin. See [task-6-final/README.md § Performance](spatial-2-1/task-6-final/README.md#performance-budget-spec-predeclared-budget-metric-per-decisionsmd-2026-09-28).
-     Per the design's budget rule, a breach needs optimization or an explicit owner scope
-     decision. The optimization lever already on record is per-tick allocation in
-     `SpatialEvaluator.score`, `GeometryFacingPlanner.desiredFacing` and
-     `TacticalAi.reviewDestination` (option b in that DECISIONS entry), and it needs explicit
-     go-ahead for `ai/` changes.
-  2. **Post-plant residual (gate-4 observation, not root-caused).** In 11 exploded rounds, ≥2
-     living CTs never came within 6 cells of the bomb. Most first post-plant actions keep a
-     pre-plant team call (hold the other site's T entry, `CT_MID`, or rotate elsewhere). That
-     is team-call/action-selection scope, not spatial realization; a few are real rotations
-     that arrived too late. See the same README section.
-  3. **Trace 2 (poor facing) not shown to be improved.** See E: the back-turn proxy rose,
-     the outside-cone share is unchanged, and survival significance is unknown.
+  Route traces 3 and 4 are covered under D. **The former retake limitation is updated** in §2
+  above (the "Update (2026-09-28, §2.1-C)" note, with its evidence links).
+  **Performance against A's declared budget, recorded and passing:** warm CPU/wall per tick
+  passes on every fixture (worst ratio 0.70 vs the pooled baseline at `2c3dff0`, 0.93–0.95 at
+  the earlier `89799d9` measurement, budget 1.35;
+  [comparison.txt](spatial-2-1/task-6-allocation/perf/comparison.txt),
+  [earlier comparison](spatial-2-1/task-6-final/perf/comparison.txt)), atlas 30.01 MiB passes
+  against 32 MiB, and offline generation (~0.8 s) passes against 120 s. Peak footprint
+  (budget metric, median of 3 runs against the pooled 272.9 MiB baseline median): `89799d9`
+  **failed** at 404.9 MiB (+132.0, over by 4.0 MiB); `a14f6e8` + `2c3dff0` **pass** at
+  364.2 MiB (+91.3 vs the +128 budget, margin 36.7 MiB, every run passing). The literal
+  max-RSS reading still exceeds the budget (final median 516.0 MiB, +160.9 vs the pooled
+  max-RSS median 355.2) and is reported only, per DECISIONS.md. Earlier measurements under
+  the frozen protocol: [task-6-performance-fix/SUMMARY.md](spatial-2-1/task-6-performance-fix/SUMMARY.md)
+  (Task-3-era recheck, before and after the cold-load fix).
+  **Behavioral residuals, open and routed to gate 4 by explicit scope decision** (recorded in
+  [DECISIONS.md 2026-09-29](../../DECISIONS.md); see also gate 4's checklist):
+  1. **Post-plant residual (not root-caused).** In 11 exploded rounds, ≥2 living CTs never
+     came within 6 cells of the bomb. Most first post-plant actions keep a pre-plant team
+     call (hold the other site's T entry, `CT_MID`, or rotate elsewhere). That is
+     team-call/action-selection scope, not spatial realization; a few are real rotations that
+     arrived too late. See the same README section.
+  2. **Trace 2 (poor facing) not shown to be improved.** See E: the back-turn proxy rose, the
+     outside-cone share is unchanged, and survival significance is unknown.
+  3. **Uncalibrated placeholder constants** introduced by §2.1 (listed in the DECISIONS.md
+     2026-09-29 gate-4 routing entry).
 
 Exit evidence for the reopened gate: atlas coverage/validation, artifact and information
 contracts, integrated position/route/facing behavior, controlled tests, readable active-
-map playback and measured slice costs. This closes implementation readiness only;
+map playback and measured slice costs. This closes implementation readiness only, with the
+behavioral residuals above open and routed to gate 4;
 population-level calibration belongs to gate 4, final technical acceptance to gate 5,
 and human play-feel sign-off to gate 6. Independent gate-3 evidence work may proceed
 alongside this work. Offline ML, new personality attributes and background LOD are not
 required to close gate 2.
 
-**Exit evidence status (2026-09-28):**
+**Exit evidence status (2026-09-29; the D6 items are unchanged from 2026-09-28):**
 - Atlas coverage/validation: B, `ce9ba35`, `Map1To7SpatialAtlasTest`.
 - Artifact and information contracts: A and B, plus the invariance tests under D/E/F.
 - Integrated position/route/facing behavior: C–E (`e1761ea`, `17a5b3e`, `854509f`,
@@ -568,10 +604,26 @@ required to close gate 2.
 - Equivalence: F item 3.
 - Readable active-map evidence: text traces and the debug overlay (A, F item 4). This is
   **not** human playback review, which is gate 6.
-- Measured slice costs: [task-6-performance-fix/SUMMARY.md](spatial-2-1/task-6-performance-fix/SUMMARY.md)
-  and [task-6-final/perf/](spatial-2-1/task-6-final/perf/comparison.txt).
+- Measured slice costs: [task-6-allocation/](spatial-2-1/task-6-allocation/README.md)
+  (final `2c3dff0`: footprint +91.3 MiB vs pooled baseline, budget +128; the `89799d9`
+  measurement in [task-6-final/perf/](spatial-2-1/task-6-final/perf/comparison.txt) failed at
+  +132.0 MiB and is superseded) and [task-6-performance-fix/SUMMARY.md](spatial-2-1/task-6-performance-fix/SUMMARY.md).
+- Behavioral residuals (open, routed to gate 4): F item 4 residuals 1–3.
 
-Final checks at `d6a8389` plus the Javadoc-only fix in this update:
+Final checks at `2c3dff0` (the allocation-reduction final commit, 2026-09-29):
+- `./gradlew clean test javadoc --rerun-tasks`, re-run by the allocation task at `2c3dff0`:
+  1,167 tests (the 1,165 above plus 2 new: `LineOfSightTest` against the original list-based
+  walk, `KnowledgeBasedFacingTest` cache-release equality), 0 failures, 0 javadoc warnings.
+  This result comes from the allocation task's implementer report; the committed
+  [allocation README](spatial-2-1/task-6-allocation/README.md) does not itself retain the
+  test/javadoc console output, so treat these counts as reported, not as a retained log.
+- Fixture event hashes, ticks, rounds and completion are identical to `89799d9` on all 8
+  fixtures ([comparison.txt](spatial-2-1/task-6-allocation/perf/comparison.txt)).
+- Documentation-only commits after `2c3dff0` (this closure update) changed no code and were
+  not re-tested.
+
+Historical, at `d6a8389` plus the Javadoc-only fix (2026-09-28), kept for the record and
+not re-run at `2c3dff0`:
 - `./gradlew clean test javadoc --rerun-tasks`: 1,165 tests, 0 failures, 0 skipped.
 - Javadoc: no warnings remain in files changed on this branch. The 4 `SpatialAtlas`
   accessor warnings were fixed; the 76 engine and 31 tools warnings are older, in untouched
@@ -582,9 +634,11 @@ Final checks at `d6a8389` plus the Javadoc-only fix in this update:
   `batchDesktopSmokeCheck`, `tacticsDesktopSmokeCheck`, `matchDesktopSmokeCheck` and
   `:tools:desktopSmokeCheck`.
 
-**§2.1 implementation readiness is closed except F item 4 above**: the footprint owner
-decision, plus two behavioral observations explicitly carried to gate 4. Nothing here
-claims gate 4, 5 or 6 acceptance.
+**§2.1 implementation readiness is closed as of 2026-09-29.** The behavioral residuals named
+in F item 4 (post-plant off-site holds, trace 2 survival significance, uncalibrated
+placeholder constants) are open and routed to gate 4 by explicit scope decision
+([DECISIONS.md 2026-09-29](../../DECISIONS.md)), not fixed. Nothing here claims gate 4, 5 or 6
+acceptance.
 
 **Other work carried forward from gate 2's original human review:**
 - *To gate 4 (post-J behavioral acceptance)*, since it already covers economy/equipment
@@ -677,6 +731,23 @@ new policy requires fresh affected behavioral acceptance.
   and attention differences without multiplying noise/skill effects. Review fresh sampled
   traces alongside aggregate results and retain all regressions/rejected candidates in
   `BALANCE.md`. Any further policy change invalidates affected confirmation evidence.
+- [ ] `revaluatingPathfindingFacing` (routed from §2.1, explicit scope decision, DECISIONS.md
+  2026-09-29): resolve **trace-2 survival significance**. Route-preview intent shifts
+  unseen-killer deaths toward the >135° bucket without changing the overall unseen-death
+  rate; whether that matters for survival needs turn-time or round/win-outcome data. See the
+  [trace-2 investigation](spatial-2-1/task-5-facing/trace2-investigation/README.md).
+- [ ] `revaluatingPathfindingFacing` (routed from §2.1, DECISIONS.md 2026-09-29): investigate
+  the **11 exploded rounds with two or more living CTs that never approached the bomb**
+  (kept pre-plant team calls, not spatial realization; not root-caused), see
+  [task-6-final/README.md](spatial-2-1/task-6-final/README.md#active-map-post-plant-ct-reaction-seven-frozen-bo1s).
+  Measure it at distribution level rather than accepting the on-site-only F2 evidence.
+- [ ] `revaluatingPathfindingFacing` (routed from §2.1, DECISIONS.md 2026-09-29): **calibrate
+  the uncalibrated placeholder constants** §2.1 introduced: `RoutePolicy.RISK_COST_PER_CELL`,
+  `RoutePolicy.OWN_SMOKE_COST_PER_CELL`, `SpatialEvaluator.TRAVEL_NORM_CELLS`, the
+  `SpatialProfile` term weights, `TacticalAi.DEFUSE_SAFETY_MARGIN_TICKS` and
+  `HazardKnowledge.OBSERVED_SMOKE_RETENTION_TICKS` (marked placeholder in source), and the
+  unmarked hand-picked `SpatialEvaluator.SWITCH_MARGIN`/`REPOSITION_STICKY_MARGIN` and
+  `RoutePolicy` norm/detour constants. Any change invalidates affected confirmation evidence.
 
 Exit evidence: declared gates actually pass, or the user explicitly revises the
 relevant scope/DoD. A completed experiment, rejected weight candidate or unresolved
@@ -762,22 +833,20 @@ scope reconciled with the authoritative roadmap. Do not turn a deferral into a s
 ## Next work
 
 Gate 1 remains closed. Gate 2's original tactical library remains completed. **§2.1
-(`revaluatingPathfindingFacing`) implementation is closed as of 2026-09-28** on branch
-`spatial-ai-2-1`: A–E are done, and F's controlled, invariance and equivalence items are done
-with linked evidence. Gate 2 as a whole is not closed. Genuinely open:
+(`revaluatingPathfindingFacing`) implementation readiness is closed as of 2026-09-29** on
+branch `spatial-ai-2-1` (A–F checked with linked evidence; the footprint budget passes after
+`a14f6e8` + `2c3dff0`), while its behavioral residuals are open and routed to gate 4 by
+explicit scope decision ([DECISIONS.md 2026-09-29](../../DECISIONS.md)). Gate 2 as a whole is
+not closed. No owner decision is pending on the footprint budget. Genuinely open:
 
-1. **Owner decision: the peak-footprint budget verdict under baseline variance** (§2.1-F,
-   item 4.1). The final median passes against the rebaseline sample used for the 2026-09-28
-   metric decision (+125.1 MiB, 2.9 MiB margin). It fails against a same-session control
-   sample of identical baseline code (+132.5 MiB, 4.5 MiB over). Decide which baseline
-   sample governs, and how much baseline noise is acceptable against a thin margin, or
-   authorize the recorded `ai/` allocation optimization. Record the outcome in
-   DECISIONS.md, as for the max-RSS decision.
-2. **Carried to gate 4 as observations, not root-caused:** the 11-round post-plant residual
-   (kept pre-plant team calls, §2.1-F item 4.2), and trace 2's facing-direction shift, whose
-   survival significance is unknown (§2.1-E, trace-2 investigation). Also the deliberately
-   deferred pricing of observed enemy smoke in route cost (§2.1-D scope note), which needs its
-   own design if wanted.
+1. **Carried to gate 4 as open behavioral residuals, not root-caused or fixed:** the 11-round
+   post-plant off-site residual (kept pre-plant team calls, §2.1-F item 4), trace 2's
+   facing-direction shift whose survival significance is unknown (§2.1-E, trace-2
+   investigation), and the uncalibrated placeholder constants. All three are lines in gate 4's
+   checklist. Also the deliberately deferred pricing of observed enemy smoke in route cost
+   (§2.1-D scope note), which needs its own design if wanted.
+2. **Literal max-RSS** still exceeds the +128 MiB budget (median 516.0 MiB, +160.9 MiB vs the
+   pooled baseline); it is reported only, with the metric decision in DECISIONS.md.
 
 Next, independent gate-3 rule/effect evidence can proceed, then rerun integration-sensitive
 evidence. After that, freeze gate 4's behavioral campaign, including the retained

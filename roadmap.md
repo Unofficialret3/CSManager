@@ -1924,12 +1924,16 @@ Die [Bewertung](docs/j/revaluatingPathfindingFacing.md) dient als Hintergrunddok
 für Begründungen, Codebefunde, Beispiele und ausdrücklich ungemessene Kostenschätzungen.
 Dieser Nachtrag übernimmt den räumlichen Ausbau in den aktuellen J-Abschlussumfang;
 er behauptet weder erfolgte Implementierung noch bestandene Abnahme.
-**Stand 2026-09-28:** Die Implementierung von §2.1 A–F ist auf Branch `spatial-ai-2-1`
-abgeschlossen. Die Nachweise sind in THROUGH-J-COMPLETION.md §2.1 verlinkt. Offen bleiben
-drei Punkte. Erstens braucht das Peak-Footprint-Budget eine Owner-Entscheidung, weil das
-Ergebnis von der Baseline-Stichprobe abhängt. Zweitens gibt es 11 Post-Plant-Restfälle.
-Drittens zeigt Trace 2 (Blickrichtung) keine Verbesserung. Die beiden letzten Punkte gehen
-als Beobachtungen an Gate 4. Gates 4–6 sind damit nicht abgenommen.
+
+**Stand 2026-09-29:** Die Implementierungsreife von §2.1 A–F ist auf Branch `spatial-ai-2-1`
+geschlossen; das ist keine Verhaltensabnahme. Die Nachweise sind in THROUGH-J-COMPLETION.md
+§2.1 verlinkt. Das Peak-Footprint-Budget ist erfüllt (Median 364,2 MiB, +91,3 MiB gegen die
+gepoolte Baseline, Budget +128 MiB; der frühere Stand `89799d9` hatte mit +132,0 MiB
+überschritten). Der wörtliche Max-RSS-Wert liegt weiter über dem Budget und wird nur
+berichtet. Offen bleiben drei Verhaltensrestpunkte, per ausdrücklicher Scope-Entscheidung
+nach Gate 4 verlegt und nicht behoben: die 11 Post-Plant-Restfälle (Off-Site-Halten),
+Trace 2 (Blickrichtung, Überlebensrelevanz unbekannt) und die unkalibrierten
+Platzhalterkonstanten. Gates 4–6 sind damit nicht abgenommen.
 
 - **Gate 2 — jetzt bauen:** Baseline-Traces und gemessene Vollmatch-Kosten einfrieren,
   Informations-/Ausführungsverträge und nachvollziehbare Diagnostik festlegen. Einen

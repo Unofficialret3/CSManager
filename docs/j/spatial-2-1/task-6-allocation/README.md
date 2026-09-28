@@ -35,7 +35,7 @@ Reproduce: `./gradlew :batch:installDist` at `2c3dff0`; control built from
 ## Method and root cause (profile first)
 
 1. **The footprint gap is promotion, not per-tick allocation volume.** `-Xlog:gc*` over the
-   protocol: HEAD allocated *less* per tick than baseline (roughly 575 vs 735 KiB/tick, estimated from young-GC count × eden size), but its
+   protocol: HEAD allocated *less* per tick than baseline (roughly 575 vs 735 KiB/tick — **estimate, no retained source**: no GC log or baseline JFR for the baseline figure is committed, so do not cite it as measured), but its
    tenured generation ended at ~137 MiB vs ~62 MiB. No full GC ever runs, so every promoted
    byte stays in the footprint. The tenuring threshold stays 15 (survivor never overflows
    after cold load), so promoted objects genuinely outlived ~15 young GCs.

@@ -18,7 +18,20 @@ behavioural/calibration acceptance, gate 5 technical sign-off or gate 6 human re
 | `active-map/facing-kill-bearing-7fixtures-final.txt` | Trace-2 tool on the seven frozen fixtures at final code |
 | `*/*.java.txt` | The read-only scratch probes that produced the files above (public APIs only; compile against `batch/build/install/batch/lib/*` in package `io.github.unofficialret3.cssim.batch`) |
 
-## Performance (budget: spec §"Predeclared budget", metric per DECISIONS.md 2026-09-28)
+## Performance (budget: [design spec §Predeclared budget and acceptance](../../superpowers/specs/2026-09-27-spatial-ai-design.md#predeclared-budget-and-acceptance), metric per DECISIONS.md 2026-09-28 as amended 2026-09-29)
+
+> **Superseded for the memory verdict (2026-09-29).** The readings below are the `89799d9`
+> measurement. Against the **pooled** baseline median (272.9 MiB, 7 runs of `47c89c7`) that
+> result **failed**: 404.9 MiB, +132.0 MiB, over the +128 MiB budget by 4.0 MiB. The
+> "+125.1 MiB, passes by 2.9 MiB" reading against the 4-run rebaseline (279.8) is superseded
+> because the same baseline code's sample medians differ by 7.4 MiB across sessions. The fix
+> commits `a14f6e8` + `2c3dff0` bring the final median to 364.2 MiB (+91.3 MiB vs pooled,
+> margin 36.7 MiB, every run passing); see
+> [`../task-6-allocation/README.md`](../task-6-allocation/README.md) and
+> [`comparison.txt`](../task-6-allocation/perf/comparison.txt). The literal max-RSS reading
+> still exceeds the budget (final median 516.0 MiB, +160.9 vs pooled baseline 355.2) and is
+> reported only. The "peak RSS" wording in the spec was interpreted as peak footprint. The
+> CPU/wall, atlas and equivalence results below are unchanged.
 
 Reproduce: `./gradlew :batch:installDist`, then per run
 `/usr/bin/time -l java -Xms512m -Xmx2g -XX:+UseSerialGC -cp 'batch/build/install/batch/lib/*' io.github.unofficialret3.cssim.batch.SpatialAcceptance OUT 3`,
@@ -37,8 +50,9 @@ then `python3 docs/j/spatial-2-1/task-6-final/perf/compare.py`.
   - vs this session's three control runs of the same baseline code (272.4 / 272.9 / 270.4,
     median 272.4): **+132.5 MiB, over budget by 4.5 MiB**.
   - The pass/fail verdict therefore depends on which baseline sample is used; the two
-    baseline medians of identical code differ by 7.4 MiB across sessions. **Not closed
-    here — flagged for an owner decision** (see THROUGH-J-COMPLETION.md §2.1-F).
+    baseline medians of identical code differ by 7.4 MiB across sessions. *(Historical: this
+    was flagged for an owner decision at the time; the owner decided on 2026-09-29 that the
+    pooled baseline governs, see the note above.)*
 - Max RSS (reported, not the operative metric): median 502.9 MiB, +171.4 MiB vs
   rebaseline median, +139.1 MiB vs this session's control median (363.8).
 - Cold load (separate interval): 754–791 ms wall.

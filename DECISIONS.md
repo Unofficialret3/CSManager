@@ -5040,3 +5040,99 @@ but it is real `ai/`-scoped optimization work requiring the same explicit go-ahe
 any other change to that code, not a quick follow-up to this fix — deferred, not done
 here. Option (c) was not pursued because it would change the frozen measurement
 protocol itself, making this and all prior spatial-AI measurements non-comparable.
+
+*Amended by the 2026-09-29 entry "Spatial-AI §2.1 footprint budget: the pooled baseline governs" below (baseline sample, the `89799d9` result, the allocation fix). The metric choice above stands; the history above is not rewritten.*
+
+## 2026-09-29 — Spatial-AI §2.1 footprint budget: the pooled baseline governs; `89799d9` failed, `a14f6e8` + `2c3dff0` pass
+
+**Decision:** Amends the 2026-09-28 budget entry above. (1) The memory metric remains
+peak memory **footprint** (`/usr/bin/time -l`), median of at least 3 runs under the frozen
+protocol. The original spec's wording "total process peak RSS at most baseline +128 MiB"
+([spec §Predeclared budget and acceptance](docs/superpowers/specs/2026-09-27-spatial-ai-design.md))
+is interpreted as peak footprint, as recorded on 2026-09-28. (2) The comparison baseline
+is the **pooled** identical-code baseline: all 7 runs of `47c89c7` (4 `rebaseline-47c89c7`
+plus 3 same-session controls), median **272.9 MiB**, so the limit is 400.9 MiB. The earlier
+4-run rebaseline median (279.8 MiB) is superseded: the same code's two sample medians
+differ by 7.4 MiB across sessions (279.8 vs 272.4), so a single small sample is not a
+reliable reference against a thin margin. Pooling all 10 baseline runs (7 plus the 3
+controls of the allocation task) gives 274.7 MiB. (3) **`89799d9` FAILED** this budget:
+median 404.9 MiB, +132.0 MiB vs 272.9, over by 4.0 MiB. That reading is recorded as a
+failure, and the earlier "+125.1 MiB, passes by 2.9 MiB" reading against the 279.8 sample
+is not the verdict. (4) The scoped allocation reduction then landed: `a14f6e8` (incremental
+line-of-sight stepping) and `2c3dff0` (release an ended round's static-geometry memo
+caches), both behavior-neutral (all 8 fixture event hashes, ticks, rounds and completion
+identical to `89799d9`). Final median **364.2 MiB** (runs 368.1 / 364.2 / 363.0), **+91.3
+MiB** vs 272.9, budget +128, margin 36.7 MiB, every individual run passing (+95.2 / +91.3 /
++90.0). Evidence: `docs/j/spatial-2-1/task-6-allocation/README.md` and
+`docs/j/spatial-2-1/task-6-allocation/perf/comparison.txt`. (5) The **literal max-RSS
+reading still exceeds the budget**: final median 516.0 MiB, +160.9 MiB vs the pooled
+baseline max-RSS median 355.2. It is reported only, not the operative metric, per the
+2026-09-28 entry.
+
+**Alternatives:** (a) keep the 279.8 MiB rebaseline as the reference and record a pass by
+2.9 MiB (rejected: it hid a fail under the pooled sample). (b) use the same-session control
+median only (rejected: retained runs of the same code range from 270.4 to 290.8 across sessions,
+so it is equally sample-dependent; for reference the final median is +75.8 MiB against it,
+also a pass). (c) accept the `89799d9` fail through an explicit scope decision (not
+chosen: an optimization path was available and within the option (b) lever already on
+record).
+
+**Rationale (project owner, 2026-09-29):** the pooled baseline uses every retained
+identical-code run, so the verdict no longer depends on which session's small sample is
+picked, and the `89799d9` result is a fail under it. Rather than waive the breach, the
+owner authorized the scoped allocation reduction (option (b) of the 2026-09-28 entry) and
+required the metric to be reported against the pooled baseline. The fix passes with a
+36.7 MiB margin and every run passing, so it does not rest on a thin or single-sample
+result. The literal max-RSS breach stays open as reported information because macOS
+retention of freed native pages makes it a noisy gate for byte-identical behavior (see the
+2026-09-28 rationale). The profile found that the footprint gap was promotion of dead
+per-session state into the old generation, not per-tick allocation volume, and that
+`SpatialEvaluator.score`, `TacticalAi.reviewDestination` and `ZoneIndex.buildRepresentatives`,
+named as suspects beforehand, were not the promotion source and were not changed. The
+`LineOfSight` change is in `engine/map`, outside the named `ai/` scope, and the `Engine`
+gained a round-end hook to release the caches; both are behavior-neutral and are covered by
+the equivalence tests and identical fixture hashes.
+
+## 2026-09-29 — Spatial-AI §2.1 behavioral residuals and placeholder constants are routed to gate 4 by explicit scope decision
+
+**Decision:** Three items that §2.1 leaves open are carried to gate 4 (post-J behavioral
+acceptance) by explicit project-owner decision. They are behaviorally open, not fixed, and
+this decision does not claim gate 4, 5 or 6 acceptance. (1) **Trace 2 survival
+significance.** Route-preview intent shifts unseen-killer deaths toward the >135° bucket
+(corrected 56-BO1 back-turn proxy 12.4% to 13.0%, 11.0% with intent ablated) while the
+overall share of kills from outside the view cone is unchanged (40.8% vs 40.6%). Whether
+that matters for survival needs turn-time or round/win-outcome data, which gate 4's
+opening-victim/angle measurement is to provide. Evidence:
+`docs/j/spatial-2-1/task-5-facing/trace2-investigation/README.md` (finding 3) and the two
+2026-09-28 §2.1-E correction notes above. (2) **The 11 exploded rounds with two or more
+living CTs that never came within 6 cells of the bomb** (final code, seven frozen BO1s,
+down from 62 at `47c89c7`). Most first post-plant actions keep a pre-plant team call, which
+is team-call/action-selection scope, not spatial realization; a few are late rotations.
+Not root-caused. Evidence: `docs/j/spatial-2-1/task-6-final/README.md` (active-map
+post-plant CT reaction). The controlled post-plant tests cover on-site and uncontested
+cases only (`PostPlantReactionAcceptanceTest`); the off-site case is the residual. (3)
+**Calibration of the uncalibrated constants §2.1 introduced.** Marked "Placeholder" or
+"unsourced" in the added code: `RoutePolicy.RISK_COST_PER_CELL` and
+`RoutePolicy.OWN_SMOKE_COST_PER_CELL`; `SpatialEvaluator.TRAVEL_NORM_CELLS`; the per-profile
+term weights in `SpatialProfile`; `TacticalAi.DEFUSE_SAFETY_MARGIN_TICKS`;
+`HazardKnowledge.OBSERVED_SMOKE_RETENTION_TICKS`. Hand-picked but not explicitly marked:
+`SpatialEvaluator.SWITCH_MARGIN` and `SpatialEvaluator.REPOSITION_STICKY_MARGIN`, the
+`RoutePolicy` norm and detour constants (`RISK_RANGE_NORM_CELLS`, `RISK_SECTOR_NORM`,
+`MAX_DETOUR_FACTOR`, `MAX_DETOUR_SLACK_CELLS`, `MIN_RISK_REDUCTION`), and the belief-route
+and horizon constants in `GeometryFacingPlanner`. (`GeometryFacingPlanner.SMOKE_DISCOUNT`
+is also a placeholder but predates §2.1.) These stay at their current values until gate 4
+provides distribution-level evidence; changing them invalidates affected acceptance
+evidence.
+
+**Alternatives:** (a) word the items as "proposed" gate-4 work without a recorded decision
+(rejected by the owner in favor of formal routing). (b) fix the off-site residual or
+re-weight facing inside §2.1 (rejected: neither is root-caused, and the
+team-call/action-selection scope is outside the spatial slice). (c) leave
+the constants undocumented (rejected: they would read as calibrated).
+
+**Rationale (project owner, 2026-09-29):** the owner chose formal routing over "proposed"
+wording so that the residuals cannot be mistaken for closed. Gate 4 already owns
+distribution-level evaluation of movement, positioning and facing, and it is the place where
+matched baseline/slice comparisons can show whether these observations matter. Implementation
+readiness for §2.1 is closed on that basis, with the three items listed in gate 4's own
+checklist.

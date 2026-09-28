@@ -65,7 +65,8 @@ public record SightCone(double facingDegrees, double fieldOfViewDegrees) {
     public boolean isVisible(GridMap map, Position observer, Position target, List<SightBlocker> blockers) {
         Objects.requireNonNull(map, "map");
         Objects.requireNonNull(blockers, "blockers");
-        for (SightBlocker blocker : blockers) Objects.requireNonNull(blocker, "blocker");
+        // Indexed: same checks in the same order, without a per-call iterator on this hot path.
+        for (int i = 0, n = blockers.size(); i < n; i++) Objects.requireNonNull(blockers.get(i), "blocker");
         requireInMap(map, observer);
         requireInMap(map, target);
         return contains(observer, target)

@@ -36,21 +36,42 @@ public final class LineOfSight {
      * @return {@code true} if no blocker occludes the line between them
      */
     public static boolean isVisible(GridPosition from, GridPosition to, List<SightBlocker> blockers) {
-        List<GridPosition> line = bresenhamLine(from, to);
+        // Walks exactly the cells bresenhamLine(from, to) returns, in the same order, and
+        // consults blockers in the same order with the same short-circuits — but steps the
+        // line incrementally instead of materializing it: this is the engine's hottest
+        // allocation site, and the list only ever fed this one forward pass.
+        int x1 = to.x();
+        int y1 = to.y();
+        int dx = Math.abs(x1 - from.x());
+        int dy = -Math.abs(y1 - from.y());
+        int sx = from.x() < x1 ? 1 : -1;
+        int sy = from.y() < y1 ? 1 : -1;
+        int error = dx + dy;
 
-        for (int i = 1; i < line.size(); i++) {
-            GridPosition previous = line.get(i - 1);
-            GridPosition cell = line.get(i);
+        int x = from.x();
+        int y = from.y();
+        while (x != x1 || y != y1) {
+            int previousX = x;
+            int previousY = y;
+            int e2 = 2 * error;
+            if (e2 >= dy) {
+                error += dy;
+                x += sx;
+            }
+            if (e2 <= dx) {
+                error += dx;
+                y += sy;
+            }
 
-            if (!cell.equals(to) && isBlockedByAny(cell, blockers)) {
+            if ((x != x1 || y != y1) && isBlockedByAny(new GridPosition(x, y), blockers)) {
                 return false;
             }
 
-            int dx = cell.x() - previous.x();
-            int dy = cell.y() - previous.y();
-            if (dx != 0 && dy != 0) {
-                GridPosition flank1 = new GridPosition(previous.x() + dx, previous.y());
-                GridPosition flank2 = new GridPosition(previous.x(), previous.y() + dy);
+            int stepX = x - previousX;
+            int stepY = y - previousY;
+            if (stepX != 0 && stepY != 0) {
+                GridPosition flank1 = new GridPosition(previousX + stepX, previousY);
+                GridPosition flank2 = new GridPosition(previousX, previousY + stepY);
                 if (isBlockedByAny(flank1, blockers) || isBlockedByAny(flank2, blockers)) {
                     return false;
                 }
@@ -59,9 +80,11 @@ public final class LineOfSight {
         return true;
     }
 
+    /** Indexed rather than iterator-based: same order, no per-call iterator allocation on
+     * this hot path (callers pass array-backed or immutable lists). */
     private static boolean isBlockedByAny(GridPosition cell, List<SightBlocker> blockers) {
-        for (SightBlocker blocker : blockers) {
-            if (blocker.isBlocked(cell)) {
+        for (int i = 0, n = blockers.size(); i < n; i++) {
+            if (blockers.get(i).isBlocked(cell)) {
                 return true;
             }
         }

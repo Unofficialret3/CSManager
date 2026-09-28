@@ -1,0 +1,18 @@
+# Victim facing vs killer bearing at the kill tick (roadmap §2.1-E; Task 1 trace 2)
+# Reproduce: ./gradlew :batch:test --tests '*FacingKillBearingAcceptanceTest'
+# cone = mismatch <= 45 deg (killer inside the 90 deg view cone); side 45-90; rear 90-135;
+# back = >135 deg. Cause of each outside-cone (left block) / back-turn (right block) kill,
+# judged at the end of the previous tick: eng = tracking a different visible enemy (mandated
+# target priority); none = no belief about the killer; stale = belief older than 30 ticks or
+# naming a zone the killer was not in; late = belief naming the killer's zone but updated
+# <= 5 ticks before the kill (less than a 180 deg turn at the turn cap); fresh = older (but
+# <= 30 ticks) belief naming the killer's zone - the share the facing layer could address.
+fixture             kills   cone   cone%   side   rear   back   back% |   eng  none stale  late fresh |   eng  none stale  late fresh
+Map1-BO1              245    141   57.6%     42     34     28   11.4% |    10    34     9    51     0 |     1     8     4    15     0
+Map2-BO1              129     87   67.4%     19     15      8    6.2% |     8    14     1    18     1 |     2     2     0     4     0
+Map3-BO1              224    112   50.0%     27     49     36   16.1% |    17    38     2    53     2 |     4    18     0    14     0
+Map4-BO1              135     80   59.3%     17     20     18   13.3% |     8     9     3    32     3 |     3     4     3     6     2
+Map5-BO1              215    102   47.4%     46     39     28   13.0% |    28    25     4    53     3 |     6    10     3     9     0
+Map6-BO1              150     97   64.7%     13     13     27   18.0% |     6    18     3    23     3 |     4     7     3    10     3
+Map7-BO1              148     90   60.8%     22     20     16   10.8% |    12    15     1    29     1 |     0     2     0    13     1
+TOTAL                1246    709   56.9%    186    190    161   12.9% |    89   153    23   259    13 |    20    51    13    71     6

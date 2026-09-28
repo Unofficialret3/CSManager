@@ -54,7 +54,19 @@ directory, copy the corrected tool in, and run the same command. Ablations: the 
 3. **Map1/Map6.** On 16 new seed blocks per map, the rise replicates: Map1 10.6%→13.4% and
    Map6 11.6%→13.3%. Restoring the dropped farthest-open-sample candidates does not undo it
    (13.2%). Turning off the route-preview intent does: 9.7% on Map1/Map6 and 11.0% across all
-   7 maps, which is below pre-Task-5 (12.4%). The route-preview intent is what raises back-turn
-   kills. Moving players look up their own route while killers arrive from the side or behind.
-   These ablations were not committed. Whether and how to re-weight that term is a
-   facing-design decision.
+   7 maps, which is below pre-Task-5 (12.4%). Route-preview intent does raise the >135°
+   "back-turn" proxy, with high confidence, replicated on independent seeds (clustered
+   z ≈ 2.9 overall, ≈5.1 on Map1/Map6). **But it does not change how often victims are killed
+   by someone outside their 90° view cone.** With the same ablation, the outside-cone share of
+   kills (side + rear + back) is statistically unchanged: 56 BO1s 40.8% (route intent on) vs
+   40.6% (off), z=0.13; Map1/Map6 37.5% vs 36.0%, z=1.31 — neither significant. The whole
+   >135° rise is a shift out of the 45–90° bucket (Map1/Map6 side 16.0%→12.8%, back
+   11.1%→13.4%), not an increase in unseen-killer deaths, which if anything falls slightly
+   (outside-cone 38.8%→37.5%). So route-preview intent changes *which direction* a moving
+   player is facing when an unseen killer gets them (up their own route, rather than roughly
+   sideways) — it does not make unseen kills more frequent. It would be wrong to call this
+   "net-negative for the failure mode": whether the facing-direction shift matters for survival
+   is unknown without further data (it could only matter through reaction/turn time — a 90°
+   turn is faster than a 180° one — which needs a turn-time-specific analysis or round/win
+   outcomes, neither done here). These ablations were not committed. Whether and how to
+   re-weight that term is a facing-design decision, pending that follow-up data.

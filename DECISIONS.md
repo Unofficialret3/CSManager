@@ -4883,6 +4883,18 @@ oscillation. Fire preference was removed rather than filtered because the only p
 source for it would be observation, and the capability gate keeps fire preference
 disabled regardless; route policy already treats fire the same way.
 
+**Correction (2026-09-28, post-trace-2):** the 14.5% / 12.6% / 12.7% / 12.8% / 13.1%
+figures above came from `FacingKillBearingAcceptanceTest` before a measurement bug was
+fixed in `7727a82` (respawned players' default 0.0° facing was misattributed to
+round-ending kills as if it were the victim's kill-tick facing). The bias is estimated at
+roughly 0.4–0.6 percentage points (see `docs/j/spatial-2-1/task-5-facing/trace2-investigation/README.md`,
+§0), which is probably not enough to flip this decision's conclusion (the ≈2.5 SE gap
+motivating the scoped-dwell choice is well above that margin), but these specific numbers
+are unverified against the corrected tool and should not be cited as-is. Corrected figures
+for the *shipped* config exist for later revisions (see `../trace2-investigation/README.md`
+and the §2.1-E dwell-interrupt entry below), not for this entry's rejected
+carry-dwell-across-movement alternative.
+
 ## 2026-09-28 — §2.1-E facing: the dwell interrupt reads belief strength, not shared evidence
 
 **Decision:** `GeometryFacingPlanner` scores each candidate with the shared route evidence
@@ -4916,6 +4928,20 @@ Measured (56 BO1s, `docs/j/spatial-2-1/task-5-facing/results-8seeds-after-fix1.t
 back-turn kills 1218/8971 = 13.6%, against 13.1% for the pre-fix Task 5 code (≈0.9 SE) and
 12.8% before §2.1-E (≈1.5 SE). The `fresh` bucket (the share facing could address) is 40,
 against 38 pre-fix, so the weakened interrupt did not cause the earlier 24 → 38 rise.
+
+**Correction (2026-09-28, post-trace-2):** the 13.6% / 13.1% / 12.8% figures above also
+came from `FacingKillBearingAcceptanceTest` before the round-ending-kill measurement bug
+was fixed in `7727a82` (see the correction note on the previous entry, and
+`docs/j/spatial-2-1/task-5-facing/trace2-investigation/README.md` §0). The corrected
+56-BO1 rate for this HEAD (`4030142`, which reproduces `results-8seeds-after-fix1.txt`
+with the old tool) is 13.0% (1168/8971), against a corrected pre-§2.1-E baseline of 12.4%
+(1099/8879). The bias is estimated at roughly 0.4–0.6 percentage points, which is
+probably not enough to flip the ≈0.9 SE / ≈1.5 SE conclusions above, but the original
+figures are now superseded and should not be cited as current evidence. Separately, the
+trace-2 investigation found that this same route-preview-intent mechanism raises the
+>135° back-turn proxy without changing the share of kills from outside the victim's view
+cone (statistically unchanged) — see the trace2-investigation README for the full,
+narrower finding before treating "back-turn rate" as a proxy for unseen-killer frequency.
 Trajectories shift, so the hard-coded seeds in `SequenceRunnerTest` and `LiveRoundTest`
 were re-tuned (the arena_01 fixture now plants in 14/200 seeds, against 21/200 before).
 

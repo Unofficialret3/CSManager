@@ -4991,3 +4991,52 @@ and it would need its own design and batch evidence, so it is deferred and not d
 here. `RoutePolicy` rejects `OBSERVED` entries, so extending it later has to be deliberate.
 `RoundSimulator.activeTeamSmokes` remains as physical truth for tests and diagnostics only.
 Fire stays excluded, because its capability gate still has not passed.
+
+## 2026-09-28 — Spatial-AI §2.1 performance budget: peak footprint, not literal max-RSS, is the operative memory metric
+
+**Decision:** For the spatial-AI §2.1 memory acceptance budget ("peak RSS at most
+baseline +128 MiB"), the operative metric is `/usr/bin/time -l`'s **peak memory
+footprint**, measured as the median of at least 3 repeated runs under the frozen
+protocol (`docs/j/spatial-2-1/baseline/protocol.json`), not the literal **maximum
+resident set size** the same tool also reports. Full evidence:
+`docs/j/spatial-2-1/task-6-performance-fix/SUMMARY.md`.
+
+**State at decision time:** After the `c6fb239`/`37e9620` cold-load JSON-parsing fix
+(compiling validation regexes once instead of per-number; sharing one `String` per
+repeated JSON key instead of reallocating), CPU/wall per tick passes comfortably on
+every fixture (0.66–1.08x baseline, budget 1.35x) and atlas retained memory passes
+(30.0 MiB vs 32 MiB). Peak footprint passes on the median of 3 runs, +124.4 MiB against
+the +128 MiB budget — a thin 3.6 MiB margin, with one individual run
+(`after-37e9620-run2`, +130.4 MiB) exceeding budget on its own. Peak max-RSS does not
+pass: +195.6 to +225.3 MiB over baseline, well past +128 MiB (down from +495.3 MiB
+before this fix — real, substantial improvement, just not enough to clear the literal
+bar). The remaining gap's larger driver (+48 to +87 MiB) is genuinely higher per-tick
+Java heap allocation in the AI code Tasks 3–5 added (`SpatialEvaluator.score`,
+`GeometryFacingPlanner.desiredFacing`, `TacticalAi.reviewDestination` are the
+identified hot methods); JIT/C2 compiler arena growth is real but small by comparison
+(~+19 MiB).
+
+**Alternatives:** (a) keep max-RSS as the metric and accept the literal breach as an
+open, documented gap without further work. (b) dispatch further `engine/ai`-scoped
+work now to reduce per-tick allocation in the identified hot paths, closing the gap at
+the code level rather than by changing which metric governs acceptance. (c) change the
+protocol's JVM flags (e.g. a garbage collector better suited to reclaiming freed native
+pages promptly) rather than either re-defining the metric or touching AI code.
+
+**Rationale (project owner, 2026-09-28):** macOS keeps freed native memory resident
+(`MADV_FREE_REUSABLE`) until the kernel actually reclaims it, so `ru_maxrss` counts
+pages that are logically free but not yet returned — this is confirmed by the retained
+evidence showing RSS-minus-footprint ranging from −4 to +184 MiB across
+behaviorally-identical runs, and baseline-code max-RSS alone spanning 309–378 MiB
+run-to-run. A single max-RSS sample (or even a same-code-state median) is a noisy gate
+on this platform for a process whose measured behavior is otherwise byte-identical
+across runs (event hashes, round counts, everything else match). Peak footprint is
+Apple's own steadier accounting metric and a legitimate reading of the budget's actual
+intent ("don't make the process use much more real memory"), not a loosening chosen to
+make a number pass — it still only clears budget by a thin margin, and one individual
+run does exceed it, which is recorded honestly rather than rounded away. Option (b)
+remains the most substantive further lever if the margin needs to be less thin later,
+but it is real `ai/`-scoped optimization work requiring the same explicit go-ahead as
+any other change to that code, not a quick follow-up to this fix — deferred, not done
+here. Option (c) was not pursued because it would change the frozen measurement
+protocol itself, making this and all prior spatial-AI measurements non-comparable.

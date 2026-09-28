@@ -71,6 +71,11 @@ public final class RoundSimulator {
     private final List<PendingFlash> pendingFlashes = new ArrayList<>();
     private final List<UtilityProgress> utilityProgress = new ArrayList<>();
     private final Map<SmokeCloud, Integer> smokeIdentities = new LinkedHashMap<>();
+    /** Each player's one permitted hazard-preference snapshot (spatial design: "shared by
+     * route and facing"), keyed in stable id order. Own-team entries are rebuilt once per
+     * tick by {@link #refreshOwnTeamHazardKnowledge} before the driver runs; a facing
+     * driver then adds its observed enemy entries through {@link #recordObservedHazards}. */
+    private final Map<PlayerId, HazardKnowledge> hazardKnowledge = new LinkedHashMap<>();
     /** Molotovs thrown this round, paired with their thrower for damage attribution
      * (roadmap H3); grows, never shrinks, same "never removed" treatment as {@link
      * #blockers} - {@link MolotovFire} itself always knows when it's extinguished. */
@@ -156,6 +161,7 @@ public final class RoundSimulator {
         ordered = round.players().stream().sorted(Comparator.comparingInt(p -> p.id().value())).toList();
         for (Player player : ordered) {
             beliefs.put(player.id(), new BeliefState());
+            hazardKnowledge.put(player.id(), HazardKnowledge.NONE);
             fire.put(player.id(), new FireState());
             movement.put(player.id(), MovementState.STANDING);
         }
@@ -183,6 +189,7 @@ public final class RoundSimulator {
         if (round.isOver()) return;
         deliverPendingComms();
         var positions = ordered.stream().map(p -> p.mover().position()).toList();
+        refreshOwnTeamHazardKnowledge();
         ai.advanceOneTick(round);
         for (int i = 0; i < ordered.size(); i++) {
             Player p = ordered.get(i);
@@ -357,6 +364,10 @@ public final class RoundSimulator {
      * not grant. Smokes not thrown through {@link #throwSmoke} (e.g. blockers a test
      * passed at construction) have no owner and are excluded.
      *
+     * <p>Physical truth for tests and diagnostics, not a preference input: route and
+     * facing read the same facts through the one shared per-player snapshot, {@link
+     * #hazardKnowledgeOf}.
+     *
      * @param side the observing team
      * @return this team's active smokes, possibly empty, never null
      */
@@ -364,6 +375,74 @@ public final class RoundSimulator {
         List<TeamSmoke> smokes = new ArrayList<>();
         for (ActiveSmoke active : activeSmokesThrownBy(side)) smokes.add(active.snapshot());
         return List.copyOf(smokes);
+    }
+
+    /**
+     * Returns one player's permitted hazard-preference knowledge (spatial design "Review
+     * clarifications": one immutable per-player snapshot shared by route and facing). Its
+     * {@link HazardKnowledge.Source#OWN_TEAM} entries are rebuilt once per tick from the
+     * team's active smokes just before the round driver runs, so every driver-phase reader
+     * of this tick (route policy included) sees this tick's own-team smokes with no lag;
+     * physical smoke state cannot change during the driver phase (it only advances later
+     * in the tick). {@link HazardKnowledge.Source#OBSERVED} enemy entries are added by a
+     * facing driver ({@link KnowledgeBasedFacing}) after the wrapped movement driver has
+     * run; until then they are the previous tick's. Without a facing driver the snapshot
+     * holds own-team entries only. A driver invoked outside {@link #advanceOneTick()}
+     * reads whatever snapshot the last simulated tick left.
+     *
+     * @param id the player
+     * @return that player's current snapshot, {@link HazardKnowledge#NONE} before any hazard
+     * @throws IllegalArgumentException if the player is not in this round
+     */
+    public HazardKnowledge hazardKnowledgeOf(PlayerId id) {
+        HazardKnowledge known = hazardKnowledge.get(id);
+        if (known == null) throw new IllegalArgumentException("unknown player " + id);
+        return known;
+    }
+
+    /** Package-private: only {@link KnowledgeBasedFacing} may complete a player's snapshot
+     * with the enemy smokes it actually observed (cone + authoritative LOS, not blind) —
+     * that credit depends on facing state no other component owns. The snapshot's own-team
+     * entries are kept as the very instances this tick's refresh produced, so route and
+     * facing share one computation; a caller can never add, drop or replace them.
+     * @param id       the observing player
+     * @param observed that player's observed enemy smokes after this tick's observation, any order
+     * @throws IllegalArgumentException if the player is unknown or an entry is not {@code OBSERVED} */
+    void recordObservedHazards(PlayerId id, List<HazardKnowledge.KnownSmoke> observed) {
+        List<HazardKnowledge.KnownSmoke> own = hazardKnowledgeOf(id).ownTeam();
+        List<HazardKnowledge.KnownSmoke> seen = new ArrayList<>(observed);
+        for (HazardKnowledge.KnownSmoke smoke : seen)
+            if (smoke.source() != HazardKnowledge.Source.OBSERVED)
+                throw new IllegalArgumentException("only observed entries may be recorded: " + smoke);
+        seen.sort(Comparator.comparingInt(HazardKnowledge.KnownSmoke::throwId));
+        List<HazardKnowledge.KnownSmoke> next = new ArrayList<>(own);
+        next.addAll(seen);
+        hazardKnowledge.put(id, next.isEmpty() ? HazardKnowledge.NONE : new HazardKnowledge(next));
+    }
+
+    /** The single place own-team hazard knowledge is computed: for every living player,
+     * this tick's own-team active smokes (known outright, exact cells and remaining
+     * lifetime), with the previous snapshot's observed entries carried over unchanged for
+     * the facing driver to re-evaluate. Dead players keep their last snapshot. No RNG. */
+    private void refreshOwnTeamHazardKnowledge() {
+        int now = currentTick();
+        for (Player player : ordered) {
+            if (!player.alive()) continue;
+            HazardKnowledge previous = hazardKnowledge.get(player.id());
+            List<HazardKnowledge.KnownSmoke> next = new ArrayList<>();
+            for (ActiveSmoke active : activeSmokesThrownBy(player.side())) {
+                TeamSmoke smoke = active.snapshot();
+                int since = now;
+                for (HazardKnowledge.KnownSmoke old : previous.smokes())
+                    if (old.throwId() == smoke.throwId() && old.source() == HazardKnowledge.Source.OWN_TEAM)
+                        since = old.sinceTick();
+                next.add(new HazardKnowledge.KnownSmoke(smoke.throwId(), HazardKnowledge.Source.OWN_TEAM, smoke.center(),
+                        smoke.radiusCells(), since, now, now + smoke.activeTicksLeft()));
+            }
+            for (HazardKnowledge.KnownSmoke old : previous.smokes())
+                if (old.source() == HazardKnowledge.Source.OBSERVED) next.add(old);
+            hazardKnowledge.put(player.id(), next.isEmpty() ? HazardKnowledge.NONE : new HazardKnowledge(next));
+        }
     }
 
     /** Package-private pairing of one active thrown smoke's snapshot with its physical
@@ -376,9 +455,10 @@ public final class RoundSimulator {
     record ActiveSmoke(TeamSmoke snapshot, SightBlocker cloud) { }
 
     /** Package-private physical truth: every currently active smoke thrown by {@code
-     * side}, in throw order. Only {@link KnowledgeBasedFacing} reads the enemy side's list,
-     * and only to test actual cone/LOS observation before admitting anything into a
-     * player's {@link HazardKnowledge}; it is never a preference input by itself. */
+     * side}, in throw order. The own side's list is read only by {@link
+     * #refreshOwnTeamHazardKnowledge}; only {@link KnowledgeBasedFacing} reads the enemy
+     * side's list, and only to test actual cone/LOS observation before admitting anything
+     * into a player's {@link HazardKnowledge}; it is never a preference input by itself. */
     List<ActiveSmoke> activeSmokesThrownBy(Side side) {
         List<ActiveSmoke> smokes = new ArrayList<>();
         for (Map.Entry<SmokeCloud, Integer> entry : smokeIdentities.entrySet()) {

@@ -1,6 +1,6 @@
 package io.github.unofficialret3.cssim.engine.ai;
 
-import io.github.unofficialret3.cssim.engine.core.TeamSmoke;
+import io.github.unofficialret3.cssim.engine.core.HazardKnowledge;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.GridPosition;
 import io.github.unofficialret3.cssim.engine.map.PathHazard;
@@ -49,16 +49,19 @@ import java.util.Optional;
  * randomness and no variety detour: equal inputs give the identical plan.
  *
  * <p><b>Hazards.</b> The only dynamic hazard input is the routing player's <em>own
- * team's</em> active smoke ({@link TeamSmoke}, from {@code
- * RoundSimulator.activeTeamSmokes}): a team knows its own utility the instant it exists
- * (spatial design "Review clarifications": own/team utility announcements may expose
- * their cells and timing), so no observation credit is involved. Walking through one's
- * own smoke is walking blind into whatever holds its far side, so each entered covered
- * cell costs {@link #OWN_SMOKE_COST_PER_CELL} extra ({@link OwnSmokeCover}) — the same
- * shape and scale as a fully exposed cell, added to the exposure term, bounded, finite
- * and nonnegative (so admissibility holds exactly as above). Enemy-thrown utility is
- * deliberately absent: it may only enter through actual facing-cone/LOS observation
- * credit (Task 5's hazard-knowledge snapshot), never through physical simulator state.
+ * team's</em> active smoke: the {@link HazardKnowledge.Source#OWN_TEAM} entries of the
+ * player's shared hazard-knowledge snapshot ({@link HazardKnowledge#ownTeam()}, from
+ * {@code RoundSimulator.hazardKnowledgeOf}; any other entry is refused). A team knows
+ * its own utility the instant it exists (spatial design "Review clarifications":
+ * own/team utility announcements may expose their cells and timing), so no observation
+ * credit is involved. Walking through one's own smoke is walking blind into whatever
+ * holds its far side, so each entered covered cell costs {@link #OWN_SMOKE_COST_PER_CELL}
+ * extra ({@link OwnSmokeCover}) — the same shape and scale as a fully exposed cell, added
+ * to the exposure term, bounded, finite and nonnegative (so admissibility holds exactly
+ * as above). Enemy-thrown utility is deliberately absent: even when the player actually
+ * observed it (an {@code OBSERVED} entry of the same snapshot) it stays a facing
+ * preference only, and physical simulator state is never a route input (DECISIONS.md
+ * "Hazard knowledge: one simulator-owned snapshot").
  * Fire is absent too: fire-route preference stays disabled because its conditional
  * capability gate has not passed (THROUGH-J-COMPLETION "Conditional capabilities":
  * molotov AI needs fire parity first; {@code GameplanLoader} and {@code TemplateJson}
@@ -267,7 +270,7 @@ final class RoutePolicy {
 
     /**
      * The routing player's own team's active smoke as a {@link PathHazard}: an immutable
-     * plan-time snapshot of {@link TeamSmoke} coverage. Entering a covered cell costs
+     * plan-time snapshot of own-team {@link HazardKnowledge.KnownSmoke} coverage. Entering a covered cell costs
      * exactly {@link #OWN_SMOKE_COST_PER_CELL} (once, however many smokes overlap it);
      * any other cell costs 0 — finite and nonnegative, the admissibility precondition.
      * Built only from own-team utility; never from enemy-thrown or physical-only state.
@@ -276,10 +279,15 @@ final class RoutePolicy {
         /** No own-team smoke is active: every cell costs 0. */
         static final OwnSmokeCover NONE = new OwnSmokeCover(List.of());
 
-        private final List<TeamSmoke> smokes;
+        private final List<HazardKnowledge.KnownSmoke> smokes;
 
-        /** @param smokes own-team active smokes, in throw order; copied */
-        OwnSmokeCover(List<TeamSmoke> smokes) {
+        /** @param smokes own-team known smokes, in throw order; copied
+         *  @throws IllegalArgumentException if an entry is not {@link HazardKnowledge.Source#OWN_TEAM}
+         *          — route cost is own-team-only by construction */
+        OwnSmokeCover(List<HazardKnowledge.KnownSmoke> smokes) {
+            for (HazardKnowledge.KnownSmoke smoke : smokes)
+                if (smoke.source() != HazardKnowledge.Source.OWN_TEAM)
+                    throw new IllegalArgumentException("route cost reads own-team smoke only: " + smoke);
             this.smokes = List.copyOf(smokes);
         }
 
@@ -290,7 +298,7 @@ final class RoutePolicy {
 
         /** @return the included smokes' throw ids, in throw order */
         List<Integer> throwIds() {
-            return smokes.stream().map(TeamSmoke::throwId).toList();
+            return smokes.stream().map(HazardKnowledge.KnownSmoke::throwId).toList();
         }
 
         /** {@inheritDoc}
@@ -299,7 +307,7 @@ final class RoutePolicy {
          *         cell}, else 0 */
         @Override
         public double extraCost(GridPosition cell) {
-            for (TeamSmoke smoke : smokes) {
+            for (HazardKnowledge.KnownSmoke smoke : smokes) {
                 if (smoke.covers(cell)) {
                     return OWN_SMOKE_COST_PER_CELL;
                 }
@@ -392,13 +400,15 @@ final class RoutePolicy {
      * @param deadline      the objective deadline, or {@link Deadline#NONE}
      * @param knownDirect   an already-searched direct path from {@code from} to {@code
      *                      to}, or null
-     * @param ownSmokes     the routing player's own team's active smokes (never enemy
-     *                      utility), in throw order; may be empty
+     * @param ownSmokes     the {@link HazardKnowledge#ownTeam()} entries of the routing
+     *                      player's shared hazard knowledge (never enemy utility), in throw
+     *                      order; may be empty
      * @return the plan (never null)
+     * @throws IllegalArgumentException if an {@code ownSmokes} entry is not own-team
      */
     Plan plan(RouteBudget budget, GridPosition from, Position fromPosition, double unitsPerTick, GridPosition to,
             SpatialEvaluator.ThreatRef threat, Deadline deadline, List<GridPosition> knownDirect,
-            List<TeamSmoke> ownSmokes) {
+            List<HazardKnowledge.KnownSmoke> ownSmokes) {
         OwnSmokeCover smoke = ownSmokes.isEmpty() ? OwnSmokeCover.NONE : new OwnSmokeCover(ownSmokes);
         List<Integer> smokeIds = smoke.throwIds();
         int before = budget.used();

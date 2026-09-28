@@ -9,8 +9,10 @@ import java.util.Objects;
 
 /**
  * One player's immutable permitted hazard-<em>preference</em> knowledge at one tick
- * (spatial design "Review clarifications": hazard preference knowledge). It is the only
- * dynamic-hazard input a preference (attention ranking, and later route cost) may read.
+ * (spatial design "Review clarifications": hazard preference knowledge, "shared by route
+ * and facing"). It is the only dynamic-hazard input a preference may read: attention
+ * ranking reads all of it, route cost only its {@link #ownTeam()} entries. One snapshot
+ * per player is owned by {@link RoundSimulator} ({@link RoundSimulator#hazardKnowledgeOf}).
  * It is never a detection input: physical smoke keeps blocking real sight, observation
  * credit and combat through the round's authoritative live blockers, whatever this
  * snapshot says.
@@ -121,6 +123,19 @@ public record HazardKnowledge(List<KnownSmoke> smokes) {
      */
     public HazardKnowledge {
         smokes = List.copyOf(smokes);
+    }
+
+    /**
+     * Returns only the {@link Source#OWN_TEAM} entries, in throw order — the route
+     * policy's whole hazard input (route cost stays own-team-only; observed enemy smoke is
+     * a facing preference only). The entries are the snapshot's own instances, not copies.
+     *
+     * @return an immutable list of this snapshot's own-team smokes, possibly empty
+     */
+    public List<KnownSmoke> ownTeam() {
+        List<KnownSmoke> own = new ArrayList<>(smokes.size());
+        for (KnownSmoke smoke : smokes) if (smoke.source() == Source.OWN_TEAM) own.add(smoke);
+        return List.copyOf(own);
     }
 
     /**

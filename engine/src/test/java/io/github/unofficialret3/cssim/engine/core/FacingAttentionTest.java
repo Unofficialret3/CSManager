@@ -637,6 +637,79 @@ class FacingAttentionTest {
         assertFalse(f.sim.activeTeamSmokes(Side.CT).isEmpty(), "while the physical cloud is still active");
     }
 
+    /** Wraps the facing driver so a test can read the shared hazard snapshot exactly where
+     *  a wrapped movement driver (route policy) reads it: inside the driver phase, before
+     *  facing runs. Records every tick's own-team read. */
+    private static final class DriverPhaseProbe implements RoundDriver {
+        private final RoundDriver inner;
+        private final PlayerId observer;
+        private final Side observerSide;
+        RoundSimulator sim;
+        final Map<Integer, List<HazardKnowledge.KnownSmoke>> ownRead = new LinkedHashMap<>();
+        final Map<Integer, List<Integer>> physicalOwnIds = new LinkedHashMap<>();
+        DriverPhaseProbe(RoundDriver inner, PlayerId observer, Side observerSide) {
+            this.inner = inner;
+            this.observer = observer;
+            this.observerSide = observerSide;
+        }
+        @Override public void advanceOneTick(RoundState round) {
+            ownRead.put(sim.currentTick(), sim.hazardKnowledgeOf(observer).ownTeam());
+            physicalOwnIds.put(sim.currentTick(), sim.activeTeamSmokes(observerSide).stream().map(TeamSmoke::throwId).toList());
+            inner.advanceOneTick(round);
+        }
+        @Override public double facingDegrees(PlayerId id) { return inner.facingDegrees(id); }
+        @Override public Optional<ZoneId> attentionZone(PlayerId id) { return inner.attentionZone(id); }
+    }
+
+    /** Hazard-knowledge unification (spatial design "Review clarifications"): the own-team
+     *  entries a movement driver reads during the driver phase are the very same objects
+     *  facing's completed snapshot holds after the tick — one computation, not two copies —
+     *  and there is no lag: the first driver phase after a smoke blooms already knows it,
+     *  exactly when the physical own-team list first reports it. Enemy smoke observed
+     *  through facing is added to that same snapshot, never to the own-team view. */
+    @Test void ownTeamHazardKnowledgeIsOneSnapshotSharedByTheDriverPhaseAndFacing() {
+        GridMap map = room();
+        List<Player> players = new ArrayList<>();
+        var t = new Player(new PlayerId(1), Side.T, new Mover(map, map.cellCenter(new GridPosition(2, 5)), 0), STEADY);
+        var mate = new Player(new PlayerId(3), Side.T, new Mover(map, map.cellCenter(new GridPosition(12, 8)), 0), STEADY);
+        var thrower = new Player(new PlayerId(4), Side.CT, new Mover(map, map.cellCenter(new GridPosition(3, 11)), 0), STEADY);
+        players.add(t);
+        players.add(mate);
+        players.add(thrower);
+        var facing = new KnowledgeBasedFacing(new Scripted(players), map, players);
+        var probe = new DriverPhaseProbe(facing, t.id(), Side.T);
+        var weapon = new WeaponDefinition("test", "Test", WeaponCategory.RIFLE, List.of(Side.T, Side.CT), 0, 5, 1, 1, 1, 600);
+        var engine = new Engine(new MatchSetup(map.mapId()), 42);
+        var round = new RoundState(new RoundRules(3000, 32, 100, 400, List.of()), map, players, t.id());
+        var sim = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), weapon, probe);
+        probe.sim = sim;
+        facing.attachSimulator(sim);
+        sim.throwSmoke(mate.id(), new GridPosition(12, 2));   // own team: known outright, wherever it is
+        sim.throwSmoke(thrower.id(), new GridPosition(7, 5)); // enemy, in the observer's view: observed
+        int bloom = -1;
+        for (int i = 0; i < 40; i++) {
+            sim.advanceOneTick();
+            int driverTick = sim.currentTick() - 1;
+            List<HazardKnowledge.KnownSmoke> read = probe.ownRead.get(driverTick);
+            List<HazardKnowledge.KnownSmoke> completedOwn = facing.hazardKnowledge(t.id()).ownTeam();
+            assertSame(sim.hazardKnowledgeOf(t.id()), facing.hazardKnowledge(t.id()), "facing exposes the shared snapshot");
+            assertEquals(read.size(), completedOwn.size(), "tick " + driverTick);
+            for (int k = 0; k < read.size(); k++)
+                assertSame(read.get(k), completedOwn.get(k), "own-team entry computed once, tick " + driverTick);
+            assertEquals(probe.physicalOwnIds.get(driverTick), read.stream().map(HazardKnowledge.KnownSmoke::throwId).toList(),
+                    "same-tick: the driver phase knows exactly the own smokes active right now, tick " + driverTick);
+            assertTrue(read.stream().allMatch(k -> k.source() == HazardKnowledge.Source.OWN_TEAM));
+            if (bloom < 0 && !read.isEmpty()) bloom = driverTick;
+        }
+        assertTrue(bloom > 0, "the own smoke bloomed within the window");
+        assertTrue(facing.hazardKnowledge(t.id()).smokes().stream()
+                .anyMatch(k -> k.source() == HazardKnowledge.Source.OBSERVED), "the enemy smoke was observed");
+        assertTrue(facing.hazardKnowledge(t.id()).ownTeam().stream().allMatch(k -> k.throwId() == 0),
+                "observed enemy knowledge never enters the own-team view");
+        assertThrows(IllegalArgumentException.class, () -> sim.recordObservedHazards(t.id(),
+                sim.hazardKnowledgeOf(t.id()).ownTeam()), "facing can only contribute observed entries");
+    }
+
     // ---- bounded belief evidence over plausible routes -------------------------------------
 
     /** A room whose TOP zone is reached through two symmetric doors (or one, when closed). */

@@ -276,7 +276,7 @@ class RoutePolicyTest {
         List<GridPosition> otherCorridor = new ArrayList<>(clear.path().stream()
                 .map(c -> c.y() == row ? new GridPosition(c.x(), otherRow) : c).toList());
 
-        TeamSmoke onRoute = new TeamSmoke(0, new PlayerId(9), new GridPosition(6, row), 1.5, 100);
+        HazardKnowledge.KnownSmoke onRoute = ownSmoke(0, new GridPosition(6, row));
         RoutePolicy.OwnSmokeCover cover = new RoutePolicy.OwnSmokeCover(List.of(onRoute));
         Position start = s.map().cellCenter(from);
         RoutePolicy.Cost smoked = s.policy().cost(clear.path(), List.of(cover), start, 32.0);
@@ -299,7 +299,7 @@ class RoutePolicyTest {
         assertEquals(smoked.risk(), avoided.direct().risk(), 1e-9);
         assertEquals(0.0, avoided.riskAware().risk());
 
-        TeamSmoke elsewhere = new TeamSmoke(1, new PlayerId(9), new GridPosition(6, otherRow), 1.5, 100);
+        HazardKnowledge.KnownSmoke elsewhere = ownSmoke(1, new GridPosition(6, otherRow));
         RoutePolicy.Plan untouched = s.policy().plan(new RouteBudget(), from, start, 32.0, to, none,
                 RoutePolicy.Deadline.NONE, null, List.of(elsewhere));
         assertEquals(clear.path(), untouched.path(), "a smoke off the route changes nothing");
@@ -310,6 +310,11 @@ class RoutePolicyTest {
                 double c = new RoutePolicy.OwnSmokeCover(List.of(onRoute, onRoute)).extraCost(new GridPosition(x, y));
                 assertTrue(c == 0 || c == RoutePolicy.OWN_SMOKE_COST_PER_CELL, "bounded, not additive: " + c);
             }
+    }
+
+    /** An own-team hazard-knowledge entry of radius 1.5 cells, active for 100 ticks. */
+    private static HazardKnowledge.KnownSmoke ownSmoke(int throwId, GridPosition center) {
+        return new HazardKnowledge.KnownSmoke(throwId, HazardKnowledge.Source.OWN_TEAM, center, 1.5, 0, 0, 100);
     }
 
     // ---- Unit level: A* correctness preserved ------------------------------------------
@@ -427,12 +432,22 @@ class RoutePolicyTest {
         }
 
         void start(long seed, int defuseTicks, int fuseTicks, AiWeights weights, Map<PlayerId, RoleAssignment> roles) {
+            start(seed, defuseTicks, fuseTicks, weights, roles, false);
+        }
+
+        /** @param withFacing wrap the tactical driver in the production {@link KnowledgeBasedFacing}
+         *                   decorator, so facing's observed hazard knowledge exists too */
+        void start(long seed, int defuseTicks, int fuseTicks, AiWeights weights, Map<PlayerId, RoleAssignment> roles,
+                boolean withFacing) {
             var weapon = new WeaponDefinition("test", "Test", WeaponCategory.RIFLE, List.of(Side.T, Side.CT), 0, 0.01, 1, 1, 1, 600);
             engine = new Engine(new MatchSetup(map.mapId()), seed);
             tactical = new TacticalAi(map, players, A_SITE, B_SITE, weights, engine.state().rng(), roles);
             round = new RoundState(new RoundRules(1000, 3, defuseTicks, fuseTicks, List.of(A_SITE, B_SITE)), map,
                     players, players.stream().filter(p -> p.side() == Side.T).findFirst().orElseThrow().id());
-            sim = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), weapon, tactical);
+            KnowledgeBasedFacing look = withFacing ? new KnowledgeBasedFacing(tactical, map, players) : null;
+            sim = new RoundSimulator(engine, round, map, List.of(new StaticSightBlocker(map)), weapon,
+                    withFacing ? look : tactical);
+            if (withFacing) look.attachSimulator(sim);
             tactical.attachSimulator(sim);
         }
 
@@ -690,6 +705,48 @@ class RoutePolicyTest {
         List<GridPosition> clearRoute = (List<GridPosition>) worlds.get(2).get(1);
         assertTrue(smokedRoute.stream().filter(cloud::covers).count() < clearRoute.stream().filter(cloud::covers).count(),
                 "fewer smoked cells: " + clearRoute + " vs " + smokedRoute);
+    }
+
+    /** Hazard-knowledge unification keeps route cost own-team-only. With the production
+     *  facing decorator in place, an enemy smoke over the CT's own cell is actually observed
+     *  (it is in the CT's shared hazard snapshot as {@code OBSERVED}), yet the route never
+     *  prices it; a teammate's identical smoke is priced, from the same snapshot's
+     *  {@code OWN_TEAM} entry. */
+    @Test
+    void routeCostReadsOnlyOwnTeamEntriesOfTheSharedHazardSnapshot() {
+        for (boolean teammate : new boolean[]{false, true}) {
+            var f = new Fixture(corridorMap(true));
+            f.add(1, Side.T, 23, 0);
+            var pocket = f.add(3, teammate ? Side.CT : Side.T, 7, 7);
+            var ct = f.add(2, Side.CT, CT_START.x(), CT_START.y());
+            f.start(42, 20, 400, weights(Map.of("Hold", "distanceConfidence")), Map.of(), true);
+            f.tactical.applyGameplanZoneCall(ct.id(), CT_SPAWN);
+            f.sim.throwSmoke(pocket.id(), CT_START);
+            f.ticks(40);
+            var known = f.sim.hazardKnowledgeOf(ct.id());
+            assertEquals(1, known.smokes().size(), "teammate=" + teammate + ": " + known);
+            assertEquals(teammate ? HazardKnowledge.Source.OWN_TEAM : HazardKnowledge.Source.OBSERVED,
+                    known.smokes().get(0).source(), "facing knows the smoke either way");
+            f.tactical.applyGameplanZoneCall(ct.id(), A_SITE);
+            f.ticks(1);
+            var plan = f.tactical.routePlanFor(ct.id()).orElseThrow();
+            assertEquals(teammate, plan.threat().contains("+own-smoke:0"),
+                    "teammate=" + teammate + ": only own-team knowledge is a route term: " + plan.threat());
+        }
+    }
+
+    /** The route policy's hazard input is typed as permitted knowledge and structurally
+     *  own-team-only: an {@code OBSERVED} (enemy) entry is refused outright. */
+    @Test
+    void routePolicyRefusesObservedEnemySmokeKnowledge() {
+        Setup s = setup(twinCorridorMap());
+        var observed = new HazardKnowledge.KnownSmoke(0, HazardKnowledge.Source.OBSERVED, new GridPosition(6, 1), 1.5,
+                0, 0, 30);
+        assertThrows(IllegalArgumentException.class, () -> new RoutePolicy.OwnSmokeCover(List.of(observed)));
+        GridPosition from = new GridPosition(1, 2), to = new GridPosition(11, 2);
+        assertThrows(IllegalArgumentException.class, () -> s.policy().plan(new RouteBudget(), from,
+                s.map().cellCenter(from), 32.0, to, SpatialEvaluator.ThreatRef.none(), RoutePolicy.Deadline.NONE, null,
+                List.of(observed)));
     }
 
     /** The route policy draws no randomness: an exposed-lane map (risk-aware route) and a

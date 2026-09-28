@@ -4918,3 +4918,50 @@ back-turn kills 1218/8971 = 13.6%, against 13.1% for the pre-fix Task 5 code (�
 against 38 pre-fix, so the weakened interrupt did not cause the earlier 24 → 38 rise.
 Trajectories shift, so the hard-coded seeds in `SequenceRunnerTest` and `LiveRoundTest`
 were re-tuned (the arena_01 fixture now plants in 14/200 seeds, against 21/200 before).
+
+## 2026-09-28 — Hazard knowledge: one simulator-owned snapshot, shared by route and facing
+
+**Decision:** Each player's permitted `HazardKnowledge` is one snapshot owned by
+`RoundSimulator` (`hazardKnowledgeOf(PlayerId)`), no longer a map inside
+`KnowledgeBasedFacing`. `RoundSimulator.advanceOneTick` rebuilds every living player's
+`OWN_TEAM` entries once (`refreshOwnTeamHazardKnowledge`), immediately before the round
+driver runs, carrying the previous `OBSERVED` entries forward unchanged. Inside the driver
+phase, `TacticalAi`'s route policy reads the snapshot's `ownTeam()` entries (plan cost and
+the `own-smoke` route invalidation); afterwards `KnowledgeBasedFacing` completes the same
+snapshot with the enemy smokes the player actually observed, through the package-private
+`recordObservedHazards`, which accepts only `OBSERVED` entries and keeps the own-team
+entries as the exact instances that tick's refresh built. `RoutePolicy` now takes
+`HazardKnowledge.KnownSmoke` rather than `TeamSmoke` and refuses any entry that is not
+`OWN_TEAM`. Route cost stays own-team-only.
+
+**Alternatives:** (a) `KnowledgeBasedFacing` pushes its finished snapshot into
+`TacticalAi` at the end of each tick, which route reads on the next tick. (b) `TacticalAi`
+holds a read-only provider that `KnowledgeBasedFacing` sets at construction. (c) Extend
+route cost to observed enemy smoke at the same time.
+
+**Rationale:** The driver order was checked against the code: `RoundSimulator.advanceOneTick`
+calls `ai.advanceOneTick(round)` (the outermost driver). `KnowledgeBasedFacing.advanceOneTick`
+calls `wrapped.advanceOneTick(round)` (TacticalAi, and with it route policy) *first*, and
+refreshes knowledge afterwards. Physical smoke activity only changes later in the tick
+(`advanceUtility`). Options (a) and (b), which read facing's snapshot, would therefore
+price an own-team smoke one tick later than Task 4 does, changing route behaviour.
+They also leave route with no knowledge at all when `TacticalAi` runs without the facing
+decorator, as `RoutePolicyTest`'s fixtures and several other `TacticalAi` tests do. Moving
+facing's observation step before the wrapped driver was rejected too, because observation
+would then use the pre-move position, which changes Task 5 facing.
+
+The simulator already owns every other per-player permitted-knowledge store (`BeliefState`),
+and it is the only component that runs before the driver on every tick. Splitting the
+refresh there makes one computation feed both consumers with no lag, and it works with or
+without the facing decorator. The own-team smoke list is not frozen by the split: it is
+exactly the physical list, which cannot change during the driver phase. Route consumption
+is unchanged byte-for-byte: 12 BO1 series from the active Map1–Map7 pool and a 60-round event export are
+identical before and after this change, including each series' `eventHash`.
+
+(c) is a separate behavioural change that the spec's "shared" wording does not require.
+The snapshot is shared, and each consumer reads the part it is permitted to use. Pricing
+observed enemy smoke in route cost would make route more informed than Task 4 intended,
+and it would need its own design and batch evidence, so it is deferred and not decided
+here. `RoutePolicy` rejects `OBSERVED` entries, so extending it later has to be deliberate.
+`RoundSimulator.activeTeamSmokes` remains as physical truth for tests and diagnostics only.
+Fire stays excluded, because its capability gate still has not passed.

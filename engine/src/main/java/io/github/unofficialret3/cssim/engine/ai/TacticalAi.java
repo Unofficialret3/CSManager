@@ -18,7 +18,7 @@ import io.github.unofficialret3.cssim.engine.core.RoundSimulator;
 import io.github.unofficialret3.cssim.engine.core.RoundState;
 import io.github.unofficialret3.cssim.engine.core.Side;
 import io.github.unofficialret3.cssim.engine.core.SpatialSnapshot;
-import io.github.unofficialret3.cssim.engine.core.TeamSmoke;
+import io.github.unofficialret3.cssim.engine.core.HazardKnowledge;
 import io.github.unofficialret3.cssim.engine.core.UtilityKind;
 import io.github.unofficialret3.cssim.engine.tactics.UtilityObjective;
 import io.github.unofficialret3.cssim.engine.utility.GrenadeFlight;
@@ -2018,8 +2018,9 @@ public final class TacticalAi implements RoundDriver {
      * "audit every tactical movement call"): zone realization, re-paths, Peek legs,
      * Reposition, plant, defuse and pickup all call this, and it draws its (at most two)
      * A* queries from the player's shared per-tick {@link RouteBudget}. The risk basis is
-     * {@link #routeThreat} plus the player's own team's active smokes ({@link
-     * #ownTeamSmokes}) — permitted information only. Caches the plan for diagnostics.
+     * {@link #routeThreat} plus the own-team entries of the player's shared hazard
+     * knowledge ({@link #ownTeamSmokes}) — permitted information only. Caches the plan for
+     * diagnostics.
      *
      * @return the plan (never null); follow it only if {@link RoutePolicy.Plan#routed()}
      */
@@ -2079,7 +2080,7 @@ public final class TacticalAi implements RoundDriver {
             return "threat-changed";
         }
         List<GridPosition> remainingRoute = null;
-        for (TeamSmoke smoke : ownTeamSmokes(player)) {
+        for (HazardKnowledge.KnownSmoke smoke : ownTeamSmokes(player)) {
             if (committed.ownSmokes().contains(smoke.throwId())) {
                 continue;
             }
@@ -2114,13 +2115,18 @@ public final class TacticalAi implements RoundDriver {
     }
 
     /**
-     * The route's only dynamic hazard input: this player's own team's currently active
-     * smokes (spatial design: own/team utility may expose its cells and timing). Never
-     * enemy-thrown utility — that needs Task 5's facing-cone/LOS observation credit —
-     * and never fire, whose route preference stays behind its capability gate.
+     * The route's only dynamic hazard input: the {@link HazardKnowledge.Source#OWN_TEAM}
+     * entries of this player's one shared hazard-knowledge snapshot ({@link
+     * RoundSimulator#hazardKnowledgeOf}) — the same snapshot facing preference reads, so
+     * route and facing can never disagree about the team's own smokes. The simulator
+     * rebuilds those entries before this driver runs each tick, so they are this tick's
+     * active own-team smokes with no lag. Deliberately own-team-only: an enemy smoke the
+     * player observed is a facing preference, not a route term (DECISIONS.md "Hazard
+     * knowledge: one simulator-owned snapshot"); never fire, whose route preference stays
+     * behind its capability gate.
      */
-    private List<TeamSmoke> ownTeamSmokes(Player player) {
-        return simulator == null ? List.of() : simulator.activeTeamSmokes(player.side());
+    private List<HazardKnowledge.KnownSmoke> ownTeamSmokes(Player player) {
+        return simulator == null ? List.of() : simulator.hazardKnowledgeOf(player.id()).ownTeam();
     }
 
     /**

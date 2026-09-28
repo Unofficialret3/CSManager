@@ -1,0 +1,41 @@
+total sampled 3904.7 MiB
+-- by direct callee of MatchInputs.load
+  3116.3 io.github.unofficialret3.cssim.engine.map.analysis.SpatialAtlasRepository.resolve:90
+   687.3 io.github.unofficialret3.cssim.batch.MatchInputs.read:168
+    47.5 io.github.unofficialret3.cssim.engine.map.analysis.MapAnalysisJson.decode:156
+    18.9 io.github.unofficialret3.cssim.batch.MapReadiness.inspect:44
+    16.4 io.github.unofficialret3.cssim.batch.MatchInputs.roster:148
+     5.1 io.github.unofficialret3.cssim.engine.data.JsonParser.parse:36
+     3.0 io.github.unofficialret3.cssim.batch.MapReadiness.inspect:55
+     2.7 io.github.unofficialret3.cssim.engine.map.GridMapLoader.load:90
+     2.7 io.github.unofficialret3.cssim.engine.map.analysis.MapAnalysisJson.decode:162
+     2.7 io.github.unofficialret3.cssim.engine.tactics.TemplatePoolAssembler.instantiateAll:118
+     2.1 io.github.unofficialret3.cssim.engine.tactics.TemplatePoolAssembler.instantiateAll:102
+     0.0 (outside MatchInputs.load)
+-- by innermost project frame
+  2686.2 io.github.unofficialret3.cssim.engine.data.JsonParser.parseNumber:181
+   687.3 io.github.unofficialret3.cssim.batch.MatchInputs.read:168
+   402.0 io.github.unofficialret3.cssim.engine.data.JsonParser.parseNumber:184
+    18.9 io.github.unofficialret3.cssim.engine.data.JsonParser.parseNumber:186
+    15.6 io.github.unofficialret3.cssim.engine.data.JsonParser.parseObject:73
+    14.2 io.github.unofficialret3.cssim.engine.data.JsonParser.parseString:111
+    13.5 io.github.unofficialret3.cssim.engine.map.Pathfinder.findPath:136
+    13.4 io.github.unofficialret3.cssim.engine.data.JsonParser.parseNumber:180
+     8.1 io.github.unofficialret3.cssim.engine.data.JsonParser.parseString:146
+     8.0 io.github.unofficialret3.cssim.engine.data.JsonParser.parseString:143
+     5.9 io.github.unofficialret3.cssim.engine.map.analysis.SpatialAtlasJson.decode:245
+     3.4 io.github.unofficialret3.cssim.engine.map.analysis.SpatialAtlasJson.payloadChecksum:323
+     3.4 io.github.unofficialret3.cssim.engine.map.analysis.SpatialGeometryDigest.sha256Hex:114
+     3.0 io.github.unofficialret3.cssim.engine.map.Cell.toString:14
+     2.9 io.github.unofficialret3.cssim.engine.map.analysis.SpatialAtlasJson.decode:239
+-- by class
+   890.2 java.util.regex.Pattern$BitClass
+   798.4 java.util.regex.Pattern$$Lambda.0x800000028
+   735.3 byte[]
+   383.2 jdk.internal.math.FloatingDecimal$ASCIIToBinaryBuffer
+   334.3 boolean[]
+   298.8 java.util.regex.Pattern
+   115.9 int[]
+    49.3 java.util.regex.Pattern$BmpCharProperty
+    32.3 java.util.regex.Pattern$Ques
+    24.5 java.util.ArrayList

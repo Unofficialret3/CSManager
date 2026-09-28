@@ -1,0 +1,8 @@
+nmt1.err:           659046400  maximum resident set size
+nmt1.err:           443827328  peak memory footprint
+nmtb.err:           419053568  maximum resident set size
+nmtb.err:           294552632  peak memory footprint
+c1b.err:           339427328  maximum resident set size
+c1b.err:           368493456  peak memory footprint
+c1a.err:           333955072  maximum resident set size
+c1a.err:           377078696  peak memory footprint

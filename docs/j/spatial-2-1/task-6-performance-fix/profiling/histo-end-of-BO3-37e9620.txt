@@ -1,0 +1,19 @@
+   1:          8868       13305608  [D (java.base@25.0.1)
+   2:           978       12952808  [Ljdk.internal.vm.FillerElement; (java.base@25.0.1)
+   3:          1327        2191464  [I (java.base@25.0.1)
+   4:         68400        1641600  io.github.unofficialret3.cssim.engine.map.Cell
+   5:         20253        1156736  [B (java.base@25.0.1)
+   6:         37998         607968  io.github.unofficialret3.cssim.engine.core.Tick
+   7:          4120         595016  [Ljava.lang.Object; (java.base@25.0.1)
+   8:         20215         485160  java.lang.String (java.base@25.0.1)
+   9:          2807         364056  java.lang.Class (java.base@25.0.1)
+  10:            10         352336  [Z (java.base@25.0.1)
+  11:           537         283416  [Lio.github.unofficialret3.cssim.engine.map.Cell;
+  12:          6287         251480  io.github.unofficialret3.cssim.engine.core.GeometryFacingPlanner$Candidate
+  13:          5854         234160  java.util.LinkedHashMap$Entry (java.base@25.0.1)
+  14:         12935         206960  io.github.unofficialret3.cssim.engine.map.ZoneId
+  15:          8085         194040  io.github.unofficialret3.cssim.engine.map.GridPosition
+  16:          3938         157520  io.github.unofficialret3.cssim.engine.core.CombatActivity
+  17:          2975         142800  io.github.unofficialret3.cssim.engine.economy.LedgerEntry
+  18:          4309         137888  java.util.concurrent.ConcurrentHashMap$Node (java.base@25.0.1)
+  19:          3726         119232  io.github.unofficialret3.cssim.engine.core.TacticEvent

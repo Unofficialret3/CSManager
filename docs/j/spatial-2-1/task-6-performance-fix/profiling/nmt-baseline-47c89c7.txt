@@ -1,0 +1,120 @@
+Map1-BO1 repeat=0 ticks=14540 wallMs=3293 hash=018719f9bd3a7b9b559f4d7aac5248646219aff7e430aa5953bf22525c7360fb
+Map1-BO1 repeat=1 ticks=14540 wallMs=3308 hash=018719f9bd3a7b9b559f4d7aac5248646219aff7e430aa5953bf22525c7360fb
+Map1-BO1 repeat=2 ticks=14540 wallMs=3251 hash=018719f9bd3a7b9b559f4d7aac5248646219aff7e430aa5953bf22525c7360fb
+Map2-BO1 repeat=0 ticks=12741 wallMs=3003 hash=6f52695de7a1006cf33ff2c98cdc24e62acb25fb9bda0dc01c41cab67decd1f1
+Map2-BO1 repeat=1 ticks=12741 wallMs=3000 hash=6f52695de7a1006cf33ff2c98cdc24e62acb25fb9bda0dc01c41cab67decd1f1
+Map2-BO1 repeat=2 ticks=12741 wallMs=2995 hash=6f52695de7a1006cf33ff2c98cdc24e62acb25fb9bda0dc01c41cab67decd1f1
+Map3-BO1 repeat=0 ticks=14465 wallMs=2826 hash=bc445d5486d4491c46b05ce4b3978587c47acedcc64493161c9aba399492e808
+Map3-BO1 repeat=1 ticks=14465 wallMs=2835 hash=bc445d5486d4491c46b05ce4b3978587c47acedcc64493161c9aba399492e808
+Map3-BO1 repeat=2 ticks=14465 wallMs=2859 hash=bc445d5486d4491c46b05ce4b3978587c47acedcc64493161c9aba399492e808
+Map4-BO1 repeat=0 ticks=9915 wallMs=2190 hash=d416bc3edbcd266a5133b91228a66a1dd1ff2a82349c1088ea5e267f8c51363c
+Map4-BO1 repeat=1 ticks=9915 wallMs=2185 hash=d416bc3edbcd266a5133b91228a66a1dd1ff2a82349c1088ea5e267f8c51363c
+Map4-BO1 repeat=2 ticks=9915 wallMs=2238 hash=d416bc3edbcd266a5133b91228a66a1dd1ff2a82349c1088ea5e267f8c51363c
+Map5-BO1 repeat=0 ticks=16166 wallMs=2954 hash=0b55df5178cd26bfe2a818ff3abdcda086ddd0a1b402795dc0f6cd90706fdf39
+Map5-BO1 repeat=1 ticks=16166 wallMs=3021 hash=0b55df5178cd26bfe2a818ff3abdcda086ddd0a1b402795dc0f6cd90706fdf39
+Map5-BO1 repeat=2 ticks=16166 wallMs=2956 hash=0b55df5178cd26bfe2a818ff3abdcda086ddd0a1b402795dc0f6cd90706fdf39
+Map6-BO1 repeat=0 ticks=15491 wallMs=2798 hash=3a5a1b4efb6a2833c81a9d8d97836c8b140707a1ad124b58e84c554dbc92cb2c
+Map6-BO1 repeat=1 ticks=15491 wallMs=2756 hash=3a5a1b4efb6a2833c81a9d8d97836c8b140707a1ad124b58e84c554dbc92cb2c
+Map6-BO1 repeat=2 ticks=15491 wallMs=2811 hash=3a5a1b4efb6a2833c81a9d8d97836c8b140707a1ad124b58e84c554dbc92cb2c
+Map7-BO1 repeat=0 ticks=19851 wallMs=3476 hash=28b91f889d7973164750b970b5755b6d0e16137a0d582c28a97f92c16d6b4653
+Map7-BO1 repeat=1 ticks=19851 wallMs=3521 hash=28b91f889d7973164750b970b5755b6d0e16137a0d582c28a97f92c16d6b4653
+Map7-BO1 repeat=2 ticks=19851 wallMs=3474 hash=28b91f889d7973164750b970b5755b6d0e16137a0d582c28a97f92c16d6b4653
+active-BO3 repeat=0 ticks=39088 wallMs=8635 hash=7f0388266790fe807616c91edc53b75fca3acd80568e8f40a86e9b9170ea0676
+active-BO3 repeat=1 ticks=39088 wallMs=8605 hash=7f0388266790fe807616c91edc53b75fca3acd80568e8f40a86e9b9170ea0676
+active-BO3 repeat=2 ticks=39088 wallMs=8616 hash=7f0388266790fe807616c91edc53b75fca3acd80568e8f40a86e9b9170ea0676
+
+Native Memory Tracking:
+
+Total: reserved=3619716415, committed=606092607
+       malloc: 28851519 #60836, peak=50530376 #46436
+       mmap:   reserved=3590864896, committed=577241088
+
+-                 Java Heap (reserved=2147483648, committed=536870912)
+                            (mmap: reserved=2147483648, committed=536870912, at peak)
+
+-                     Class (reserved=1074106496, committed=1216640)
+                            (classes #2451)
+                            (  instance classes #2220, array classes #231)
+                            (malloc=364672 tag=Class #6653) (peak=364784 #6652)
+                            (mmap: reserved=1073741824, committed=851968, at peak)
+                            (  Metadata:   )
+                            (    reserved=67108864, committed=6225920)
+                            (    used=6021808)
+                            (    waste=204112 =3.28%)
+                            (  Class space:)
+                            (    reserved=1073741824, committed=851968)
+                            (    used=653888)
+                            (    waste=198080 =23.25%)
+
+-                    Thread (reserved=23107440, committed=530288)
+                            (threads #10)
+                            (stack: reserved=23068672, committed=491520, peak=491520)
+                            (malloc=26768 tag=Thread #73) (peak=37464 #81)
+                            (arena=12000 #20) (peak=142912 #20)
+
+-                      Code (reserved=265697560, committed=26802456)
+                            (malloc=10073408 tag=Code #24296) (peak=10073456 #24297)
+                            (mmap: reserved=255623168, committed=16728064, at peak)
+                            (arena=984 #1) (peak=35680 #3)
+
+-                        GC (reserved=7000518, committed=1774022)
+                            (malloc=4550 tag=GC #54) (peak=5270 #66)
+                            (mmap: reserved=6995968, committed=1769472, at peak)
+
+-                  Compiler (reserved=323448, committed=323448)
+                            (malloc=23544 tag=Compiler #153) (peak=36132 #166)
+                            (arena=299904 #7) (peak=39625504 #24)
+
+-                  Internal (reserved=259377, committed=259377)
+                            (malloc=226609 tag=Internal #4852) (peak=229059 #4857)
+                            (mmap: reserved=32768, committed=32768, at peak)
+
+-                     Other (reserved=0, committed=0)
+                            (malloc=0 tag=Other) (peak=10240 #2)
+
+-                    Symbol (reserved=1721661, committed=1721661)
+                            (malloc=1353021 tag=Symbol #9646) (peak=1353037 #9647)
+                            (arena=368640 #1) (at peak)
+
+-    Native Memory Tracking (reserved=1110232, committed=1110232)
+                            (malloc=15184 tag=Native Memory Tracking #258) (peak=15280 #260)
+                            (tracking overhead=1095048)
+
+-        Shared class space (reserved=16777312, committed=14237792, readonly=0)
+                            (malloc=96 tag=Shared class space #2) (at peak)
+                            (mmap: reserved=16777216, committed=14237696, peak=14450688)
+
+-               Arena Chunk (reserved=14101552, committed=14101552)
+                            (malloc=14101552 tag=Arena Chunk #475) (peak=42255136 #973)
+
+-                   Tracing (reserved=3305, committed=3305)
+                            (malloc=3305 tag=Tracing #17) (peak=3561 #18)
+
+-                Statistics (reserved=128, committed=128)
+                            (malloc=128 tag=Statistics #2) (at peak)
+
+-                 Arguments (reserved=90, committed=90)
+                            (malloc=90 tag=Arguments #4) (at peak)
+
+-                    Module (reserved=42320, committed=42320)
+                            (malloc=42320 tag=Module #1288) (at peak)
+
+-                 Safepoint (reserved=32768, committed=32768)
+                            (mmap: reserved=32768, committed=32768, at peak)
+
+-           Synchronization (reserved=697088, committed=697088)
+                            (malloc=697088 tag=Synchronization #12867) (at peak)
+
+-            Serviceability (reserved=17144, committed=17144)
+                            (malloc=17144 tag=Serviceability #10) (peak=17288 #12)
+
+-                 Metaspace (reserved=67233120, committed=6350176)
+                            (malloc=124256 tag=Metaspace #175) (at peak)
+                            (mmap: reserved=67108864, committed=6225920, at peak)
+
+-      String Deduplication (reserved=608, committed=608)
+                            (malloc=608 tag=String Deduplication #8) (at peak)
+
+-           Object Monitors (reserved=600, committed=600)
+                            (malloc=600 tag=Object Monitors #3) (at peak)
+

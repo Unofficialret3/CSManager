@@ -1,0 +1,19 @@
+   1:         68400        1641600  io.github.unofficialret3.cssim.engine.map.Cell
+   2:         19194        1127040  [B (java.base@25.0.1)
+   3:         39088         625408  io.github.unofficialret3.cssim.engine.core.Tick
+   4:           608         586144  [D (java.base@25.0.1)
+   5:          3371         553712  [Ljava.lang.Object; (java.base@25.0.1)
+   6:           944         500472  [Ljdk.internal.vm.FillerElement; (java.base@25.0.1)
+   7:         19156         459744  java.lang.String (java.base@25.0.1)
+   8:          2707         351440  java.lang.Class (java.base@25.0.1)
+   9:           537         283416  [Lio.github.unofficialret3.cssim.engine.map.Cell;
+  10:          7118         227776  io.github.unofficialret3.cssim.engine.core.GeometryFacingPlanner$Candidate
+  11:         12831         205296  io.github.unofficialret3.cssim.engine.map.ZoneId
+  12:          8457         202968  io.github.unofficialret3.cssim.engine.map.GridPosition
+  13:          4122         131904  java.util.concurrent.ConcurrentHashMap$Node (java.base@25.0.1)
+  14:          4113         131616  io.github.unofficialret3.cssim.engine.core.TacticEvent
+  15:          2050          98400  io.github.unofficialret3.cssim.engine.economy.LedgerEntry
+  16:          2443          97720  io.github.unofficialret3.cssim.engine.core.CombatActivity
+  17:          1164          66552  [I (java.base@25.0.1)
+  18:          1279          61392  java.lang.invoke.MemberName (java.base@25.0.1)
+  19:          2050          49200  io.github.unofficialret3.cssim.engine.core.EconomyAdjusted

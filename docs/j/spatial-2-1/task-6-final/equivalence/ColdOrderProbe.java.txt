@@ -1,0 +1,19 @@
+package io.github.unofficialret3.cssim.batch;
+
+/** Scratch probe (not committed): runs SpatialAcceptance's exact fixtures in a caller-chosen
+ *  order in a fresh JVM, so a fixture that the frozen protocol always runs warm (after other
+ *  fixtures filled the process-wide atlas/retake-anchor caches) runs first, cold, here. */
+public final class ColdOrderProbe {
+    public static void main(String[] args) throws Exception {
+        var inputs = MatchInputs.load("", 1);
+        for (String a : args) {
+            int index = Integer.parseInt(a);
+            var s = SpatialAcceptance.fixture(inputs, index, 210100L + index);
+            while (!s.engine().isFinished()) s.advance(2000, true);
+            System.out.println("fixture=" + index + " ticks=" + s.engine().state().tickIndex()
+                    + " hash=" + s.engine().state().eventStream().contentHash());
+        }
+        var repo = io.github.unofficialret3.cssim.engine.map.analysis.SpatialAtlasRepository.ACTIVE;
+        System.out.println("atlasRetainedBytes=" + repo.retainedBytes() + " (" + String.format("%.2f", repo.retainedBytes() / 1048576.0) + " MiB) residentAtlases=" + repo.residentAtlasCount());
+    }
+}

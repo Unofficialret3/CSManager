@@ -1,0 +1,57 @@
+package io.github.unofficialret3.cssim.batch;
+
+import io.github.unofficialret3.cssim.engine.core.*;
+import io.github.unofficialret3.cssim.engine.map.ZoneId;
+import java.util.*;
+
+/** Scratch probe (not committed; copied into task-6-final evidence as text): for every
+ *  planted round of the seven frozen BO1 fixtures, how the CTs alive at the plant reacted.
+ *  approached = got within 6 cells of the bomb at any point before the round ended.
+ *  Read-only: public events, snapshots and round state only. */
+public final class PostPlantCtProbe {
+    public static void main(String[] args) throws Exception {
+        var inputs = MatchInputs.load("", 1);
+        int[] tot = new int[8];
+        System.out.println("fixture  round site  outcome            ctAliveAtPlant ctApproached ctNeverApproached  ctFirstActionsAfterPlant");
+        for (int index = 0; index < 7; index++) {
+            var s = SpatialAcceptance.fixture(inputs, index, 210100L + index);
+            int seen = 0, round = 0; boolean planted = false; ZoneId site = null;
+            Map<PlayerId, Boolean> approached = new LinkedHashMap<>(); Map<PlayerId, String> firstAction = new LinkedHashMap<>();
+            while (!s.engine().isFinished()) {
+                s.advance(1, true);
+                var ev = s.engine().state().eventStream().events();
+                for (; seen < ev.size(); seen++) {
+                    var e = ev.get(seen);
+                    if (e instanceof BombPlanted p) {
+                        planted = true; site = p.site(); approached.clear(); firstAction.clear();
+                        for (var snap : s.engine().spatialSnapshots())
+                            if (snap.alive() && snap.side() == Side.CT) approached.put(snap.player(), false);
+                    }
+                    if (e instanceof RoundEnded r) {
+                        if (planted) {
+                            long yes = approached.values().stream().filter(b -> b).count(), no = approached.size() - yes;
+                            System.out.printf(Locale.ROOT, "Map%d-BO1 %5d %-6s %-18s %14d %12d %17d  %s%n", index + 1, round,
+                                    site.value().replace("_SITE", ""), r.outcome().winner() + "/" + r.outcome().reason(), approached.size(), yes, no, firstAction.values());
+                            tot[0]++; tot[1] += approached.size(); tot[2] += (int) yes; tot[3] += (int) no;
+                            if (r.outcome().reason() == RoundEndReason.BOMB_EXPLODED) { tot[4]++; tot[5] += (int) no; tot[6] += approached.size(); }
+                        }
+                        round++; planted = false;
+                    }
+                }
+                if (!planted || !s.hasRound() || !s.pending().isEmpty()) continue;
+                if (!(s.engine().round().bomb().state() instanceof Planted pl) && !(s.engine().round().bomb().state() instanceof Defusing)) continue;
+                var bomb = s.engine().round().bomb().state() instanceof Planted pl2 ? pl2.position() : null;
+                for (var snap : s.engine().spatialSnapshots()) {
+                    if (!approached.containsKey(snap.player()) || !snap.alive()) continue;
+                    firstAction.putIfAbsent(snap.player(), snap.action().map(a -> a.getClass().getSimpleName() + (a.toString().contains("zone=") ? "(" + a.toString().replaceAll(".*zone=ZoneId\\[value=([^\\]]*)\\].*", "$1") + ")" : "")).orElse("none"));
+                    if (bomb != null) {
+                        double cx = snap.position().x() / 32.0, cy = snap.position().y() / 32.0;
+                        if (Math.hypot(cx - bomb.x(), cy - bomb.y()) <= 6) approached.put(snap.player(), true);
+                    }
+                }
+            }
+        }
+        System.out.printf(Locale.ROOT, "TOTAL planted rounds=%d ctAliveAtPlant=%d approached=%d neverApproached=%d | exploded rounds=%d: ctAlive=%d neverApproached=%d%n",
+                tot[0], tot[1], tot[2], tot[3], tot[4], tot[6], tot[5]);
+    }
+}

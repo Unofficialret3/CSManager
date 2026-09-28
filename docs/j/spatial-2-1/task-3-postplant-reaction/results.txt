@@ -9,11 +9,11 @@
 # maxWait: longest stretch, in ticks, from the bomb being Planted with no T alive until a defuse
 #   started or the round ended (walking time from wherever the nearest CT stood included).
 fixture        plants    onSitePlant  froze45 heldRetake45 uncontested45  maxWait  defused exploded  eliminate    timeExp
-Map1-BO1           21              4        0            0             0       31        4       17          0          1
-Map2-BO1           16              3        0            0             0       42        7        9          5          1
-Map3-BO1           16              3        0            0             0       42       11        5          1          1
-Map4-BO1            7              2        0            0             0       37        3        4         11          0
-Map5-BO1           19              0        0            0             0       35        3       16          4          1
-Map6-BO1           13              4        0            0             0       32        6        7          5          3
-Map7-BO1           15              3        0            0             0       35        7        8         11          4
-TOTAL             107             19        0            0             0       42       41       66         37         11
+Map1-BO1           18              5        0            0             0       38        7       11          4          2
+Map2-BO1           15              6        0            0             0       42        8        7          2          1
+Map3-BO1           27             10        0            0             0       39       22        5          5          3
+Map4-BO1            8              0        0            0             0       24        2        6         16          5
+Map5-BO1           16              3        0            0             0       36        2       14          2          1
+Map6-BO1            6              0        0            0             0       23        3        3         13          0
+Map7-BO1           16              6        0            1             0       32       11        5          3          1
+TOTAL             106             30        0            1             0       42       55       51         45         13

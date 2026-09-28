@@ -4,34 +4,34 @@
 # shortest route the pre-§2.1-D code would have taken for the same move; reduction/detour
 # are selected vs direct.
 fixture           plans routed riskAw   share   dirRisk   selRisk  reduce  dirCells  selCells  detour  ddln  dDir   inf q/plan
-Map1-BO1           1037   1037    507   48.9%   25852.3   23504.9    9.1%   41490.9   42097.3    1.5%   398     9    25   1.01
-Map2-BO1            961    961    378   39.3%   25987.5   23553.1    9.4%   36441.1   36823.9    1.1%   286     4     8   0.98
-Map3-BO1            773    773    256   33.1%   18369.4   17471.5    4.9%   24625.3   24812.5    0.8%   228     2    11   0.94
-Map4-BO1            816    816    409   50.1%   17601.0   14913.6   15.3%   26690.9   27190.0    1.9%   102     0     0   1.12
-Map5-BO1           1091   1091    380   34.8%   23847.3   21112.1   11.5%   34924.6   35716.3    2.3%   342     1     4   0.95
-Map6-BO1            947    947    314   33.2%   19237.7   18078.2    6.0%   25980.8   26125.9    0.6%   230     2     9   1.00
-Map7-BO1           1966   1966    474   24.1%   29958.4   28243.5    5.7%   42702.8   43134.2    1.0%   211     5     6   0.94
-TOTAL              7591   7591   2718   35.8%  160853.6  146876.8    8.7%  232856.6  235900.1    1.3%  1797    23    63   0.98
-long(direct>=40)   2345   2345   1913   81.6%  129143.9  117221.9    9.2%  177309.4  179928.6    1.5%   581    15    11   1.10
-Fallback            245    245     86   35.1%    2830.4    2545.3   10.1%    4482.1    4528.5    1.0%    15     2     3   0.83
+Map1-BO1           1035   1035    486   47.0%   25726.9   23454.2    8.8%   40924.2   41523.6    1.5%   349     0    10   1.03
+Map2-BO1            896    896    328   36.6%   21973.9   19962.1    9.2%   31058.8   31347.1    0.9%   297     4     3   1.00
+Map3-BO1           1419   1419    459   32.3%   34377.4   32723.5    4.8%   45104.8   45475.8    0.8%   391     1     6   0.92
+Map4-BO1           1276   1276    580   45.5%   26339.7   22426.3   14.9%   39113.9   39835.5    1.8%   160     0     0   1.07
+Map5-BO1           1018   1018    253   24.9%   18207.5   16923.2    7.1%   26452.1   26774.6    1.2%   271     0     0   0.95
+Map6-BO1            764    764    269   35.2%   16761.9   15683.0    6.4%   22242.0   22382.7    0.6%   129     1     7   1.00
+Map7-BO1           1173   1173    358   30.5%   19631.4   18306.5    6.7%   29185.1   29462.7    1.0%   267     4     9   0.95
+TOTAL              7581   7581   2733   36.1%  163018.8  149478.9    8.3%  234081.0  236801.9    1.2%  1864    10    35   0.99
+long(direct>=40)   2321   2321   1930   83.2%  130493.1  119043.1    8.8%  177540.3  179793.5    1.3%   555    10     3   1.10
+Fallback            282    282     71   25.2%    2495.3    2293.2    8.1%    4102.2    4141.3    1.0%    15     0     0   0.72
 
 # round outcomes, RoundEndReason order: [BOMB_EXPLODED, BOMB_DEFUSED, ELIMINATION, TIME_EXPIRED]
-Map1-BO1         [17, 4, 0, 1]
-Map2-BO1         [9, 7, 5, 1]
-Map3-BO1         [5, 11, 1, 1]
-Map4-BO1         [4, 3, 11, 0]
-Map5-BO1         [16, 3, 4, 1]
-Map6-BO1         [7, 6, 5, 3]
-Map7-BO1         [8, 7, 11, 4]
+Map1-BO1         [11, 7, 4, 2]
+Map2-BO1         [7, 8, 2, 1]
+Map3-BO1         [5, 22, 5, 3]
+Map4-BO1         [6, 2, 16, 5]
+Map5-BO1         [14, 2, 2, 1]
+Map6-BO1         [3, 3, 13, 0]
+Map7-BO1         [5, 11, 3, 1]
 
 # selection reasons (all fixtures)
-direct:deadline                                  10
-direct:deadline;deadline-infeasible              13
-direct:marginal-risk-reduction                 1648
-direct:marginal-risk-reduction;deadline-infeasible     14
-direct:same-corridor                           1437
-direct:same-corridor;deadline-infeasible         24
-direct:short-route                              946
-direct:unexposed                                769
-direct:unexposed;deadline-infeasible             12
-risk-aware:safer                               2718
+direct:deadline                                   9
+direct:deadline;deadline-infeasible               1
+direct:marginal-risk-reduction                 1708
+direct:marginal-risk-reduction;deadline-infeasible     16
+direct:same-corridor                           1316
+direct:same-corridor;deadline-infeasible         10
+direct:short-route                             1060
+direct:unexposed                                720
+direct:unexposed;deadline-infeasible              8
+risk-aware:safer                               2733

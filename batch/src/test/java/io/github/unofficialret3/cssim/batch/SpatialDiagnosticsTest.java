@@ -45,4 +45,31 @@ class SpatialDiagnosticsTest {
         assertEquals(quiet.saveReplay(),observed.saveReplay());
         assertEquals(quiet.engine().state().rng().nextDouble(),observed.engine().state().rng().nextDouble());
     }
+
+    /** §2.1-F on the frozen active content: the test above uses the small diagnostic
+     *  pool, so this one repeats the on/off comparison on a real active-map fixture
+     *  (Map6-BO1, the shortest frozen SpatialAcceptance BO1) with the final route-plan and
+     *  attention diagnostics populated, reading snapshots and text on every tick. */
+    @Test void everyTickDiagnosticReadsPreserveAFrozenActiveMapBo1() throws Exception {
+        var inputs=MatchInputs.load("",1);
+        var quiet=SpatialAcceptance.fixture(inputs,5,210105L); var observed=SpatialAcceptance.fixture(inputs,5,210105L);
+        boolean sawRoutePlan=false, sawAttention=false, sawCandidates=false;
+        while(!observed.engine().isFinished()) {
+            observed.advance(1,true);
+            if(observed.hasRound() && observed.pending().isEmpty()) {
+                for(var snapshot:observed.engine().spatialSnapshots()) {
+                    assertFalse(SpatialDiagnostics.text(snapshot).isEmpty());
+                    sawRoutePlan|=snapshot.routePlan().isPresent();
+                    sawAttention|=snapshot.attention().isPresent();
+                    sawCandidates|=!snapshot.candidates().isEmpty();
+                }
+            }
+        }
+        while(!quiet.engine().isFinished()) quiet.advance(2000,true);
+        assertTrue(sawRoutePlan && sawAttention && sawCandidates,"the reads must cover populated route/attention/candidate diagnostics");
+        assertFalse(observed.engine().isAborted());
+        assertEquals(quiet.engine().state().eventStream().contentHash(),observed.engine().state().eventStream().contentHash());
+        assertEquals(quiet.saveReplay(),observed.saveReplay());
+        assertEquals(quiet.engine().state().rng().nextDouble(),observed.engine().state().rng().nextDouble());
+    }
 }

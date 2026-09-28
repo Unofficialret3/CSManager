@@ -1,0 +1,61 @@
+
+## final-89799d9 vs frozen-baseline-9f78e2a
+fixture      ticks(ref/final)  cpu/tick us ref->final  ratio  wall/tick us ref->final  ratio
+Map1-BO1      14540/14159     245.6 ->   179.3   0.73    230.3 ->   167.3   0.73
+Map2-BO1      12741/13016     249.1 ->   168.8   0.68    241.9 ->   159.2   0.66
+Map3-BO1      14465/19748     207.9 ->   158.9   0.76    203.2 ->   153.0   0.75
+Map4-BO1       9915/17099     235.6 ->   152.4   0.65    228.9 ->   149.4   0.65
+Map5-BO1      16166/14130     234.5 ->   146.5   0.62    282.7 ->   146.6   0.52
+Map6-BO1      15491/8259      184.4 ->   171.9   0.93    184.0 ->   170.4   0.93
+Map7-BO1      19851/12904     180.2 ->   135.0   0.75    180.1 ->   134.6   0.75
+active-BO3    39088/37998     227.3 ->   174.5   0.77    227.2 ->   172.7   0.76
+worst ratio 0.93 (budget 1.35 per fixture)
+
+## final-89799d9 vs rebaseline-47c89c7 (4 runs, 2026-09-28 perf fix)
+fixture      ticks(ref/final)  cpu/tick us ref->final  ratio  wall/tick us ref->final  ratio
+Map1-BO1      14540/14159     239.2 ->   179.3   0.75    228.3 ->   167.3   0.73
+Map2-BO1      12741/13016     245.4 ->   168.8   0.69    239.8 ->   159.2   0.66
+Map3-BO1      14465/19748     204.0 ->   158.9   0.78    201.6 ->   153.0   0.76
+Map4-BO1       9915/17099     232.0 ->   152.4   0.66    226.3 ->   149.4   0.66
+Map5-BO1      16166/14130     189.3 ->   146.5   0.77    187.9 ->   146.6   0.78
+Map6-BO1      15491/8259      181.0 ->   171.9   0.95    180.6 ->   170.4   0.94
+Map7-BO1      19851/12904     179.1 ->   135.0   0.75    178.6 ->   134.6   0.75
+active-BO3    39088/37998     224.6 ->   174.5   0.78    223.0 ->   172.7   0.77
+worst ratio 0.95 (budget 1.35 per fixture)
+
+## final-89799d9 vs control-47c89c7 (same session)
+fixture      ticks(ref/final)  cpu/tick us ref->final  ratio  wall/tick us ref->final  ratio
+Map1-BO1      14540/14159     245.4 ->   179.3   0.73    233.0 ->   167.3   0.72
+Map2-BO1      12741/13016     250.3 ->   168.8   0.67    244.2 ->   159.2   0.65
+Map3-BO1      14465/19748     205.5 ->   158.9   0.77    202.2 ->   153.0   0.76
+Map4-BO1       9915/17099     234.4 ->   152.4   0.65    227.9 ->   149.4   0.66
+Map5-BO1      16166/14130     191.1 ->   146.5   0.77    189.7 ->   146.6   0.77
+Map6-BO1      15491/8259      185.8 ->   171.9   0.92    185.2 ->   170.4   0.92
+Map7-BO1      19851/12904     182.9 ->   135.0   0.74    181.8 ->   134.6   0.74
+active-BO3    39088/37998     228.0 ->   174.5   0.77    227.9 ->   172.7   0.76
+worst ratio 0.92 (budget 1.35 per fixture)
+
+## event hashes / completion, final-89799d9 vs after-37e9620
+Map1-BO1     final=['9d75f2c14953'] rounds=[24] completed=True same-as-37e9620=True
+Map2-BO1     final=['55fbf031c012'] rounds=[18] completed=True same-as-37e9620=True
+Map3-BO1     final=['c95f5eee0c9d'] rounds=[35] completed=True same-as-37e9620=True
+Map4-BO1     final=['6544cce627ea'] rounds=[29] completed=True same-as-37e9620=True
+Map5-BO1     final=['07d88f321609'] rounds=[19] completed=True same-as-37e9620=True
+Map6-BO1     final=['93d98d8ccd49'] rounds=[19] completed=True same-as-37e9620=True
+Map7-BO1     final=['1cd5c0c41dec'] rounds=[20] completed=True same-as-37e9620=True
+active-BO3   final=['09a279b3448a'] rounds=[65] completed=True same-as-37e9620=True
+
+## memory (MiB)
+frozen-baseline-9f78e2a                            footprint=['288.4'] median=288.4  maxRSS=['306.7'] median=306.7
+rebaseline-47c89c7 (4 runs, 2026-09-28 perf fix)   footprint=['283.0', '289.2', '266.1', '276.6'] median=279.8  maxRSS=['309.4', '336.8', '378.0', '326.2'] median=331.5
+control-47c89c7 (same session)                     footprint=['272.4', '272.9', '270.4'] median=272.4  maxRSS=['363.8', '355.2', '372.8'] median=363.8
+after-37e9620 (perf-fix commit)                    footprint=['404.2', '410.2', '389.0'] median=404.2  maxRSS=['506.8', '531.0', '573.4'] median=531.0
+final-89799d9                                      footprint=['409.9', '404.9', '382.0'] median=404.9  maxRSS=['547.0', '502.9', '492.7'] median=502.9
+
+footprint delta (budget metric): median 404.9 - rebaseline median 279.8 = +125.1 MiB (budget +128)
+per-run footprint deltas: +130.1, +125.1, +102.2
+max RSS delta (reported, not the operative metric): median 502.9 - 331.5 = +171.4 MiB
+same-session control footprint median 272.4: final median delta vs control median +132.5 MiB (per-run: +137.5, +132.5, +109.5)
+final-89799d9-run1: cold load cpu 2193 ms, wall 791 ms, jvm ['-Xms512m', '-Xmx2g', '-XX:+UseSerialGC']
+final-89799d9-run2: cold load cpu 1991 ms, wall 788 ms, jvm ['-Xms512m', '-Xmx2g', '-XX:+UseSerialGC']
+final-89799d9-run3: cold load cpu 1946 ms, wall 754 ms, jvm ['-Xms512m', '-Xmx2g', '-XX:+UseSerialGC']

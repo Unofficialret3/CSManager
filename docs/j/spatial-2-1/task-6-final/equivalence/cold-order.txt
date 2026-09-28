@@ -1,0 +1,24 @@
+== fresh JVM order: 3
+fixture=3 ticks=17099 hash=6544cce627ea9ba310f10c6ad0fd22ea4caf5f8a951bd48a2ee38b80f1ac3290
+atlasRetainedBytes=8807764 (8,40 MiB) residentAtlases=7
+== fresh JVM order: 6 3 0
+fixture=6 ticks=12904 hash=1cd5c0c41decb435a454277c3b0deaf00435f54cb1f3fd7f05ae5ee03cb8842e
+fixture=3 ticks=17099 hash=6544cce627ea9ba310f10c6ad0fd22ea4caf5f8a951bd48a2ee38b80f1ac3290
+fixture=0 ticks=14159 hash=9d75f2c1495378d23af444ea7d85ef114e1e1b927cf19027d0137dd8c4f0a3bd
+atlasRetainedBytes=16779220 (16,00 MiB) residentAtlases=7
+== fresh JVM order: 5 1 4 2
+fixture=5 ticks=8259 hash=93d98d8ccd49c386d2d048e449634c311e3411adc6ff516db1ecd229447172a6
+fixture=1 ticks=13016 hash=55fbf031c01251d78aae74a239e9c3a96840effa029bb706b8778803fdb3d903
+fixture=4 ticks=14130 hash=07d88f321609eb0a763054af7dfcfcff0ce7a3142d0afa918ba7cb45a52c762c
+fixture=2 ticks=19748 hash=c95f5eee0c9d8c172b6cdab7466ecd302b13948994f4bfe1aa12acbfbafdad73
+atlasRetainedBytes=20152940 (19,22 MiB) residentAtlases=7
+== fresh JVM order: 7 6 5 4 3 2 1 0
+fixture=7 ticks=37998 hash=09a279b3448aa848af5853bfe31381e7fe084d8e35770f4e83e08d6a06f2313f
+fixture=6 ticks=12904 hash=1cd5c0c41decb435a454277c3b0deaf00435f54cb1f3fd7f05ae5ee03cb8842e
+fixture=5 ticks=8259 hash=93d98d8ccd49c386d2d048e449634c311e3411adc6ff516db1ecd229447172a6
+fixture=4 ticks=14130 hash=07d88f321609eb0a763054af7dfcfcff0ce7a3142d0afa918ba7cb45a52c762c
+fixture=3 ticks=17099 hash=6544cce627ea9ba310f10c6ad0fd22ea4caf5f8a951bd48a2ee38b80f1ac3290
+fixture=2 ticks=19748 hash=c95f5eee0c9d8c172b6cdab7466ecd302b13948994f4bfe1aa12acbfbafdad73
+fixture=1 ticks=13016 hash=55fbf031c01251d78aae74a239e9c3a96840effa029bb706b8778803fdb3d903
+fixture=0 ticks=14159 hash=9d75f2c1495378d23af444ea7d85ef114e1e1b927cf19027d0137dd8c4f0a3bd
+atlasRetainedBytes=31469052 (30,01 MiB) residentAtlases=7

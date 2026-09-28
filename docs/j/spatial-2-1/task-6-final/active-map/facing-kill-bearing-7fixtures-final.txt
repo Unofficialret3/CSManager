@@ -1,0 +1,20 @@
+# Victim facing vs killer bearing at the kill tick (roadmap §2.1-E; Task 1 trace 2)
+# Reproduce: ./gradlew :batch:test --tests '*FacingKillBearingAcceptanceTest'
+# Kill-tick snapshots are read before any next round starts (round-ending kills are observed
+# in their own round; earlier files read those from the next round's respawned players).
+# cone = mismatch <= 45 deg (killer inside the 90 deg view cone); side 45-90; rear 90-135;
+# back = >135 deg. Cause of each outside-cone (left block) / back-turn (right block) kill,
+# judged at the end of the previous tick: eng = tracking a different visible enemy (mandated
+# target priority); none = no belief about the killer; stale = belief older than 30 ticks or
+# naming a zone the killer was not in; late = belief naming the killer's zone but updated
+# <= 5 ticks before the kill (less than a 180 deg turn at the turn cap); fresh = older (but
+# <= 30 ticks) belief naming the killer's zone - the share the facing layer could address.
+fixture             kills   cone   cone%   side   rear   back   back% |   eng  none stale  late fresh |   eng  none stale  late fresh
+Map1-BO1              173    113   65.3%     24     14     22   12.7% |     7    22     1    29     1 |     2     8     0    12     0
+Map2-BO1              129     86   66.7%     19     16      8    6.2% |     8    15     1    18     1 |     2     2     0     4     0
+Map3-BO1              224    111   49.6%     28     49     36   16.1% |    17    37     2    55     2 |     4    17     0    15     0
+Map4-BO1              209    141   67.5%     28     20     20    9.6% |     9    15     0    42     2 |     2     8     0    10     0
+Map5-BO1              133     62   46.6%     35     17     19   14.3% |    22    19     4    26     0 |     6     7     3     3     0
+Map6-BO1              150     97   64.7%     13     14     26   17.3% |     6    18     1    25     3 |     4     7     1    11     3
+Map7-BO1              148     89   60.1%     22     21     16   10.8% |    12    15     1    30     1 |     0     2     0    13     1
+TOTAL                1166    699   59.9%    169    151    147   12.6% |    81   141    10   225    10 |    20    51     4    68     4

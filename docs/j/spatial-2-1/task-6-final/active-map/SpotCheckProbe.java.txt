@@ -1,0 +1,65 @@
+package io.github.unofficialret3.cssim.batch;
+
+import io.github.unofficialret3.cssim.engine.core.*;
+import java.util.*;
+
+/** Scratch probe (not committed): readable active-map spatial spot-check. Plays a frozen
+ *  SpatialAcceptance fixture tick by tick and prints compact per-player spatial state at
+ *  round start +120 ticks (initial positioning) and plant +30 ticks (post-plant), plus
+ *  each round's outcome. Read-only: only public diagnostics are consulted. */
+public final class SpotCheckProbe {
+    public static void main(String[] args) throws Exception {
+        var inputs = MatchInputs.load("", 1);
+        for (String a : args) {
+            int index = Integer.parseInt(a);
+            var s = SpatialAcceptance.fixture(inputs, index, 210100L + index);
+            s.advance(0, true);
+            System.out.println("#### fixture " + index + " seed " + (210100 + index) + " maps " + s.engine().seriesMapOrder());
+            int seen = 0, plantTick = -1, round = 0; String plantSite = "";
+            while (!s.engine().isFinished()) {
+                s.advance(1, true);
+                var events = s.engine().state().eventStream().events();
+                for (; seen < events.size(); seen++) {
+                    var e = events.get(seen);
+                    if (e instanceof BombPlanted p) { plantTick = p.tickIndex(); plantSite = p.site().toString(); }
+                    if (e instanceof RoundEnded r) {
+                        var maps = s.engine().seriesMapOrder();
+                        System.out.println("  round " + round + " ended tick " + r.tickIndex() + " " + r.outcome()
+                                + (plantTick >= 0 ? " plant@" + plantTick + " " + plantSite : " no-plant"));
+                        round++; plantTick = -1; plantSite = "";
+                    }
+                }
+                if (!s.hasRound() || !s.pending().isEmpty()) continue;
+                int t = s.engine().state().tickIndex();
+                boolean start = t == s.engine().roundStartTick() + 120, post = plantTick >= 0 && t == plantTick + 30;
+                if (!start && !post) continue;
+                int mapIndex = Math.min(s.engine().seriesMapWinners().size(), s.engine().seriesMapOrder().size() - 1);
+                System.out.println("  -- map " + s.engine().seriesMapOrder().get(mapIndex) + " round " + round + " tick " + t
+                        + (start ? " [start+120]" : " [plant+30 " + plantSite + "]"));
+                for (var snap : s.engine().spatialSnapshots()) {
+                    if (!snap.alive()) continue;
+                    var sb = new StringBuilder("    p" + snap.player().value() + " " + snap.side() + " "
+                            + snap.action().map(Object::toString).orElse("none"));
+                    snap.review().ifPresent(r -> sb.append(" | review ").append(r.key()).append(' ').append(r.decision())
+                            .append(" sel=").append(r.selected().map(g -> g.x() + "," + g.y()).orElse("-"))
+                            .append(" scored=").append(r.candidateCount()).append(" threat=").append(r.threat())
+                            .append(r.objectiveOverride().isBlank() ? "" : " override=" + r.objectiveOverride()));
+                    if (!snap.candidates().isEmpty()) {
+                        var c = snap.candidates().get(0);
+                        sb.append(String.format(Locale.ROOT, " best=%.2f", c.score()));
+                        for (var term : c.terms()) sb.append(' ').append(term.label()).append('=').append(String.format(Locale.ROOT, "%.2f", term.value()));
+                    }
+                    snap.routePlan().ifPresent(p -> sb.append(" | route ").append(p.purpose()).append(' ').append(p.kind())
+                            .append(':').append(p.reason()).append(" wp=").append(p.waypointCount()));
+                    snap.attention().ifPresent(at -> sb.append(" | look ").append(at.decision()).append(" via ").append(at.intentSource())
+                            .append(" anchor=").append(at.anchor()));
+                    sb.append(" | pos=").append(Math.round(snap.position().x())).append(',').append(Math.round(snap.position().y()))
+                            .append(" dest=").append(snap.destination().map(g -> g.x() + "," + g.y()).orElse("-"));
+                    System.out.println(sb);
+                }
+            }
+            System.out.println("#### fixture " + index + " done ticks=" + s.engine().state().tickIndex()
+                    + " hash=" + s.engine().state().eventStream().contentHash());
+        }
+    }
+}

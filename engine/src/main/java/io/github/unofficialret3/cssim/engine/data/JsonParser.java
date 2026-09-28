@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Dependency-free JSON decoding shared by map and weapon loaders. Objects retain
@@ -11,6 +12,12 @@ import java.util.Map;
  * Public only so loaders in different engine packages can share one implementation.
  */
 public final class JsonParser {
+
+    // Compiled once: String.matches recompiled the pattern for every number, which
+    // dominated cold-load allocation for the multi-MiB spatial atlas artifacts.
+    private static final Pattern NUMBER = Pattern.compile("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?");
+    // Same pattern String.matches used for Unicode escapes, compiled once for the same reason.
+    private static final Pattern HEX4 = Pattern.compile("[0-9a-fA-F]{4}");
 
     private final String text;
     private int pos;
@@ -130,7 +137,7 @@ public final class JsonParser {
                             throw new IllegalArgumentException("incomplete Unicode escape");
                         }
                         String hex = text.substring(pos, pos + 4);
-                        if (!hex.matches("[0-9a-fA-F]{4}")) {
+                        if (!HEX4.matcher(hex).matches()) {
                             throw new IllegalArgumentException("invalid Unicode escape");
                         }
                         pos += 4;
@@ -178,7 +185,7 @@ public final class JsonParser {
             throw new IllegalArgumentException("expected a number at position " + pos);
         }
         String token = text.substring(start, pos);
-        if (!token.matches("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?")) {
+        if (!NUMBER.matcher(token).matches()) {
             throw new IllegalArgumentException("invalid JSON number: " + token);
         }
         double value = Double.parseDouble(token);

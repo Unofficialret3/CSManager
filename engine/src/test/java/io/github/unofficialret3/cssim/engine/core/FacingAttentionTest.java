@@ -176,10 +176,11 @@ class FacingAttentionTest {
     }
 
     @Test void anchorIsDroppedOnceMovementHidesIt() {
-        // Walking out of the room through the west exit and into the pocket-free corridor
-        // is not possible here, so instead the observer steps into the north exit: most of
-        // the room's far corners are no longer statically visible, so a retained anchor
-        // that is no longer visible must be replaced, never kept blindly.
+        // The observer walks from inside the room up into the one-cell north exit. From
+        // there most of the room is statically hidden, so the anchor it retained inside the
+        // room stops being geometrically valid: the planner must record an explicit
+        // "switched:anchor-invalid" decision and re-pick, and at no tick may the retained
+        // anchor be one that is statically hidden from the observer's current cell.
         var f = new Fixture(room());
         var t = f.add(1, Side.T, 7, 3, WALK);
         f.add(2, Side.CT, 3, 11, 0);
@@ -187,13 +188,17 @@ class FacingAttentionTest {
         List<GridPosition> path = new ArrayList<>(List.of(new GridPosition(7, 3), new GridPosition(7, 2),
                 new GridPosition(7, 1), new GridPosition(7, 0)));
         t.mover().followPath(path);
+        List<String> decisions = new ArrayList<>();
         for (int i = 0; i < 30; i++) {
             f.tick();
             GridPosition here = f.map.gridPositionOf(t.mover().position());
             GridPosition anchor = f.anchor(t).orElseThrow();
+            decisions.add(f.facing.attentionSnapshot(t.id()).orElseThrow().decision());
             assertTrue(LineOfSight.isVisible(here, anchor, List.of(new StaticSightBlocker(f.map))),
                     "a retained anchor is always statically visible from the current cell (tick " + i + ")");
         }
+        assertTrue(decisions.contains("switched:anchor-invalid"),
+                "moving into the exit invalidated the retained anchor at least once: " + decisions);
     }
 
     // ---- route-aware attention: corner approach and retreat ---------------------------
@@ -289,7 +294,12 @@ class FacingAttentionTest {
         }
     }
 
-    @Test void strongEvidenceInterruptsDwellWhileMoving() {
+    @Test void aStrongReportRedirectsAMovingObserverPromptly() {
+        // Behavioral check for a walker: one tick after a strong NORTH report its anchor is
+        // on the north exit. The walker changes cell every other tick and the dwell lock only
+        // applies in the selection cell, so this switch may come from SWITCH_MARGIN rather
+        // than the strong-evidence interrupt; the interrupt itself is pinned by the
+        // stationary *InterruptsDwellForAStationaryObserver tests below.
         var f = new Fixture(room());
         var t = f.add(1, Side.T, 3, 7, WALK);
         var enemy = f.add(2, Side.CT, 3, 11, 0);
@@ -305,6 +315,81 @@ class FacingAttentionTest {
         double toExit = Math.toDegrees(Math.atan2(0 - here.y(), 7 - here.x()));
         assertTrue(diff(toAnchor, toExit) <= 30.0, "a strong fresh report interrupts dwell immediately: anchor "
                 + anchor + " from " + here);
+    }
+
+    /** {@link #twoDoors} plus a single south door into a BOTTOM zone, so a first belief can
+     * pin attention to the south before a report moves it north. */
+    private static GridMap twoDoorsAndSouth(boolean eastDoorOpen) {
+        String doors = eastDoorOpen ? "#.#######.#" : "#.#########";
+        return GridMapLoader.load("""
+                {"mapId":"doors-south","cellSize":32,"width":11,"height":10,
+                "legend":{".":{"walkable":true,"blocksSight":false},"#":{"walkable":false,"blocksSight":true}},
+                "cells":["...........","%s","#.........#","#.........#","#.........#","#.........#","#.........#","#.........#","#####.#####","..........."],
+                "zoneLegend":{"T":"TOP","R":"ROOM","B":"BOTTOM","#":null},
+                "zones":["TTTTTTTTTTT","#R#######R#","#RRRRRRRRR#","#RRRRRRRRR#","#RRRRRRRRR#","#RRRRRRRRR#","#RRRRRRRRR#","#RRRRRRRRR#","#####R#####","BBBBBBBBBBB"]}
+                """.formatted(doors));
+    }
+
+    /** A stationary observer settles on the south door (BOTTOM belief) at tick 0; at tick 1,
+     * still inside the dwell window and in the same cell, the same enemy is reported at TOP
+     * with {@code confidence}. Returns the tick-1 attention snapshot and the route shares. */
+    private static DwellReport dwellThenReport(boolean eastDoorOpen, double confidence) {
+        GridMap map = twoDoorsAndSouth(eastDoorOpen);
+        GridPosition observer = new GridPosition(5, 5);
+        var player = new Player(new PlayerId(1), Side.T, new Mover(map, map.cellCenter(observer), 0), STEADY);
+        var enemy = new Player(new PlayerId(2), Side.CT, new Mover(map, map.cellCenter(new GridPosition(5, 9)), 0), STEADY);
+        List<Player> players = List.of(player, enemy);
+        var beliefs = new io.github.unofficialret3.cssim.engine.perception.BeliefState();
+        beliefs.update(new EnemyBelief(enemy.id(), new ZoneId("BOTTOM"), 0, 0.9, InfoSource.COMM));
+        List<SightBlocker> clear = List.of(new StaticSightBlocker(map));
+        var planner = new GeometryFacingPlanner(map, players);
+        double first = planner.desiredFacing(player, players, beliefs, Optional.empty(),
+                Map.of(player.id(), 90.0, enemy.id(), 0.0), 0, 90.0, clear, HazardKnowledge.NONE);
+        GridPosition south = planner.attentionAnchor(player.id()).orElseThrow();
+        assertTrue(south.y() > observer.y(), "tick 0 attention is on the south side: " + south);
+        beliefs.update(new EnemyBelief(enemy.id(), new ZoneId("TOP"), 1, confidence, InfoSource.COMM));
+        double[] shares = planner.beliefRouteSharesForTest(player, players, beliefs, 1).get(0);
+        planner.desiredFacing(player, players, beliefs, Optional.empty(),
+                Map.of(player.id(), first, enemy.id(), 0.0), 1, first, clear, HazardKnowledge.NONE);
+        assertTrue(1 < GeometryFacingPlanner.MIN_DWELL_TICKS, "tick 1 is inside the dwell window");
+        return new DwellReport(planner.attentionSnapshot(player.id()).orElseThrow(), shares, south);
+    }
+
+    /** Tick-1 outcome of {@link #dwellThenReport}: decision snapshot, TOP route shares, tick-0 anchor. */
+    private record DwellReport(SpatialSnapshot.Attention snapshot, double[] shares, GridPosition south) { }
+
+    @Test void strongMultiRouteEvidenceInterruptsDwellForAStationaryObserver() {
+        // The observer never moves, so the dwell lock is genuinely active on tick 1 and a
+        // switch can only come from the strong-evidence interrupt, not from SWITCH_MARGIN
+        // alone. The 0.95 TOP report is split over two symmetric doors (share 0.5 each), so
+        // the shared, scored evidence stays below STRONG_EVIDENCE — the interrupt must still
+        // fire, because it measures the belief's own strength along its most plausible route.
+        DwellReport result = dwellThenReport(true, 0.95);
+        var snapshot = result.snapshot();
+        double[] shares = result.shares();
+        assertEquals(2, shares.length, "two separated plausible routes");
+        assertTrue(snapshot.evidence() < 0.70, "shared evidence alone is below the threshold: " + snapshot.evidence());
+        assertEquals("switched:strong-evidence", snapshot.decision());
+        assertTrue(snapshot.anchor().y() <= 2, "attention moved to a north door: " + snapshot.anchor());
+    }
+
+    @Test void strongSingleRouteEvidenceInterruptsDwellForAStationaryObserver() {
+        DwellReport result = dwellThenReport(false, 0.95);
+        var snapshot = result.snapshot();
+        assertEquals(1, result.shares().length, "a single plausible route");
+        assertEquals("switched:strong-evidence", snapshot.decision());
+        assertTrue(snapshot.anchor().y() <= 2, "attention moved to the north door: " + snapshot.anchor());
+    }
+
+    @Test void weakEvidenceDoesNotInterruptDwellForAStationaryObserver() {
+        // Control: the same better-by-the-margin approach, but from a 0.5 report — below
+        // STRONG_EVIDENCE even unshared — so the dwell lock holds the south anchor.
+        for (boolean both : new boolean[]{true, false}) {
+            DwellReport result = dwellThenReport(both, 0.5);
+            var snapshot = result.snapshot();
+            assertEquals("kept:dwell", snapshot.decision(), "both doors open=" + both);
+            assertEquals(result.south(), snapshot.anchor(), "the south anchor is held while dwell lasts");
+        }
     }
 
     // ---- hidden-information invariance --------------------------------------------------

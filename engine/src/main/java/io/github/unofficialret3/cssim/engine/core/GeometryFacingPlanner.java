@@ -24,7 +24,9 @@ import java.util.*;
  * the observer changing cells while its static geometry stays valid (in range and
  * statically visible from the new cell) and is then protected by the switch margin;
  * the dwell lock and its strong-evidence interrupt keep their pre-§2.1-E scope (the cell
- * the anchor was selected from). Observation credit is kept per anchor across cells.
+ * the anchor was selected from). The interrupt reads a belief's strength along its most
+ * plausible route, not its shared route evidence (see {@link Choice}). Observation credit
+ * is kept per anchor across cells.
  *
  * <p><b>Information.</b> Inputs are static geometry, the player's own committed route
  * (its mover's remaining path — the route policy's actual output), coarse tactical zone
@@ -45,6 +47,8 @@ final class GeometryFacingPlanner {
      * active-map back-turn kills; see docs/j/spatial-2-1/task-5-facing/.) */
     static final int MIN_DWELL_TICKS = 12;
     private static final double SWITCH_MARGIN = 0.20;
+    /** Threshold on a candidate's belief <em>strength</em> (not its shared, scored evidence)
+     * above which the best candidate may interrupt the dwell lock; see {@link Choice}. */
     private static final double STRONG_EVIDENCE = 0.70;
     /** Placeholder discount (roadmap FACING-prework.md §8) for a candidate the player
      * <em>knows</em> is hidden behind smoke rather than static geometry — bigger than
@@ -106,10 +110,16 @@ final class GeometryFacingPlanner {
      * belief's total evidence never exceeds its confidence however many anchors align. */
     private record BeliefRoutes(PlayerId enemy, ZoneId zone, double confidence, double[] bearings, double[] shares) { }
 
-    /** Scored choice keeps evidence separate so strong reports can interrupt dwell, and
-     * keeps its components for diagnostics. */
-    private record Choice(Candidate candidate, double score, double evidence, double geometry, double intent,
-                          double unchecked, double covered, double turnCost, double smokeDiscount,
+    /** Scored choice keeps its components for diagnostics. {@code evidence} is the shared,
+     * scored term: {@code confidence * share * alignment}, so one belief's total never exceeds
+     * its confidence. {@code strength} is what the dwell interrupt reads: {@code confidence *
+     * (share / largest share) * alignment} — the belief's own strength along this route,
+     * relative to its most plausible route rather than divided among its routes. It is a
+     * gate on the already-ranked best candidate, never added to any score, so it cannot
+     * count a belief twice; without it, splitting a belief over two or more separated routes
+     * (each share at most 1/1.5) would put the interrupt permanently out of reach. */
+    private record Choice(Candidate candidate, double score, double evidence, double strength, double geometry,
+                          double intent, double unchecked, double covered, double turnCost, double smokeDiscount,
                           BeliefRoutes evidenceFrom, int evidenceRoute) { }
 
     /** Dijkstra entry has an explicit stable order; stale entries are discarded. */
@@ -182,7 +192,7 @@ final class GeometryFacingPlanner {
                         liveBlockers, preference);
         boolean dwell = retained != null && now - current.selectedTick < MIN_DWELL_TICKS
                 && observer.equals(current.selectedCell);
-        boolean keep = retained != null && (dwell && best.evidence() < STRONG_EVIDENCE
+        boolean keep = retained != null && (dwell && best.strength() < STRONG_EVIDENCE
                 || best.score() < retained.score() + SWITCH_MARGIN);
         Choice chosen = keep ? retained : best;
         String decision;
@@ -249,13 +259,17 @@ final class GeometryFacingPlanner {
                          List<SightBlocker> liveBlockers, List<SightBlocker> preference) {
         Position origin = player.mover().position();
         double bearing = bearing(origin, map.cellCenter(candidate.target()));
-        double evidence = 0.0;
+        double evidence = 0.0, strength = 0.0;
         BeliefRoutes from = null;
         int route = -1;
         for (BeliefRoutes belief : evidenceRoutes) {
+            double largest = 0.0;
+            for (double share : belief.shares()) largest = Math.max(largest, share);
             for (int i = 0; i < belief.bearings().length; i++) {
-                double support = belief.confidence() * belief.shares()[i] * alignment(bearing, belief.bearings()[i]);
+                double aligned = belief.confidence() * alignment(bearing, belief.bearings()[i]);
+                double support = aligned * belief.shares()[i];
                 if (support > evidence) { evidence = support; from = belief; route = i; }
+                strength = Math.max(strength, aligned * belief.shares()[i] / largest);
             }
         }
         double geometry = (candidate.visibilityBoundary() ? 0.55 : 0.25)
@@ -270,8 +284,8 @@ final class GeometryFacingPlanner {
                 : 0.15 * Math.min(1.0, (now - observed) / (double) UNCHECKED_HORIZON_TICKS);
         double smokeDiscount = smoked ? SMOKE_DISCOUNT : 0.0;
         return new Choice(candidate, geometry + 1.75 * evidence + intent + unchecked
-                - covered - turnCost - smokeDiscount, evidence, geometry, intent, unchecked, covered, turnCost,
-                smokeDiscount, from, route);
+                - covered - turnCost - smokeDiscount, evidence, strength, geometry, intent, unchecked, covered,
+                turnCost, smokeDiscount, from, route);
     }
 
     /** {@code target} is visible under static geometry alone but not under {@code
@@ -446,9 +460,12 @@ final class GeometryFacingPlanner {
                 new SpatialSnapshot.ScoreTerm("smoke", -chosen.smokeDiscount()));
         List<String> evidence = new ArrayList<>();
         BeliefRoutes from = chosen.evidenceFrom();
-        if (from != null) evidence.add(String.format(Locale.ROOT, "belief:%d@%s conf=%.2f share=%.2f routes=%d",
-                from.enemy().value(), from.zone().value(), from.confidence(), from.shares()[chosen.evidenceRoute()],
-                from.shares().length));
+        if (from != null) {
+            evidence.add(String.format(Locale.ROOT, "belief:%d@%s conf=%.2f share=%.2f routes=%d",
+                    from.enemy().value(), from.zone().value(), from.confidence(), from.shares()[chosen.evidenceRoute()],
+                    from.shares().length));
+            evidence.add(String.format(Locale.ROOT, "strength=%.2f", chosen.strength()));
+        }
         List<String> hazards = new ArrayList<>();
         for (HazardKnowledge.KnownSmoke smoke : current.knowledge.smokes()) {
             if (hazards.size() == SpatialSnapshot.MAX_DETAILS) break;

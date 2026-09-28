@@ -9,7 +9,8 @@ Tool: `batch/src/test/java/io/github/unofficialret3/cssim/batch/FacingKillBearin
 | `results-after.txt` | Task 5 | 7 frozen BO1 fixtures | 161 / 1246 = 12.9% |
 | `results-8seeds-before-474c77a.txt` | 474c77a | 56 BO1s (`FACING_SEEDS_PER_MAP=8`) | 1137 / 8879 = 12.8% |
 | `results-8seeds-after.txt` | Task 5 | 56 BO1s | 1154 / 8788 = 13.1% |
-| `results-4seeds-variant-dwell-across-movement.txt` | Task 5 with the dwell lock kept across cell changes (rejected) | 28 BO1s | 651 / 4475 = 14.5% (adopted code on the same 28 seeds: 12.7%; pre-Task-5: 12.5%) |
+| `results-4seeds-variant-dwell-across-movement.txt` | Task 5 with the dwell lock kept across cell changes (rejected) | 28 BO1s | 651 / 4475 = 14.5% (adopted code on the same 28 seeds: 564 / 4430 = 12.7%; pre-Task-5: 560 / 4445 = 12.6%) |
+| `results-8seeds-after-fix1.txt` | Task 5 fix round 1 (dwell interrupt reads belief strength, not shared evidence) | 56 BO1s | 1218 / 8971 = 13.6% (`fresh` 40) |
 
 Reproduce: after-files with `./gradlew :batch:test --tests '*FacingKillBearingAcceptanceTest'`
 (prefix `FACING_SEEDS_PER_MAP=8` for the 56-BO1 file). Before-files: copy the test into a

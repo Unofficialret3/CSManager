@@ -63,7 +63,7 @@ class SequenceRunnerTest {
         Scenario scenario = scenarioWithCtObservingIgl();
         var starting = SiteCommitmentTendency.initial(Side.T, scenario.map().mapId());
 
-        // Seed 24 (round index 1 of this call) is a known-reproducible hit against the
+        // Seed 31 (round index 1 of this call) is a known-reproducible hit against the
         // scenarioWithCtObservingIgl fixture exactly as written above (team A's bundled
         // default attributes and team B's all-50/AVERAGE attributes both included) - it
         // produces a real BombPlanted(A_SITE) observation, guaranteeing the "present"
@@ -75,9 +75,11 @@ class SequenceRunnerTest {
         // same search now hits 22/25/74/85/96/113/118/127/130/153/174/196, 59 a miss;
         // 12/200, so the plant rate did not collapse either. Re-tuned again for roadmap §2.1-E
         // route-aware facing: the same search now hits 6/11/24/31/38/67/72/85/92/99/113/117/
-        // 136/160/174/176/179/185/193/198/200, 22 a miss; 21/200.)
-        var report = SequenceRunner.run(scenario, starting, 2, 23L);
-        assertTrue(report.rounds().get(1).observedSite().isPresent(), "seed 24 must exercise the observed branch");
+        // 136/160/174/176/179/185/193/198/200, 22 a miss; 21/200. Re-tuned again for the
+        // §2.1-E strong-evidence interrupt fix (fix round 1): the same search now hits
+        // 6/31/38/55/67/72/92/99/113/136/174/176/185/193, 24 and 85 misses; 14/200.)
+        var report = SequenceRunner.run(scenario, starting, 2, 30L);
+        assertTrue(report.rounds().get(1).observedSite().isPresent(), "seed 31 must exercise the observed branch");
 
         SiteCommitmentTendency previous = starting;
         for (var round : report.rounds()) {
@@ -106,14 +108,14 @@ class SequenceRunnerTest {
         // relay draw shifting the RNG-consumption order; the prior known-hit seeds were
         // 31 and 104; re-tuned again for roadmap §2.1-C spatial destination realization,
         // from 122/178 to 59/72, for roadmap §2.1-D route policy to 22/25, and for roadmap
-        // §2.1-E route-aware facing to 24/31.) Re-run the search if this fixture, or engine
-        // combat/AI, changes.
-        var first = SequenceRunner.run(scenario, starting, 1, 24L);
-        assertTrue(first.rounds().get(0).observedSite().isPresent(), "seed 24 must produce a real observation");
+        // §2.1-E route-aware facing to 24/31, and for its strong-evidence interrupt fix to
+        // 31/38.) Re-run the search if this fixture, or engine combat/AI, changes.
+        var first = SequenceRunner.run(scenario, starting, 1, 31L);
+        assertTrue(first.rounds().get(0).observedSite().isPresent(), "seed 31 must produce a real observation");
         assertEquals(0, first.finalTendency().lastUpdatedRound());
 
-        var second = SequenceRunner.run(scenario, first.finalTendency(), 1, 31L);
-        assertTrue(second.rounds().get(0).observedSite().isPresent(), "seed 31 must produce a real observation");
+        var second = SequenceRunner.run(scenario, first.finalTendency(), 1, 38L);
+        assertTrue(second.rounds().get(0).observedSite().isPresent(), "seed 38 must produce a real observation");
         assertEquals(1, second.finalTendency().lastUpdatedRound(),
                 "round index must continue from the prior run's lastUpdatedRound, not reset to this run's own loop-local index");
     }
@@ -197,8 +199,10 @@ class SequenceRunnerTest {
         // fixture (same seed search this file's other tests already document; re-tuned
         // for roadmap §2.1-C spatial destination realization from 31/104/150). After the
         // roadmap §2.1-D route policy only 85 of these is still a single-round hit; the
-        // assertions below need at least one real observation, which it provides.
-        var report = SequenceRunner.run(scenario, starting, 1, 85L);
+        // assertions below need at least one real observation, which it provides. After the
+        // §2.1-E strong-evidence interrupt fix 85 is a miss too, so the first seed is now
+        // 67, a hit in the same search (120 and 154 remain misses).
+        var report = SequenceRunner.run(scenario, starting, 1, 67L);
         report = SequenceRunner.run(scenario, report.finalTendency(), 1, 120L);
         report = SequenceRunner.run(scenario, report.finalTendency(), 1, 154L);
         var learned = report.finalTendency();

@@ -4875,9 +4875,46 @@ the same static features position evaluation scores).
 **Rationale:** Measured on the frozen active-map fixtures (Task 5 report,
 `docs/j/spatial-2-1/task-5-facing/`): carrying the dwell lock across movement raised
 back-turn kills (victim facing >135° from its killer) to 14.5% over 28 BO1s, against
-12.5% before §2.1-E and 12.7% for the adopted variant on the same 28 seeds (≈2.5 SE);
+12.6% before §2.1-E (560/4445, the first 28 rows of the 56-BO1 before-file) and 12.7%
+for the adopted variant on the same 28 seeds (≈2.5 SE);
 scoping the lock to the selection cell keeps the rate at the pre-change level (56 BO1s:
 12.8% before vs 13.1% after, within noise) while keeping anchor identity. The dwell constant's own purpose was always stationary
 oscillation. Fire preference was removed rather than filtered because the only permitted
 source for it would be observation, and the capability gate keeps fire preference
 disabled regardless; route policy already treats fire the same way.
+
+## 2026-09-28 — §2.1-E facing: the dwell interrupt reads belief strength, not shared evidence
+
+**Decision:** `GeometryFacingPlanner` scores each candidate with the shared route evidence
+`confidence · share · alignment` (unchanged), but the `STRONG_EVIDENCE` (0.70) dwell
+interrupt now compares against a separate per-candidate *strength*
+`confidence · (share / largest share of that belief) · alignment`, maximized over beliefs
+and routes. For a single-route belief, and for the most plausible route of a split
+belief, this is exactly the pre-§2.1-E `confidence · alignment`; a less plausible route
+keeps its relative discount (route weights lie in [0.5, 1]).
+
+**Alternatives:** (a) Keep comparing the shared evidence and record the reduced
+reachability as intentional. (b) Plain unshared `confidence · alignment` for every route,
+ignoring route plausibility. (c) Lower the threshold for split beliefs.
+
+**Rationale:** Route shares are `w_i / Σw` with `w_i ∈ [0.5, 1]`, so with two or more
+separated routes the largest share is at most 1/1.5 ≈ 0.667 and shared evidence is at most
+0.667 · confidence < 0.70. The interrupt was therefore unreachable for every multi-route
+belief, although the spec requires "timely evidence interrupts" (Task 5 review, finding 1;
+reproduced by `FacingAttentionTest.strongMultiRouteEvidenceInterruptsDwellForAStationaryObserver`,
+which failed with `kept:dwell` before this change), so (a) was rejected. Splitting a belief
+over routes answers "where along its routes is it most likely to come", not "how strongly
+do I believe it is coming": the latter is what should break the dwell lock. The
+no-duplication property is kept because strength is only a gate on the candidate that
+already won the (shared-evidence) ranking — it is never added to any score, and it is a
+max, not a sum, so one belief can never count twice. (b) was rejected because a marginal
+route at the edge of the slack would interrupt as strongly as the shortest one; (c) is an
+arbitrary per-count fudge. The switch margin and the non-interrupt dwell behaviour are
+unchanged (`weakEvidenceDoesNotInterruptDwellForAStationaryObserver`).
+
+Measured (56 BO1s, `docs/j/spatial-2-1/task-5-facing/results-8seeds-after-fix1.txt`):
+back-turn kills 1218/8971 = 13.6%, against 13.1% for the pre-fix Task 5 code (≈0.9 SE) and
+12.8% before §2.1-E (≈1.5 SE). The `fresh` bucket (the share facing could address) is 40,
+against 38 pre-fix, so the weakened interrupt did not cause the earlier 24 → 38 rise.
+Trajectories shift, so the hard-coded seeds in `SequenceRunnerTest` and `LiveRoundTest`
+were re-tuned (the arena_01 fixture now plants in 14/200 seeds, against 21/200 before).

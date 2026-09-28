@@ -338,7 +338,10 @@ class LiveRoundTest {
         // fixture now hits 59/72/77/85/120/154/172/187/190 (41 is still a miss). Re-tuned
         // for roadmap §2.1-D route policy: the same search now hits
         // 22/25/74/85/96/113/118/127/130/153/174/196 (41 still a miss); 85 hit both times.
-        var live = new LiveRound(scenario, 85);
+        // Re-tuned for the roadmap §2.1-E strong-evidence interrupt fix (fix round 1): the
+        // same search now hits 6/31/38/55/67/72/92/99/113/136/174/176/185/193 (85 is now a
+        // miss, 41 still a miss); 113 hit under §2.1-D, §2.1-E and now.
+        var live = new LiveRound(scenario, 113);
         live.finish();
 
         var next = live.nextSessionTendency();
@@ -346,7 +349,7 @@ class LiveRoundTest {
         assertTrue(next.isPresent());
         assertEquals(Side.T, next.get().observedSide());
         assertEquals(map.mapId(), next.get().map());
-        assertEquals(1, next.get().opportunities(), "seed 85 must produce exactly one real observation");
+        assertEquals(1, next.get().opportunities(), "seed 113 must produce exactly one real observation");
         assertNotEquals(SiteCommitmentTendency.NEUTRAL_PRIOR, next.get().aSiteEstimate(),
                 "a real observation must move the estimate away from the neutral prior");
     }

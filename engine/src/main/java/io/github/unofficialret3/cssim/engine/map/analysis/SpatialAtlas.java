@@ -67,22 +67,34 @@ public final class SpatialAtlas {
         this.approachBoundaryByCompactAndSector = approachBoundaryByCompactAndSector;
     }
 
-    /** @return this atlas's schema/analyzer/geometry/movement/LOS identity */
+    /**
+     * Returns the identity stamp this atlas was built or validated against.
+     * @return this atlas's schema/analyzer/geometry/movement/LOS identity
+     */
     public SpatialIdentity identity() {
         return identity;
     }
 
-    /** @return the source map's width, in cells */
+    /**
+     * Returns the width of the map this atlas was computed from.
+     * @return the source map's width, in cells
+     */
     public int width() {
         return width;
     }
 
-    /** @return the source map's height, in cells */
+    /**
+     * Returns the height of the map this atlas was computed from.
+     * @return the source map's height, in cells
+     */
     public int height() {
         return height;
     }
 
-    /** @return the total number of walkable cells this atlas covers */
+    /**
+     * Returns how many walkable cells this atlas covers (every walkable cell of the map).
+     * @return the total number of walkable cells this atlas covers
+     */
     public int cellCount() {
         return worldIdByCompact.length;
     }

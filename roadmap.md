@@ -1924,6 +1924,12 @@ Die [Bewertung](docs/j/revaluatingPathfindingFacing.md) dient als Hintergrunddok
 für Begründungen, Codebefunde, Beispiele und ausdrücklich ungemessene Kostenschätzungen.
 Dieser Nachtrag übernimmt den räumlichen Ausbau in den aktuellen J-Abschlussumfang;
 er behauptet weder erfolgte Implementierung noch bestandene Abnahme.
+**Stand 2026-09-28:** Die Implementierung von §2.1 A–F ist auf Branch `spatial-ai-2-1`
+abgeschlossen. Die Nachweise sind in THROUGH-J-COMPLETION.md §2.1 verlinkt. Offen bleiben
+drei Punkte. Erstens braucht das Peak-Footprint-Budget eine Owner-Entscheidung, weil das
+Ergebnis von der Baseline-Stichprobe abhängt. Zweitens gibt es 11 Post-Plant-Restfälle.
+Drittens zeigt Trace 2 (Blickrichtung) keine Verbesserung. Die beiden letzten Punkte gehen
+als Beobachtungen an Gate 4. Gates 4–6 sind damit nicht abgenommen.
 
 - **Gate 2 — jetzt bauen:** Baseline-Traces und gemessene Vollmatch-Kosten einfrieren,
   Informations-/Ausführungsverträge und nachvollziehbare Diagnostik festlegen. Einen

@@ -1,6 +1,7 @@
 # What remains before roadmap A–J can be called complete
 
-Status: 2026-09-27. This is the consolidated closure checklist for **everything through
+Status: 2026-09-27; §2.1 implementation-readiness update 2026-09-28 (see §2.1 and
+"Next work"). This is the consolidated closure checklist for **everything through
 Block J, including J**, not just J-11. `roadmap.md` remains authoritative. Completed
 implementation and successful diagnostic runs do not close unmet behavioral or human
 acceptance criteria. No acceptance criterion is waived by this document.
@@ -54,7 +55,8 @@ gate 1 below for the human sign-off, per-map hashes and known limitations. Their
 editor IDs currently read `untitled`; explicit pool IDs Map1–Map7 remap loaded copies
 without rewriting authored files. The initial Map1-only authored library has since been
 replaced as the active pool's approach by map-specific template instantiation on all
-seven maps (original gate-2 closure below). The spatial follow-up remains open.
+seven maps (original gate-2 closure below). The spatial follow-up (§2.1) is implemented
+as of 2026-09-28, with named items still open (see §2.1-F and "Next work").
 Ordinary runtime validation remains enabled.
 
 The old diagnostic pool is retained explicitly via `--config diagnostic` and for
@@ -101,7 +103,7 @@ Per-map content hashes (SHA-256) at freeze, `data/maps/`:
 Content is now frozen for subsequent campaigns: any later geometry/tactic change to
 these files invalidates the affected behavioral acceptance and requires re-review.
 
-### 2. Tactical library and spatial AI (F/I/J6) — REOPENED 2026-09-27
+### 2. Tactical library and spatial AI (F/I/J6) — REOPENED 2026-09-27; §2.1 implemented 2026-09-28, named items still open
 
 The original library scope below was closed on 2026-09-27. Preserve its checked items
 and historical evidence; they do not close the newly required spatial work in §2.1.
@@ -182,6 +184,19 @@ whatever the project owner's related consideration turns into) has the exact roo
 without re-deriving it. The subsequent scope update now requires fixing and reviewing
 this behavior; the earlier acceptance is not an exemption from the reopened gate.
 
+**Update (2026-09-28, §2.1-C):** the root cause above is addressed without a new
+`TemplateZoneRef` case. Post-plant CT holds at the bomb site are realized by the RETAKE
+spatial profile, which anchors on the CT `SiteEntry` hold/staging cells and the planted
+cell, and a feasible defuse deterministically overrides the scored action when it is urgent
+or uncontested (`e1761ea`, `474c77a`). Behavioral evidence: `SpatialDestinationRealizationTest`
+(`retakeHoldCompletesAFeasibleDefuseBeforeTheDeadline`,
+`anUncontestedCtDefusesAtOnceInsteadOfHoldingUntilTheDeadline`), the committed
+[post-plant reaction results](spatial-2-1/task-3-postplant-reaction/results.txt) (no on-site
+CT freezes for 45 ticks after any of 106 plants), and the
+[active-map post-plant comparison](spatial-2-1/task-6-final/README.md#active-map-post-plant-ct-reaction-seven-frozen-bo1s).
+The limitation is **not** closed as accepted behavior: it has 11 retained residual rounds (see
+§2.1-F), and gate 6 must still review and explicitly accept the replacement retake behavior.
+
 A dense, sampled T/CT contact-timing field now exists per map
 (`data/maps/analysis/dense-contact/*.dense-contact-field.json`, regenerate via
 `:tools:regenerateDenseContactField`) as raw research data for a future
@@ -197,110 +212,344 @@ team planner, belief system, role/disposition model, additive Gaussian action no
 combat timing and authoritative movement/LOS rules. Preserve gate 1's geometry freeze.
 This is an extension of the spatial decision layer, not a wholesale AI replacement.
 
+**Status 2026-09-28:** A–E are implemented, and F's controlled and equivalence items are
+done, on branch `spatial-ai-2-1` (`47c89c7`…`d6a8389`). Final closure evidence is indexed in
+[`spatial-2-1/task-6-final/README.md`](spatial-2-1/task-6-final/README.md). F's last item
+stays **open**: one performance verdict needs an owner decision, and two behavioral
+observations are retained for gate 4. Each checked item below cites its evidence. Checked
+items close implementation readiness only; they do not close gates 4–6.
+
 **A. Baseline, contracts and diagnostics**
 
-- [ ] Freeze source/content and retain reproducible retake, post-plant, exposed-route
+- [x] Freeze source/content and retain reproducible retake, post-plant, exposed-route
   and poor-facing traces. Record full-match CPU/wall time and memory before changing
   behavior; separate cold loading/building from warm simulation. Predeclare a bounded
   runtime/memory budget for the slices, rather than accepting any overhead afterward.
-- [ ] Define the ownership contract: received call/role and permitted information →
+  *Evidence:* `47c89c7`. Source `9f78e2a` and content hashes are in
+  [`baseline-source-content.json`](spatial-2-1/baseline-source-content.json). Frozen
+  protocol (seeds 210100–210106 = Map1–Map7 BO1, 210107 = active BO3) and measurements
+  are in [`baseline/`](spatial-2-1/baseline/protocol.json), with cold load timed separately
+  from warm simulation by `SpatialAcceptance`. A first attempt without RSS is retained as
+  [invalid](spatial-2-1/baseline-rss-unavailable/INVALID.md). Four cited traces (post-plant/
+  retake, 180° back-turn, two exposed routes) are in
+  [`baseline-failure-traces.md`](spatial-2-1/baseline-failure-traces.md). The budget was
+  predeclared before any behavior change: warm CPU/wall per tick ≤1.35× per fixture, atlas
+  ≤32 MiB, peak memory ≤ baseline +128 MiB, offline generation ≤120 s. The operative memory
+  metric is [DECISIONS.md 2026-09-28](../../DECISIONS.md) (peak footprint, median of ≥3 runs).
+- [x] Define the ownership contract: received call/role and permitted information →
   action → candidate positions and route costs → committed destination/route intent →
   movement and attention. Specify action legality, objective deadlines, review cadence,
   strong-event invalidation and fallback behavior. Keep movement/turning/perception on
   ticks; more frequent spatial reviews are a behavior/cost change, not assumed savings.
-- [ ] Expose destination candidates, selected route/attention anchor, score components,
+  *Evidence:* the contract lives in the `TacticalAi` class Javadoc (§2.1-C/§2.1-D) and in the
+  `SpatialEvaluator` "Ownership"/"Information" Javadoc. The Gaussian selector still owns
+  *which* action; the evaluator owns *where*. The existing 30-tick cadence (`COMMIT_TICKS`)
+  applies, with at most one spatial review per player per tick, coalesced invalidations and a
+  shared four-query `RouteBudget`. The deterministic objective-deadline and uncontested defuse
+  override uses the pre-rule legal list. Tests: `SpatialDestinationRealizationTest`
+  (`aReceivedGoalElsewhereCannotVetoTheUrgentDefuse`,
+  `aRuleThatFiltersOutDefuseCannotVetoTheUrgentDefuse`,
+  `anImpossibleDefuseDeadlineIsReportedNotForced`, `theDeadlineOverrideDrawsNoRandomness`)
+  and `RoutePolicyTest.aStuckReviewIsCoalescedUntilTheNextOrdinaryReview` (`e1761ea`,
+  `17a5b3e`, `474c77a`).
+- [x] Expose destination candidates, selected route/attention anchor, score components,
   evidence sources and rejection/switch reasons in readable diagnostics and a viewer
   overlay. Diagnostics must not consume RNG or change decisions.
+  *Evidence:* `SpatialSnapshot`, `Engine.spatialSnapshots()` and `SpatialDiagnostics.text()`
+  (`47c89c7`) were enriched with candidates/review (`e1761ea`), route plans (`17a5b3e`) and
+  attention (`b816bd8`). The viewer has an opt-in debug overlay (`c60a9c0`,
+  `MatchAppSpatialOverlayTest`). No-RNG/no-decision-change tests:
+  `SpatialDiagnosticsTest` (diagnostic pool, plus a frozen active-map BO1 with populated
+  route/attention/candidate diagnostics, `d6a8389`; an injected RNG draw makes it fail),
+  `SpatialDestinationRealizationTest.readingSpatialDiagnosticsNeverRescoresOrDraws`,
+  `RoutePolicyTest.readingRouteDiagnosticsNeverChangesTheMatch` and
+  `FacingAttentionTest.readingAttentionDiagnosticsNeverChangesFacing`. Readable output:
+  [spot-check traces](spatial-2-1/task-6-final/active-map/spot-check-Map1-Map4-Map6-Map7.txt).
 
 **B. Exhaustive static cell atlas**
 
-- [ ] Extend the existing map-analysis approach with stable IDs and coverage of **every
+- [x] Extend the existing map-analysis approach with stable IDs and coverage of **every
   walkable cell** on Map1–Map7, including unzoned/disconnected and walkable-but-sight-
   blocking cells. Record connectivity and unsupported/degenerate cases explicitly.
-- [ ] Derive directional exposure/cover opportunities, visible approaches and occlusion
+  *Evidence:* `ce9ba35` (`SpatialAtlas`, `SpatialAtlasComputer`; row-major world cell IDs,
+  components with the minimum member ID as root). `SpatialAtlasComputerTest` covers
+  disconnected islands, enclosed single cells, unzoned and sight-blocking walkable cells.
+  `Map1To7SpatialAtlasTest.realMapCoversEveryWalkableCellWithNoAllPairsBlowup` and
+  `realMapAtlasMatchesCommittedArtifactAndIsDeterministic` cover the real maps.
+- [x] Derive directional exposure/cover opportunities, visible approaches and occlusion
   boundaries, useful sightline ranges, local clearance, escape connectivity and
   objective/rotation travel features. Separate geometric facts from role-dependent
   desirability; neither nearby walls nor the existing `cover` flag grants a damage buff.
-- [ ] Provide bounded spatial/approach queries for candidate discovery. Reuse the
+  *Evidence:* `ce9ba35` (a fixed 16-sector/24-cell approach stencil with range/boundary,
+  clearance, escape branches, per-zone travel fields via `SpatialObjectives`), tested by
+  `SpatialAtlasComputerTest`. Role-dependent weighting lives only in `SpatialProfile` and
+  `SpatialEvaluator` (`e1761ea`). No `engine/combat` or `engine/perception` source changed on
+  the branch (`git diff --stat main..HEAD` on those packages is empty).
+- [x] Provide bounded spatial/approach queries for candidate discovery. Reuse the
   authoritative LOS and no-corner-cutting rules; validate approximation shortlists
   against exact queries. Do not require all-pairs routes or a cell × situation policy
   table. If full static visibility caching is chosen, explicitly revise the facing
   prework's initial-scope decision and preserve authoritative live dynamic LOS.
-- [ ] Add schema/analyzer versions, geometry-content hashes and movement/LOS assumptions
+  *Evidence:* `SpatialDiscovery` inspects ≤128 entries and returns ≤32 candidates
+  (`SpatialDiscoveryTest.inspectsAtMost128EntriesAndReturnsAtMost32Candidates`,
+  `exactExhaustiveScanAgreesWithDiscoveryOnFullyReachableSite`). The stencil is validated
+  against exact LOS (`Map1To7SpatialAtlasTest.approachStencilAgreesWithExactLosOnASampleOfRealCells`).
+  Full static visibility caching was **not** chosen, so the facing prework's scope decision
+  stands. Live dynamic LOS remains authoritative (see E).
+- [x] Add schema/analyzer versions, geometry-content hashes and movement/LOS assumptions
   to runtime artifacts; define rejection or explicit deterministic fallback for missing,
   malformed or stale data. Pool IDs or authored `untitled` IDs alone are insufficient.
   Pin artifact identity in replay provenance or guarantee exact reconstruction.
-- [ ] Keep expensive generation offline and immutable indexes reusable across matches;
+  *Evidence:* `SpatialAtlasJson` (versioned, hashed, checksummed) is tested by
+  `SpatialAtlasJsonTest` (`rejectsUnknownSchemaVersion`, `rejectsWrongPayloadChecksum`,
+  `rejectsStaleGeometryHash`, …). `SpatialAtlasRepositoryTest` covers missing custom-map
+  artifacts reconstructing identically, invalid supplied artifacts being rejected rather
+  than recomputed, and alias-independent caching. Replay identity is covered by
+  `RoundContentSpatialIdentityTest`. `MatchInputsSpatialAtlasTest` shows a corrupted
+  packaged artifact fails pool load (`ce9ba35`, `d7e2d0d`, `f31d582`).
+- [x] Keep expensive generation offline and immutable indexes reusable across matches;
   bound runtime allocations/caches. Sampled dense-contact timing remains a static
   opportunity estimate, not enemy occupancy or a learned probability. Validate/version
   any data promoted from the unstamped research files.
+  *Evidence:* offline `:tools:regenerateSpatialAtlas` produces committed artifacts under
+  `data/maps/analysis/spatial/`. `Map1To7SpatialAtlasTest.allSevenMapsGenerateWellWithinThe120SecondBudget`
+  covers the ~0.8 s generation. `SpatialAtlasRepository.ACTIVE` has a 32 MiB LRU cap
+  (`retainedBytesCapEvictsLeastRecentlyUsedAtlas`). Measured retained size after all seven
+  maps at final HEAD is 30.01 MiB (atlases plus one lazily built objectives catalog per map;
+  [cold-order.txt](spatial-2-1/task-6-final/equivalence/cold-order.txt)), which passes with
+  2 MiB headroom. No dense-contact research data is read by decision code: only
+  `DenseContactField*` in `map/analysis` and its offline regeneration CLI reference it,
+  and nothing was promoted.
 
 **C. Tactical destination selection**
 
-- [ ] Replace nearest-zone-edge/farthest-in-zone selection with a bounded, explainable
+- [x] Replace nearest-zone-edge/farthest-in-zone selection with a bounded, explainable
   position scorer, starting with Hold/CT retake and Reposition. Include objective value,
   directional exposure, useful angles, support/trade opportunity, escape, role fit,
   travel cost and teammate redundancy. Preserve hard legality/reachability constraints.
-- [ ] Evaluate route feasibility/cost with the destination; avoid A* per map cell per
+  *Evidence:* `e1761ea` (`SpatialEvaluator`: eight normalized, capped terms, stable cell-ID
+  ties). `SpatialEvaluatorTest` covers `holdPrefersACoveredCellWatchingTheThreatApproachOverTheNearestEdgeAndExposedCells`,
+  `aTeammateAnchorProducesATradeableNonStackedSecondPosition` and
+  `fallbackWeighsTravelAndEscapeOverTheBestStaticHold`. `SpatialDestinationRealizationTest`
+  covers `holdWalksPastTheZoneEdgeAndSettlesOnItsSelectedCell` and
+  `repositionStaysOneCandidateWithARealAlternativeCell`.
+- [x] Evaluate route feasibility/cost with the destination; avoid A* per map cell per
   review. Keep deterministic fallback discovery when the shortlist fails and compare
   shortlists with an exhaustive offline reference to detect missed useful positions.
-- [ ] Repair retake positioning through usable hold/approach geometry and an explicit
+  *Evidence:* one shared four-query `RouteBudget` per review
+  (`SpatialEvaluatorTest.routeBudgetRefusesTheFifthQuery`,
+  `SpatialDestinationRealizationTest.aRealMapRoundRespectsTheRouteBudgetAndDiscoveryBoundsDeterministically`).
+  Component-aware fallback is covered by `SpatialDiscoveryTest.unreachableObjectiveYieldsExplicitFallbackReason`
+  and `exhaustingInspectedBudgetOnIllegalSupportAnchorsYieldsShortlistEmptyFallback`. The
+  shortlist-vs-exhaustive comparison is `SpatialShortlistRegretTest`, with
+  [summary](spatial-2-1/task-3-regret/summary.txt): 4,656 queries, max regret 0.0547 against
+  the declared 0.10, 0 missed objective-critical targets. All 798 nonzero-regret queries are
+  retained in [misses.txt](spatial-2-1/task-3-regret/misses.txt) (`cabe36a`).
+- [x] Repair retake positioning through usable hold/approach geometry and an explicit
   transition to entry/defuse as evidence or deadlines require. Connect existing
   `SiteEntry.holdPosition()` where appropriate or document its replacement; merely
   exposing it in template syntax does not prove the behavioral fix.
-- [ ] Extend the shared destination contract to the remaining applicable zone actions,
+  *Evidence:* the RETAKE profile anchors on CT `SiteEntry` hold/staging cells (`e1761ea`). The
+  transition is the deterministic urgent/uncontested defuse override (`e1761ea`, `474c77a`),
+  tested by `SpatialDestinationRealizationTest.retakeHoldCompletesAFeasibleDefuseBeforeTheDeadline`
+  and `anUncontestedCtDefusesAtOnceInsteadOfHoldingUntilTheDeadline`. Behavior on the seven
+  frozen BO1s is in `PostPlantReactionAcceptanceTest` and its
+  [results](spatial-2-1/task-3-postplant-reaction/results.txt) (106 plants: 0 on-site
+  45-tick freezes, 0 uncontested stays, longest no-T wait 42 ticks, 55 defused). See also the
+  updated limitation note in §2 above. Human acceptance of this retake behavior stays with
+  gate 6.
+- [x] Extend the shared destination contract to the remaining applicable zone actions,
   including push/rotate/fallback/trade, and implement meaningful post-plant bomb-defense
   repositioning and map-control positioning. Preserve dedicated plant/defuse/pickup
   targets and locks. Being anywhere in a zone is not sufficient tactical completion.
-- [ ] Use soft teammate reservations/coverage and switching margins to avoid stacking
+  *Evidence:* `e1761ea` covers Push/Hold/Rotate/Fallback/Trade, Peek's outbound leg and
+  carrier staging, with completion meaning the selected cell is reached; plant, defuse and
+  pickup keep exact targets. Tests: `tBombDefenseWatchesThePlantedCellFromUsefulRange` and
+  `holdRealizesMapControlPositioningInANonSiteZone` (`428a30b`). Active-map post-plant CT
+  reaction: the share of CTs that never came within 6 cells of the bomb fell from 67% to 35%
+  ([comparison](spatial-2-1/task-6-final/README.md#active-map-post-plant-ct-reaction-seven-frozen-bo1s)).
+  The residual is kept open under F.
+- [x] Use soft teammate reservations/coverage and switching margins to avoid stacking
   and oscillation without making a full zone unreachable. Normalize/cap scoring terms;
   review candidate-count effects on existing decision noise instead of silently adding
   a second randomness or attribute mechanism.
+  *Evidence:* `SpatialEvaluatorTest.fullyReservedZoneStaysReachableAndDisconnectedIslandsAreNeverCandidates`
+  and `scoringIsDeterministicAndStablyOrdered`. The switch margins are
+  `SpatialEvaluator.SWITCH_MARGIN` (0.05) and `REPOSITION_STICKY_MARGIN` (0.15); commitment
+  keeping is tested by `SpatialDestinationRealizationTest.unchangedStateKeepsTheCommitmentAcrossOrdinaryReviews`.
+  `spatialCandidateCountDoesNotChangeActionNoiseConsumption` shows the candidate count does
+  not change action-noise RNG consumption, and the evaluator has no RNG access
+  (`SpatialEvaluator` "Ownership" Javadoc).
 
 **D. Route policy and execution**
 
-- [ ] Retain deterministic A* correctness while supporting declared time/risk costs from
+- [x] Retain deterministic A* correctness while supporting declared time/risk costs from
   beliefs, observed hazards and teammate context. Audit every movement entry point:
   existence of a hazard-aware overload is not evidence callers use it. Use nonnegative
   costs and an admissible heuristic; add directional edge costs only where needed.
-- [ ] Select bounded, meaningfully different corridors/waypoints when topology and
+  *Evidence:* `17a5b3e` and `854509f`. Route cost is time plus nonnegative static exposure to
+  the permitted threat reference (decayed belief, public bomb state or static spawn), plus
+  own-team smoke. `RoutePolicyTest` covers
+  `everyMovementEntryPointPlansThroughTheRoutePolicy` (the audit),
+  `riskTermsAreFiniteNonnegativeAndBoundedOnEveryActiveMap` and
+  `anOwnTeamSmokeMakesACorridorCostlierThanTheIdenticalClearOne`. `Pathfinder` rejects
+  negative/NaN hazard costs. **Scope note:** route cost prices only *own-team* hazards.
+  Observed *enemy* smoke goes into facing preference only. Adding it to route cost was
+  deliberately deferred, not decided, in
+  [DECISIONS.md 2026-09-28, "Hazard knowledge"](../../DECISIONS.md) (`4030142`, option c),
+  and `RoutePolicy` refuses `OBSERVED` entries until someone designs and measures it.
+- [x] Select bounded, meaningfully different corridors/waypoints when topology and
   intent justify them. Commit to routes and replan on meaningful changes; do not use
   random tie-breaking or forced detours as a proxy for tactical variety.
-- [ ] Respect urgency: prefer a viable direct route when a safer detour misses the
+  *Evidence:* the tests are `RoutePolicyTest.prefersTheLongerCoveredCorridorOverTheShorterExposedOne`,
+  `theCorridorSelectionRuleChecksEveryBoundInFixedOrder`,
+  `aFollowedRouteIsRetainedAcrossOrdinaryReviewsWithoutNewQueries`,
+  `aChangedThreatReferenceReplansTheSameDestinationOnce` and `routePolicyDrawsNoRandomness`.
+  Across the seven frozen BO1s, [route-exposure results](spatial-2-1/task-4-route-exposure/results.txt)
+  (`b0c32d4`, refreshed at final code in `d6a8389`) show 7,581 plans, 36.1% risk-aware,
+  8.3% less summed exposure for 1.2% longer routes, and 0.99 route queries per plan (baseline
+  traces 3 and 4).
+- [x] Respect urgency: prefer a viable direct route when a safer detour misses the
   objective deadline. Keep physical hazards distinct from what the player knows about
   them; route preference must not reveal unseen utility. Fire-policy activation remains
   subject to the conditional capability gates below.
+  *Evidence:* the tests are `RoutePolicyTest.aDeadlineTheSaferCorridorWouldMissSelectsTheDirectRoute`,
+  `defuseApproachUsesTheSaferCorridorOnlyWhenTheFuseAllowsIt`,
+  `aRefusedDeadlineQueryIsNeverReportedAsInfeasible`,
+  `equalPermittedInformationWithChangedHiddenEnemiesAndUnseenHazardsGivesIdenticalRoutes`,
+  `ownTeamSmokeChangesTheRouteWhileAnIdenticalEnemySmokeDoesNot` and
+  `routePolicyRefusesObservedEnemySmokeKnowledge`. Fire is not a route input.
 
 **E. Facing integration**
 
-- [ ] Share static approach features with position evaluation and supply actual route
+- [x] Share static approach features with position evaluation and supply actual route
   preview/next-corner intent to attention. Rank a bounded set of useful angles from
   beliefs, objective, recent observation and pre-turn teammate coverage; do not store
   one universal best direction per cell.
-- [ ] Preserve approach identity/attention across movement where geometrically valid;
+  *Evidence:* `b816bd8`. Candidates are the nearest corner per angular bin plus the atlas
+  approach anchors that position scoring also uses. `FacingAttentionTest` covers
+  `cornerApproachPreAimsTheRoutesNextCorner`,
+  `movingPlayerAimsAlongItsActualRouteNotTheCoarseZoneProjection`,
+  `anchorIdsAreStableAtlasCellIdsIncludingAtlasApproaches` and
+  `twoTeammatesNeverBothAbandonTheReportedApproach`. **Open observation (trace 2):**
+  route-preview intent raises the >135° back-turn proxy (corrected 56-BO1 rate 12.4% → 13.0%;
+  11.0% with intent ablated). The share of kills from outside the view cone is statistically
+  unchanged (40.8% vs 40.6%). Whether that facing-direction shift matters for survival is
+  unknown and needs turn-time or round-outcome data. Re-weighting is a pending facing-design
+  decision; see the [trace-2 investigation](spatial-2-1/task-5-facing/trace2-investigation/README.md),
+  finding 3, and the correction notes in DECISIONS.md 2026-09-28 (§2.1-E). At final HEAD
+  the seven frozen BO1s show 12.6% ([kill bearing](spatial-2-1/task-6-final/active-map/facing-kill-bearing-7fixtures-final.txt)).
+  Baseline trace 2 is therefore not shown to be improved; it is carried to gate 4's
+  opening-victim/angle measurement.
+- [x] Preserve approach identity/attention across movement where geometrically valid;
   retain dwell/switch hysteresis and timely evidence interrupts. Represent multiple
   plausible routes for coarse enemy reports without multiplying one belief across
   samples or treating a shortest path as certainty.
-- [ ] Keep observable-target tracking, physical turn limits and the existing perception
+  *Evidence:* `b816bd8` and `5541734`. `FacingAttentionTest` covers
+  `attentionAnchorPersistsAcrossMovementWhileGeometricallyValid`,
+  `aRetainedAnchorSurvivesACellChangeWithinTheSwitchMargin`, `anchorIsDroppedOnceMovementHidesIt`,
+  `strongMultiRouteEvidenceInterruptsDwellForAStationaryObserver`,
+  `weakEvidenceDoesNotInterruptDwellForAStationaryObserver` and
+  `oneCoarseBeliefIsSplitOverPlausibleRoutesWithoutDuplicatingEvidence`. The two
+  DECISIONS.md 2026-09-28 §2.1-E entries record why dwell is scoped to the selection cell and
+  why the interrupt reads belief strength.
+- [x] Keep observable-target tracking, physical turn limits and the existing perception
   order. Credit actual cone/LOS observation, not desired gaze. Restrict dynamic hazard
   preference inputs to permitted observations; real blockers still govern detection.
   No hidden target tracking, extra reaction delay or second GameSense combat bonus.
+  *Evidence:* `b816bd8`, plus `4030142` (one simulator-owned `HazardKnowledge` snapshot;
+  DECISIONS.md 2026-09-28). The tests are `KnowledgeBasedFacingTest.turnsTowardAnAcquiredTargetGraduallyNotInstantly`
+  and `fullyBlindPlayerEarnsNoObservationCredit`, and
+  `FacingAttentionTest.observationCreditUsesLiveBlockersWhileSmokePreferenceUsesOnlyKnowledge`,
+  `enemySmokeInViewIsObservedButStillBlocksRealSightWhateverIsKnown`,
+  `anUnseenEnemySmokeCannotChangeFacing`, `aFullyBlindPlayerGainsNoSmokeKnowledge`,
+  `observedEnemySmokeKnowledgeExpiresAfterItsDeclaredRetention` and
+  `ownTeamHazardKnowledgeIsOneSnapshotSharedByTheDriverPhaseAndFacing`. No `engine/combat`
+  or `engine/perception` source changed on the branch.
 
 **F. Controlled integration acceptance**
 
-- [ ] Verify directional-cover alternatives, useful escape/support positions, urgent
+- [x] Verify directional-cover alternatives, useful escape/support positions, urgent
   retakes, post-plant defense, longer-safe versus shorter-exposed routes, single-route
   maps, disconnected regions, diagonal corners, corner approach and retreat-facing.
-- [ ] Prove information invariance for changed hidden enemies/unseen hazards with equal
+  *Evidence:* the controlled test for each case, in order:
+  `SpatialEvaluatorTest.holdPrefersACoveredCell…` (directional cover),
+  `aTeammateAnchorProducesATradeableNonStackedSecondPosition` and
+  `fallbackWeighsTravelAndEscapeOverTheBestStaticHold` (support/escape),
+  `SpatialDestinationRealizationTest.retakeHoldCompletesAFeasibleDefuseBeforeTheDeadline`
+  (urgent retake), `tBombDefenseWatchesThePlantedCellFromUsefulRange` (post-plant defense),
+  `RoutePolicyTest.prefersTheLongerCoveredCorridorOverTheShorterExposedOne`,
+  `aSingleCorridorMapKeepsTheDirectRoute`,
+  `SpatialEvaluatorTest.fullyReservedZoneStaysReachableAndDisconnectedIslandsAreNeverCandidates`
+  (disconnected regions), `RoutePolicyTest.riskAwareRoutesNeverCutDiagonalCorners`,
+  `FacingAttentionTest.cornerApproachPreAimsTheRoutesNextCorner` and
+  `retreatingPlayerKeepsFacingTheReportedThreat`.
+- [x] Prove information invariance for changed hidden enemies/unseen hazards with equal
   permitted information; verify smoke, blindness and teammate coverage without shared
   angle abandonment. Verify objective completion and no indefinite safe-position waits.
-- [ ] Check stable enumeration and the single match RNG, cold/warm-cache equivalence,
+  *Evidence:* the invariance tests are
+  `RoutePolicyTest.equalPermittedInformationWithChangedHiddenEnemiesAndUnseenHazardsGivesIdenticalRoutes`
+  (plus belief-branch variants 3/4, `854509f`),
+  `KnowledgeBasedFacingTest.hiddenEnemyPositionCannotAffectGeometryAndBeliefChoice` and
+  `FacingAttentionTest.anUnseenSmokeChangesNoCandidateScore` / `anUnseenEnemyMolotovCannotChangeFacing`.
+  Smoke, blindness and coverage are tested by `aFullyBlindPlayerGainsNoSmokeKnowledge` and
+  `twoTeammatesNeverBothAbandonTheReportedApproach`. Objective completion is tested by the
+  urgent and uncontested defuse tests and by `PostPlantReactionAcceptanceTest`
+  ([results](spatial-2-1/task-3-postplant-reaction/results.txt): 0 uncontested stays,
+  longest no-T wait 42 ticks). All frozen fixtures and 6 active-pool BO3s complete without
+  aborts.
+- [x] Check stable enumeration and the single match RNG, cold/warm-cache equivalence,
   diagnostics on/off equivalence, replay and serial/parallel-independent-match agreement
   for each slice. New behavior may change old hashes; current-version determinism may not.
+  *Evidence:* each slice commit added its own no-RNG/diagnostics tests (see A–E). The final
+  HEAD evidence is in [task-6-final/README.md § Equivalence](spatial-2-1/task-6-final/README.md#equivalence-at-final-head).
+  The full suite passes (1,165 tests, 2026-09-28), including `DeterminismTest`,
+  `FullMatchReplayTest`, `BatchRunnerTest` (serial == parallel) and `SpatialDiagnosticsTest`.
+  Fresh-JVM cold orders, including fully reversed, reproduce the warm hashes for all 8
+  fixtures ([cold-order.txt](spatial-2-1/task-6-final/equivalence/cold-order.txt)). On 6
+  active-pool BO3s, serial, one-tick-replay and 2-worker-parallel signatures are identical
+  ([verification.json](spatial-2-1/task-6-final/equivalence/match-acceptance-active-6xBO3/verification.json)).
+  Map1–Map7 hashes are unchanged from the gate-1 freeze
+  ([map-hashes.txt](spatial-2-1/task-6-final/map-hashes.txt)).
 - [ ] Review active-map traces across sites/sides and intended roles; show that the
   retained poor-position examples improve without hiding regressions. Record slice
   performance against A's declared budget and update the former retake limitation with
   evidence. Unresolved behavioral failures remain open or require an explicit scope decision.
+  **Done:** active-map post-plant CT reaction across all seven frozen BO1s, before vs final.
+  The share of CTs that never approached the bomb fell from 67% to 35%, and exploded rounds
+  with ≥2 living CTs of which none approached fell from 62 to 11
+  ([comparison](spatial-2-1/task-6-final/README.md#active-map-post-plant-ct-reaction-seven-frozen-bo1s)).
+  Per-player spot-check traces for both sides and sites on Map1/Map4/Map6/Map7 are in
+  [spot-check](spatial-2-1/task-6-final/active-map/spot-check-Map1-Map4-Map6-Map7.txt).
+  Route traces 3 and 4 are covered under D. The former retake limitation is updated in §2
+  above. Performance was measured under the frozen protocol during the plan (Task-3-era
+  recheck, before and after the cold-load fix in
+  [task-6-performance-fix/SUMMARY.md](spatial-2-1/task-6-performance-fix/SUMMARY.md)) and
+  at final HEAD ([comparison.txt](spatial-2-1/task-6-final/perf/comparison.txt)): warm CPU/wall per tick
+  passes on every fixture (worst ratio 0.93–0.95 against budget 1.35), atlas 30.01 MiB
+  passes against 32 MiB, and offline generation (~0.8 s) passes against 120 s.
+  **Still open, why this box stays unchecked:**
+  1. **Peak-footprint verdict — owner decision required.** The final median is 404.9 MiB.
+     Against the rebaseline the DECISIONS.md 2026-09-28 decision used (`rebaseline-47c89c7`,
+     median 279.8 MiB) it is +125.1 MiB, **passing by 2.9 MiB**. Against three same-session
+     control runs of the *identical* baseline code (median 272.4 MiB) it is +132.5 MiB,
+     **over budget by 4.5 MiB**. The two baseline medians of the same code differ by
+     7.4 MiB across sessions, so the verdict depends on which baseline sample is used. This
+     is not decided here. The open question is which baseline sample(s) a budget comparison
+     uses, and how much session-to-session baseline noise is acceptable against a thin
+     margin. See [task-6-final/README.md § Performance](spatial-2-1/task-6-final/README.md#performance-budget-spec-predeclared-budget-metric-per-decisionsmd-2026-09-28).
+     Per the design's budget rule, a breach needs optimization or an explicit owner scope
+     decision. The optimization lever already on record is per-tick allocation in
+     `SpatialEvaluator.score`, `GeometryFacingPlanner.desiredFacing` and
+     `TacticalAi.reviewDestination` (option b in that DECISIONS entry), and it needs explicit
+     go-ahead for `ai/` changes.
+  2. **Post-plant residual (gate-4 observation, not root-caused).** In 11 exploded rounds, ≥2
+     living CTs never came within 6 cells of the bomb. Most first post-plant actions keep a
+     pre-plant team call (hold the other site's T entry, `CT_MID`, or rotate elsewhere). That
+     is team-call/action-selection scope, not spatial realization; a few are real rotations
+     that arrived too late. See the same README section.
+  3. **Trace 2 (poor facing) not shown to be improved.** See E: the back-turn proxy rose,
+     the outside-cone share is unchanged, and survival significance is unknown.
 
 Exit evidence for the reopened gate: atlas coverage/validation, artifact and information
 contracts, integrated position/route/facing behavior, controlled tests, readable active-
@@ -309,6 +558,33 @@ population-level calibration belongs to gate 4, final technical acceptance to ga
 and human play-feel sign-off to gate 6. Independent gate-3 evidence work may proceed
 alongside this work. Offline ML, new personality attributes and background LOD are not
 required to close gate 2.
+
+**Exit evidence status (2026-09-28):**
+- Atlas coverage/validation: B, `ce9ba35`, `Map1To7SpatialAtlasTest`.
+- Artifact and information contracts: A and B, plus the invariance tests under D/E/F.
+- Integrated position/route/facing behavior: C–E (`e1761ea`, `17a5b3e`, `854509f`,
+  `474c77a`, `b816bd8`, `5541734`, `4030142`).
+- Controlled tests: F items 1–2.
+- Equivalence: F item 3.
+- Readable active-map evidence: text traces and the debug overlay (A, F item 4). This is
+  **not** human playback review, which is gate 6.
+- Measured slice costs: [task-6-performance-fix/SUMMARY.md](spatial-2-1/task-6-performance-fix/SUMMARY.md)
+  and [task-6-final/perf/](spatial-2-1/task-6-final/perf/comparison.txt).
+
+Final checks at `d6a8389` plus the Javadoc-only fix in this update:
+- `./gradlew clean test javadoc --rerun-tasks`: 1,165 tests, 0 failures, 0 skipped.
+- Javadoc: no warnings remain in files changed on this branch. The 4 `SpatialAtlas`
+  accessor warnings were fixed; the 76 engine and 31 tools warnings are older, in untouched
+  files.
+- `python3 -m unittest discover -s tools/refstats -t .`: 50 tests OK, 1 optional-dependency
+  skip.
+- Real-window desktop checks passed: `:viewer:desktopSmokeCheck` (retuned in `89799d9`),
+  `batchDesktopSmokeCheck`, `tacticsDesktopSmokeCheck`, `matchDesktopSmokeCheck` and
+  `:tools:desktopSmokeCheck`.
+
+**§2.1 implementation readiness is closed except F item 4 above**: the footprint owner
+decision, plus two behavioral observations explicitly carried to gate 4. Nothing here
+claims gate 4, 5 or 6 acceptance.
 
 **Other work carried forward from gate 2's original human review:**
 - *To gate 4 (post-J behavioral acceptance)*, since it already covers economy/equipment
@@ -485,13 +761,30 @@ scope reconciled with the authoritative roadmap. Do not turn a deferral into a s
 
 ## Next work
 
-Gate 1 remains closed. Gate 2's original tactical library remains completed, but gate 2
-is **reopened for §2.1, `revaluatingPathfindingFacing`**. Start with baseline/contracts,
-then static atlas, destination selection, route policy, facing and controlled integration
-acceptance. Independent gate-3 rule/effect evidence can proceed in parallel; rerun
-integration-sensitive evidence afterward. Only then freeze gate 4's behavioral campaign,
-including the retained buy-policy issues, and gate 5's final technical/performance cohort.
-Finish with gate 6's human spatial-behavior review and the retained viewer-tooling issues.
+Gate 1 remains closed. Gate 2's original tactical library remains completed. **§2.1
+(`revaluatingPathfindingFacing`) implementation is closed as of 2026-09-28** on branch
+`spatial-ai-2-1`: A–E are done, and F's controlled, invariance and equivalence items are done
+with linked evidence. Gate 2 as a whole is not closed. Genuinely open:
+
+1. **Owner decision: the peak-footprint budget verdict under baseline variance** (§2.1-F,
+   item 4.1). The final median passes against the rebaseline sample used for the 2026-09-28
+   metric decision (+125.1 MiB, 2.9 MiB margin). It fails against a same-session control
+   sample of identical baseline code (+132.5 MiB, 4.5 MiB over). Decide which baseline
+   sample governs, and how much baseline noise is acceptable against a thin margin, or
+   authorize the recorded `ai/` allocation optimization. Record the outcome in
+   DECISIONS.md, as for the max-RSS decision.
+2. **Carried to gate 4 as observations, not root-caused:** the 11-round post-plant residual
+   (kept pre-plant team calls, §2.1-F item 4.2), and trace 2's facing-direction shift, whose
+   survival significance is unknown (§2.1-E, trace-2 investigation). Also the deliberately
+   deferred pricing of observed enemy smoke in route cost (§2.1-D scope note), which needs its
+   own design if wanted.
+
+Next, independent gate-3 rule/effect evidence can proceed, then rerun integration-sensitive
+evidence. After that, freeze gate 4's behavioral campaign, including the retained
+buy-policy issues and the §2.1 observations above, and gate 5's final
+technical/performance cohort. Finish with gate 6's human spatial-behavior review,
+including explicit acceptance of the replacement retake behavior, and the retained
+viewer-tooling issues. Gates 3–6 remain open as documented above.
 
 Historical selection-change verification only (not verification of the new scope): `:batch:compileTestJava`,
 `:viewer:compileTestJava`, `:batch:javadoc` and `:batch:jar` passed. The active

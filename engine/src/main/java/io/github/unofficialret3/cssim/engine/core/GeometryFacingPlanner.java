@@ -1,48 +1,124 @@
 package io.github.unofficialret3.cssim.engine.core;
 
 import io.github.unofficialret3.cssim.engine.map.*;
+import io.github.unofficialret3.cssim.engine.map.analysis.Approach;
+import io.github.unofficialret3.cssim.engine.map.analysis.SpatialAtlas;
+import io.github.unofficialret3.cssim.engine.map.analysis.SpatialAtlasComputer;
+import io.github.unofficialret3.cssim.engine.map.analysis.SpatialAtlasRepository;
 import io.github.unofficialret3.cssim.engine.perception.BeliefState;
 import io.github.unofficialret3.cssim.engine.perception.EnemyBelief;
 import java.util.*;
 
-/** Package-private geometry and attention policy used only by the production facing decorator. */
+/**
+ * Package-private geometry and attention policy used only by the production facing
+ * decorator (roadmap §2.1-E).
+ *
+ * <p><b>Candidates.</b> A bounded set of gaze anchors per observer cell: the nearest
+ * local visibility boundary (corner) per angular bin, plus the static atlas's directional
+ * {@link Approach} anchors ({@link SpatialAtlas#approaches}) — the same approach features
+ * position evaluation scores — inside {@link #HORIZON_CELLS}. Candidates are static and
+ * cached per cell; they are ranked per situation, never stored as one best direction.
+ *
+ * <p><b>Identity.</b> An attention anchor is a stable world-cell ID (row-major, equal to
+ * {@link SpatialAtlas#cellId}), not an observer-relative bin. A retained anchor survives
+ * the observer changing cells while its static geometry stays valid (in range and
+ * statically visible from the new cell) and is then protected by the switch margin;
+ * the dwell lock and its strong-evidence interrupt keep their pre-§2.1-E scope (the cell
+ * the anchor was selected from). Observation credit is kept per anchor across cells.
+ *
+ * <p><b>Information.</b> Inputs are static geometry, the player's own committed route
+ * (its mover's remaining path — the route policy's actual output), coarse tactical zone
+ * intent, decayed beliefs, previous-tick facings and the player's permitted {@link
+ * HazardKnowledge}. Live dynamic blockers are used only for authoritative observation
+ * credit and teammate coverage; smoke preference reads {@code HazardKnowledge} only.
+ * No enemy position, no RNG.
+ */
 final class GeometryFacingPlanner {
     /** Local computation horizon; it never limits actual detection. */
     static final int HORIZON_CELLS = 18;
     private static final int ANGULAR_BINS = 24;
-    /** Prevents stationary players from oscillating between similarly useful approaches. */
+    /** Prevents stationary players from oscillating between similarly useful approaches.
+     * As before §2.1-E, the dwell lock protects an anchor only while the observer stays in
+     * the cell it was selected from; after moving, a retained anchor keeps its identity
+     * but is protected by {@link #SWITCH_MARGIN} alone. (Measured before adoption: keeping
+     * the lock across movement blocked newly better angles for moving players and raised
+     * active-map back-turn kills; see docs/j/spatial-2-1/task-5-facing/.) */
     static final int MIN_DWELL_TICKS = 12;
     private static final double SWITCH_MARGIN = 0.20;
     private static final double STRONG_EVIDENCE = 0.70;
-    /** Placeholder discount (roadmap FACING-prework.md §8) for a candidate currently
-     * hidden behind live smoke rather than static geometry — bigger than {@link
-     * #TEAMMATE_COVERAGE_BONUS} because "I actually cannot see this" is a harder fact
-     * than "someone else might be watching it," but still small enough that strong
-     * belief evidence for that approach can outweigh it. */
+    /** Placeholder discount (roadmap FACING-prework.md §8) for a candidate the player
+     * <em>knows</em> is hidden behind smoke rather than static geometry — bigger than
+     * {@link #TEAMMATE_COVERAGE_BONUS} because "I cannot see this" is a harder fact than
+     * "someone else might be watching it," but still small enough that strong belief
+     * evidence for that approach can outweigh it. Since §2.1-E it reads only the player's
+     * permitted {@link HazardKnowledge}, never live smoke the player has not observed. */
     private static final double SMOKE_DISCOUNT = 0.35;
-    /** Placeholder discount (roadmap FACING-prework.md §8) for a candidate whose
-     * approach currently burns — real players rarely walk through active fire, so it's
-     * a softer, purely-relevance discount, not a visibility one (molotov never blocks
-     * sight; see {@code MolotovFire}'s own Javadoc). */
-    private static final double FIRE_DISCOUNT = 0.20;
     private static final double TEAMMATE_COVERAGE_BONUS = 0.30;
+    /** Observation older than this no longer lowers an anchor's "unchecked" term. */
+    private static final int UNCHECKED_HORIZON_TICKS = 100;
+    /** Per-player observation memory size above which saturated entries are pruned. */
+    private static final int OBSERVATION_MEMORY_LIMIT = 64;
+    /** Bounded look-ahead into the player's own committed route. */
+    static final int ROUTE_PREVIEW_CELLS = 24;
+    /** An anchor this close to the observer is no longer an approach worth watching. */
+    private static final double MIN_ANCHOR_CELLS = 1.5;
+    /** At most this many plausible routes represent one coarse enemy belief. */
+    static final int MAX_BELIEF_ROUTES = 3;
+    /** Plausible routes closer than this in bearing are one route, not two. */
+    private static final double BELIEF_ROUTE_SEPARATION_DEGREES = 45.0;
+    /** A route through an anchor is plausible if at most this much (and at least {@link
+     * #BELIEF_ROUTE_MIN_SLACK_CELLS}) longer than the shortest, as a fraction of it. */
+    private static final double BELIEF_ROUTE_SLACK_FRACTION = 0.25;
+    private static final double BELIEF_ROUTE_MIN_SLACK_CELLS = 4.0;
+    private static final int NO_ANCHOR = -1;
 
-    /** One static, procedurally-derived area that can be watched from an observer cell. */
-    record Candidate(GridPosition target, int angularBin, boolean visibilityBoundary, double distanceCells) { }
+    /** One static, procedurally-derived gaze anchor that can be watched from an observer cell.
+     * @param target             the anchor cell
+     * @param anchorId           its stable world-cell ID ({@code y * width + x})
+     * @param angularBin         its observer-relative bin, used only for stable ordering/ties
+     * @param visibilityBoundary whether it borders walkable cells hidden from the observer
+     * @param distanceCells      straight-line distance from the observer, in cells */
+    record Candidate(GridPosition target, int anchorId, int angularBin, boolean visibilityBoundary, double distanceCells) { }
+
     /** Mutable per-player attention is bounded and discarded with the round. */
     private static final class Attention {
-        private GridPosition observerCell;
-        private GridPosition target;
+        private int anchorId = NO_ANCHOR;
         private int selectedTick = Integer.MIN_VALUE / 2;
-        private final Map<GridPosition, Integer> lastObserved = new LinkedHashMap<>();
+        /** The observer cell the anchor was selected from; the dwell lock applies only there. */
+        private GridPosition selectedCell;
+        /** Anchor ID → last tick it was actually observed; pruned once saturated. */
+        private final Map<Integer, Integer> lastObserved = new LinkedHashMap<>();
+        // Route-preview cache: recomputed only when the observer cell or route changes.
+        private GridPosition previewObserver;
+        private GridPosition previewNext;
+        private int previewRemaining = -1;
+        private GridPosition previewCorner;
+        // Latest decision, kept as immutable references and packaged only when read.
+        private int decisionTick = -1;
+        private String decision = "";
+        private Choice chosen;
+        private String intentSource = "none";
+        private int candidateCount;
+        private HazardKnowledge knowledge = HazardKnowledge.NONE;
     }
-    /** Scored choice keeps evidence separate so strong reports can interrupt dwell. */
-    private record Choice(Candidate candidate, double score, double evidence) { }
+
+    /** One coarse belief's bounded plausible approach routes; shares sum to one, so the
+     * belief's total evidence never exceeds its confidence however many anchors align. */
+    private record BeliefRoutes(PlayerId enemy, ZoneId zone, double confidence, double[] bearings, double[] shares) { }
+
+    /** Scored choice keeps evidence separate so strong reports can interrupt dwell, and
+     * keeps its components for diagnostics. */
+    private record Choice(Candidate candidate, double score, double evidence, double geometry, double intent,
+                          double unchecked, double covered, double turnCost, double smokeDiscount,
+                          BeliefRoutes evidenceFrom, int evidenceRoute) { }
+
     /** Dijkstra entry has an explicit stable order; stale entries are discarded. */
     private record RouteNode(int x, int y, double distance) { }
 
     private final GridMap map;
     private final StaticSightBlocker staticBlocker;
+    private final List<SightBlocker> staticOnly;
+    private SpatialAtlas atlas;
     private final Map<GridPosition, List<Candidate>> candidateCache = new LinkedHashMap<>();
     private final Map<ZoneId, double[][]> routeDistanceCache = new LinkedHashMap<>();
     private final Map<PlayerId, Attention> attention = new LinkedHashMap<>();
@@ -51,123 +127,280 @@ final class GeometryFacingPlanner {
     GeometryFacingPlanner(GridMap map, List<Player> players) {
         this.map = map;
         staticBlocker = new StaticSightBlocker(map);
+        staticOnly = List.of(staticBlocker);
         for (Player player : players) attention.put(player.id(), new Attention());
     }
 
     /** Selects a desired facing without receiving any enemy's hidden live position.
-     * {@code liveBlockers} and {@code activeHazards} are this tick's real dynamic
-     * state (roadmap FACING-prework.md §8: smoke and molotov) — {@code liveBlockers}
-     * is only used for judging *actual* current visibility (observation credit,
-     * teammate coverage, smoke deprioritization), never for candidate geometry itself,
-     * which stays static-only and cached (roadmap §9). */
+     * {@code liveBlockers} is this tick's real sight state and is used only for judging
+     * <em>actual</em> current visibility (observation credit and teammate coverage);
+     * {@code knowledge} is the player's permitted hazard knowledge and is the only input
+     * to smoke preference. Candidate geometry itself stays static-only and cached. */
     double desiredFacing(Player player, List<Player> players, BeliefState beliefs,
                          Optional<ZoneId> intent, Map<PlayerId, Double> facings,
                          int now, double fallback,
-                         List<SightBlocker> liveBlockers, List<PathHazard> activeHazards) {
+                         List<SightBlocker> liveBlockers, HazardKnowledge knowledge) {
         Position origin = player.mover().position();
         GridPosition observer = map.gridPositionOf(origin);
         List<Candidate> candidates = candidatesFrom(observer);
         if (candidates.isEmpty()) return fallback;
         Attention current = attention.get(player.id());
-        if (!player.isFullyBlind(now)) {
-            for (Candidate candidate : candidates) {
-                Position target = map.cellCenter(candidate.target());
-                if (new SightCone(facings.get(player.id()), 90).isVisible(
-                        map, origin, target, liveBlockers)) current.lastObserved.put(candidate.target(), now);
+        boolean dropped = false;
+        Candidate retainedCandidate = null;
+        if (current.anchorId != NO_ANCHOR) {
+            retainedCandidate = retained(current.anchorId, observer, candidates);
+            if (retainedCandidate == null) {
+                current.anchorId = NO_ANCHOR;
+                dropped = true;
             }
         }
-        Optional<Double> intentBearing = intent.flatMap(zone -> routeBearing(observer, zone));
+        if (!player.isFullyBlind(now)) {
+            SightCone cone = new SightCone(facings.get(player.id()), 90);
+            for (Candidate candidate : candidates) credit(current, cone, origin, candidate, liveBlockers, now);
+            if (retainedCandidate != null && !candidates.contains(retainedCandidate))
+                credit(current, cone, origin, retainedCandidate, liveBlockers, now);
+        }
+        forgetSaturatedObservations(current, now);
+
+        Optional<Double> routeBearing = routePreviewBearing(player, observer, origin, current);
+        Optional<Double> intentBearing = routeBearing.isPresent() ? routeBearing
+                : intent.flatMap(zone -> routeBearing(observer, zone));
+        String intentSource = routeBearing.isPresent() ? "route" : intentBearing.isPresent() ? "zone" : "none";
+        List<BeliefRoutes> evidence = beliefRoutes(player, players, beliefs, observer, origin, candidates, now);
+        List<SightBlocker> preference = knowledge.smokes().isEmpty() ? null : knowledge.preferenceBlockers(staticBlocker);
+
         Choice best = null;
         for (Candidate candidate : candidates) {
-            Choice choice = score(player, players, beliefs, intentBearing, facings, observer, candidate, current, now,
-                    liveBlockers, activeHazards);
+            Choice choice = score(player, players, evidence, intentBearing, facings, observer, candidate, current, now,
+                    liveBlockers, preference);
             if (best == null || choice.score() > best.score() + 1e-12
-                    || Math.abs(choice.score() - best.score()) <= 1e-12
-                    && candidate.angularBin() < best.candidate().angularBin()) best = choice;
+                    || Math.abs(choice.score() - best.score()) <= 1e-12 && precedes(candidate, best.candidate()))
+                best = choice;
         }
-        if (!observer.equals(current.observerCell)) {
-            current.observerCell = observer;
-            current.target = null;
-            current.lastObserved.clear();
-        }
-        Choice retained = current.target == null ? null : candidates.stream()
-                .filter(candidate -> candidate.target().equals(current.target)).findFirst()
-                .map(candidate -> score(player, players, beliefs, intentBearing, facings, observer, candidate, current, now,
-                        liveBlockers, activeHazards))
-                .orElse(null);
-        boolean dwell = retained != null && now - current.selectedTick < MIN_DWELL_TICKS;
+        Choice retained = retainedCandidate == null ? null
+                : score(player, players, evidence, intentBearing, facings, observer, retainedCandidate, current, now,
+                        liveBlockers, preference);
+        boolean dwell = retained != null && now - current.selectedTick < MIN_DWELL_TICKS
+                && observer.equals(current.selectedCell);
         boolean keep = retained != null && (dwell && best.evidence() < STRONG_EVIDENCE
                 || best.score() < retained.score() + SWITCH_MARGIN);
         Choice chosen = keep ? retained : best;
-        if (!keep) {
-            current.target = chosen.candidate().target();
-            current.selectedTick = now;
+        String decision;
+        if (keep) {
+            decision = dwell && best.score() >= retained.score() + SWITCH_MARGIN ? "kept:dwell" : "kept:within-margin";
+        } else if (retained != null) {
+            decision = dwell ? "switched:strong-evidence" : "switched:margin-exceeded";
+        } else {
+            decision = dropped ? "switched:anchor-invalid" : "new";
         }
+        if (!keep) {
+            current.anchorId = chosen.candidate().anchorId();
+            current.selectedTick = now;
+            current.selectedCell = observer;
+        }
+        current.decisionTick = now;
+        current.decision = decision;
+        current.chosen = chosen;
+        current.intentSource = intentSource;
+        current.candidateCount = candidates.size();
+        current.knowledge = knowledge;
         return bearing(origin, map.cellCenter(chosen.candidate().target()));
     }
 
-    /** Separately logged terms can be exposed later without changing the policy. */
-    private Choice score(Player player, List<Player> players, BeliefState beliefs,
+    /** Stable order for exact score ties: angular bin, then anchor ID. */
+    private static boolean precedes(Candidate a, Candidate b) {
+        return a.angularBin() < b.angularBin() || a.angularBin() == b.angularBin() && a.anchorId() < b.anchorId();
+    }
+
+    /** Actual cone/LOS observation against the authoritative live blockers. */
+    private void credit(Attention current, SightCone cone, Position origin, Candidate candidate,
+                        List<SightBlocker> liveBlockers, int now) {
+        if (cone.isVisible(map, origin, map.cellCenter(candidate.target()), liveBlockers))
+            current.lastObserved.put(candidate.anchorId(), now);
+    }
+
+    /** Bounds observation memory: saturated entries score exactly like absent ones. */
+    private static void forgetSaturatedObservations(Attention current, int now) {
+        if (current.lastObserved.size() <= OBSERVATION_MEMORY_LIMIT) return;
+        current.lastObserved.values().removeIf(tick -> now - tick >= UNCHECKED_HORIZON_TICKS);
+    }
+
+    /** The retained anchor as a candidate from {@code observer}, or null if its static
+     * geometry no longer makes it a valid approach from here. */
+    private Candidate retained(int anchorId, GridPosition observer, List<Candidate> candidates) {
+        for (Candidate candidate : candidates) if (candidate.anchorId() == anchorId) return candidate;
+        GridPosition cell = new GridPosition(anchorId % map.width(), anchorId / map.width());
+        double distance = distance(observer, cell);
+        if (distance < MIN_ANCHOR_CELLS || distance > SpatialAtlasComputer.APPROACH_MAX_RANGE_CELLS
+                || !LineOfSight.isVisible(observer, cell, staticOnly)) return null;
+        boolean corner = false;
+        for (int[] delta : CARDINAL) {
+            int x = cell.x() + delta[0], y = cell.y() + delta[1];
+            if (x < 0 || x >= map.width() || y < 0 || y >= map.height() || !map.cellAt(x, y).walkable()) continue;
+            if (!LineOfSight.isVisible(observer, new GridPosition(x, y), staticOnly)) { corner = true; break; }
+        }
+        return candidate(observer, cell, corner);
+    }
+
+    /** Separately logged terms are exposed through {@link #attentionSnapshot}. */
+    private Choice score(Player player, List<Player> players, List<BeliefRoutes> evidenceRoutes,
                          Optional<Double> intentBearing, Map<PlayerId, Double> facings,
                          GridPosition observer, Candidate candidate, Attention current, int now,
-                         List<SightBlocker> liveBlockers, List<PathHazard> activeHazards) {
+                         List<SightBlocker> liveBlockers, List<SightBlocker> preference) {
         Position origin = player.mover().position();
         double bearing = bearing(origin, map.cellCenter(candidate.target()));
-        double evidence = evidenceFor(player, players, beliefs, observer, bearing, now);
+        double evidence = 0.0;
+        BeliefRoutes from = null;
+        int route = -1;
+        for (BeliefRoutes belief : evidenceRoutes) {
+            for (int i = 0; i < belief.bearings().length; i++) {
+                double support = belief.confidence() * belief.shares()[i] * alignment(bearing, belief.bearings()[i]);
+                if (support > evidence) { evidence = support; from = belief; route = i; }
+            }
+        }
         double geometry = (candidate.visibilityBoundary() ? 0.55 : 0.25)
                 + 0.20 * Math.min(1.0, candidate.distanceCells() / HORIZON_CELLS);
         double intent = intentBearing.map(value -> 0.75 * alignment(bearing, value)).orElse(0.0);
         double covered = teammateCovers(player, players, candidate, facings, liveBlockers, now)
                 ? TEAMMATE_COVERAGE_BONUS : 0.0;
         double turnCost = 0.15 * angularDistance(facings.get(player.id()), bearing) / 180.0;
-        boolean smoked = smoked(observer, candidate.target(), liveBlockers);
-        Integer observed = current.lastObserved.get(candidate.target());
-        double unchecked = smoked ? 0.0 : observed == null ? 0.15 : 0.15 * Math.min(1.0, (now - observed) / 100.0);
+        boolean smoked = preference != null && smoked(observer, candidate.target(), preference);
+        Integer observed = current.lastObserved.get(candidate.anchorId());
+        double unchecked = smoked ? 0.0 : observed == null ? 0.15
+                : 0.15 * Math.min(1.0, (now - observed) / (double) UNCHECKED_HORIZON_TICKS);
         double smokeDiscount = smoked ? SMOKE_DISCOUNT : 0.0;
-        double fireDiscount = burning(candidate.target(), activeHazards) ? FIRE_DISCOUNT : 0.0;
         return new Choice(candidate, geometry + 1.75 * evidence + intent + unchecked
-                - covered - turnCost - smokeDiscount - fireDiscount, evidence);
+                - covered - turnCost - smokeDiscount, evidence, geometry, intent, unchecked, covered, turnCost,
+                smokeDiscount, from, route);
     }
 
-    /** A candidate's own cell currently costs extra to path through (roadmap H3):
-     * treated as a relevance discount, never as blocked sight — molotov isn't a
-     * {@link SightBlocker} and this must not touch any visibility computation. */
-    private static boolean burning(GridPosition cell, List<PathHazard> activeHazards) {
-        for (PathHazard hazard : activeHazards) {
-            if (hazard.extraCost(cell) > 0) return true;
-        }
-        return false;
+    /** {@code target} is visible under static geometry alone but not under {@code
+     * blockers} (static geometry plus the smokes being asked about) — i.e. hidden behind
+     * smoke rather than a wall (roadmap FACING-prework.md §8). Scoring passes only the
+     * player's permitted {@link HazardKnowledge#preferenceBlockers}; this helper itself
+     * is agnostic. Ignores facing/FOV entirely, same as candidate generation. */
+    private boolean smoked(GridPosition observer, GridPosition target, List<SightBlocker> blockers) {
+        return LineOfSight.isVisible(observer, target, staticOnly)
+                && !LineOfSight.isVisible(observer, target, blockers);
     }
 
-    /** {@code target} is visible under static geometry alone but not under
-     * {@code liveBlockers} — i.e. hidden behind live smoke rather than a wall
-     * (roadmap FACING-prework.md §8). Ignores facing/FOV entirely, same as candidate
-     * generation itself: this is a property of the candidate, not of which way the
-     * player currently looks. */
-    private boolean smoked(GridPosition observer, GridPosition target, List<SightBlocker> liveBlockers) {
-        return LineOfSight.isVisible(observer, target, List.of(staticBlocker))
-                && !LineOfSight.isVisible(observer, target, liveBlockers);
-    }
-
-    /** One enemy belief contributes once, by route alignment, never once per opening. */
-    private double evidenceFor(Player player, List<Player> players, BeliefState beliefs,
-                               GridPosition observer, double candidateBearing, int now) {
-        double strongest = 0.0;
+    /**
+     * Distributes each coarse enemy belief over at most {@link #MAX_BELIEF_ROUTES}
+     * plausible approach routes. A candidate anchor lies on a plausible route from the
+     * believed zone when walking zone→anchor→observer is at most a bounded slack longer
+     * than the shortest static route; corner (visibility-boundary) anchors are preferred,
+     * since that is where an enemy walking in from unseen space appears, and open anchors
+     * are used only when no corner qualifies. Anchors closer in bearing than {@link
+     * #BELIEF_ROUTE_SEPARATION_DEGREES} to an already chosen route are the same route.
+     * Route shares are normalized to one, so one belief never counts more than once and
+     * a shortest path is not treated as certainty. Falls back to the single shortest-path
+     * direction when no candidate anchor lies on a plausible route. Beliefs are read in
+     * stable roster order; hidden enemy positions are never consulted.
+     */
+    private List<BeliefRoutes> beliefRoutes(Player player, List<Player> players, BeliefState beliefs,
+                                            GridPosition observer, Position origin, List<Candidate> candidates, int now) {
+        List<BeliefRoutes> result = new ArrayList<>();
         for (Player enemy : players) {
             if (enemy.side() == player.side()) continue;
             EnemyBelief belief = beliefs.beliefAbout(enemy.id()).orElse(null);
             if (belief == null) continue;
             double confidence = BeliefState.decayedConfidence(belief, now, player.attributes().gameSense());
-            Optional<Double> route = routeBearing(observer, belief.lastKnownZone());
-            if (route.isPresent()) strongest = Math.max(strongest,
-                    confidence * alignment(candidateBearing, route.get()));
+            if (!(confidence > 0)) continue;
+            double[][] distances = routeDistanceCache.computeIfAbsent(belief.lastKnownZone(), this::buildDistanceField);
+            double shortest = distances[observer.y()][observer.x()];
+            if (!Double.isFinite(shortest) || shortest == 0) continue;
+            double slack = Math.max(BELIEF_ROUTE_MIN_SLACK_CELLS, BELIEF_ROUTE_SLACK_FRACTION * shortest);
+            List<Candidate> plausible = new ArrayList<>();
+            List<Double> weights = new ArrayList<>();
+            // An enemy walking in from an unseen zone first appears at a visibility boundary,
+            // so corners are the route anchors; open anchors only when no corner qualifies.
+            for (boolean cornersOnly : new boolean[]{true, false}) {
+                for (Candidate candidate : candidates) {
+                    if (cornersOnly && !candidate.visibilityBoundary()) continue;
+                    double viaAnchor = distances[candidate.target().y()][candidate.target().x()];
+                    if (!Double.isFinite(viaAnchor) || viaAnchor >= shortest) continue;
+                    double excess = Math.max(0.0, viaAnchor + candidate.distanceCells() - shortest);
+                    if (excess > slack) continue;
+                    plausible.add(candidate);
+                    weights.add(1.0 - 0.5 * excess / slack);
+                }
+                if (!plausible.isEmpty()) break;
+            }
+            double[] bearings = new double[MAX_BELIEF_ROUTES];
+            double[] raw = new double[MAX_BELIEF_ROUTES];
+            int count = 0;
+            boolean[] taken = new boolean[plausible.size()];
+            while (count < MAX_BELIEF_ROUTES) {
+                int pick = -1;
+                for (int i = 0; i < plausible.size(); i++) {
+                    if (taken[i]) continue;
+                    if (pick < 0 || weights.get(i) > weights.get(pick) + 1e-12
+                            || Math.abs(weights.get(i) - weights.get(pick)) <= 1e-12
+                            && plausible.get(i).anchorId() < plausible.get(pick).anchorId()) pick = i;
+                }
+                if (pick < 0) break;
+                taken[pick] = true;
+                double pickBearing = bearing(origin, map.cellCenter(plausible.get(pick).target()));
+                boolean separate = true;
+                for (int k = 0; k < count; k++)
+                    if (angularDistance(bearings[k], pickBearing) < BELIEF_ROUTE_SEPARATION_DEGREES) { separate = false; break; }
+                if (!separate) continue;
+                bearings[count] = pickBearing;
+                raw[count] = weights.get(pick);
+                count++;
+            }
+            if (count == 0) {
+                Optional<Double> shortestBearing = routeBearing(observer, belief.lastKnownZone());
+                if (shortestBearing.isEmpty()) continue;
+                bearings[0] = shortestBearing.get();
+                raw[0] = 1.0;
+                count = 1;
+            }
+            double total = 0.0;
+            for (int k = 0; k < count; k++) total += raw[k];
+            double[] shares = new double[count];
+            for (int k = 0; k < count; k++) shares[k] = raw[k] / total;
+            result.add(new BeliefRoutes(enemy.id(), belief.lastKnownZone(), confidence,
+                    Arrays.copyOf(bearings, count), shares));
         }
-        return strongest;
+        return result;
+    }
+
+    /**
+     * The bearing of the player's own committed route's next corner: the farthest
+     * waypoint, within {@link #ROUTE_PREVIEW_CELLS} and {@link #HORIZON_CELLS}, up to which
+     * the whole remaining route stays statically visible from the observer — where the
+     * route turns out of sight. Reads the mover's actual remaining path (the route policy's
+     * committed output); plans nothing. Empty when the player is not following a route.
+     */
+    private Optional<Double> routePreviewBearing(Player player, GridPosition observer, Position origin,
+                                                 Attention current) {
+        Mover mover = player.mover();
+        int remaining = mover.remainingWaypointCount();
+        if (remaining == 0) return Optional.empty();
+        GridPosition next = mover.remainingRoute(1).get(0);
+        if (!observer.equals(current.previewObserver) || !next.equals(current.previewNext)
+                || remaining != current.previewRemaining) {
+            current.previewObserver = observer;
+            current.previewNext = next;
+            current.previewRemaining = remaining;
+            GridPosition corner = null;
+            for (GridPosition waypoint : mover.remainingRoute(ROUTE_PREVIEW_CELLS)) {
+                if (waypoint.equals(observer)) continue;
+                if (distance(observer, waypoint) > HORIZON_CELLS
+                        || !LineOfSight.isVisible(observer, waypoint, staticOnly)) break;
+                corner = waypoint;
+            }
+            current.previewCorner = corner == null && !next.equals(observer) ? next : corner;
+        }
+        return current.previewCorner == null ? Optional.empty()
+                : Optional.of(bearing(origin, map.cellCenter(current.previewCorner)));
     }
 
     /** Previous-facing snapshot prevents same-tick coordination leaks. A fully blind
      * teammate (roadmap H2) provides no real coverage, same as blind self gets no
-     * observation credit above. */
+     * observation credit above. Live blockers here model the teammate's own actual
+     * observation (authoritative, like observation credit), not a preference input. */
     private boolean teammateCovers(Player player, List<Player> players, Candidate candidate,
                                    Map<PlayerId, Double> facings, List<SightBlocker> liveBlockers, int now) {
         Position target = map.cellCenter(candidate.target());
@@ -189,7 +422,43 @@ final class GeometryFacingPlanner {
      */
     Optional<GridPosition> attentionAnchor(PlayerId id) {
         Attention current = attention.get(id);
-        return current == null ? Optional.empty() : Optional.ofNullable(current.target);
+        return current == null || current.anchorId == NO_ANCHOR ? Optional.empty()
+                : Optional.of(new GridPosition(current.anchorId % map.width(), current.anchorId / map.width()));
+    }
+
+    /** Packages the latest attention decision's stored components into an immutable
+     * diagnostic snapshot, without rescoring or RNG — consulted only by {@link
+     * KnowledgeBasedFacing#attentionSnapshot(PlayerId)}.
+     * @param id round player
+     * @return the latest decision, absent before the player's first geometry review
+     */
+    Optional<SpatialSnapshot.Attention> attentionSnapshot(PlayerId id) {
+        Attention current = attention.get(id);
+        if (current == null || current.chosen == null) return Optional.empty();
+        Choice chosen = current.chosen;
+        List<SpatialSnapshot.ScoreTerm> terms = List.of(
+                new SpatialSnapshot.ScoreTerm("geometry", chosen.geometry()),
+                new SpatialSnapshot.ScoreTerm("evidence", 1.75 * chosen.evidence()),
+                new SpatialSnapshot.ScoreTerm("intent", chosen.intent()),
+                new SpatialSnapshot.ScoreTerm("unchecked", chosen.unchecked()),
+                new SpatialSnapshot.ScoreTerm("teammate", -chosen.covered()),
+                new SpatialSnapshot.ScoreTerm("turn", -chosen.turnCost()),
+                new SpatialSnapshot.ScoreTerm("smoke", -chosen.smokeDiscount()));
+        List<String> evidence = new ArrayList<>();
+        BeliefRoutes from = chosen.evidenceFrom();
+        if (from != null) evidence.add(String.format(Locale.ROOT, "belief:%d@%s conf=%.2f share=%.2f routes=%d",
+                from.enemy().value(), from.zone().value(), from.confidence(), from.shares()[chosen.evidenceRoute()],
+                from.shares().length));
+        List<String> hazards = new ArrayList<>();
+        for (HazardKnowledge.KnownSmoke smoke : current.knowledge.smokes()) {
+            if (hazards.size() == SpatialSnapshot.MAX_DETAILS) break;
+            hazards.add("smoke#" + smoke.throwId() + " " + smoke.source() + " at=" + smoke.center()
+                    + " since=" + smoke.sinceTick() + " until=" + smoke.expiresTick());
+        }
+        Candidate candidate = chosen.candidate();
+        return Optional.of(new SpatialSnapshot.Attention(current.decisionTick, candidate.anchorId(), candidate.target(),
+                current.decision, chosen.score(), chosen.evidence(), current.intentSource, current.candidateCount,
+                terms, evidence, hazards));
     }
 
     /** Returns cached static candidates in stable angular order. */
@@ -206,39 +475,60 @@ final class GeometryFacingPlanner {
             if (!map.cellAt(x, y).walkable()) continue;
             GridPosition cell = new GridPosition(x, y);
             if (distance(observer, cell) > HORIZON_CELLS) continue;
-            if (LineOfSight.isVisible(observer, cell, List.of(staticBlocker))) {
+            if (LineOfSight.isVisible(observer, cell, staticOnly)) {
                 visible[y][x] = true;
                 if (!cell.equals(observer)) visibleWalkable.add(cell);
             }
         }
         Map<Integer, Candidate> byBin = new LinkedHashMap<>();
-        int[][] cardinal = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
         for (GridPosition cell : visibleWalkable) {
-            boolean boundary = false;
-            for (int[] delta : cardinal) {
-                int x = cell.x() + delta[0], y = cell.y() + delta[1];
-                if (x < minX || x > maxX || y < minY || y > maxY) continue;
-                if (map.cellAt(x, y).walkable() && !visible[y][x]) { boundary = true; break; }
-            }
-            if (boundary) putPreferred(byBin, candidate(observer, cell, true));
+            if (isBoundary(cell, visible, minX, maxX, minY, maxY)) putNearestBoundary(byBin, candidate(observer, cell, true));
         }
-        for (GridPosition cell : visibleWalkable) putPreferred(byBin, candidate(observer, cell, false));
-        return byBin.values().stream().sorted(Comparator.comparingInt(Candidate::angularBin)).toList();
+        List<Candidate> result = new ArrayList<>(byBin.values());
+        Set<Integer> present = new LinkedHashSet<>();
+        for (Candidate candidate : result) present.add(candidate.anchorId());
+        SpatialAtlas atlas = atlas();
+        int observerId = atlas.cellId(observer);
+        if (observerId >= 0) {
+            for (Approach approach : atlas.approaches(observerId)) {
+                GridPosition anchor = atlas.cell(approach.anchorId());
+                double distance = distance(observer, anchor);
+                if (distance < MIN_ANCHOR_CELLS || distance > HORIZON_CELLS || !present.add(approach.anchorId())) continue;
+                result.add(candidate(observer, anchor, visible[anchor.y()][anchor.x()]
+                        && isBoundary(anchor, visible, minX, maxX, minY, maxY)));
+            }
+        }
+        result.sort(Comparator.comparingInt(Candidate::angularBin).thenComparingInt(Candidate::anchorId));
+        return List.copyOf(result);
     }
 
-    /** Boundary beats broad; choose nearest corner or farthest broad sample in one bin. */
-    private static void putPreferred(Map<Integer, Candidate> byBin, Candidate candidate) {
+    /** A visible walkable cell with a walkable, statically hidden cardinal neighbor. */
+    private boolean isBoundary(GridPosition cell, boolean[][] visible, int minX, int maxX, int minY, int maxY) {
+        for (int[] delta : CARDINAL) {
+            int x = cell.x() + delta[0], y = cell.y() + delta[1];
+            if (x < minX || x > maxX || y < minY || y > maxY) continue;
+            if (map.cellAt(x, y).walkable() && !visible[y][x]) return true;
+        }
+        return false;
+    }
+
+    /** The round's static atlas, resolved lazily through the shared bounded repository
+     * (the same immutable instance position evaluation uses for this geometry). */
+    private SpatialAtlas atlas() {
+        if (atlas == null) atlas = SpatialAtlasRepository.ACTIVE.resolve(map, Optional.empty());
+        return atlas;
+    }
+
+    /** One boundary candidate per bin: the nearest corner. */
+    private static void putNearestBoundary(Map<Integer, Candidate> byBin, Candidate candidate) {
         Candidate old = byBin.get(candidate.angularBin());
-        if (old == null || candidate.visibilityBoundary() && !old.visibilityBoundary()
-                || candidate.visibilityBoundary() == old.visibilityBoundary()
-                && (candidate.visibilityBoundary() ? candidate.distanceCells() < old.distanceCells()
-                : candidate.distanceCells() > old.distanceCells())) byBin.put(candidate.angularBin(), candidate);
+        if (old == null || candidate.distanceCells() < old.distanceCells()) byBin.put(candidate.angularBin(), candidate);
     }
 
-    private static Candidate candidate(GridPosition observer, GridPosition target, boolean boundary) {
+    private Candidate candidate(GridPosition observer, GridPosition target, boolean boundary) {
         double angle = Math.toDegrees(Math.atan2(target.y() - observer.y(), target.x() - observer.x()));
         int bin = Math.floorMod((int)Math.floor((normalize(angle) + 180.0) / (360.0 / ANGULAR_BINS)), ANGULAR_BINS);
-        return new Candidate(target, bin, boundary, distance(observer, target));
+        return new Candidate(target, target.y() * map.width() + target.x(), bin, boundary, distance(observer, target));
     }
 
     /** Reverse distance fields project zone evidence without repeated per-player A* searches. */
@@ -284,6 +574,7 @@ final class GeometryFacingPlanner {
     private static final int[][] DIRECTIONS = {
             {0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}
     };
+    private static final int[][] CARDINAL = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
 
     /** Stable steepest descent retains all zone cells as equal destinations. */
     private GridPosition lowerNeighbor(GridPosition from, double[][] distances) {
@@ -322,22 +613,59 @@ final class GeometryFacingPlanner {
     }
 
     // ---- Test-only hooks --------------------------------------------------------------
-    // Package-private: only GeometryFacingPlannerTest/KnowledgeBasedFacingTest use these,
-    // to check the H8 hazard-awareness terms directly rather than reverse-engineering them
-    // from a chosen bearing, same reasoning as RoundSimulator's own test-only hooks.
+    // Package-private: only facing tests use these, to check the hazard-awareness and
+    // attention terms directly rather than reverse-engineering them from a chosen bearing,
+    // same reasoning as RoundSimulator's own test-only hooks.
 
-    /** @return whether {@code target} is currently smoked from {@code observer}, as {@link #score} sees it */
-    boolean smokedForTest(GridPosition observer, GridPosition target, List<SightBlocker> liveBlockers) {
-        return smoked(observer, target, liveBlockers);
-    }
-
-    /** @return whether {@code target} currently burns, as {@link #score} sees it */
-    static boolean burningForTest(GridPosition target, List<PathHazard> activeHazards) {
-        return burning(target, activeHazards);
+    /** @return whether {@code target} is smoked from {@code observer} under {@code blockers}, as {@link #score} sees it */
+    boolean smokedForTest(GridPosition observer, GridPosition target, List<SightBlocker> blockers) {
+        return smoked(observer, target, blockers);
     }
 
     /** @return the tick {@code candidateTarget} was last actually observed by {@code playerId}, or {@code null} */
     Integer lastObservedForTest(PlayerId playerId, GridPosition candidateTarget) {
-        return attention.get(playerId).lastObserved.get(candidateTarget);
+        return attention.get(playerId).lastObserved.get(candidateTarget.y() * map.width() + candidateTarget.x());
+    }
+
+    /** @return the evidence {@code playerId}'s beliefs give each candidate's bearing from its current cell, in candidate order */
+    List<Double> evidenceForTest(Player player, List<Player> players, BeliefState beliefs, int now) {
+        GridPosition observer = map.gridPositionOf(player.mover().position());
+        List<Candidate> candidates = candidatesFrom(observer);
+        List<BeliefRoutes> routes = beliefRoutes(player, players, beliefs, observer, player.mover().position(), candidates, now);
+        List<Double> result = new ArrayList<>();
+        for (Candidate candidate : candidates) {
+            double bearing = bearing(player.mover().position(), map.cellCenter(candidate.target()));
+            double evidence = 0.0;
+            for (BeliefRoutes belief : routes)
+                for (int i = 0; i < belief.bearings().length; i++)
+                    evidence = Math.max(evidence, belief.confidence() * belief.shares()[i] * alignment(bearing, belief.bearings()[i]));
+            result.add(evidence);
+        }
+        return result;
+    }
+
+    /** @return every candidate's score from the player's current cell exactly as {@link #desiredFacing} would
+     *  compute it (without observation credit or any attention update), in candidate order */
+    List<Double> scoresForTest(Player player, List<Player> players, BeliefState beliefs, Map<PlayerId, Double> facings,
+                               int now, List<SightBlocker> liveBlockers, HazardKnowledge knowledge) {
+        GridPosition observer = map.gridPositionOf(player.mover().position());
+        List<Candidate> candidates = candidatesFrom(observer);
+        Attention current = attention.get(player.id());
+        List<BeliefRoutes> evidence = beliefRoutes(player, players, beliefs, observer, player.mover().position(), candidates, now);
+        List<SightBlocker> preference = knowledge.smokes().isEmpty() ? null : knowledge.preferenceBlockers(staticBlocker);
+        List<Double> result = new ArrayList<>();
+        for (Candidate candidate : candidates)
+            result.add(score(player, players, evidence, Optional.empty(), facings, observer, candidate, current, now,
+                    liveBlockers, preference).score());
+        return result;
+    }
+
+    /** @return each belief's route-share array for {@code player} at {@code now}, in roster order */
+    List<double[]> beliefRouteSharesForTest(Player player, List<Player> players, BeliefState beliefs, int now) {
+        GridPosition observer = map.gridPositionOf(player.mover().position());
+        List<double[]> result = new ArrayList<>();
+        for (BeliefRoutes routes : beliefRoutes(player, players, beliefs, observer, player.mover().position(),
+                candidatesFrom(observer), now)) result.add(routes.shares().clone());
+        return result;
     }
 }

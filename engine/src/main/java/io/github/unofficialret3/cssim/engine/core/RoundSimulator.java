@@ -6,7 +6,6 @@ import io.github.unofficialret3.cssim.engine.combat.MovementState;
 import io.github.unofficialret3.cssim.engine.combat.WeaponDefinition;
 import io.github.unofficialret3.cssim.engine.map.GridMap;
 import io.github.unofficialret3.cssim.engine.map.GridPosition;
-import io.github.unofficialret3.cssim.engine.map.PathHazard;
 import io.github.unofficialret3.cssim.engine.map.Position;
 import io.github.unofficialret3.cssim.engine.map.SightBlocker;
 import io.github.unofficialret3.cssim.engine.map.SightCone;
@@ -363,15 +362,34 @@ public final class RoundSimulator {
      */
     public List<TeamSmoke> activeTeamSmokes(Side side) {
         List<TeamSmoke> smokes = new ArrayList<>();
+        for (ActiveSmoke active : activeSmokesThrownBy(side)) smokes.add(active.snapshot());
+        return List.copyOf(smokes);
+    }
+
+    /** Package-private pairing of one active thrown smoke's snapshot with its physical
+     * blocker instance. Restricted to {@link KnowledgeBasedFacing}'s observation check,
+     * which must exclude the observed cloud itself from the line of sight to its own
+     * center; the physical instance must never leave the core package.
+     * @param snapshot the smoke's immutable snapshot
+     * @param cloud    the live blocker instance, identity-compared only
+     */
+    record ActiveSmoke(TeamSmoke snapshot, SightBlocker cloud) { }
+
+    /** Package-private physical truth: every currently active smoke thrown by {@code
+     * side}, in throw order. Only {@link KnowledgeBasedFacing} reads the enemy side's list,
+     * and only to test actual cone/LOS observation before admitting anything into a
+     * player's {@link HazardKnowledge}; it is never a preference input by itself. */
+    List<ActiveSmoke> activeSmokesThrownBy(Side side) {
+        List<ActiveSmoke> smokes = new ArrayList<>();
         for (Map.Entry<SmokeCloud, Integer> entry : smokeIdentities.entrySet()) {
             SmokeCloud smoke = entry.getKey();
             PlayerId thrower = utilityProgress.get(entry.getValue()).thrower();
             if (smoke.isActive() && playerById(thrower).side() == side) {
-                smokes.add(new TeamSmoke(entry.getValue(), thrower, smoke.center(), smoke.radiusCells(),
-                        smoke.activeTicksLeft()));
+                smokes.add(new ActiveSmoke(new TeamSmoke(entry.getValue(), thrower, smoke.center(), smoke.radiusCells(),
+                        smoke.activeTicksLeft()), smoke));
             }
         }
-        return List.copyOf(smokes);
+        return smokes;
     }
 
     /** Emits deterministic tactical diagnostics on the existing stream.
@@ -765,18 +783,6 @@ public final class RoundSimulator {
     public double facingDegreesOf(PlayerId playerId) {
         playerById(playerId);
         return ai.facingDegrees(playerId);
-    }
-
-    /**
-     * Returns every currently active molotov fire (roadmap H3) as a bare
-     * {@link PathHazard}, for a driver like {@link KnowledgeBasedFacing} that needs to
-     * judge whether a candidate approach currently burns (roadmap FACING-prework.md §8)
-     * without depending on this class's internal thrower pairing.
-     *
-     * @return this round's active fires, in the order they were thrown
-     */
-    List<PathHazard> activeHazards() {
-        return activeFires.stream().map(active -> (PathHazard) active.fire).toList();
     }
 
     // ---- Test-only hooks --------------------------------------------------------------

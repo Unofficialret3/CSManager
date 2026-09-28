@@ -11,8 +11,8 @@ public final class SpatialDiagnostics {
     /** Formats one snapshot as a single readable diagnostic line.
      * @param snapshot the snapshot to render
      * @return a one-line summary of tick/player/side/position/action/destination/facing,
-     *         plus the cached spatial review summary, best candidate and route plan when
-     *         present
+     *         plus the cached spatial review summary, best candidate, route plan and
+     *         attention decision when present
      * @throws NullPointerException if {@code snapshot} is null
      */
     public static String text(SpatialSnapshot snapshot) {
@@ -39,7 +39,25 @@ public final class SpatialDiagnostics {
                         + (r.objectiveOverride().isBlank() ? "" : " override=" + r.objectiveOverride()) + "]")
                         .orElse("")
                 + (snapshot.candidates().isEmpty() ? "" : " best=" + describe(snapshot.candidates().get(0)))
-                + snapshot.routePlan().map(SpatialDiagnostics::describe).orElse("");
+                + snapshot.routePlan().map(SpatialDiagnostics::describe).orElse("")
+                + snapshot.attention().map(SpatialDiagnostics::describe).orElse("");
+    }
+
+    /** Renders one stored attention decision compactly (roadmap §2.1-E). */
+    private static String describe(SpatialSnapshot.Attention attention) {
+        StringBuilder text = new StringBuilder(" attention=[tick=").append(attention.tick())
+                .append(" anchor=").append(attention.anchor()).append(" id=").append(attention.anchorId())
+                .append(" decision=").append(attention.decision())
+                .append(String.format(java.util.Locale.ROOT, " score=%.3f evidence=%.2f", attention.score(), attention.evidence()))
+                .append(" intent=").append(attention.intentSource())
+                .append(" ranked=").append(attention.candidateCount());
+        for (SpatialSnapshot.ScoreTerm term : attention.terms()) {
+            text.append(' ').append(term.label()).append('=')
+                    .append(String.format(java.util.Locale.ROOT, "%.2f", term.value()));
+        }
+        if (!attention.evidenceLabels().isEmpty()) text.append(" because=").append(attention.evidenceLabels());
+        if (!attention.knownHazards().isEmpty()) text.append(" knownHazards=").append(attention.knownHazards());
+        return text.append(']').toString();
     }
 
     /** Renders one cached route-policy plan compactly (roadmap §2.1-D). */

@@ -50,6 +50,12 @@ import java.util.Optional;
  *                                breakdown, next-corner preview and selection reason —
  *                                cached when the real movement decision was made; absent
  *                                before the player's first planned route
+ * @param attention              the facing planner's latest attention decision (roadmap
+ *                                §2.1-E) — anchor, decision/switch reason, score
+ *                                components, evidence and permitted known hazards — as
+ *                                stored when the real facing decision was made; absent
+ *                                before the player's first geometry-based facing review
+ *                                or while a visible combat target overrides it
  */
 public record SpatialSnapshot(
         int tick,
@@ -66,7 +72,37 @@ public record SpatialSnapshot(
         Optional<GridPosition> attentionAnchor,
         List<Candidate> candidates,
         Optional<Review> review,
-        Optional<RoutePlan> routePlan) {
+        Optional<RoutePlan> routePlan,
+        Optional<Attention> attention) {
+
+    /** Creates a snapshot without an attention decision — the §2.1-D shape, kept
+     *  source-compatible.
+     * @param tick                   see the record components
+     * @param player                 see the record components
+     * @param side                   see the record components
+     * @param alive                  see the record components
+     * @param position               see the record components
+     * @param action                 see the record components
+     * @param destination            see the record components
+     * @param route                  see the record components
+     * @param remainingWaypointCount see the record components
+     * @param facingDegrees          see the record components
+     * @param attentionZone          see the record components
+     * @param attentionAnchor        see the record components
+     * @param candidates             see the record components
+     * @param review                 see the record components
+     * @param routePlan              see the record components
+     * @throws NullPointerException if any argument is null
+     * @throws IllegalArgumentException if a bounded collection exceeds its declared limit
+     */
+    public SpatialSnapshot(int tick, PlayerId player, Side side, boolean alive, Position position,
+            Optional<TacticalAction> action, Optional<GridPosition> destination, List<GridPosition> route,
+            int remainingWaypointCount, double facingDegrees, Optional<ZoneId> attentionZone,
+            Optional<GridPosition> attentionAnchor, List<Candidate> candidates, Optional<Review> review,
+            Optional<RoutePlan> routePlan) {
+        this(tick, player, side, alive, position, action, destination, route, remainingWaypointCount, facingDegrees,
+                attentionZone, attentionAnchor, candidates, review, routePlan, Optional.empty());
+    }
 
     /** Creates a snapshot without a route plan — the §2.1-C shape, kept source-compatible.
      * @param tick                   see the record components
@@ -91,7 +127,7 @@ public record SpatialSnapshot(
             int remainingWaypointCount, double facingDegrees, Optional<ZoneId> attentionZone,
             Optional<GridPosition> attentionAnchor, List<Candidate> candidates, Optional<Review> review) {
         this(tick, player, side, alive, position, action, destination, route, remainingWaypointCount, facingDegrees,
-                attentionZone, attentionAnchor, candidates, review, Optional.empty());
+                attentionZone, attentionAnchor, candidates, review, Optional.empty(), Optional.empty());
     }
 
     /** Creates a snapshot without a spatial review summary — the pre-§2.1-C shape, kept
@@ -117,7 +153,7 @@ public record SpatialSnapshot(
             int remainingWaypointCount, double facingDegrees, Optional<ZoneId> attentionZone,
             Optional<GridPosition> attentionAnchor, List<Candidate> candidates) {
         this(tick, player, side, alive, position, action, destination, route, remainingWaypointCount, facingDegrees,
-                attentionZone, attentionAnchor, candidates, Optional.empty(), Optional.empty());
+                attentionZone, attentionAnchor, candidates, Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /** Upper bound on {@link #route()}'s retained preview length. */
@@ -137,7 +173,7 @@ public record SpatialSnapshot(
         Objects.requireNonNull(destination, "destination"); Objects.requireNonNull(route, "route");
         Objects.requireNonNull(attentionZone, "attentionZone"); Objects.requireNonNull(attentionAnchor, "attentionAnchor");
         Objects.requireNonNull(candidates, "candidates"); Objects.requireNonNull(review, "review");
-        Objects.requireNonNull(routePlan, "routePlan");
+        Objects.requireNonNull(routePlan, "routePlan"); Objects.requireNonNull(attention, "attention");
         if (route.size() > MAX_ROUTE_CELLS) throw new IllegalArgumentException("route exceeds MAX_ROUTE_CELLS");
         if (candidates.size() > MAX_CANDIDATES) throw new IllegalArgumentException("candidates exceeds MAX_CANDIDATES");
         route = List.copyOf(route);
@@ -267,6 +303,52 @@ public record SpatialSnapshot(
             Objects.requireNonNull(riskAware, "riskAware"); Objects.requireNonNull(nextCorner, "nextCorner");
             if (queries < 0 || queries > 4) throw new IllegalArgumentException("queries must be within [0, 4]");
             if (waypointCount < 0) throw new IllegalArgumentException("waypointCount must be nonnegative");
+        }
+    }
+
+    /** Immutable summary of one player's latest geometry-based attention decision (roadmap
+     * §2.1-E), packaged from components stored when the real facing decision was made —
+     * never rescored on read.
+     * @param tick           the tick the decision was made
+     * @param anchorId       the chosen anchor's stable world-cell ID (row-major)
+     * @param anchor         the chosen anchor cell
+     * @param decision       the commitment decision/switch reason: {@code "new"}, {@code
+     *                       "kept:dwell"}, {@code "kept:within-margin"}, {@code
+     *                       "switched:margin-exceeded"}, {@code "switched:strong-evidence"}
+     *                       or {@code "switched:anchor-invalid"} (the retained anchor's
+     *                       static geometry stopped being valid after movement)
+     * @param score          the chosen anchor's total score
+     * @param evidence       the chosen anchor's bounded belief evidence, in [0, 1]
+     * @param intentSource   which movement intent was used: {@code "route"} (the committed
+     *                       route's next corner), {@code "zone"} (coarse zone projection)
+     *                       or {@code "none"}
+     * @param candidateCount the number of static anchors ranked
+     * @param terms          the chosen anchor's named score components, bounded to
+     *                       {@link #MAX_DETAILS}
+     * @param evidenceLabels the belief behind the chosen anchor's evidence, bounded to
+     *                       {@link #MAX_DETAILS}
+     * @param knownHazards   the player's permitted known hazards used for preference,
+     *                       bounded to {@link #MAX_DETAILS}
+     */
+    public record Attention(int tick, int anchorId, GridPosition anchor, String decision, double score,
+            double evidence, String intentSource, int candidateCount, List<ScoreTerm> terms,
+            List<String> evidenceLabels, List<String> knownHazards) {
+        /** Validates and defensively copies this summary.
+         * @throws NullPointerException if any reference argument is null
+         * @throws IllegalArgumentException if {@code anchorId} or {@code candidateCount} is
+         *         negative, a number is not finite, or a collection exceeds {@link #MAX_DETAILS}
+         */
+        public Attention {
+            Objects.requireNonNull(anchor, "anchor"); Objects.requireNonNull(decision, "decision");
+            Objects.requireNonNull(intentSource, "intentSource"); Objects.requireNonNull(terms, "terms");
+            Objects.requireNonNull(evidenceLabels, "evidenceLabels"); Objects.requireNonNull(knownHazards, "knownHazards");
+            if (anchorId < 0 || candidateCount < 0) throw new IllegalArgumentException("anchorId/candidateCount must be nonnegative");
+            if (!Double.isFinite(score) || !Double.isFinite(evidence)) throw new IllegalArgumentException("score/evidence must be finite");
+            if (terms.size() > MAX_DETAILS || evidenceLabels.size() > MAX_DETAILS || knownHazards.size() > MAX_DETAILS)
+                throw new IllegalArgumentException("details exceed MAX_DETAILS");
+            terms = List.copyOf(terms);
+            evidenceLabels = List.copyOf(evidenceLabels);
+            knownHazards = List.copyOf(knownHazards);
         }
     }
 

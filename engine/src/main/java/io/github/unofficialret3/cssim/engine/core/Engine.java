@@ -1387,7 +1387,8 @@ public final class Engine {
      * cached spatial destination review ({@link SpatialSnapshot#candidates()} and
      * {@link SpatialSnapshot#review()}), read from the tactical driver's retained
      * decision rather than rescored; since 2.1-D also its latest cached route-policy
-     * plan ({@link SpatialSnapshot#routePlan()}).
+     * plan ({@link SpatialSnapshot#routePlan()}); since 2.1-E also its latest stored
+     * attention decision ({@link SpatialSnapshot#attention()}).
      *
      * @return one snapshot per current round player, in round roster order
      * @throws IllegalStateException if this engine is not round-aware, or no round has
@@ -1405,7 +1406,8 @@ public final class Engine {
                     assembly.tactical().attentionZone(player.id()), assembly.look().attentionAnchor(player.id()),
                     assembly.tactical().spatialCandidatesFor(player.id()),
                     assembly.tactical().spatialReviewFor(player.id()),
-                    assembly.tactical().routePlanFor(player.id())));
+                    assembly.tactical().routePlanFor(player.id()),
+                    assembly.look().attentionSnapshot(player.id())));
         }
         return List.copyOf(result);
     }

@@ -4851,3 +4851,33 @@ tests once retuned), and `GameplanPhaseExecutor.buildView`/`MidRoundCaller` were
 independently traced and confirmed to read only decayed belief state, never live enemy
 position, so the shift is exactly what changing RNG consumption order is documented to do
 — nothing more.
+
+## 2026-09-28 — §2.1-E facing: anchor identity persists across movement, the dwell lock does not
+
+**Decision:** `GeometryFacingPlanner` now keys attention on a stable world-cell anchor ID
+(row-major, equal to `SpatialAtlas.cellId`) and keeps a retained anchor across observer
+cell changes while it stays statically visible and within range, protected by the
+existing `SWITCH_MARGIN`. The `MIN_DWELL_TICKS` lock (and its `STRONG_EVIDENCE`
+interrupt) keeps its pre-§2.1-E scope: it applies only while the observer is still in
+the cell the anchor was selected from. Smoke preference reads a per-player
+`HazardKnowledge` snapshot (own-team smokes; enemy smokes only after actual prior-cone +
+LOS observation while not fully blind, retained 30 ticks after the last sighting); live
+blockers stay the only input to observation credit, teammate coverage and detection.
+Fire is no longer a facing preference input at all (its capability gate has not passed).
+The candidate set is now each observer cell's nearest corner per angular bin plus the
+static atlas's directional approach anchors; the pre-§2.1-E "farthest open sample" filler
+for bins with no corner is gone (the atlas approaches supply the open directions, from
+the same static features position evaluation scores).
+
+**Alternatives:** Carry the dwell lock across movement too (the literal reading of
+"preserve dwell across cell changes"); keep resetting attention on every cell change.
+
+**Rationale:** Measured on the frozen active-map fixtures (Task 5 report,
+`docs/j/spatial-2-1/task-5-facing/`): carrying the dwell lock across movement raised
+back-turn kills (victim facing >135° from its killer) to 14.5% over 28 BO1s, against
+12.5% before §2.1-E and 12.7% for the adopted variant on the same 28 seeds (≈2.5 SE);
+scoping the lock to the selection cell keeps the rate at the pre-change level (56 BO1s:
+12.8% before vs 13.1% after, within noise) while keeping anchor identity. The dwell constant's own purpose was always stationary
+oscillation. Fire preference was removed rather than filtered because the only permitted
+source for it would be observation, and the capability gate keeps fire preference
+disabled regardless; route policy already treats fire the same way.

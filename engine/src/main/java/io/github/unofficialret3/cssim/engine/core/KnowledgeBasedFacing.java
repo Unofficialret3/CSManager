@@ -1,10 +1,12 @@
 package io.github.unofficialret3.cssim.engine.core;
 
 import io.github.unofficialret3.cssim.engine.map.GridMap;
-import io.github.unofficialret3.cssim.engine.map.PathHazard;
+import io.github.unofficialret3.cssim.engine.map.GridPosition;
 import io.github.unofficialret3.cssim.engine.map.Position;
 import io.github.unofficialret3.cssim.engine.map.SightBlocker;
+import io.github.unofficialret3.cssim.engine.map.SightCone;
 import io.github.unofficialret3.cssim.engine.map.ZoneId;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +29,14 @@ import java.util.Optional;
  * then call {@link #attachSimulator(RoundSimulator)} once before the first tick. Calling
  * {@link #facingDegrees} or {@link #advanceOneTick} before attaching falls back to the
  * wrapped driver's facing untouched — enough to not crash, not meant to be relied on.
+ *
+ * <p><b>Hazard knowledge (roadmap §2.1-E).</b> Each tick, before ranking attention, every
+ * living player's permitted {@link HazardKnowledge} is refreshed from its own team's
+ * active smokes and from enemy smokes it actually observed through its prior (pre-turn)
+ * facing cone and authoritative line of sight while not fully blind. Only that snapshot
+ * feeds smoke <em>preference</em>; the round's live blockers still govern observation
+ * credit, teammate coverage and — in {@link RoundSimulator} — every detection and combat
+ * check. Fire is never a preference input (its capability gate has not passed).
  */
 public final class KnowledgeBasedFacing implements RoundDriver {
 
@@ -38,10 +48,16 @@ public final class KnowledgeBasedFacing implements RoundDriver {
      */
     static final double TURN_DEGREES_PER_SECOND = 360.0;
 
+    /** The same 90° cone {@link RoundSimulator} uses for sight; observation of a hazard
+     *  uses exactly the cone real detection uses. */
+    private static final double SIGHT_FIELD_OF_VIEW_DEGREES = 90.0;
+
     private final RoundDriver wrapped;
     private final List<Player> players;
     private final Map<PlayerId, Double> facing = new LinkedHashMap<>();
     private final GeometryFacingPlanner planner;
+    private final GridMap map;
+    private final Map<PlayerId, HazardKnowledge> knowledge = new LinkedHashMap<>();
     private RoundSimulator simulator;
 
     /**
@@ -56,9 +72,11 @@ public final class KnowledgeBasedFacing implements RoundDriver {
     public KnowledgeBasedFacing(RoundDriver wrapped, GridMap map, List<Player> players) {
         this.wrapped = wrapped;
         this.players = players;
+        this.map = map;
         planner = new GeometryFacingPlanner(map, players);
         for (Player player : players) {
             facing.put(player.id(), 0.0);
+            knowledge.put(player.id(), HazardKnowledge.NONE);
         }
     }
 
@@ -99,8 +117,33 @@ public final class KnowledgeBasedFacing implements RoundDriver {
      * @param playerId round player
      * @return the retained attention anchor cell, if one has been selected yet
      */
-    Optional<io.github.unofficialret3.cssim.engine.map.GridPosition> attentionAnchor(PlayerId playerId) {
+    Optional<GridPosition> attentionAnchor(PlayerId playerId) {
         return planner.attentionAnchor(playerId);
+    }
+
+    /** Returns the planner's latest attention decision as an immutable diagnostic snapshot
+     * (roadmap §2.1-E), packaged from stored components without rescoring or RNG — read
+     * only by {@link Engine#spatialSnapshots()}, never by decision code.
+     * @param playerId round player
+     * @return the latest attention decision, absent before the first geometry review
+     */
+    Optional<SpatialSnapshot.Attention> attentionSnapshot(PlayerId playerId) {
+        return planner.attentionSnapshot(playerId);
+    }
+
+    /**
+     * Returns one player's current permitted hazard-preference knowledge (roadmap §2.1-E):
+     * own-team smokes and enemy smokes that player actually observed, as refreshed on the
+     * latest tick. Read-only; the same immutable snapshot the facing preference used.
+     *
+     * @param playerId round player
+     * @return the player's knowledge, {@link HazardKnowledge#NONE} before any hazard is known
+     * @throws IllegalArgumentException if the player is unknown
+     */
+    public HazardKnowledge hazardKnowledge(PlayerId playerId) {
+        HazardKnowledge known = knowledge.get(playerId);
+        if (known == null) throw new IllegalArgumentException("unknown player " + playerId);
+        return known;
     }
 
     /**
@@ -116,12 +159,14 @@ public final class KnowledgeBasedFacing implements RoundDriver {
         Map<PlayerId, Double> snapshot = new LinkedHashMap<>(facing);
         Map<PlayerId, Double> desired = new LinkedHashMap<>();
         List<SightBlocker> liveBlockers = simulator == null ? List.of() : simulator.liveBlockers();
-        List<PathHazard> activeHazards = simulator == null ? List.of() : simulator.activeHazards();
         for (Player player : players) {
             if (!player.alive()) {
                 continue;
             }
-            desired.put(player.id(), desiredFacing(player, snapshot, liveBlockers, activeHazards));
+            if (simulator != null) {
+                knowledge.put(player.id(), refreshKnowledge(player, snapshot.get(player.id()), liveBlockers));
+            }
+            desired.put(player.id(), desiredFacing(player, snapshot, liveBlockers));
         }
         for (Player player : players) {
             if (!player.alive()) continue;
@@ -130,8 +175,7 @@ public final class KnowledgeBasedFacing implements RoundDriver {
         }
     }
 
-    private double desiredFacing(Player player, Map<PlayerId, Double> snapshot,
-            List<SightBlocker> liveBlockers, List<PathHazard> activeHazards) {
+    private double desiredFacing(Player player, Map<PlayerId, Double> snapshot, List<SightBlocker> liveBlockers) {
         if (simulator == null) {
             return wrapped.facingDegrees(player.id());
         }
@@ -142,7 +186,72 @@ public final class KnowledgeBasedFacing implements RoundDriver {
         }
         return planner.desiredFacing(player, players, simulator.beliefStateOf(player.id()),
                 wrapped.attentionZone(player.id()), snapshot, simulator.currentTick(),
-                wrapped.facingDegrees(player.id()), liveBlockers, activeHazards);
+                wrapped.facingDegrees(player.id()), liveBlockers, knowledge.get(player.id()));
+    }
+
+    /**
+     * Rebuilds one player's permitted hazard knowledge for this tick: own-team active
+     * smokes are known outright; an enemy smoke is (re)confirmed only if the player is not
+     * fully blind and either stands inside it or has its center inside the prior facing
+     * cone with authoritative line of sight through every <em>other</em> live blocker.
+     * Previously observed enemy smokes are kept until their declared retention expires,
+     * or dropped early when the player now observes their center clear. No RNG.
+     */
+    private HazardKnowledge refreshKnowledge(Player player, double priorFacing, List<SightBlocker> liveBlockers) {
+        int now = simulator.currentTick();
+        HazardKnowledge previous = knowledge.get(player.id());
+        List<RoundSimulator.ActiveSmoke> own = simulator.activeSmokesThrownBy(player.side());
+        List<RoundSimulator.ActiveSmoke> enemy = simulator.activeSmokesThrownBy(player.side() == Side.T ? Side.CT : Side.T);
+        if (own.isEmpty() && enemy.isEmpty() && previous.smokes().isEmpty()) return HazardKnowledge.NONE;
+        List<HazardKnowledge.KnownSmoke> next = new ArrayList<>();
+        for (RoundSimulator.ActiveSmoke active : own) {
+            TeamSmoke smoke = active.snapshot();
+            next.add(new HazardKnowledge.KnownSmoke(smoke.throwId(), HazardKnowledge.Source.OWN_TEAM, smoke.center(),
+                    smoke.radiusCells(), since(previous, smoke.throwId(), HazardKnowledge.Source.OWN_TEAM, now), now,
+                    now + smoke.activeTicksLeft()));
+        }
+        boolean canObserve = !player.isFullyBlind(now);
+        Position origin = player.mover().position();
+        GridPosition here = map.gridPositionOf(origin);
+        SightCone cone = new SightCone(priorFacing, SIGHT_FIELD_OF_VIEW_DEGREES);
+        List<Integer> confirmed = new ArrayList<>();
+        for (RoundSimulator.ActiveSmoke active : enemy) {
+            TeamSmoke smoke = active.snapshot();
+            if (!canObserve) continue;
+            boolean observed = smoke.covers(here) || cone.isVisible(map, origin, map.cellCenter(smoke.center()),
+                    without(liveBlockers, active.cloud()));
+            if (!observed) continue;
+            confirmed.add(smoke.throwId());
+            next.add(new HazardKnowledge.KnownSmoke(smoke.throwId(), HazardKnowledge.Source.OBSERVED, smoke.center(),
+                    smoke.radiusCells(), since(previous, smoke.throwId(), HazardKnowledge.Source.OBSERVED, now), now,
+                    now + HazardKnowledge.OBSERVED_SMOKE_RETENTION_TICKS));
+        }
+        for (HazardKnowledge.KnownSmoke old : previous.smokes()) {
+            if (old.source() != HazardKnowledge.Source.OBSERVED || confirmed.contains(old.throwId())
+                    || old.expiresTick() <= now) continue;
+            boolean stillThere = false;
+            for (RoundSimulator.ActiveSmoke active : enemy) if (active.snapshot().throwId() == old.throwId()) stillThere = true;
+            // Seeing the remembered center clear (no longer inside any live cloud) is itself an observation.
+            if (!stillThere && canObserve && cone.isVisible(map, origin, map.cellCenter(old.center()), liveBlockers)) continue;
+            next.add(old);
+        }
+        next.sort(java.util.Comparator.comparing(HazardKnowledge.KnownSmoke::source)
+                .thenComparingInt(HazardKnowledge.KnownSmoke::throwId));
+        return next.isEmpty() ? HazardKnowledge.NONE : new HazardKnowledge(next);
+    }
+
+    /** First tick this exact smoke entered the player's knowledge through the same source. */
+    private static int since(HazardKnowledge previous, int throwId, HazardKnowledge.Source source, int now) {
+        for (HazardKnowledge.KnownSmoke smoke : previous.smokes())
+            if (smoke.throwId() == throwId && smoke.source() == source) return smoke.sinceTick();
+        return now;
+    }
+
+    /** The live blockers minus one physical cloud (identity), so a cloud never hides its own center. */
+    private static List<SightBlocker> without(List<SightBlocker> blockers, SightBlocker excluded) {
+        List<SightBlocker> result = new ArrayList<>(blockers.size());
+        for (SightBlocker blocker : blockers) if (blocker != excluded) result.add(blocker);
+        return result;
     }
 
     private Player playerById(PlayerId id) {

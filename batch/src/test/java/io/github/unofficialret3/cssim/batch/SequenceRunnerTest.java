@@ -63,7 +63,7 @@ class SequenceRunnerTest {
         Scenario scenario = scenarioWithCtObservingIgl();
         var starting = SiteCommitmentTendency.initial(Side.T, scenario.map().mapId());
 
-        // Seed 22 (round index 1 of this call) is a known-reproducible hit against the
+        // Seed 24 (round index 1 of this call) is a known-reproducible hit against the
         // scenarioWithCtObservingIgl fixture exactly as written above (team A's bundled
         // default attributes and team B's all-50/AVERAGE attributes both included) - it
         // produces a real BombPlanted(A_SITE) observation, guaranteeing the "present"
@@ -73,9 +73,11 @@ class SequenceRunnerTest {
         // prior hit 31 became a miss. The pre-change baseline hit 6/200 seeds, so the
         // plant rate did not collapse. Re-tuned again for roadmap §2.1-D route policy: the
         // same search now hits 22/25/74/85/96/113/118/127/130/153/174/196, 59 a miss;
-        // 12/200, so the plant rate did not collapse either.)
-        var report = SequenceRunner.run(scenario, starting, 2, 21L);
-        assertTrue(report.rounds().get(1).observedSite().isPresent(), "seed 22 must exercise the observed branch");
+        // 12/200, so the plant rate did not collapse either. Re-tuned again for roadmap §2.1-E
+        // route-aware facing: the same search now hits 6/11/24/31/38/67/72/85/92/99/113/117/
+        // 136/160/174/176/179/185/193/198/200, 22 a miss; 21/200.)
+        var report = SequenceRunner.run(scenario, starting, 2, 23L);
+        assertTrue(report.rounds().get(1).observedSite().isPresent(), "seed 24 must exercise the observed branch");
 
         SiteCommitmentTendency previous = starting;
         for (var round : report.rounds()) {
@@ -103,14 +105,15 @@ class SequenceRunnerTest {
         // reproducible timeline" comment. (Re-tuned once already, for Task 24's dead-IGL
         // relay draw shifting the RNG-consumption order; the prior known-hit seeds were
         // 31 and 104; re-tuned again for roadmap §2.1-C spatial destination realization,
-        // from 122/178 to 59/72, and for roadmap §2.1-D route policy to 22/25.) Re-run the
-        // search if this fixture, or engine combat/AI, changes.
-        var first = SequenceRunner.run(scenario, starting, 1, 22L);
-        assertTrue(first.rounds().get(0).observedSite().isPresent(), "seed 22 must produce a real observation");
+        // from 122/178 to 59/72, for roadmap §2.1-D route policy to 22/25, and for roadmap
+        // §2.1-E route-aware facing to 24/31.) Re-run the search if this fixture, or engine
+        // combat/AI, changes.
+        var first = SequenceRunner.run(scenario, starting, 1, 24L);
+        assertTrue(first.rounds().get(0).observedSite().isPresent(), "seed 24 must produce a real observation");
         assertEquals(0, first.finalTendency().lastUpdatedRound());
 
-        var second = SequenceRunner.run(scenario, first.finalTendency(), 1, 25L);
-        assertTrue(second.rounds().get(0).observedSite().isPresent(), "seed 25 must produce a real observation");
+        var second = SequenceRunner.run(scenario, first.finalTendency(), 1, 31L);
+        assertTrue(second.rounds().get(0).observedSite().isPresent(), "seed 31 must produce a real observation");
         assertEquals(1, second.finalTendency().lastUpdatedRound(),
                 "round index must continue from the prior run's lastUpdatedRound, not reset to this run's own loop-local index");
     }
@@ -158,20 +161,21 @@ class SequenceRunnerTest {
      *  replays and folds in as a second, independent-looking observation. Flagged by
      *  P9b's final review as the one real seed-related hazard (distinct from the
      *  correlation concern that review measured and cleared).
-     *  <p>Seed 74 is a known-reproducible A_SITE hit against the scenarioWithCtObservingIgl
+     *  <p>Seed 72 is a known-reproducible A_SITE hit against the scenarioWithCtObservingIgl
      *  fixture exactly as written above - found via the same one-time seed search as this
      *  file's other tests. (Re-tuned for Task 24's dead-IGL relay draw shifting the
      *  RNG-consumption order, 31 -> 33, and again for roadmap §2.1-C spatial destination
-     *  realization, 33 -> 77, and for roadmap §2.1-D route policy, 77 -> 74.) Re-run the search if this fixture, or engine combat/AI,
+     *  realization, 33 -> 77, for roadmap §2.1-D route policy, 77 -> 74, and for roadmap
+     *  §2.1-E route-aware facing, 74 -> 72.) Re-run the search if this fixture, or engine combat/AI,
      *  changes. */
     @Test
     void overlappingSeedRangesReplayIdenticalRoundsAndDoubleCountTheSameObservation() {
         Scenario scenario = scenarioWithCtObservingIgl();
         var starting = SiteCommitmentTendency.initial(Side.T, scenario.map().mapId());
 
-        var first = SequenceRunner.run(scenario, starting, 1, 74L);
-        assertTrue(first.rounds().get(0).observedSite().isPresent(), "seed 74 must produce a real observation");
-        var overlapping = SequenceRunner.run(scenario, first.finalTendency(), 1, 74L);
+        var first = SequenceRunner.run(scenario, starting, 1, 72L);
+        assertTrue(first.rounds().get(0).observedSite().isPresent(), "seed 72 must produce a real observation");
+        var overlapping = SequenceRunner.run(scenario, first.finalTendency(), 1, 72L);
 
         assertEquals(first.rounds().get(0).observedSite(), overlapping.rounds().get(0).observedSite(),
                 "replaying the identical seed against the identical scenario must reproduce the identical observation");

@@ -189,10 +189,10 @@ class KnowledgeBasedFacingTest {
         List<SightBlocker> staticOnly = List.of(new StaticSightBlocker(map));
         double first = new GeometryFacingPlanner(map, List.of(observerA, hiddenA)).desiredFacing(
                 observerA, List.of(observerA, hiddenA), beliefA, java.util.Optional.empty(), facings, 0, 90,
-                staticOnly, List.of());
+                staticOnly, HazardKnowledge.NONE);
         double second = new GeometryFacingPlanner(map, List.of(observerB, hiddenB)).desiredFacing(
                 observerB, List.of(observerB, hiddenB), beliefB, java.util.Optional.empty(), facings, 0, 90,
-                staticOnly, List.of());
+                staticOnly, HazardKnowledge.NONE);
 
         assertEquals(first, second, 1e-9);
     }
@@ -210,13 +210,13 @@ class KnowledgeBasedFacingTest {
 
         player.applyFlash(0, 50, 0);
         planner.desiredFacing(player, List.of(player), beliefs, java.util.Optional.empty(), facings, 0, 0,
-                staticOnly, List.of());
+                staticOnly, HazardKnowledge.NONE);
         assertTrue(planner.candidatesFrom(observer).stream()
                         .allMatch(c -> planner.lastObservedForTest(player.id(), c.target()) == null),
                 "fully blind at tick 0: nothing in view should earn observation credit");
 
         planner.desiredFacing(player, List.of(player), beliefs, java.util.Optional.empty(), facings, 60, 0,
-                staticOnly, List.of());
+                staticOnly, HazardKnowledge.NONE);
         assertTrue(planner.candidatesFrom(observer).stream()
                         .anyMatch(c -> planner.lastObservedForTest(player.id(), c.target()) != null),
                 "blindness has faded by tick 60: candidates back in view should earn observation credit again");
@@ -239,14 +239,26 @@ class KnowledgeBasedFacingTest {
                 "visible under static geometry alone, but a live smoke cloud now sits between observer and target");
     }
 
-    @Test void burningCandidateDetectedViaActiveHazardNotStaticGeometry() {
-        // Roadmap FACING-prework.md §8: molotov affects relevance/scoring only - it must
-        // never be consulted for visibility (MolotovFire isn't a SightBlocker at all).
-        GridPosition cell = new GridPosition(4, 4);
-        assertFalse(GeometryFacingPlanner.burningForTest(cell, List.of()), "no active hazard: not burning");
-
-        MolotovFire fire = new MolotovFire(cell, 0, 0, 50, 2.0);
-        assertTrue(GeometryFacingPlanner.burningForTest(cell, List.of(fire)));
+    @Test void activeFireNeverChangesFacingPreference() {
+        // Roadmap FACING-prework.md §8 kept molotov out of every visibility computation;
+        // since §2.1-E fire is not a preference input either (its capability gate has not
+        // passed), so even a fire burning on an approach in plain view changes nothing.
+        List<Double> without = new ArrayList<>(), with = new ArrayList<>();
+        for (List<Double> out : List.of(without, with)) {
+            // Two sealed rooms: no combat target ever overrides the geometry-based choice.
+            var f = new Fixture(GridMapLoader.load("""
+                    {"mapId":"two_rooms","cellSize":32,"width":13,"height":5,
+                    "legend":{".":{"walkable":true,"blocksSight":false},"#":{"walkable":false,"blocksSight":true}},
+                    "cells":["......#......","......#......","......#......","......#......","......#......"],
+                    "zoneLegend":{"Z":"ZONE"},"zones":["ZZZZZZZZZZZZZ","ZZZZZZZZZZZZZ","ZZZZZZZZZZZZZ","ZZZZZZZZZZZZZ","ZZZZZZZZZZZZZ"]}
+                    """));
+            var a = f.add(1, Side.T, 0, 2);
+            f.add(2, Side.CT, 12, 2);
+            f.start(5, 42);
+            if (out == with) f.sim.throwMolotov(a.id(), new GridPosition(4, 0));
+            for (int i = 0; i < 40; i++) { f.ticks(1); out.add(f.facing(a)); }
+        }
+        assertEquals(without, with);
     }
 
     @Test void facingKeepsWorkingWithLiveSmokeAndMolotovPresent() {

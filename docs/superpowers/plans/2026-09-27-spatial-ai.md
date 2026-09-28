@@ -1,5 +1,7 @@
 # Spatial AI §2.1 Implementation Plan
 
+Plan as written 2026-09-27; its checkboxes were not maintained. Completion state lives in docs/j/THROUGH-J-COMPLETION.md §2.1.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development. Steps use checkbox syntax for tracking.
 
 **Goal:** Implement and verify THROUGH-J-COMPLETION §2.1 A–F without changing frozen maps or the simulation's information/determinism contracts.

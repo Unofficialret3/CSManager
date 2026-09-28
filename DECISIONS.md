@@ -5051,7 +5051,7 @@ protocol. The original spec's wording "total process peak RSS at most baseline +
 ([spec §Predeclared budget and acceptance](docs/superpowers/specs/2026-09-27-spatial-ai-design.md))
 is interpreted as peak footprint, as recorded on 2026-09-28. (2) The comparison baseline
 is the **pooled** identical-code baseline: all 7 runs of `47c89c7` (4 `rebaseline-47c89c7`
-plus 3 same-session controls), median **272.9 MiB**, so the limit is 400.9 MiB. The earlier
+plus the 3 controls in `docs/j/spatial-2-1/task-6-final/perf/`, not the allocation-session controls), median **272.9 MiB**, so the limit is 400.9 MiB. The earlier
 4-run rebaseline median (279.8 MiB) is superseded: the same code's two sample medians
 differ by 7.4 MiB across sessions (279.8 vs 272.4), so a single small sample is not a
 reliable reference against a thin margin. Pooling all 10 baseline runs (7 plus the 3
@@ -5071,7 +5071,7 @@ baseline max-RSS median 355.2. It is reported only, not the operative metric, pe
 
 **Alternatives:** (a) keep the 279.8 MiB rebaseline as the reference and record a pass by
 2.9 MiB (rejected: it hid a fail under the pooled sample). (b) use the same-session control
-median only (rejected: retained runs of the same code range from 270.4 to 290.8 across sessions,
+median only (rejected: retained runs of the same code range from 266.1 to 290.8 across sessions,
 so it is equally sample-dependent; for reference the final median is +75.8 MiB against it,
 also a pass). (c) accept the `89799d9` fail through an explicit scope decision (not
 chosen: an optimization path was available and within the option (b) lever already on
@@ -5104,8 +5104,7 @@ overall share of kills from outside the view cone is unchanged (40.8% vs 40.6%).
 that matters for survival needs turn-time or round/win-outcome data, which gate 4's
 opening-victim/angle measurement is to provide. Evidence:
 `docs/j/spatial-2-1/task-5-facing/trace2-investigation/README.md` (finding 3) and the two
-2026-09-28 §2.1-E correction notes above. (2) **The 11 exploded rounds with two or more
-living CTs that never came within 6 cells of the bomb** (final code, seven frozen BO1s,
+2026-09-28 §2.1-E correction notes above. (2) **The 11 exploded rounds with at least 2 CTs alive at plant and none approaching within 6 cells of the bomb (the probe does not separate holds from late rotations or deaths)** (final code, seven frozen BO1s,
 down from 62 at `47c89c7`). Most first post-plant actions keep a pre-plant team call, which
 is team-call/action-selection scope, not spatial realization; a few are late rotations.
 Not root-caused. Evidence: `docs/j/spatial-2-1/task-6-final/README.md` (active-map
@@ -5119,7 +5118,7 @@ term weights in `SpatialProfile`; `TacticalAi.DEFUSE_SAFETY_MARGIN_TICKS`;
 `SpatialEvaluator.SWITCH_MARGIN` and `SpatialEvaluator.REPOSITION_STICKY_MARGIN`, the
 `RoutePolicy` norm and detour constants (`RISK_RANGE_NORM_CELLS`, `RISK_SECTOR_NORM`,
 `MAX_DETOUR_FACTOR`, `MAX_DETOUR_SLACK_CELLS`, `MIN_RISK_REDUCTION`), and the belief-route
-and horizon constants in `GeometryFacingPlanner`. (`GeometryFacingPlanner.SMOKE_DISCOUNT`
+and horizon constants in `GeometryFacingPlanner.MAX_BELIEF_ROUTES`, `BELIEF_ROUTE_SEPARATION_DEGREES`, `BELIEF_ROUTE_SLACK_FRACTION`, `BELIEF_ROUTE_MIN_SLACK_CELLS`, `ROUTE_PREVIEW_CELLS`, `MIN_ANCHOR_CELLS` and `UNCHECKED_HORIZON_TICKS`. (`GeometryFacingPlanner.SMOKE_DISCOUNT`
 is also a placeholder but predates §2.1.) These stay at their current values until gate 4
 provides distribution-level evidence; changing them invalidates affected acceptance
 evidence.

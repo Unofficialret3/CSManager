@@ -1,0 +1,12 @@
+Final checks at HEAD d7ad227 (production code identical to 2c3dff0; commits after 2c3dff0 are documentation and evidence only)
+Date: 2026-09-29
+Command: ./gradlew clean test javadoc --rerun-tasks
+Result: BUILD SUCCESSFUL in 2m, 26 actionable tasks: 26 executed, exit code 0
+Tests (from */build/test-results/test/*.xml, summed after the build):
+  engine  1017 tests, 0 failures, 0 errors, 0 skipped
+  batch    102 tests, 0 failures, 0 errors, 0 skipped
+  tools     25 tests, 0 failures, 0 errors, 0 skipped
+  viewer    23 tests, 0 failures, 0 errors, 0 skipped
+  TOTAL   1167 tests, 0 failures, 0 errors, 0 skipped
+Javadoc: 0 warning lines in the build log
+Not covered by this run: Python tools/refstats tests and the opt-in desktop smoke checks (see task-6-final evidence for those).

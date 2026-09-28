@@ -1,3 +1,5 @@
+> **Superseded (historical).** This is a measurement at commit `428a30b`. Its CPU/wall breach was later shown to be measurement contention, and its memory finding was resolved. For the current state see `docs/j/spatial-2-1/task-6-performance-fix/SUMMARY.md` and `docs/j/spatial-2-1/task-6-allocation/README.md`.
+
 # Post-Task-3 performance/budget measurement — 2026-09-27
 
 Measured by the controller (not a subagent) at commit `428a30b` (end of Task 3, before

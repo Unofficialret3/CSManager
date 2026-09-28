@@ -218,8 +218,7 @@ This is an extension of the spatial decision layer, not a wholesale AI replaceme
 (`47c89c7`…`2c3dff0`). **§2.1 implementation readiness is closed as of 2026-09-29; the
 behavioral residuals below are open and routed to gate 4 by explicit scope decision**
 ([DECISIONS.md 2026-09-29](../../DECISIONS.md)): trace 2's facing-direction shift (survival
-significance unknown), the 11 exploded rounds where two or more living CTs held elsewhere
-until detonation, and the uncalibrated placeholder constants. They are not fixed. Closure
+significance unknown), the 11 exploded rounds with at least 2 CTs alive at plant and none approaching within 6 cells of the bomb (the probe does not separate holds from late rotations or deaths), and the uncalibrated placeholder constants. They are not fixed. Closure
 evidence is indexed in [`spatial-2-1/task-6-final/README.md`](spatial-2-1/task-6-final/README.md)
 and, for the memory budget, [`spatial-2-1/task-6-allocation/README.md`](spatial-2-1/task-6-allocation/README.md).
 The `89799d9` peak-footprint result failed the budget and was fixed by `a14f6e8` + `2c3dff0`
@@ -524,9 +523,7 @@ readiness only; they do not close gates 4–6.
   longest no-T wait 42 ticks). All frozen fixtures and 6 active-pool BO3s complete without
   aborts. **Scope note (F2, objective completion / no indefinite safe-position waits):** this
   evidence covers **on-site CTs and stretches with no T alive** only. It does not cover the
-  off-site case: in 11 exploded rounds on the seven frozen BO1s, two or more living CTs held
-  elsewhere (a kept pre-plant call) and never came within 6 cells of the bomb before
-  detonation (for example Map1 round 6: 4 CTs alive, 0 approached, first actions
+  off-site case: 11 exploded rounds with at least 2 CTs alive at plant and none approaching within 6 cells of the bomb (the probe does not separate holds from late rotations or deaths) on the seven frozen BO1s (for example Map1 round 6: 4 CTs alive, 0 approached, first actions
   `Hold(CT_MID)`/`Reposition`, in
   [postplant-ct-final-89799d9.txt](spatial-2-1/task-6-final/active-map/postplant-ct-final-89799d9.txt); see
   [task-6-final/README.md](spatial-2-1/task-6-final/README.md#active-map-post-plant-ct-reaction-seven-frozen-bo1s)).
@@ -538,7 +535,7 @@ readiness only; they do not close gates 4–6.
   for each slice. New behavior may change old hashes; current-version determinism may not.
   *Evidence:* each slice commit added its own no-RNG/diagnostics tests (see A–E). The final
   HEAD evidence is in [task-6-final/README.md § Equivalence](spatial-2-1/task-6-final/README.md#equivalence-at-final-head).
-  The full suite passed (1,165 tests, 2026-09-28; 1,167 tests at `2c3dff0`, 2026-09-29), including `DeterminismTest`,
+  The full suite passed (1,165 tests, 2026-09-28; 1,167 tests, 2026-09-29, retained in [final-checks.txt](spatial-2-1/task-6-allocation/final-checks.txt) at HEAD `d7ad227`, production code identical to `2c3dff0`), including `DeterminismTest`,
   `FullMatchReplayTest`, `BatchRunnerTest` (serial == parallel) and `SpatialDiagnosticsTest`.
   Fresh-JVM cold orders, including fully reversed, reproduce the warm hashes for all 8
   fixtures ([cold-order.txt](spatial-2-1/task-6-final/equivalence/cold-order.txt)). On 6
@@ -576,8 +573,8 @@ readiness only; they do not close gates 4–6.
   (Task-3-era recheck, before and after the cold-load fix).
   **Behavioral residuals, open and routed to gate 4 by explicit scope decision** (recorded in
   [DECISIONS.md 2026-09-29](../../DECISIONS.md); see also gate 4's checklist):
-  1. **Post-plant residual (not root-caused).** In 11 exploded rounds, ≥2 living CTs never
-     came within 6 cells of the bomb. Most first post-plant actions keep a pre-plant team
+  1. **Post-plant residual (not root-caused).** The 11 exploded rounds with at least 2 CTs alive at plant and none approaching within 6 cells of the bomb (the probe does not separate holds from late rotations or deaths).
+     Most first post-plant actions keep a pre-plant team
      call (hold the other site's T entry, `CT_MID`, or rotate elsewhere). That is
      team-call/action-selection scope, not spatial realization; a few are real rotations that
      arrived too late. See the same README section.
@@ -595,7 +592,7 @@ and human play-feel sign-off to gate 6. Independent gate-3 evidence work may pro
 alongside this work. Offline ML, new personality attributes and background LOD are not
 required to close gate 2.
 
-**Exit evidence status (2026-09-29; the D6 items are unchanged from 2026-09-28):**
+**Exit evidence status (2026-09-29; the atlas, contract, integrated-behavior, controlled-test, equivalence and readable-evidence items are unchanged from 2026-09-28):**
 - Atlas coverage/validation: B, `ce9ba35`, `Map1To7SpatialAtlasTest`.
 - Artifact and information contracts: A and B, plus the invariance tests under D/E/F.
 - Integrated position/route/facing behavior: C–E (`e1761ea`, `17a5b3e`, `854509f`,
@@ -610,17 +607,16 @@ required to close gate 2.
   +132.0 MiB and is superseded) and [task-6-performance-fix/SUMMARY.md](spatial-2-1/task-6-performance-fix/SUMMARY.md).
 - Behavioral residuals (open, routed to gate 4): F item 4 residuals 1–3.
 
-Final checks at `2c3dff0` (the allocation-reduction final commit, 2026-09-29):
-- `./gradlew clean test javadoc --rerun-tasks`, re-run by the allocation task at `2c3dff0`:
-  1,167 tests (the 1,165 above plus 2 new: `LineOfSightTest` against the original list-based
-  walk, `KnowledgeBasedFacingTest` cache-release equality), 0 failures, 0 javadoc warnings.
-  This result comes from the allocation task's implementer report; the committed
-  [allocation README](spatial-2-1/task-6-allocation/README.md) does not itself retain the
-  test/javadoc console output, so treat these counts as reported, not as a retained log.
+Final checks (2026-09-29; retained in [final-checks.txt](spatial-2-1/task-6-allocation/final-checks.txt), run at HEAD `d7ad227`, whose production code is identical to `2c3dff0`; commits after `2c3dff0` are documentation and evidence only):
+- `./gradlew clean test javadoc --rerun-tasks`: BUILD SUCCESSFUL; 1,167 tests (engine 1017,
+  batch 102, tools 25, viewer 23), 0 failures, 0 errors, 0 skipped; 0 javadoc warning lines.
+  The 1,167 are the 1,165 above plus 2 new: `LineOfSightTest` against the original list-based
+  walk, `KnowledgeBasedFacingTest` cache-release equality. This run did not include the Python
+  `tools/refstats` tests or the opt-in desktop smoke checks; those are covered by the
+  [task-6-final](spatial-2-1/task-6-final/README.md) evidence.
 - Fixture event hashes, ticks, rounds and completion are identical to `89799d9` on all 8
   fixtures ([comparison.txt](spatial-2-1/task-6-allocation/perf/comparison.txt)).
-- Documentation-only commits after `2c3dff0` (this closure update) changed no code and were
-  not re-tested.
+- Documentation-only commits after `2c3dff0` changed no code; the full build above at `d7ad227` covers the identical production code.
 
 Historical, at `d6a8389` plus the Javadoc-only fix (2026-09-28), kept for the record and
 not re-run at `2c3dff0`:
@@ -737,8 +733,8 @@ new policy requires fresh affected behavioral acceptance.
   rate; whether that matters for survival needs turn-time or round/win-outcome data. See the
   [trace-2 investigation](spatial-2-1/task-5-facing/trace2-investigation/README.md).
 - [ ] `revaluatingPathfindingFacing` (routed from §2.1, DECISIONS.md 2026-09-29): investigate
-  the **11 exploded rounds with two or more living CTs that never approached the bomb**
-  (kept pre-plant team calls, not spatial realization; not root-caused), see
+  the **11 exploded rounds with at least 2 CTs alive at plant and none approaching within 6 cells of the bomb (the probe does not separate holds from late rotations or deaths)**
+  (most first post-plant actions keep a pre-plant team call; not root-caused), see
   [task-6-final/README.md](spatial-2-1/task-6-final/README.md#active-map-post-plant-ct-reaction-seven-frozen-bo1s).
   Measure it at distribution level rather than accepting the on-site-only F2 evidence.
 - [ ] `revaluatingPathfindingFacing` (routed from §2.1, DECISIONS.md 2026-09-29): **calibrate
@@ -747,7 +743,7 @@ new policy requires fresh affected behavioral acceptance.
   `SpatialProfile` term weights, `TacticalAi.DEFUSE_SAFETY_MARGIN_TICKS` and
   `HazardKnowledge.OBSERVED_SMOKE_RETENTION_TICKS` (marked placeholder in source), and the
   unmarked hand-picked `SpatialEvaluator.SWITCH_MARGIN`/`REPOSITION_STICKY_MARGIN` and
-  `RoutePolicy` norm/detour constants. Any change invalidates affected confirmation evidence.
+  `RoutePolicy` norm/detour constants, and the belief-route and horizon constants in `GeometryFacingPlanner.MAX_BELIEF_ROUTES`, `BELIEF_ROUTE_SEPARATION_DEGREES`, `BELIEF_ROUTE_SLACK_FRACTION`, `BELIEF_ROUTE_MIN_SLACK_CELLS`, `ROUTE_PREVIEW_CELLS`, `MIN_ANCHOR_CELLS` and `UNCHECKED_HORIZON_TICKS`. Any change invalidates affected confirmation evidence.
 
 Exit evidence: declared gates actually pass, or the user explicitly revises the
 relevant scope/DoD. A completed experiment, rejected weight candidate or unresolved

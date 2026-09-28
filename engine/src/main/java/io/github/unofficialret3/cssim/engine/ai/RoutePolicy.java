@@ -316,6 +316,14 @@ final class RoutePolicy {
         }
     }
 
+    /** Drops the risk-field memo cache. Package-private: only {@link
+     *  TacticalAi#releaseRoundCaches()} calls it, once the round is over. Every field is a
+     *  pure function of its threat key and the immutable atlas, so a later lookup rebuilds
+     *  an identical one (as after an eviction). */
+    void clearRiskFields() {
+        fields.clear();
+    }
+
     /**
      * Returns (building once per threat key, then caching) the exposure field for a
      * permitted threat reference. Without a reference every cell has zero exposure.

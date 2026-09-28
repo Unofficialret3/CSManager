@@ -693,6 +693,21 @@ public final class TacticalAi implements RoundDriver {
     }
 
     /**
+     * Releases this round's static-geometry memo caches (spatial zone indexes and route
+     * risk fields) once the round is over. The engine calls this after it observes the
+     * round end; an ended round's driver is never ticked again, but it stays reachable
+     * from its engine (after the match, for as long as the finished match is kept), so
+     * without this its caches would stay in memory with it. Memory only: both caches
+     * hold pure functions of immutable static data, so any later lookup rebuilds
+     * identical values. Retained decisions, route plans and every other diagnostic are
+     * kept; no RNG is consumed and no decision state changes. Safe to call more than once.
+     */
+    public void releaseRoundCaches() {
+        if (spatialEvaluator != null) spatialEvaluator.clearIndexCache();
+        if (routePolicy != null) routePolicy.clearRiskFields();
+    }
+
+    /**
      * Completes this driver's two-phase construction: supplies the {@link RoundSimulator}
      * that owns this round, so {@link #advanceOneTick} can read combat status and belief
      * state from it (needed for {@link Trade}, {@link Rotate}, {@link Peek}, and the

@@ -455,6 +455,14 @@ final class SpatialEvaluator {
 
     // ---- Static zone index -----------------------------------------------------------
 
+    /** Drops the static zone-index memo cache. Package-private: only {@link
+     *  TacticalAi#releaseRoundCaches()} calls it, once the round is over. Every index is a
+     *  pure function of its key and immutable static data, so a later lookup rebuilds an
+     *  identical one (as after an eviction). */
+    void clearIndexCache() {
+        indexCache.clear();
+    }
+
     /** Returns (building once, then caching) the static index of one zone relative to
      *  one threat reference. Built once per key per evaluator, never per review.
      * @throws IllegalArgumentException if {@code zone} is not in the objective catalog */

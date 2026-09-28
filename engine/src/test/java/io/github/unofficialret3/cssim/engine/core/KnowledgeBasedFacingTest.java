@@ -168,6 +168,20 @@ class KnowledgeBasedFacingTest {
                 new GridPosition(1, 1), candidate.target(), List.of(new StaticSightBlocker(map)))));
     }
 
+    @Test void releasingRoundCachesRecomputesIdenticalCandidates() {
+        GridMap map = cornerMap();
+        var player = new Player(new PlayerId(1), Side.T,
+                new Mover(map, map.cellCenter(new GridPosition(1, 1)), 0), STEADY);
+        var planner = new GeometryFacingPlanner(map, List.of(player));
+        var before = planner.candidatesFrom(new GridPosition(1, 1));
+
+        planner.releaseCaches();
+        var after = planner.candidatesFrom(new GridPosition(1, 1));
+
+        assertNotSame(before, after, "the released cache must actually be rebuilt");
+        assertEquals(before, after, "a rebuilt cache entry must equal the released one");
+    }
+
     @Test void hiddenEnemyPositionCannotAffectGeometryAndBeliefChoice() {
         GridMap map = splitRoom();
         var observerA = new Player(new PlayerId(1), Side.T,

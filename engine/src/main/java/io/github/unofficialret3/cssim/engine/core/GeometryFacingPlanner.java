@@ -478,6 +478,18 @@ final class GeometryFacingPlanner {
                 terms, evidence, hazards));
     }
 
+    /** Drops the static-geometry memo caches (candidates per observer cell, zone distance
+     * fields) once the round is over. Package-private: only {@link
+     * KnowledgeBasedFacing#releaseRoundCaches()} calls it. Both caches are pure functions of
+     * the immutable map and atlas, so any later lookup recomputes identical values; attention
+     * state and the stored decision diagnostics are kept. Memory only: an ended round stays
+     * reachable from its engine, and after the match that pins these caches for as long as
+     * the finished session lives. */
+    void releaseCaches() {
+        candidateCache.clear();
+        routeDistanceCache.clear();
+    }
+
     /** Returns cached static candidates in stable angular order. */
     List<Candidate> candidatesFrom(GridPosition observer) {
         return candidateCache.computeIfAbsent(observer, this::generateCandidates);

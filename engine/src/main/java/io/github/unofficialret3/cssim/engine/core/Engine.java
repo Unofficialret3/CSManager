@@ -734,11 +734,13 @@ public final class Engine {
                 }
                 activeSimulator.advanceOneTick();
                 if (activeAssembly.round().isOver()) {
+                    StandardRound.Assembly ended = activeAssembly;
                     // P2 handles exactly one round; this collapses straight to FINISHED
                     // rather than pausing at ROUND_ENDED, which P9 uses once
                     // AWAITING_ROUND_DECISIONS reopens for a second round.
                     if (repeatedSetup != null) finishRepeatedRound();
                     else roundPhase = MatchPhase.FINISHED;
+                    releaseRoundCaches(ended);
                 }
                 return state;
             }
@@ -750,6 +752,17 @@ public final class Engine {
             return state;
         }
         return advanceInternalTick();
+    }
+
+    /** Drops an ended round's static-geometry memo caches (facing candidates and distance
+     * fields, spatial zone indexes, route risk fields). Private: called only right after
+     * this engine observes the round end, when that round's drivers will never tick again.
+     * Memory only — the caches are pure functions of immutable map/atlas data and every
+     * decision, diagnostic and RNG draw is unaffected; it matters because the final
+     * round stays reachable from this engine for as long as the finished match is kept. */
+    private static void releaseRoundCaches(StandardRound.Assembly ended) {
+        ended.look().releaseRoundCaches();
+        ended.tactical().releaseRoundCaches();
     }
 
     /**

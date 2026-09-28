@@ -112,6 +112,14 @@ public final class KnowledgeBasedFacing implements RoundDriver {
         return wrapped.attentionZone(playerId);
     }
 
+    /** Releases the facing planner's static-geometry memo caches once this round is over
+     * (see {@code GeometryFacingPlanner.releaseCaches}). Package-private: only {@link Engine}
+     * calls it, after observing the round end. Memory only — never changes a facing, a
+     * diagnostic or RNG use. */
+    void releaseRoundCaches() {
+        planner.releaseCaches();
+    }
+
     /** Returns the geometry-based planner's currently retained approach anchor cell,
      * without rescoring — a read-only diagnostic accessor (roadmap 2.1 §A) for {@link
      * SpatialSnapshot}. Never consulted by decision code.

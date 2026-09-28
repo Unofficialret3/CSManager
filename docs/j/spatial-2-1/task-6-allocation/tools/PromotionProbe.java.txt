@@ -1,0 +1,32 @@
+package io.github.unofficialret3.cssim.batch;
+
+import java.lang.management.ManagementFactory;
+
+/** Scratch probe (not production): cold-loads the active pool, then optionally plays fixture
+ * indices given as args, then allocates short-lived filler so a young GC empties eden, prints
+ * tenured occupancy and sleeps so an external `jcmd GC.class_histogram -all` sees (almost) only
+ * promoted objects. Read-only use of public/package APIs; no engine state is modified. */
+public final class PromotionProbe {
+    private PromotionProbe() { }
+    static volatile Object sink;
+    public static void main(String[] args) throws Exception {
+        var inputs = MatchInputs.load("", 1);
+        report("after-load");
+        for (String a : args) {
+            int index = Integer.parseInt(a);
+            var s = SpatialAcceptance.fixture(inputs, index, 210100L + index);
+            while (!s.engine().isFinished()) s.advance(2000, true);
+            s = null;
+            report("after-fixture-" + index);
+        }
+        for (int i = 0; i < 400_000; i++) sink = new byte[1024];  // ~400 MB of 1-tick garbage: >= 2 young GCs
+        sink = null;
+        report("after-flush");
+        System.out.println("READY"); System.out.flush();
+        Thread.sleep(Long.parseLong(System.getProperty("probe.sleep", "8000")));
+    }
+    private static void report(String label) {
+        for (var p : ManagementFactory.getMemoryPoolMXBeans())
+            if (p.getName().contains("Tenured")) System.out.printf("%s tenured=%.1f MiB%n", label, p.getUsage().getUsed() / 1048576.0);
+    }
+}

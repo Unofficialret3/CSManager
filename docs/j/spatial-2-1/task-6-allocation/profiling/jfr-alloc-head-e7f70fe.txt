@@ -1,0 +1,221 @@
+total sampled allocation weight 315544 MiB (25420 samples)
+-- innermost project frame (MiB, %)
+   121412  38.5%  io/github/unofficialret3/cssim/engine/map/LineOfSight.bresenhamLine:97
+    75907  24.1%  io/github/unofficialret3/cssim/engine/map/LineOfSight.isBlockedByAny:63
+    11504   3.6%  io/github/unofficialret3/cssim/engine/map/LineOfSight.isVisible:52
+    11058   3.5%  io/github/unofficialret3/cssim/engine/map/SightCone.isVisible:68
+     8626   2.7%  io/github/unofficialret3/cssim/engine/map/LineOfSight.isVisible:53
+     7064   2.2%  io/github/unofficialret3/cssim/engine/map/analysis/SpatialAtlas.approaches:202
+     6137   1.9%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.score:286
+     5680   1.8%  io/github/unofficialret3/cssim/engine/map/Pathfinder.findPath:136
+     4920   1.6%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.generateCandidates:493
+     4577   1.5%  io/github/unofficialret3/cssim/engine/map/GridMap.gridPositionOf:335
+     4306   1.4%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.teammateCovers:424
+     3730   1.2%  io/github/unofficialret3/cssim/engine/map/GridMap.cellCenter:320
+     3599   1.1%  io/github/unofficialret3/cssim/engine/map/Pathfinder.findPath:142
+     3408   1.1%  io/github/unofficialret3/cssim/engine/map/Pathfinder.findPath:141
+     2696   0.9%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.generateCandidates:487
+     2074   0.7%  io/github/unofficialret3/cssim/engine/map/analysis/SpatialAtlas.approaches:205
+     2011   0.6%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.score:277
+     1520   0.5%  io/github/unofficialret3/cssim/engine/map/Pathfinder.findPath:186
+     1465   0.5%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.score:265
+     1444   0.5%  io/github/unofficialret3/cssim/engine/map/Pathfinder.findPath:140
+     1367   0.4%  io/github/unofficialret3/cssim/engine/map/analysis/SpatialAtlas.cell:129
+     1239   0.4%  io/github/unofficialret3/cssim/engine/core/RoundSimulator.advanceCombat:661
+     1217   0.4%  io/github/unofficialret3/cssim/engine/ai/SpatialEvaluator$Scored.<init>:186
+     1187   0.4%  io/github/unofficialret3/cssim/engine/map/Mover.remainingRoute:125
+     1169   0.4%  io/github/unofficialret3/cssim/engine/core/RoundState.players:104
+     1108   0.4%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.credit:229
+     1051   0.3%  io/github/unofficialret3/cssim/engine/core/RoundSimulator.sees:627
+     1045   0.3%  io/github/unofficialret3/cssim/engine/ai/GameplanPhaseExecutor.playerById:414
+     1032   0.3%  io/github/unofficialret3/cssim/engine/map/Pathfinder.extraCostAt:204
+      884   0.3%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.score:282
+      849   0.3%  io/github/unofficialret3/cssim/engine/ai/SpatialEvaluator.score:289
+      827   0.3%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.candidate:548
+      777   0.2%  io/github/unofficialret3/cssim/engine/map/GridMap.walkableCellsInZoneAuthoredOnly:160
+      739   0.2%  io/github/unofficialret3/cssim/engine/map/Pathfinder.walkableNeighbors:82
+      674   0.2%  io/github/unofficialret3/cssim/engine/ai/RoutePolicy.riskField:333
+      674   0.2%  io/github/unofficialret3/cssim/engine/core/SpatialSnapshot$Candidate.<init>:206
+      660   0.2%  io/github/unofficialret3/cssim/engine/core/KnowledgeBasedFacing.advanceOneTick:171
+      636   0.2%  io/github/unofficialret3/cssim/engine/map/analysis/SpatialDiscovery.addCandidate:117
+      584   0.2%  io/github/unofficialret3/cssim/engine/map/analysis/SpatialAtlas.approaches:195
+      573   0.2%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.generateCandidates:497
+      565   0.2%  io/github/unofficialret3/cssim/engine/ai/TacticalAi.recordDecision:1783
+      551   0.2%  io/github/unofficialret3/cssim/engine/core/RoundSimulator.advanceCombat:663
+      548   0.2%  io/github/unofficialret3/cssim/engine/core/RoundSimulator.refreshOwnTeamHazardKnowledge:433
+      499   0.2%  io/github/unofficialret3/cssim/engine/map/analysis/SpatialDiscovery.discover:78
+      480   0.2%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.beliefRoutes:377
+      401   0.1%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.beliefRoutes:343
+      390   0.1%  io/github/unofficialret3/cssim/engine/core/RoundState.startDefuse:217
+      388   0.1%  io/github/unofficialret3/cssim/engine/core/KnowledgeBasedFacing.advanceOneTick:176
+      325   0.1%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.lambda$score$0:277
+      278   0.1%  io/github/unofficialret3/cssim/engine/ai/SpatialEvaluator$ZoneIndex.isMember:509
+      265   0.1%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.buildDistanceField:567
+      256   0.1%  io/github/unofficialret3/cssim/engine/core/RoundSimulator.friendlyUtility:357
+      254   0.1%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.buildDistanceField:584
+      243   0.1%  io/github/unofficialret3/cssim/engine/ai/GameplanPhaseExecutor.advanceUtilityReadiness:364
+      191   0.1%  io/github/unofficialret3/cssim/engine/core/RoundSimulator.advanceCombat:662
+      190   0.1%  io/github/unofficialret3/cssim/engine/data/JsonParser.parseNumber:199
+      186   0.1%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.generateCandidates:513
+      186   0.1%  io/github/unofficialret3/cssim/engine/ai/GameplanPhaseExecutor.phaseById:423
+      183   0.1%  io/github/unofficialret3/cssim/engine/core/SpatialSnapshot$Candidate.<init>:205
+      177   0.1%  io/github/unofficialret3/cssim/engine/ai/SpatialEvaluator.score:286
+-- inclusive by project method (MiB, %)
+   315544 100.0%  io/github/unofficialret3/cssim/batch/SpatialAcceptance.main
+   314167  99.6%  io/github/unofficialret3/cssim/batch/MatchSession.advance
+   314167  99.6%  io/github/unofficialret3/cssim/batch/SpatialAcceptance.finish
+   314102  99.5%  io/github/unofficialret3/cssim/engine/core/Engine.advanceOneTick
+   314085  99.5%  io/github/unofficialret3/cssim/engine/core/RoundSimulator.advanceOneTick
+   271639  86.1%  io/github/unofficialret3/cssim/engine/ai/GameplanPhaseExecutor.advanceOneTick
+   269151  85.3%  io/github/unofficialret3/cssim/engine/core/KnowledgeBasedFacing.advanceOneTick
+   217455  68.9%  io/github/unofficialret3/cssim/engine/map/LineOfSight.isVisible
+   213148  67.5%  io/github/unofficialret3/cssim/engine/core/KnowledgeBasedFacing.desiredFacing
+   212811  67.4%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.desiredFacing
+   122680  38.9%  io/github/unofficialret3/cssim/engine/map/SightCone.isVisible
+   121418  38.5%  io/github/unofficialret3/cssim/engine/map/LineOfSight.bresenhamLine
+    94600  30.0%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.candidatesFrom
+    94579  30.0%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.generateCandidates
+    94579  30.0%  GeometryFacingPlanner$$Lambda/0x00007fc0010c1dc8.apply
+    76149  24.1%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.score
+    75907  24.1%  io/github/unofficialret3/cssim/engine/map/LineOfSight.isBlockedByAny
+    64873  20.6%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.teammateCovers
+    53467  16.9%  io/github/unofficialret3/cssim/engine/ai/TacticalAi.advanceOneTick
+    41458  13.1%  io/github/unofficialret3/cssim/engine/core/RoundSimulator.advanceCombat
+    39363  12.5%  io/github/unofficialret3/cssim/engine/core/RoundSimulator.sees
+    37708  12.0%  io/github/unofficialret3/cssim/engine/ai/TacticalAi.execute
+    33427  10.6%  io/github/unofficialret3/cssim/engine/ai/TacticalAi.reviewDestination
+    32745  10.4%  io/github/unofficialret3/cssim/engine/ai/TacticalAi.realize
+    29151   9.2%  io/github/unofficialret3/cssim/engine/ai/TacticalAi.realizeZoneAction
+    28333   9.0%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.credit
+    18677   5.9%  io/github/unofficialret3/cssim/engine/ai/RoutePolicy.plan
+    18677   5.9%  io/github/unofficialret3/cssim/engine/ai/TacticalAi.planRoute
+    16822   5.3%  io/github/unofficialret3/cssim/engine/map/Pathfinder.findPath
+    16757   5.3%  io/github/unofficialret3/cssim/engine/ai/RouteBudget.query
+    16463   5.2%  io/github/unofficialret3/cssim/engine/core/RoundSimulator.lambda$advanceCombat$0
+    16463   5.2%  RoundSimulator$$Lambda/0x00007fc0010c2d10.test
+    14949   4.7%  io/github/unofficialret3/cssim/engine/ai/TacticalAi.chooseAction
+    11614   3.7%  io/github/unofficialret3/cssim/engine/ai/TacticalAi.candidatesFor
+    10842   3.4%  io/github/unofficialret3/cssim/engine/ai/TacticalAi.addUtilityCandidates
+    10635   3.4%  io/github/unofficialret3/cssim/engine/ai/UtilityPlanner.plan
+    10411   3.3%  io/github/unofficialret3/cssim/engine/ai/UtilityPlanner.value
+     9945   3.2%  io/github/unofficialret3/cssim/engine/ai/RoutePolicy.riskField
+     9722   3.1%  io/github/unofficialret3/cssim/engine/map/analysis/SpatialAtlas.approaches
+     9625   3.1%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.routePreviewBearing
+     9445   3.0%  io/github/unofficialret3/cssim/engine/ai/SpatialEvaluator.shortlist
+     9263   2.9%  io/github/unofficialret3/cssim/engine/ai/RoutePolicy.exposureOf
+     6719   2.1%  io/github/unofficialret3/cssim/engine/ai/SpatialEvaluator.score
+     5933   1.9%  io/github/unofficialret3/cssim/engine/ai/RouteBudget.findPath
+     5933   1.9%  io/github/unofficialret3/cssim/engine/ai/TacticalAi.routeQuery
+     5417   1.7%  io/github/unofficialret3/cssim/engine/ai/TacticalAi.pursuePlant
+     4577   1.5%  io/github/unofficialret3/cssim/engine/map/GridMap.gridPositionOf
+     3730   1.2%  io/github/unofficialret3/cssim/engine/map/GridMap.cellCenter
+     3130   1.0%  io/github/unofficialret3/cssim/engine/ai/SpatialEvaluator.support
+     2260   0.7%  io/github/unofficialret3/cssim/engine/ai/TacticalAi.recordDecision
+     2257   0.7%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.retained
+     2238   0.7%  io/github/unofficialret3/cssim/engine/ai/TacticalAi.applyObjectiveDeadline
+     2213   0.7%  io/github/unofficialret3/cssim/engine/ai/TacticalAi.defuseDeadline
+     1899   0.6%  io/github/unofficialret3/cssim/engine/ai/TacticalAi.pursueDefuse
+     1580   0.5%  io/github/unofficialret3/cssim/engine/ai/TacticalAi.pathTo
+     1542   0.5%  io/github/unofficialret3/cssim/engine/map/analysis/SpatialDiscovery.discover
+     1367   0.4%  io/github/unofficialret3/cssim/engine/map/analysis/SpatialAtlas.cell
+     1357   0.4%  io/github/unofficialret3/cssim/engine/core/KnowledgeBasedFacing.refreshObservedKnowledge
+     1329   0.4%  io/github/unofficialret3/cssim/engine/ai/GameplanPhaseExecutor.advanceUtilityReadiness
+     1217   0.4%  io/github/unofficialret3/cssim/engine/ai/SpatialEvaluator$Scored.<init>
+-- by class
+   112858  35.8%  io/github/unofficialret3/cssim/engine/map/GridPosition
+    49972  15.8%  [Ljava/lang/Object;
+    33897  10.7%  java/util/ImmutableCollections$ListItr
+    33565  10.6%  java/util/ArrayList$Itr
+    21997   7.0%  java/util/Collections$UnmodifiableCollection$1
+     7254   2.3%  [I
+     7237   2.3%  [D
+     7064   2.2%  io/github/unofficialret3/cssim/engine/map/analysis/Approach
+     6137   1.9%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner$Choice
+     5504   1.7%  io/github/unofficialret3/cssim/engine/map/SightCone
+     4350   1.4%  java/lang/Double
+     4082   1.3%  [Z
+     3771   1.2%  io/github/unofficialret3/cssim/engine/map/Position
+     2350   0.7%  java/lang/Integer
+     1963   0.6%  java/util/LinkedHashMap$Entry
+-- innermost project frame x class
+    79500  25.2%  io/github/unofficialret3/cssim/engine/map/LineOfSight.bresenhamLine:97  io/github/unofficialret3/cssim/engine/map/GridPosition
+    41912  13.3%  io/github/unofficialret3/cssim/engine/map/LineOfSight.bresenhamLine:97  [Ljava/lang/Object;
+    33622  10.7%  io/github/unofficialret3/cssim/engine/map/LineOfSight.isBlockedByAny:63  java/util/ImmutableCollections$ListItr
+    25558   8.1%  io/github/unofficialret3/cssim/engine/map/LineOfSight.isBlockedByAny:63  java/util/ArrayList$Itr
+    16728   5.3%  io/github/unofficialret3/cssim/engine/map/LineOfSight.isBlockedByAny:63  java/util/Collections$UnmodifiableCollection$1
+    11504   3.6%  io/github/unofficialret3/cssim/engine/map/LineOfSight.isVisible:52  io/github/unofficialret3/cssim/engine/map/GridPosition
+     8626   2.7%  io/github/unofficialret3/cssim/engine/map/LineOfSight.isVisible:53  io/github/unofficialret3/cssim/engine/map/GridPosition
+     7064   2.2%  io/github/unofficialret3/cssim/engine/map/analysis/SpatialAtlas.approaches:202  io/github/unofficialret3/cssim/engine/map/analysis/Approach
+     6137   1.9%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.score:286  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner$Choice
+     5788   1.8%  io/github/unofficialret3/cssim/engine/map/SightCone.isVisible:68  java/util/ArrayList$Itr
+     5674   1.8%  io/github/unofficialret3/cssim/engine/map/Pathfinder.findPath:136  [D
+     5270   1.7%  io/github/unofficialret3/cssim/engine/map/SightCone.isVisible:68  java/util/Collections$UnmodifiableCollection$1
+     4920   1.6%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.generateCandidates:493  io/github/unofficialret3/cssim/engine/map/GridPosition
+     4577   1.5%  io/github/unofficialret3/cssim/engine/map/GridMap.gridPositionOf:335  io/github/unofficialret3/cssim/engine/map/GridPosition
+     4306   1.4%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.teammateCovers:424  io/github/unofficialret3/cssim/engine/map/SightCone
+     3730   1.2%  io/github/unofficialret3/cssim/engine/map/GridMap.cellCenter:320  io/github/unofficialret3/cssim/engine/map/Position
+     3599   1.1%  io/github/unofficialret3/cssim/engine/map/Pathfinder.findPath:142  [I
+     3406   1.1%  io/github/unofficialret3/cssim/engine/map/Pathfinder.findPath:141  [I
+     2608   0.8%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.generateCandidates:487  [Z
+     2011   0.6%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.score:277  java/lang/Double
+     1785   0.6%  io/github/unofficialret3/cssim/engine/map/analysis/SpatialAtlas.approaches:205  [Ljava/lang/Object;
+     1465   0.5%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.score:265  java/util/ArrayList$Itr
+     1441   0.5%  io/github/unofficialret3/cssim/engine/map/Pathfinder.findPath:186  io/github/unofficialret3/cssim/engine/map/Pathfinder$Node
+     1438   0.5%  io/github/unofficialret3/cssim/engine/map/Pathfinder.findPath:140  [Z
+     1367   0.4%  io/github/unofficialret3/cssim/engine/map/analysis/SpatialAtlas.cell:129  io/github/unofficialret3/cssim/engine/map/GridPosition
+     1051   0.3%  io/github/unofficialret3/cssim/engine/core/RoundSimulator.sees:627  io/github/unofficialret3/cssim/engine/map/SightCone
+     1045   0.3%  io/github/unofficialret3/cssim/engine/map/Mover.remainingRoute:125  [Ljava/lang/Object;
+     1032   0.3%  io/github/unofficialret3/cssim/engine/map/Pathfinder.extraCostAt:204  io/github/unofficialret3/cssim/engine/map/GridPosition
+      978   0.3%  io/github/unofficialret3/cssim/engine/core/RoundState.players:104  [Ljava/lang/Object;
+      884   0.3%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.score:282  java/lang/Integer
+      849   0.3%  io/github/unofficialret3/cssim/engine/ai/SpatialEvaluator.score:289  java/lang/Double
+      827   0.3%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.candidate:548  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner$Candidate
+      772   0.2%  io/github/unofficialret3/cssim/engine/ai/SpatialEvaluator$Scored.<init>:186  [Ljava/lang/Object;
+      712   0.2%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.credit:229  java/util/LinkedHashMap$Entry
+      674   0.2%  io/github/unofficialret3/cssim/engine/ai/RoutePolicy.riskField:333  [D
+      647   0.2%  io/github/unofficialret3/cssim/engine/core/SpatialSnapshot$Candidate.<init>:206  java/util/ImmutableCollections$List12
+      641   0.2%  io/github/unofficialret3/cssim/engine/map/Pathfinder.walkableNeighbors:82  io/github/unofficialret3/cssim/engine/map/GridPosition
+      584   0.2%  io/github/unofficialret3/cssim/engine/map/analysis/SpatialAtlas.approaches:195  [Ljava/lang/Object;
+      576   0.2%  io/github/unofficialret3/cssim/engine/core/KnowledgeBasedFacing.advanceOneTick:171  java/lang/Double
+      573   0.2%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.generateCandidates:497  [Ljava/lang/Object;
+      549   0.2%  io/github/unofficialret3/cssim/engine/map/analysis/SpatialDiscovery.addCandidate:117  java/util/LinkedHashMap$Entry
+      548   0.2%  io/github/unofficialret3/cssim/engine/core/RoundSimulator.refreshOwnTeamHazardKnowledge:433  java/util/ArrayList$Itr
+      521   0.2%  io/github/unofficialret3/cssim/engine/core/RoundSimulator.advanceCombat:663  Comparator$$Lambda/0x00007fc001072b60
+      521   0.2%  io/github/unofficialret3/cssim/engine/core/RoundSimulator.advanceCombat:661  java/util/stream/ReferencePipeline$Head
+      499   0.2%  io/github/unofficialret3/cssim/engine/map/analysis/SpatialDiscovery.discover:78  java/lang/Integer
+      472   0.1%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.beliefRoutes:377  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner$BeliefRoutes
+      445   0.1%  io/github/unofficialret3/cssim/engine/ai/GameplanPhaseExecutor.playerById:414  java/util/stream/FindOps$FindSink$OfRef
+      445   0.1%  io/github/unofficialret3/cssim/engine/ai/SpatialEvaluator$Scored.<init>:186  java/util/ImmutableCollections$ListN
+      428   0.1%  io/github/unofficialret3/cssim/engine/map/GridMap.walkableCellsInZoneAuthoredOnly:160  [Ljava/lang/Object;
+      423   0.1%  io/github/unofficialret3/cssim/engine/ai/TacticalAi.recordDecision:1783  io/github/unofficialret3/cssim/engine/core/SpatialSnapshot$ScoreTerm
+      401   0.1%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.beliefRoutes:343  [D
+      398   0.1%  io/github/unofficialret3/cssim/engine/core/RoundSimulator.advanceCombat:661  RoundSimulator$$Lambda/0x00007fc0010c2f70
+      396   0.1%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.credit:229  java/lang/Integer
+      388   0.1%  io/github/unofficialret3/cssim/engine/core/KnowledgeBasedFacing.advanceOneTick:176  java/lang/Double
+      348   0.1%  io/github/unofficialret3/cssim/engine/map/GridMap.walkableCellsInZoneAuthoredOnly:160  io/github/unofficialret3/cssim/engine/map/GridPosition
+      325   0.1%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.lambda$score$0:277  java/lang/Double
+      289   0.1%  io/github/unofficialret3/cssim/engine/core/RoundState.startDefuse:217  [J
+      289   0.1%  io/github/unofficialret3/cssim/engine/map/analysis/SpatialAtlas.approaches:205  java/util/ImmutableCollections$ListN
+      278   0.1%  io/github/unofficialret3/cssim/engine/ai/SpatialEvaluator$ZoneIndex.isMember:509  java/lang/Integer
+      265   0.1%  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.buildDistanceField:567  [D
+-- old-object samples (43) by allocating project frame, class
+    6  io/github/unofficialret3/cssim/engine/core/Engine.advanceInternalTick:767  io/github/unofficialret3/cssim/engine/core/Tick
+    5  io/github/unofficialret3/cssim/engine/data/JsonParser.parseObject:84  java/util/LinkedHashMap$Entry
+    5  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.candidate:548  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner$Candidate
+    4  io/github/unofficialret3/cssim/engine/map/analysis/TravelTimeComputer.compute:75  [D
+    2  io/github/unofficialret3/cssim/engine/map/analysis/SpatialAtlasJson.decode:239  [D
+    2  io/github/unofficialret3/cssim/engine/ai/TacticalAi.recordDecision:1783  io/github/unofficialret3/cssim/engine/core/SpatialSnapshot$ScoreTerm
+    2  io/github/unofficialret3/cssim/engine/core/EventStream.add:41  [Ljava/lang/Object;
+    2  io/github/unofficialret3/cssim/engine/tactics/UtilityObjective.toString:16  java/lang/String
+    2  io/github/unofficialret3/cssim/engine/ai/SpatialEvaluator$ZoneIndex.<init>:495  java/util/LinkedHashMap$Entry
+    2  io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.buildDistanceField:567  [D
+    2  io/github/unofficialret3/cssim/engine/tactics/UtilityObjective.toString:16  [B
+    1  io/github/unofficialret3/cssim/engine/map/analysis/SpatialAtlasJson.decode:182  [I
+    1  io/github/unofficialret3/cssim/engine/map/GridMapLoader.load:90  [Lio/github/unofficialret3/cssim/engine/map/Cell;
+    1  io/github/unofficialret3/cssim/engine/map/analysis/SpatialAtlasJson.decode:208  [I
+    1  io/github/unofficialret3/cssim/engine/map/analysis/SpatialAtlasJson.decode:238  [I
+    1  io/github/unofficialret3/cssim/engine/core/VetoPlanner.recommend:43  java/lang/invoke/MethodType
+    1  io/github/unofficialret3/cssim/engine/economy/EconomyLedger.purchase:292  [B
+    1  io/github/unofficialret3/cssim/engine/core/RoundSimulator.recordTactic:482  io/github/unofficialret3/cssim/engine/core/TacticEvent
+    1  io/github/unofficialret3/cssim/engine/core/RoundSimulator.advanceCombat:714  io/github/unofficialret3/cssim/engine/core/Damage
+    1  io/github/unofficialret3/cssim/engine/ai/RoutePolicy.riskField:333  [D

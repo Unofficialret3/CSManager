@@ -1,0 +1,11 @@
+after-load tenured=28,0 MiB
+after-fixture-0 tenured=38,0 MiB
+after-fixture-0 tenured=39,2 MiB
+after-fixture-0 tenured=40,2 MiB
+after-fixture-0 tenured=41,2 MiB
+after-fixture-1 tenured=46,8 MiB
+after-fixture-1 tenured=47,7 MiB
+after-fixture-1 tenured=48,6 MiB
+after-fixture-1 tenured=49,6 MiB
+after-flush tenured=49,7 MiB
+READY

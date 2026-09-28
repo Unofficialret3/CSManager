@@ -1,0 +1,68 @@
+
+## final-2c3dff0 vs pooled-baseline-47c89c7 (7 runs, earlier sessions)
+fixture      ticks(ref/final)  cpu/tick us ref->final  ratio  wall/tick us ref->final  ratio
+Map1-BO1      14540/14159     239.8 ->   167.3   0.70    231.3 ->   120.0   0.52
+Map2-BO1      12741/13016     247.2 ->   121.1   0.49    242.5 ->   108.3   0.45
+Map3-BO1      14465/19748     204.4 ->   108.3   0.53    201.8 ->   104.6   0.52
+Map4-BO1       9915/17099     233.7 ->   106.6   0.46    227.3 ->   101.4   0.45
+Map5-BO1      16166/14130     189.6 ->    97.6   0.52    188.3 ->    97.1   0.52
+Map6-BO1      15491/8259      183.9 ->   117.0   0.64    183.7 ->   115.3   0.63
+Map7-BO1      19851/12904     181.1 ->    94.0   0.52    180.7 ->    94.7   0.52
+active-BO3    39088/37998     226.9 ->   121.3   0.53    226.6 ->   119.3   0.53
+worst ratio 0.70 (budget 1.35 per fixture)
+
+## final-2c3dff0 vs control-47c89c7 (this session)
+fixture      ticks(ref/final)  cpu/tick us ref->final  ratio  wall/tick us ref->final  ratio
+Map1-BO1      14540/14159     248.1 ->   167.3   0.67    237.1 ->   120.0   0.51
+Map2-BO1      12741/13016     250.2 ->   121.1   0.48    244.5 ->   108.3   0.44
+Map3-BO1      14465/19748     216.5 ->   108.3   0.50    212.7 ->   104.6   0.49
+Map4-BO1       9915/17099     236.8 ->   106.6   0.45    230.1 ->   101.4   0.44
+Map5-BO1      16166/14130     194.1 ->    97.6   0.50    193.1 ->    97.1   0.50
+Map6-BO1      15491/8259      188.6 ->   117.0   0.62    188.9 ->   115.3   0.61
+Map7-BO1      19851/12904     182.1 ->    94.0   0.52    181.9 ->    94.7   0.52
+active-BO3    39088/37998     234.1 ->   121.3   0.52    235.4 ->   119.3   0.51
+worst ratio 0.67 (budget 1.35 per fixture)
+
+## final-2c3dff0 vs previous-final-89799d9
+fixture      ticks(ref/final)  cpu/tick us ref->final  ratio  wall/tick us ref->final  ratio
+Map1-BO1      14159/14159     179.3 ->   167.3   0.93    167.3 ->   120.0   0.72
+Map2-BO1      13016/13016     168.8 ->   121.1   0.72    159.2 ->   108.3   0.68
+Map3-BO1      19748/19748     158.9 ->   108.3   0.68    153.0 ->   104.6   0.68
+Map4-BO1      17099/17099     152.4 ->   106.6   0.70    149.4 ->   101.4   0.68
+Map5-BO1      14130/14130     146.5 ->    97.6   0.67    146.6 ->    97.1   0.66
+Map6-BO1       8259/8259      171.9 ->   117.0   0.68    170.4 ->   115.3   0.68
+Map7-BO1      12904/12904     135.0 ->    94.0   0.70    134.6 ->    94.7   0.70
+active-BO3    37998/37998     174.5 ->   121.3   0.70    172.7 ->   119.3   0.69
+worst ratio 0.93 (budget 1.35 per fixture)
+
+## event hashes / completion, final-2c3dff0 vs previous-final-89799d9 (behavior neutrality)
+Map1-BO1     final=9d75f2c14953 rounds=[24] ticks=[14159] completed=True identical-to-89799d9=True
+Map2-BO1     final=55fbf031c012 rounds=[18] ticks=[13016] completed=True identical-to-89799d9=True
+Map3-BO1     final=c95f5eee0c9d rounds=[35] ticks=[19748] completed=True identical-to-89799d9=True
+Map4-BO1     final=6544cce627ea rounds=[29] ticks=[17099] completed=True identical-to-89799d9=True
+Map5-BO1     final=07d88f321609 rounds=[19] ticks=[14130] completed=True identical-to-89799d9=True
+Map6-BO1     final=93d98d8ccd49 rounds=[19] ticks=[8259] completed=True identical-to-89799d9=True
+Map7-BO1     final=1cd5c0c41dec rounds=[20] ticks=[12904] completed=True identical-to-89799d9=True
+active-BO3   final=09a279b3448a rounds=[65] ticks=[37998] completed=True identical-to-89799d9=True
+all 8 fixtures identical (hash, ticks, rounds, completed): True
+
+## Java heap-pool peak (max heapPoolPeakBytes over each run, MiB)
+pooled-baseline-47c89c7 (7 runs, earlier sessions)   ['203.5', '203.4', '203.4', '203.5', '203.7', '203.4', '203.5']
+control-47c89c7 (this session)                       ['203.4', '203.5', '203.5']
+previous-final-89799d9                               ['290.9', '291.0', '291.0']
+final-2c3dff0                                        ['251.0', '249.6', '250.4']
+
+## memory (MiB)
+pooled-baseline-47c89c7 (7 runs, earlier sessions)   footprint=['283.0', '289.2', '266.1', '276.6', '272.4', '272.9', '270.4'] median=272.9  maxRSS=['309.4', '336.8', '378.0', '326.2', '363.8', '355.2', '372.8'] median=355.2
+control-47c89c7 (this session)                       footprint=['290.8', '288.4', '270.5'] median=288.4  maxRSS=['301.4', '291.4', '376.9'] median=301.4
+previous-final-89799d9                               footprint=['409.9', '404.9', '382.0'] median=404.9  maxRSS=['547.0', '502.9', '492.7'] median=502.9
+final-2c3dff0                                        footprint=['368.1', '364.2', '363.0'] median=364.2  maxRSS=['516.0', '422.9', '549.6'] median=516.0
+
+footprint (budget metric) vs pooled baseline median 272.9: final median 364.2 = +91.3 MiB (budget +128, limit 400.9) -> PASS, margin 36.7 MiB
+  per-run deltas vs pooled: +95.2, +91.3, +90.0
+footprint vs this session control median 288.4: +75.8 MiB (per-run: +79.7, +75.8, +74.6)
+footprint vs pooled 10-run baseline (7 earlier + 3 this session) median 274.7: +89.5 MiB
+max RSS (reported, not the operative metric): final median 516.0, pooled baseline median 355.2 (+160.9), this session control median 301.4 (+214.6)
+final-2c3dff0-run1: cold load cpu 1652 ms, wall 819 ms, java 25.0.1+8-27, jvm ['-Xms512m', '-Xmx2g', '-XX:+UseSerialGC']
+final-2c3dff0-run2: cold load cpu 2092 ms, wall 816 ms, java 25.0.1+8-27, jvm ['-Xms512m', '-Xmx2g', '-XX:+UseSerialGC']
+final-2c3dff0-run3: cold load cpu 2105 ms, wall 750 ms, java 25.0.1+8-27, jvm ['-Xms512m', '-Xmx2g', '-XX:+UseSerialGC']

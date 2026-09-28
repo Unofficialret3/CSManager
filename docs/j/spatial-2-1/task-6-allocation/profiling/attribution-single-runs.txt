@@ -1,0 +1,7 @@
+Single diagnostic runs of the frozen protocol (3 repeats) with -Xlog:gc* added, one per code state,
+taken during development to attribute the effect of each change (NOT budget evidence; see ../perf/).
+state            commit    youngGCs  finalTenuredMiB  footprintMiB  maxRSSMiB  cpu/tick(us)  hashes==reference
+HEAD (before)    e7f70fe       2304            137.2         406.9      376.4           167  True
++LOS stepping    a14f6e8        929            127.7         393.2      436.3           124  True
++cache release   2c3dff0*       923             95.9         347.3      374.1           122  True
+* rel1 was built from the working tree whose production code equals 2c3dff0 (tests were added before commit).

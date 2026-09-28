@@ -1,0 +1,1 @@
+{"coldLoadCpuNanos":2105391000,"coldLoadWallNanos":750314500,"firstSeed":210100,"java":"25.0.1+8-27","jvmArguments":["-Xms512m","-Xmx2g","-XX:+UseSerialGC"],"os":"Mac OS X aarch64","repeats":3,"rss":"Use retained external time output; heap peak is not RSS","schemaVersion":1,"warmupsPerFixture":1}

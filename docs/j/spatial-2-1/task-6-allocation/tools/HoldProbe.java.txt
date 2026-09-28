@@ -1,0 +1,20 @@
+package io.github.unofficialret3.cssim.batch;
+
+/** Scratch probe (not production): cold-loads the active pool, plays one fixture to completion
+ * and keeps its session reachable (as SpatialAcceptance keeps its warmup session), then prints
+ * READY and sleeps so an external live `jcmd GC.class_histogram` shows what one finished session
+ * retains. Read-only use of existing APIs. */
+public final class HoldProbe {
+    private HoldProbe() { }
+    static volatile Object held;
+    public static void main(String[] args) throws Exception {
+        var inputs = MatchInputs.load("", 1);
+        int index = Integer.parseInt(args[0]);
+        var s = SpatialAcceptance.fixture(inputs, index, 210100L + index);
+        while (!s.engine().isFinished()) s.advance(2000, true);
+        held = s;
+        System.out.println("READY"); System.out.flush();
+        Thread.sleep(8000);
+        System.out.println(held.hashCode() != 0);
+    }
+}

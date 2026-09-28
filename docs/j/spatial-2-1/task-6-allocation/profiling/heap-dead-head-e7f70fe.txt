@@ -1,0 +1,17 @@
+live 17.0 MiB, dead 62.4 MiB (skipping ['byte[]']), dead roots 33419
+   19.47 MiB  roots=     8  MatchSession   [double[] 6.16, GeometryFacingPlanner$Candidate 2.25, Tick 2.07, GridPosition 1.49]
+   10.17 MiB  roots= 27209  [Ljava/util/HashMap$Node;[]   [LinkedHashMap$Entry 6.23, [Ljava/util/HashMap$Node;[] 2.08, Double 1.87, String 0.00]
+    7.22 MiB  roots=  1568  int[]   [int[] 7.22]
+    2.52 MiB  roots=     1  ArrayList   [Cell 1.76, ZoneId 0.29, [Lio/github/unofficialret3/cssim/engine/map/Cell;[] 0.27, GameplanSlot 0.04]
+    0.22 MiB  roots=    22  [Ljava/lang/Object;[]   [[Ljava/lang/Object;[] 0.22, Double 0.00]
+    0.08 MiB  roots=  3403  Double   [Double 0.08]
+-- dead bytes retained per field of ['Engine', 'EventStream', 'GeometryFacingPlanner', 'KnowledgeBasedFacing', 'RoundSimulator', 'TacticalAi'] (first-come, MiB)
+    8.15  KnowledgeBasedFacing.planner
+    4.48  EventStream.events
+    3.03  TacticalAi.routePolicy
+    2.65  RoundSimulator.engine
+    1.69  TacticalAi.spatialDecisions
+    0.74  TacticalAi.spatialEvaluator
+    0.59  Engine.economy
+    0.18  Engine.purchaseJournal
+    0.14  Engine.activeSimulator

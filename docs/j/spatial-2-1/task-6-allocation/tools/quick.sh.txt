@@ -1,0 +1,25 @@
+#!/bin/bash
+# usage: quick.sh TAG [REPEATS]  - builds current tree, runs SpatialAcceptance, checks 8 hashes vs reference,
+# reports GC count, final tenured, peak footprint, max RSS.
+set -e
+TAG=$1; R=${2:-1}; cd /Users/marius/IdeaProjects/CSManager
+if [ -z "$NOBUILD" ]; then ./gradlew :batch:installDist -q 2>&1 | grep -v "^$" || true; fi
+rm -rf /tmp/alloc/q-$TAG; if [ -z "$NOBUILD" ]; then rm -rf /tmp/alloc/lib-$TAG; cp -r batch/build/install/batch/lib /tmp/alloc/lib-$TAG; fi
+/usr/bin/time -l java -Xms512m -Xmx2g -XX:+UseSerialGC "-Xlog:gc*:file=/tmp/alloc/q-$TAG.gc.log" -cp "/tmp/alloc/lib-$TAG/*" io.github.unofficialret3.cssim.batch.SpatialAcceptance /tmp/alloc/q-$TAG $R > /tmp/alloc/q-$TAG.out 2> /tmp/alloc/q-$TAG.time
+python3 - "$TAG" <<'PY'
+import json,sys,re
+tag=sys.argv[1]
+ref={r['fixture']:r['eventHash'] for r in json.load(open('/Users/marius/IdeaProjects/CSManager/docs/j/spatial-2-1/task-6-final/perf/final-89799d9-run1/measurements.json'))}
+rows=json.load(open(f'/tmp/alloc/q-{tag}/measurements.json'))
+ok=all(r['eventHash']==ref[r['fixture']] for r in rows) and len({r['fixture'] for r in rows})==8
+print('hashes identical (8 fixtures):',ok)
+for r in rows:
+    if r['eventHash']!=ref[r['fixture']]: print('  MISMATCH',r['fixture'])
+t=open(f'/tmp/alloc/q-{tag}.time').read()
+fp=int(re.search(r'(\d+)\s+peak memory footprint',t).group(1))/1048576; rss=int(re.search(r'(\d+)\s+maximum resident',t).group(1))/1048576
+g=open(f'/tmp/alloc/q-{tag}.gc.log').read()
+n=len(re.findall(r'\] GC\(\d+\) Pause Young \(Allocation Failure\) \d+M',g))
+ten=re.findall(r'Tenured: \d+K\(\d+K\)->(\d+)K',g)
+cpu=sum(r['cpuNanos'] for r in rows)/1e9; ticks=sum(r['ticks'] for r in rows)
+print(f'young GCs {n}  final tenured {int(ten[-1])/1024:.1f} MiB  footprint {fp:.1f} MiB  maxRSS {rss:.1f} MiB  measured cpu {cpu:.1f}s ({cpu/ticks*1e6:.0f} us/tick)')
+PY

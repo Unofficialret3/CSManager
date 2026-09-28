@@ -32,3 +32,9 @@ was 24. Most back-turn kills are information or timing failures, not attention-r
 failures, so permitted-information facing cannot remove them. Doing so would need hidden
 information, an unmodeled reaction, or changes in perception or positioning, which are
 out of this task's scope.
+
+**Correction (trace-2 follow-up):** the files above were produced before a measurement fix. The
+old stepping read every round-ending kill from the next round's respawned players, which carry
+the default 0° facing. Corrected 56-BO1 rates are 12.4% before Task 5 and 13.0% at `4030142`. The
+Map1/Map6 rise holds up on new seeds, and a route-intent ablation explains it; see
+`trace2-investigation/README.md`.

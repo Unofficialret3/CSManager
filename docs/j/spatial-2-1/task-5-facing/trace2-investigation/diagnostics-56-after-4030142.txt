@@ -1,0 +1,135 @@
+# PROVENANCE: FacingBackTurnDiagnosticsTest at 4030142, 56 BO1s: FACING_SEEDS_PER_MAP=8
+# Back-turn kill direction split and exact-axis facing check (trace 2 follow-up)
+# seedsPerMap=8 firstK=0 maps=[1, 2, 3, 4, 5, 6, 7]
+# Back-turn = victim facing >135 deg from killer bearing. Cause as in FacingKillBearingAcceptanceTest.
+# Direction of the killer relative to the victim's previous-tick route-ahead bearing (route's next
+# statically visible corner, as GeometryFacingPlanner previews it): stat = no route (stationary),
+# ahd = within 45 deg, side = 45-135 deg, bhd = beyond 135 deg.
+
+fixture               kills  back | engag st/ah/sd/bh   no_in st/ah/sd/bh   stale st/ah/sd/bh   late st/ah/sd/bh    fresh st/ah/sd/bh   
+Map1-BO1/s210100        173    22 |    1   0   0   1       6   0   2   0       0   0   0   0      10   0   0   2       0   0   0   0    
+Map2-BO1/s210101        129     8 |    1   0   0   1       2   0   0   0       0   0   0   0       2   0   1   1       0   0   0   0    
+Map3-BO1/s210102        224    36 |    2   1   1   0       2   0   7   8       0   0   0   0      12   0   0   3       0   0   0   0    
+Map4-BO1/s210103        209    20 |    0   0   0   2       6   0   0   2       0   0   0   0       4   1   1   4       0   0   0   0    
+Map5-BO1/s210104        133    19 |    2   0   0   4       3   0   2   2       2   0   0   1       3   0   0   0       0   0   0   0    
+Map6-BO1/s210105        150    26 |    2   0   2   0       5   0   0   2       1   0   0   0       6   0   1   4       3   0   0   0    
+Map7-BO1/s210106        148    16 |    0   0   0   0       1   0   0   1       0   0   0   0       9   0   0   4       1   0   0   0    
+Map1-BO1/s211100        172    21 |    2   1   0   0       2   0   0   3       1   0   0   0       8   0   1   3       0   0   0   0    
+Map2-BO1/s211101        152    16 |    0   0   0   0       2   0   1   1       1   0   0   0       9   0   1   1       0   0   0   0    
+Map3-BO1/s211102        131    18 |    4   0   1   0       0   0   0   2       0   0   0   0       8   0   1   2       0   0   0   0    
+Map4-BO1/s211103        167    15 |    1   0   0   3       4   0   0   1       0   0   0   0       4   0   0   2       0   0   0   0    
+Map5-BO1/s211104        135    20 |    2   0   0   4       3   0   3   3       0   0   0   0       4   0   0   1       0   0   0   0    
+Map6-BO1/s211105        167    33 |    1   0   3   0      12   0   0   0       4   0   0   0       7   0   2   1       3   0   0   0    
+Map7-BO1/s211106        158    14 |    1   0   0   0       3   0   2   1       0   0   0   0       4   1   1   1       0   0   0   0    
+Map1-BO1/s212100        124    17 |    0   0   0   0       3   0   1   2       0   0   0   0       8   0   0   3       0   0   0   0    
+Map2-BO1/s212101        158    12 |    2   0   0   2       0   0   0   1       0   0   0   2       2   0   1   2       0   0   0   0    
+Map3-BO1/s212102        140    26 |    4   0   0   0       1   0   6   5       0   0   0   0       7   0   1   1       0   0   0   1    
+Map4-BO1/s212103        132    11 |    0   0   1   0       3   1   0   1       0   0   0   0       1   0   0   3       0   0   0   1    
+Map5-BO1/s212104        107    12 |    1   0   0   3       0   0   1   1       1   0   0   1       1   1   0   1       1   0   0   0    
+Map6-BO1/s212105        168    23 |    0   0   1   1       9   0   0   0       2   0   0   0       6   0   0   2       2   0   0   0    
+Map7-BO1/s212106        171    20 |    0   0   0   0       2   0   0   4       1   1   0   0       9   0   0   3       0   0   0   0    
+Map1-BO1/s213100        209    31 |    4   1   0   0       6   0   0   1       0   0   0   0      18   0   1   0       0   0   0   0    
+Map2-BO1/s213101        152    16 |    0   0   0   2       2   0   0   0       0   0   0   0       4   0   1   7       0   0   0   0    
+Map3-BO1/s213102        148    23 |    1   0   0   0       0   0   6   3       2   0   0   0       8   0   1   1       1   0   0   0    
+Map4-BO1/s213103        176    14 |    0   0   0   0       3   1   0   1       3   0   1   0       1   1   0   3       0   0   0   0    
+Map5-BO1/s213104        198    23 |    2   0   1   2       3   0   0   6       0   0   0   0       3   1   0   4       1   0   0   0    
+Map6-BO1/s213105        171    20 |    0   0   1   0       5   0   0   0       1   0   0   1       7   0   2   1       2   0   0   0    
+Map7-BO1/s213106        149    19 |    0   0   0   2       4   0   0   3       1   0   0   1       6   2   0   0       0   0   0   0    
+Map1-BO1/s214100        154    15 |    2   0   0   0       2   0   1   0       0   0   0   0       8   0   1   1       0   0   0   0    
+Map2-BO1/s214101        154    15 |    0   1   1   0       3   0   0   0       0   0   0   0       4   0   1   5       0   0   0   0    
+Map3-BO1/s214102        154    25 |    6   0   0   0       1   0   3   4       0   0   0   0       7   0   0   4       0   0   0   0    
+Map4-BO1/s214103        157    16 |    0   1   0   2       2   0   0   1       2   0   0   0       2   0   0   4       1   0   0   1    
+Map5-BO1/s214104        156    27 |    2   0   1   0       4   0   1   6       1   0   0   0      10   0   0   2       0   0   0   0    
+Map6-BO1/s214105        113    15 |    1   0   0   0       4   0   0   1       1   0   0   1       2   0   1   2       1   0   1   0    
+Map7-BO1/s214106        204    34 |    1   0   1   0       8   0   0   3       1   0   0   1      15   1   0   2       1   0   0   0    
+Map1-BO1/s215100        161    32 |    4   0   0   0       5   0   3   2       0   0   0   0      11   0   3   2       1   0   0   1    
+Map2-BO1/s215101        168    18 |    2   0   0   1       2   0   1   1       0   0   0   0       8   0   2   1       0   0   0   0    
+Map3-BO1/s215102        159    34 |    2   0   0   0       4   0   7   4       1   0   1   0       5   0   4   4       1   0   0   1    
+Map4-BO1/s215103         92     6 |    0   0   1   1       3   0   0   0       0   0   0   0       1   0   0   0       0   0   0   0    
+Map5-BO1/s215104        162    25 |    2   0   1   3       5   0   2   4       0   0   0   0       5   0   0   3       0   0   0   0    
+Map6-BO1/s215105        169    27 |    1   0   0   1      12   0   0   0       2   0   0   0       4   0   0   4       3   0   0   0    
+Map7-BO1/s215106        151    16 |    0   0   0   1       5   0   2   1       0   0   0   0       4   0   0   3       0   0   0   0    
+Map1-BO1/s216100        208    21 |    1   2   0   0       3   0   1   1       0   0   0   0      10   0   0   3       0   0   0   0    
+Map2-BO1/s216101        166    15 |    0   0   0   0       3   0   1   0       1   0   1   0       5   0   0   3       0   0   0   1    
+Map3-BO1/s216102        143    30 |    5   0   0   0       4   0   3   2       0   0   0   0       9   0   1   5       1   0   0   0    
+Map4-BO1/s216103        180    18 |    0   0   0   0       6   0   1   0       2   0   1   0       5   1   1   1       0   0   0   0    
+Map5-BO1/s216104        142    15 |    1   0   0   2       2   0   3   0       0   0   0   0       2   0   0   2       2   0   0   1    
+Map6-BO1/s216105        139    22 |    0   0   0   0       9   0   0   0       3   0   0   0       6   0   1   3       0   0   0   0    
+Map7-BO1/s216106        264    35 |    2   0   1   0       9   0   0   7       0   0   0   0      10   0   1   4       1   0   0   0    
+Map1-BO1/s217100        146    19 |    2   1   0   0       1   0   0   1       1   0   0   0      10   0   1   1       0   0   0   1    
+Map2-BO1/s217101        153    11 |    1   0   0   0       1   0   1   0       1   0   0   0       6   0   1   0       0   0   0   0    
+Map3-BO1/s217102        235    37 |    3   0   0   0       4   0   2   3       1   0   1   0      17   0   0   4       1   0   0   1    
+Map4-BO1/s217103        137    25 |    1   0   0   2       6   0   0   3       1   0   0   0       3   0   1   7       0   0   0   1    
+Map5-BO1/s217104        167    29 |    0   0   1   2       4   0   1   2       0   0   0   0      15   0   0   3       1   0   0   0    
+Map6-BO1/s217105        153    21 |    0   0   0   1       5   1   0   1       2   0   0   0       3   0   2   4       2   0   0   0    
+Map7-BO1/s217106        133    14 |    0   0   0   0       3   0   1   2       0   0   0   0       6   0   0   1       0   0   0   1    
+TOTAL                  8971  1168 |   72   8  18  43     212   3  65 103      40   1   5   8     364   9  37 138      30   0   1  11    
+
+# Per cause, back-turn kills by direction (stat / ahd / side / bhd):
+engaged  stat=  72 ahd=   8 side=  18 bhd=  43
+no_info  stat= 212 ahd=   3 side=  65 bhd= 103
+stale    stat=  40 ahd=   1 side=   5 bhd=   8
+late     stat= 364 ahd=   9 side=  37 bhd= 138
+fresh    stat=  30 ahd=   0 side=   1 bhd=  11
+
+# none + ahd kills: victim's last attention decision (intent source; chosen anchor within 45 deg of
+# route-ahead?; facing lagging anchor >10 deg?; active terms on the chosen anchor: ev = belief
+# evidence, tm = teammate-coverage discount, smoke = known-smoke discount):
+    1  intent=route anchorAhead=false lagging=false decision=kept:within-margin terms=[ev]
+    1  intent=route anchorAhead=false lagging=false decision=switched:anchor-invalid terms=[ev]
+    1  intent=route anchorAhead=false lagging=true decision=switched:margin-exceeded terms=[]
+
+# none-cause back-turn kills by direction, victim action (previous tick) and last attention intent source:
+    1  ahead      action=Fallback intent=route
+    1  ahead      action=Hold     intent=route
+    1  ahead      action=Plant    intent=route
+   21  behind     action=Fallback intent=route
+    2  behind     action=Hold     intent=none
+    8  behind     action=Hold     intent=route
+   10  behind     action=Peek     intent=route
+    1  behind     action=Plant    intent=route
+    4  behind     action=Push     intent=none
+   54  behind     action=Push     intent=route
+    3  behind     action=Reposition intent=route
+    1  side       action=Defuse   intent=route
+    4  side       action=Fallback intent=route
+   10  side       action=Hold     intent=route
+    3  side       action=Peek     intent=route
+    1  side       action=Push     intent=none
+   45  side       action=Push     intent=route
+    1  side       action=Rotate   intent=route
+    1  stationary action=Defuse   intent=none
+    1  stationary action=Fallback intent=route
+   73  stationary action=Hold     intent=none
+   11  stationary action=Hold     intent=route
+    4  stationary action=Plant    intent=none
+    1  stationary action=Plant    intent=route
+  105  stationary action=Push     intent=none
+    6  stationary action=Push     intent=route
+    6  stationary action=Reposition intent=none
+    2  stationary action=Reposition intent=route
+    2  stationary action=Trade    intent=none
+
+# Exact-axis victim facings over all kills (value: total / no attention snapshot / anchor bearing
+# exactly equal to the facing, i.e. a decided facing):
+    1     0 anchor-differs, no combat target
+  326     0 anchor-differs, tracking a combat target
+  245     0 anchor-exact
+  572     0 total
+  120    90 anchor-differs, tracking a combat target
+  331    90 anchor-exact
+  451    90 total
+   97   -90 anchor-differs, tracking a combat target
+  286   -90 anchor-exact
+  383   -90 total
+    1   180 anchor-differs, no combat target
+  215   180 anchor-differs, tracking a combat target
+  248   180 anchor-exact
+  464   180 total
+
+# Alive in-round player-ticks: 5328451; without any attention snapshot: 12770 (of which facing exactly 0.0: 12770)
+
+# First 25 none + ahd examples:
+Map4-BO1/s212103 tick=2615 killer=10 victim=1 action=Plant facing=90.2 killerBearing=-50.6 routeAhead=-90.0 intent=route anchorAhead=false lagging=false decision=switched:anchor-invalid terms=[ev] | decisionTick=2615 anchor=GridPosition[x=99, y=31] anchorBearing=90.0 cands=16 geometry=0.56 evidence=1.26 intent=0.00 unchecked=0.00 teammate=-0.00 turn=-0.03 smoke=-0.00
+Map4-BO1/s213103 tick=11429 killer=9 victim=4 action=Hold facing=0.0 killerBearing=148.5 routeAhead=180.0 intent=route anchorAhead=false lagging=false decision=kept:within-margin terms=[ev] | decisionTick=11429 anchor=GridPosition[x=89, y=41] anchorBearing=0.0 cands=14 geometry=0.65 evidence=1.61 intent=0.00 unchecked=0.00 teammate=-0.00 turn=-0.00 smoke=-0.00
+Map6-BO1/s217105 tick=2293 killer=2 victim=7 action=Fallback facing=114.5 killerBearing=-89.9 routeAhead=-52.0 intent=route anchorAhead=false lagging=true decision=switched:margin-exceeded terms=[] | decisionTick=2293 anchor=GridPosition[x=75, y=11] anchorBearing=-107.1 cands=18 geometry=0.62 evidence=0.00 intent=0.44 unchecked=0.15 teammate=-0.00 turn=-0.15 smoke=-0.00

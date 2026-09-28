@@ -1,0 +1,46 @@
+# PROVENANCE: ABLATION: 4030142 with the pre-Task-5 farthest open sample per corner-less angular bin restored alongside atlas approaches. Map1+Map6, FACING_FIRST_K=8, 16 seeds
+# Victim facing vs killer bearing at the kill tick (roadmap §2.1-E; Task 1 trace 2)
+# Reproduce: ./gradlew :batch:test --tests '*FacingKillBearingAcceptanceTest'
+# Kill-tick snapshots are read before any next round starts (round-ending kills are observed
+# in their own round; earlier files read those from the next round's respawned players).
+# cone = mismatch <= 45 deg (killer inside the 90 deg view cone); side 45-90; rear 90-135;
+# back = >135 deg. Cause of each outside-cone (left block) / back-turn (right block) kill,
+# judged at the end of the previous tick: eng = tracking a different visible enemy (mandated
+# target priority); none = no belief about the killer; stale = belief older than 30 ticks or
+# naming a zone the killer was not in; late = belief naming the killer's zone but updated
+# <= 5 ticks before the kill (less than a 180 deg turn at the turn cap); fresh = older (but
+# <= 30 ticks) belief naming the killer's zone - the share the facing layer could address.
+fixture             kills   cone   cone%   side   rear   back   back% |   eng  none stale  late fresh |   eng  none stale  late fresh
+Map1-BO1/s218100      166     86   51.8%     31     23     26   15.7% |     9    24     6    41     0 |     6     4     1    15     0
+Map6-BO1/s218105      159    114   71.7%     18      9     18   11.3% |     3    16     4    21     1 |     0     5     4     8     1
+Map1-BO1/s219100      141     84   59.6%     15     21     21   14.9% |     4    19     1    31     2 |     3     1     0    17     0
+Map6-BO1/s219105      131     76   58.0%     11     13     31   23.7% |     4    28     5    16     2 |     3    12     3    11     2
+Map1-BO1/s220100      163    119   73.0%     15     14     15    9.2% |     5    16     0    22     1 |     3     5     0     7     0
+Map6-BO1/s220105      165     97   58.8%     28     14     26   15.8% |    13    23     2    27     3 |     2    11     2     9     2
+Map1-BO1/s221100      158    103   65.2%     20     16     19   12.0% |     5    22     4    22     2 |     2     4     1    12     0
+Map6-BO1/s221105      169    107   63.3%     16     18     28   16.6% |     4    22     4    27     5 |     1    10     3    11     3
+Map1-BO1/s222100      160     86   53.8%     22     30     22   13.8% |    15    24     3    31     1 |     4     6     1    10     1
+Map6-BO1/s222105      169    116   68.6%     13     20     20   11.8% |     6    15     9    21     2 |     0    11     5     2     2
+Map1-BO1/s223100      128     74   57.8%     20     18     16   12.5% |     4    18     2    29     1 |     2     3     0    11     0
+Map6-BO1/s223105      152    101   66.4%     20     12     19   12.5% |     7    18     2    18     6 |     2     8     1     5     3
+Map1-BO1/s224100      128     90   70.3%     11     17     10    7.8% |     6    14     0    18     0 |     2     1     0     7     0
+Map6-BO1/s224105      201    123   61.2%     26     18     34   16.9% |    11    19     9    34     5 |     5     8     7    11     3
+Map1-BO1/s225100      159    103   64.8%     18     20     18   11.3% |    10    25     2    19     0 |     5     7     0     6     0
+Map6-BO1/s225105      133     83   62.4%     17     13     20   15.0% |     9    11     5    20     5 |     3     5     1     8     3
+Map1-BO1/s226100      132     71   53.8%     16     19     26   19.7% |     7    26     2    24     2 |     1    10     1    13     1
+Map6-BO1/s226105      220    131   59.5%     37     24     28   12.7% |     9    32     5    35     8 |     2    12     3     7     4
+Map1-BO1/s227100      163    101   62.0%     19     25     18   11.0% |     6    24     3    29     0 |     3     6     0     9     0
+Map6-BO1/s227105      111     82   73.9%      8      9     12   10.8% |     3    13     1    10     2 |     0     5     1     4     2
+Map1-BO1/s228100      185    113   61.1%     22     30     20   10.8% |     8    28     5    29     2 |     4     6     1     9     0
+Map6-BO1/s228105      175    119   68.0%     17     15     24   13.7% |     6    15     4    24     7 |     1     8     3     6     6
+Map1-BO1/s229100      143     85   59.4%     24     18     16   11.2% |     5    16     0    34     3 |     3     2     0     9     2
+Map6-BO1/s229105      163    100   61.3%     24     21     18   11.0% |     9    20     5    24     5 |     2     4     4     5     3
+Map1-BO1/s230100      146     89   61.0%     21     14     22   15.1% |     8    21     1    26     1 |     3     6     0    12     1
+Map6-BO1/s230105      147    101   68.7%     17     14     15   10.2% |     7    17     6    16     0 |     0     7     4     4     0
+Map1-BO1/s231100      206    134   65.0%     29     23     20    9.7% |    12    28     0    31     1 |     5     3     0    12     0
+Map6-BO1/s231105      179    115   64.2%     24     11     29   16.2% |    10    18    11    20     5 |     2     7     6    10     4
+Map1-BO1/s232100      148     96   64.9%     12     26     14    9.5% |     5    21     1    25     0 |     1     3     0    10     0
+Map6-BO1/s232105      171    106   62.0%     18     20     27   15.8% |     6    18     4    32     5 |     0     8     3    12     4
+Map1-BO1/s233100      134     79   59.0%     24     13     18   13.4% |     8    22     3    20     2 |     5     0     1    11     1
+Map6-BO1/s233105      145    101   69.7%     16     10     18   12.4% |     6    13     2    22     1 |     2     7     2     6     1
+TOTAL                5050   3185   63.1%    629    568    668   13.2% |   230   646   111   798    80 |    77   195    58   289    49

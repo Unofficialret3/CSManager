@@ -407,7 +407,12 @@ independent series. Every comparison includes event, full replay and reducer has
 Python then independently reconciles all Java round/player/economy metrics, final
 balances and scores from raw events. Failures are errors, not filtered samples.
 `--count` and `--seed` support separately declared cohorts; do not select seeds after
-viewing outcomes. The wrapper freezes bundled diagnostic content, not external maps.
+viewing outcomes. The wrapper records SHA-256 for every repository `data/**/*.json`
+input and checks that content again after the run. To select a repository pool, pass
+`--pool data/match-pools/active-v1.json`; the manifest records the selected pool
+and the Java runner receives that same path. The wrapper refuses a pool outside
+`data/`. It still freezes the installed jars, so rebuild the distribution first
+after any Java source change.
 
 For an explicitly frozen external pool, invoke the underlying runner:
 

@@ -1,10 +1,12 @@
 """Hand-calculated boundaries and live J-series reconciliation, independent of Java totals."""
 import copy
 import gzip
+import hashlib
 import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from .full_match import aggregate, compare, reduce_events, reduce_round, verify
@@ -114,6 +116,24 @@ class FullMatchReducerTest(unittest.TestCase):
 
 
 class FullMatchGoldenTest(unittest.TestCase):
+    def test_active_pool_wrapper_freezes_content_and_reconciles_series(self):
+        """A selected active pool must be the pool actually run and content-addressed."""
+        self.assertTrue((ROOT / "batch/build/install/batch/lib").exists(), "Run ./gradlew :batch:installDist first")
+        with tempfile.TemporaryDirectory() as temporary:
+            out = Path(temporary) / "gate4"
+            completed = subprocess.run([sys.executable, "-m", "tools.refstats.run_match_acceptance",
+                                        str(out), "--count", "1", "--seed", "4204000000",
+                                        "--pool", "data/match-pools/active-v1.json"],
+                                       cwd=ROOT, capture_output=True, text=True, timeout=240)
+            self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+            manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+            pool = ROOT / "data/match-pools/active-v1.json"
+            self.assertEqual(manifest["protocol"]["pool"], "data/match-pools/active-v1.json")
+            self.assertEqual(manifest["contentSha256"]["data/match-pools/active-v1.json"],
+                             hashlib.sha256(pool.read_bytes()).hexdigest())
+            self.assertIn("data/maps/Map1.json", manifest["contentSha256"])
+            self.assertEqual(len(json.loads((out / "python-verification.json").read_text(encoding="utf-8"))), 1)
+
     def test_live_java_series_and_corruption_rejection(self):
         """Requires installed distribution; one real BO3 also checks parallel and replay paths."""
         libs = ROOT / "batch/build/install/batch/lib"

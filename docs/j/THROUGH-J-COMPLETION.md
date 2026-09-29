@@ -758,7 +758,9 @@ must remain N/A rather than invented zeroes or fitted-away gaps.
 and [three-series active-pool pipeline pilot](../../data/calibration/2026-09-29-gate4/PILOT.md)
 are recorded. The pilot verifies frozen input identity and Java/Python series
 reconciliation; it is excluded from training and confirmation. No §4 behavior
-acceptance checkbox is closed by the pilot.
+acceptance checkbox is closed by the pilot. A new [match-level metric dictionary](../../data/calibration/2026-09-29-gate4/METRICS.md)
+and independent reducer preserve planted-round, gear and match/series denominators;
+unsupported effect, survivor-inventory and pressure fields remain `N/A`.
 
 The earlier measurement passes are complete, but **F7/G3/H5 distribution acceptance
 was not achieved**. Read `BALANCE.md`, the pre-J acceptance report and the J-09 pilot

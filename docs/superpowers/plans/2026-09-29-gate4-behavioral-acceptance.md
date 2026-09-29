@@ -47,10 +47,10 @@
 
 **Interfaces:** `measure_series(series_dir: Path) -> dict` takes one verified series and emits numerator, denominator, eligibility and missing-reason fields by map/side/gear; `aggregate_series(rows: list[dict]) -> dict` resamples complete series only.
 
-- [ ] Write hand-authored event/gear fixtures for no plant, plant without eligible CT, CT approach opportunity, spending, survivor carry, OT, pressure and ambiguous utility attribution; assert exact denominators and `N/A` fields.
-- [ ] Watch the focused tests fail, then implement event-derived metrics by joining verified events, `round-loadouts.json` and round context. Do not infer missing shot counts, effective smoke visibility or hidden IGL knowledge.
-- [ ] Run focused and full Python checks; write `METRICS.md` with event source, unit and limits for every field.
-- [ ] Commit reducer, tests and metric dictionary.
+- [x] Write hand-authored no-plant, OT, score/loss-recovery, spending, gear and flash-overlap fixtures; keep CT approach, exact pressure, survivor inventory and effective smoke visibility `N/A` until an observer supplies them.
+- [x] Watch the focused tests fail, then implement event-derived metrics by joining verified events, `round-loadouts.json` and round context.
+- [x] Run focused and full Python checks; write `METRICS.md` with source, unit and limits for every field.
+- [x] Commit reducer, tests and metric dictionary.
 
 ### Task 3: Add read-only spatial and decision observations
 

@@ -34,12 +34,12 @@
 
 **Interfaces:** `frozen_content(root: Path) -> dict[str, str]` hashes all regular `data/**/*.json`; wrapper CLI gains `--pool data/match-pools/active-v1.json`. It passes the pool to `MatchAcceptance` and stores its path, SHA-256, content hashes and pilot-only seed range in `manifest.json`.
 
-- [ ] Write a test with a temporary data tree that pins stable sorted relative paths/hashes, rejects a missing pool and proves the Java command receives the selected pool.
-- [ ] Run `python3 -m unittest tools.refstats.test_full_match -v` and observe the new test fail for the missing interface.
-- [ ] Implement the wrapper and fail closed if any frozen content or jar hash changes before/after a run; keep fresh-output-directory semantics.
-- [ ] Run the focused test, then `python3 -m unittest discover -s tools/refstats -t . -q` and `./gradlew :batch:installDist`.
-- [ ] Predeclare `4204000000`–`4204000002` as pilot-only in `PROTOCOL.md` before running; execute the three active-pool BO3s in `generated/`, independently reconcile them, and record exact hashes/aborts in `PILOT.md`.
-- [ ] Commit the runner, tests, protocol and small report; leave large raw events in ignored `generated/`.
+- [x] Write an integration test proving the selected active pool is run, content-addressed and independently reconciled; verify a missing pool is rejected before output creation.
+- [x] Run the focused test and observe failure on the formerly unrecognized `--pool` argument.
+- [x] Implement the wrapper and fail closed if frozen content or jar hashes change; keep fresh-output-directory semantics.
+- [x] Run the focused test, full Python suite and `./gradlew :batch:installDist test`.
+- [x] Predeclare `4204000000`–`4204000002` as pilot-only before running; execute three active-pool BO3s and record hashes/aborts in `PILOT.md`.
+- [x] Commit the compact pilot report; leave large raw events in ignored `generated/`.
 
 ### Task 2: Build a full-match behavior reducer
 

@@ -753,6 +753,13 @@ must remain N/A rather than invented zeroes or fitted-away gaps.
 
 ### 4. Run post-J behavioral acceptance (F7/G3/H5/I/J9–J11)
 
+**Started 2026-09-29:** The [Gate 4 design](../superpowers/specs/2026-09-29-gate4-behavioral-acceptance-design.md),
+[implementation plan](../superpowers/plans/2026-09-29-gate4-behavioral-acceptance.md)
+and [three-series active-pool pipeline pilot](../../data/calibration/2026-09-29-gate4/PILOT.md)
+are recorded. The pilot verifies frozen input identity and Java/Python series
+reconciliation; it is excluded from training and confirmation. No §4 behavior
+acceptance checkbox is closed by the pilot.
+
 The earlier measurement passes are complete, but **F7/G3/H5 distribution acceptance
 was not achieved**. Read `BALANCE.md`, the pre-J acceptance report and the J-09 pilot
 before designing new experiments; retain their adverse/null findings.

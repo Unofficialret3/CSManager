@@ -428,6 +428,21 @@ raw count/hash before accepting reconciliation. Keep large cohorts outside sourc
 control; retain protocol, executable hashes, signatures, reports and accepted-input
 replays. Normal `batch match` output remains compact and does not emit raw evidence.
 
+For Gate 4, a separate observer can write a versioned spatial sidecar for the
+same seed and active pool. It refuses to overwrite an existing file and prints
+the resulting event hash, which must equal the cohort signature before the
+sidecar is interpreted:
+
+```sh
+java -Xmx768m -cp 'batch/build/install/batch/lib/*' io.github.unofficialret3.cssim.batch.Gate4SpatialCapture NEW-spatial.jsonl.gz 4204000000
+python3 -c 'from tools.refstats.gate4_spatial_metrics import measure_spatial; print(measure_spatial("NEW-spatial.jsonl.gz"))'
+```
+
+An optional third argument selects the same explicit pool JSON as
+`MatchAcceptance`; omitted means bundled active Map1–Map7. See the
+[Gate 4 metric dictionary](../data/calibration/2026-09-29-gate4/METRICS.md)
+for threshold and missingness definitions.
+
 CI runs a separate three-seed cohort on Linux/Windows/macOS and fails if any OS is
 missing or canonical signatures differ. Local success does not establish cross-OS
 success. See [J-11 review](../docs/j/J-11-review.md) for observed results and open gates.

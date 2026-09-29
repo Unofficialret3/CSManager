@@ -42,3 +42,34 @@ these distinctions and cannot fill them with guessed zeroes.
 The pilot's 43/112 defuses, 2/150 all-ten gear rounds and 37 utility throws
 are sanity checks of the reducer against the [pilot report](PILOT.md). They
 are not treatment outcomes or a calibrated behavior verdict.
+
+## Read-only spatial sidecar
+
+[`Gate4SpatialCapture.java`](../../../batch/src/main/java/io/github/unofficialret3/cssim/batch/Gate4SpatialCapture.java)
+records version-1 per-tick player snapshots from the engine's existing
+read-only API. It writes `mapIndex`, `roundIndex`, `tick`, player, side,
+alive state, position, facing, active action, destination, bomb cell,
+the cached route-plan tick/kind/cost and route query count. One round header
+records the selected map's cell size and exact public score/pressure context.
+It does not call `Pathfinder`, rescore, or consume RNG. The fixed-seed Java
+test compares events, statistics and replay text against an unobserved run.
+
+[`gate4_spatial_metrics.py`](../../../tools/refstats/gate4_spatial_metrics.py)
+classifies a planted round only when at least two CTs are alive at the first
+observed planted tick. During the next 100 ticks (10 seconds), a CT reducing
+straight-line distance to the bomb by at least two map cells counts as
+`approached`; a CT already within two cells is `already_close`. When all
+eligible CTs die after some movement but before this threshold, the label is
+`died_en_route`. A full 100-tick window with no qualifying movement and no
+death is `no_approach`. Death without proven approach, an incomplete window,
+fewer than two CTs, and no observed plant have separate labels. The distance
+heuristic does not establish visibility, navigable path, call quality or
+objective intent. The cached-plan detour is the mean ratio of risk-aware to
+direct plan cells, deduplicated by player/plan tick/kind/destination; it is
+not realized path length. Opening-victim visibility, effective bomb coverage
+and exposed stopping time remain `null` because this public snapshot does not
+provide the dynamic visibility needed to establish them.
+The reducer also reports whether any living CT was observed within six cells
+of the bomb in the first 10 seconds and at any sampled post-plant tick. These
+fields can be joined to independently verified explosion outcomes to revisit
+the prior 11-round finding; they are not an explosion denominator by themselves.

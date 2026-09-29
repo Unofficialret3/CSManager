@@ -54,14 +54,14 @@
 
 ### Task 3: Add read-only spatial and decision observations
 
-**Files:** Prefer a batch-side observer under `batch/src/main/java/io/github/unofficialret3/cssim/batch/` plus focused tests there; add `tools/refstats/gate4_spatial_metrics.py` and tests. Extend `MatchAcceptance` output only as opt-in sidecar, retaining the event/replay schema.
+**Files:** Batch-side observer under `batch/src/main/java/io/github/unofficialret3/cssim/batch/` plus focused tests there; `tools/refstats/gate4_spatial_metrics.py` and tests. The observer runs as a separate opt-in CLI on the same seed/pool and prints the event hash for comparison with `MatchAcceptance`; the event/replay schema remains unchanged.
 
-**Interfaces:** A versioned per-tick/transition sidecar keyed by series/map/round/tick/player records observed position, facing, active objective, visibility, route-budget usage and policy-reported destination. Python reduces it to route detour, exposed stop, stuck/deadline, angle/position switching, bomb coverage, opening-victim visibility and CT post-plant approach.
+**Interfaces:** A versioned per-tick sidecar keyed by map/round/tick/player records observed position, facing, action, cached route-budget usage and policy-reported destination. Python reduces cached-plan detour and CT post-plant movement. Dynamic visibility, coverage, exposed stopping time and other unexposed signals remain `N/A` until a safe public observer exists.
 
-- [ ] Write observer-on/off fixed-seed tests proving identical events, statistics and replay hashes; test no second path search/RNG consumption.
-- [ ] Write hand-authored Python rows for a clear approach, a retained wrong-site call and a death en route; assert their separate post-plant classifications.
-- [ ] Implement only observables exposed by public read-only APIs. Mark inaccessible signals `N/A` rather than crossing `engine/ai` or `engine/perception` boundaries silently.
-- [ ] Run focused Java/Python and determinism tests, then commit observer and reducer.
+- [x] Write observer-on/off fixed-seed tests proving identical events, statistics and replay hashes; test no second path search/RNG consumption.
+- [x] Write hand-authored Python rows for a clear approach, a retained wrong-site call and a death en route; assert their separate post-plant classifications.
+- [x] Implement only observables exposed by public read-only APIs. Mark inaccessible signals `N/A` rather than crossing `engine/ai` or `engine/perception` boundaries silently.
+- [x] Run focused Java/Python and determinism tests, then commit observer and reducer.
 
 ### Task 4: Predeclare and execute the frozen control campaign
 

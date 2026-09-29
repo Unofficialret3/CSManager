@@ -1935,7 +1935,8 @@ nach Gate 4 verlegt und nicht behoben: die 11 Post-Plant-Restfälle (Off-Site-Ha
 Trace 2 (Blickrichtung, Überlebensrelevanz unbekannt) und die unkalibrierten
 Platzhalterkonstanten. Gates 4–6 sind damit nicht abgenommen.
 
-- **Gate 2 — jetzt bauen:** Baseline-Traces und gemessene Vollmatch-Kosten einfrieren,
+- **Gate 2 — Atlas und Basis (umgesetzt, Stand 2026-09-29; Nachweis THROUGH-J §2.1 A–B):**
+  Baseline-Traces und gemessene Vollmatch-Kosten einfrieren,
   Informations-/Ausführungsverträge und nachvollziehbare Diagnostik festlegen. Einen
   statischen Atlas für **jede begehbare Zelle** ableiten: Zusammenhang/Erreichbarkeit,
   gerichtete Exposition und Deckungsmöglichkeiten, Sichtansätze, Fluchtverbindungen,
@@ -1943,7 +1944,8 @@ Platzhalterkonstanten. Gates 4–6 sind damit nicht abgenommen.
   unveränderliche Daten zwischen Matches wiederverwenden. Laufzeit-Artefakte erhalten
   Inhalts-Hash, Schema-/Analyzer-Version, Bewegungs-/LOS-Annahmen und Replay-Provenienz
   mit definierter Behandlung fehlender/veralteter Daten.
-- **Gate 2 — Verhalten integrieren:** Zuerst taktische Zielzellen für Hold/Retake und
+- **Gate 2 — Verhalten integrieren (umgesetzt, Stand 2026-09-29; Nachweis THROUGH-J §2.1 C–D;
+  Verhaltensrestpunkte offen und nach Gate 4 verlegt):** Zuerst taktische Zielzellen für Hold/Retake und
   Reposition bewerten, danach die übrigen passenden Zonenaktionen sowie Post-Plant-
   Verteidigung/Map-Control anbinden. Kleine Kandidatenmengen, Wegkosten/Erreichbarkeit,
   Objective-Deadlines, Teamabdeckung und Commitment gemeinsam berücksichtigen. Die
@@ -1951,7 +1953,8 @@ Platzhalterkonstanten. Gates 4–6 sind damit nicht abgenommen.
   prüfen; ein neues Template-Feld allein genügt nicht. Anschließend deterministische
   Routen mit nichtnegativen Zeit-/Risiko-/bekannten Hazard-Kosten und sinnvollen
   Alternativkorridoren integrieren. Kein zufälliges A*-Wackeln als Routenvielfalt.
-- **Gate 2 — Facing und lokale Abnahme:** Gemeinsame statische Ansatzdaten, tatsächliche
+- **Gate 2 — Facing und lokale Abnahme (umgesetzt, Stand 2026-09-29; Nachweis THROUGH-J §2.1 E–F;
+  Trace 2 nicht als verbessert belegt, nach Gate 4 verlegt):** Gemeinsame statische Ansatzdaten, tatsächliche
   Routen-/Eckenabsicht, stabile Aufmerksamkeitsanker und mehrere plausible Gegnerwege
   nutzen. Sichtbares Zieltracking, Turn-Limit, Beliefs und Tick-Reihenfolge erhalten;
   unbekannte Gegner/Utility dürfen Präferenzen nicht verraten. Kontrollierte Geometrie-,

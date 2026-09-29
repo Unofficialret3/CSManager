@@ -89,9 +89,12 @@ as debug. Completed series display player statistics and the project rating.
 prefix stops at its boundary and can be resumed interactively. **Reset** reconstructs
 the original setup and seed (or restarts a loaded replay).
 
-The active default pool is **Map1–Map7**. Selection does not mean map approval:
-map validation is deferred to the user's later review, and Maps 2–7 still need authored
-tactics. Map1 retains its existing plans, including the open T B-site coverage gap.
+The active default pool is **Map1–Map7**. The maps were reviewed and frozen on
+2026-09-25 (content hashes are in [THROUGH-J-COMPLETION.md](docs/j/THROUGH-J-COMPLETION.md)),
+and each map's T/CT tactics are instantiated from templates against that map's analyzed
+geometry. The spatial AI (scored positions, risk-aware routes, route-aware facing)
+reached implementation readiness on 2026-09-29; behavioral calibration and human
+play-feel review (gates 4–6) are still open.
 The historical diagnostic pool remains available with `--config diagnostic` or
 `./gradlew :viewer:matchRun -PmatchPool=diagnostic`. Pool configuration is documented in
 [data/match-pools/README.md](data/match-pools/README.md). The complete remaining
@@ -107,6 +110,23 @@ Output includes replay, final statistics, economy, rounds, encounter timings and
 readiness diagnostics. See [batch usage](batch/README.md) and the
 [J-10 review and limitations](docs/j/J-10-review.md). Run the real desktop check with
 `./gradlew :viewer:matchDesktopSmokeCheck`.
+
+## Spatial AI diagnostics and artifacts (§2.1)
+
+In the full-match window, tick **Spatial diagnostics (debug)** to see each player's
+current action, destination, route preview, facing and attention anchor and, where
+available, the scored destination candidates and route/attention explanations. It is
+read-only: reading it never changes events, replays or the RNG stream (covered by
+tests). It is hidden by default.
+
+Every map has a stamped static atlas under `data/maps/analysis/spatial/*.spatial.json`
+(cell connectivity, directional exposure, objective distances). After changing a map in
+`data/maps` or the atlas computer, regenerate them with
+`./gradlew :tools:regenerateSpatialAtlas`. A supplied artifact whose geometry stamp does
+not match its map is rejected at load and never recomputed silently; a custom map
+without an artifact is reconstructed deterministically. The performance and memory
+protocol and its evidence are in [docs/j/spatial-2-1](docs/j/spatial-2-1/task-6-allocation/README.md);
+the checklist and open items are in [THROUGH-J-COMPLETION.md](docs/j/THROUGH-J-COMPLETION.md) §2.1.
 
 ## Full-match technical acceptance
 

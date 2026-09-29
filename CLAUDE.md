@@ -43,6 +43,18 @@ the current set). It never renders anything and knows nothing about a renderer.
 Live / Fast-Forward / Instant are not engine features — they're just how fast a
 consumer drains the stream.
 
+## Spatial AI
+
+- `data/maps/analysis/spatial/*.spatial.json` are generated, geometry-stamped artifacts.
+  After any change to a map in `data/maps` or to `SpatialAtlasComputer`, regenerate them
+  with `./gradlew :tools:regenerateSpatialAtlas`. A stale supplied artifact is rejected at
+  load, never silently recomputed. Frozen Map1–Map7 content must not change without
+  re-review (hashes in `docs/j/THROUGH-J-COMPLETION.md`).
+- Spatial diagnostics (`Engine.spatialSnapshots()`, the viewer overlay) are read-only
+  observers: they must never consume RNG, trigger rescoring or change a decision. All
+  route searches go through the shared four-query `RouteBudget`; do not add a second
+  budget or call `Pathfinder` from `TacticalAi` directly.
+
 ## Documentation
 
 Every public class, method, and record component gets a Javadoc comment. For methods:

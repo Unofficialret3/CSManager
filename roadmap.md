@@ -1964,6 +1964,32 @@ Platzhalterkonstanten. Gates 4–6 sind damit nicht abgenommen.
   integrierten Stand prüfen; geometrischer Positionswert ist kein Schadensbonus.
   Geänderte Exposition nicht durch neue Reaktions-/Combat-Konstanten wegkalibrieren.
   Unabhängige Armor-/Effektarbeit darf während Gate 2 weiterlaufen.
+  **Stand 2026-09-29:** Die integrierten Simulator-Effektprüfungen sind belegt
+  ([THROUGH-J §3](docs/j/THROUGH-J-COMPLETION.md#3-close-remaining-ruleeffect-evidence-gates-d6hj));
+  Gate 3 ist unter den nachstehenden explizit begrenzten Manager-Spiel-Entscheidungen
+  abgenommen. Die 40-Demo-Armor-Auswertung ist beobachtend, keine
+  kontrollierte exakte CS2-Validierung. Die spätere Entscheidung des Projektinhabers
+  vom 2026-09-29 akzeptiert diese Auswertung zusammen mit den dokumentierten aktuellen
+  Online-Ergebnissen als ausreichenden Armor-Nachweis für das Manager-Spiel; der
+  ursprünglich verlangte kontrollierte CS2-Versuch ist damit kein Gate-3-Kriterium
+  mehr. Exakte Einzelschuss-Gleichheit und niedriges Armor-Depletion-Verhalten sind
+  weiterhin nicht nachgewiesen. Die getesteten Flash-/Smoke-Simulatorannahmen
+  (90°-Sichtkegel und LOS, linearer Distanzabfall, Max-Endpunkt bei Flash-Overlap;
+  abstrakter Smoke-Flug, 15 Ticks Bloom, 180 Ticks voller Block innerhalb
+  4,5 Zellen, Vereinigung überlappender Clouds) sind für Gate 3 akzeptiert.
+  Externe CS2-Effektfits bleiben unbestätigte mögliche spätere Genauigkeitsarbeit;
+  die Originalanforderung aus IGL-prework §13.5 ist für Gate 3 ersetzt.
+  Der Projektinhaber hat D6 für Gate 3 als Capability-Audit mit gemeinsamem
+  Demo-/Simulator-Reducer und ehrlichen `N/A`-Vergleichen akzeptiert; ein
+  kohorten-/map-passender D6-J-Fit ist kein Gate-3-Kriterium mehr. Realistische
+  Verteilungen und Buy-Policy gehören weiterhin zu Gate 4. Post-Buy-Ausrüstung
+  ist exportiert; der geprüfte BO3 hat null All-Ten-Armor+Rifle/Sniper-Runden.
+  Die Folgeprüfung bestätigt 5.523 zugeordnete Smoke-Detonation/Ablauf-Intervalle,
+  aber keine effektive Sichtblockierungsdauer; alle 40 Rohdemos enthalten mit dem
+  angehefteten Parser null `player_blind`-Ereignisse. Die D6-Gear-Überlappung ist
+  zahlenmäßig begrenzt und die Map-Geometrie weiterhin verschieden.
+  Keine Effekt- oder Combat-Konstante
+  wurde an die neue räumliche Policy angepasst.
 - **Gate 4 — Verhalten kalibrieren:** Erst nach der räumlichen Integration Content,
   Atlas und Policy für die Kampagne einfrieren. Vorab definierte Baseline-/Schritt-
   Vergleiche und unabhängige Bestätigung über Maps, Rollen, Seiten und Equipment;
@@ -2006,7 +2032,8 @@ Kaufprüfung und validierte Rundenabrechnung mit Carry-/Reset-Regeln. J-04 verbi
 diese mit Kaufbarrieren, tatsächlich genutzten Spielerwaffen, endlicher Rüstung, Kits
 und verbrauchtem Granateninventar über mehrere Runden mit festen Seiten. Rules v2
 korrigiert den T-Bonus nach Plant/Defuse auf 600 pro Spieler. Die Rüstungsformel bleibt
-eine dokumentierte Simulatornäherung mit offener Primärquellen-Kalibrierung; siehe
+eine dokumentierte Simulatornäherung; der Gate-3-Armor-Nachweis wurde mit expliziten
+Evidenzgrenzen akzeptiert, exakte CS2-Kalibrierung bleibt mögliche spätere Arbeit; siehe
 [`J-04-review.md`](docs/j/J-04-review.md). J-05 ergänzt einen deterministischen,
 versionierten Buy-Planer (Full/Force/Eco/Save, AWPer-Sniper-Priorität mit
 Einzelspieler-Teamgeschenk, Seiten-/Kapazitätslegalität) mit gecachten Empfehlungen pro

@@ -661,24 +661,92 @@ acceptance.
 
 ### 3. Close remaining rule/effect evidence gates (D6/H/J)
 
-- [ ] Resolve J-04's armor gate with controlled primary evidence for coverage,
-  penetration and depletion, then validate the simulator's expected-damage model
-  against the declared approximation. Its arithmetic tests alone do not establish
-  exact CS equivalence. If retaining an approximation, obtain an explicit scope/DoD
-  decision and record it; do not silently mark the original evidence gate complete.
-- [ ] Complete the applicable controlled grenade-effect work from
-  [`IGL-prework.md` §13.5](../../IGL-prework.md): conditional LOS, facing, distance,
-  overlap and effective exposure, separate from aggregate win-rate fitting.
-- [ ] Revisit D6 capability flags after J: unlock only metrics supported by actual
+**Evidence pass, 2026-09-29:** [armor](gate-3-armor.md),
+[grenade/spatial effects](gate-3-effects.md), and [D6 comparison](gate-3-d6.md)
+were rerun on the integrated code. The integrated simulator-effect checks below are
+complete. Armor, D6 and grenade effects are accepted under revised owner decisions
+below. No reaction, turn, combat, armor or
+grenade constants were fitted to the new spatial behavior.
+
+- [x] Resolve J-04's armor evidence gate under the revised manager-game scope.
+  **Owner decision, 2026-09-29:** accept the content-addressed 40-demo observations,
+  selected simulator-model comparison, [Memorin's 29/30 recorded-damage result](https://memorin.app/mechanics/bullet-damage),
+  and [live weapon-data extraction](https://github.com/scros22/cs2-universal-offsets/blob/main/include/weapons/weapons.json)
+  as sufficient for this gate ([decision log](../../DECISIONS.md),
+  [armor report](gate-3-armor.md)). This supersedes the earlier decision to require a
+  new controlled CS2 capture. The simulator remains an expected-hit approximation;
+  exact per-shot equivalence, low-armor depletion, and damage through surfaces are
+  unverified and must not be claimed.
+- [x] Accept the integrated flash/smoke model as an explicit manager-game
+  approximation, with controlled simulator tests for LOS, facing, distance,
+  overlap and effective exposure. **Owner decision, 2026-09-29:** this revises
+  [`IGL-prework.md` §13.5](../../IGL-prework.md) for Gate 3; a conditional CS2
+  fit and paired controlled recording are optional future fidelity work, not
+  evidence of present accuracy ([decision](../../DECISIONS.md),
+  [effect report](gate-3-effects.md)). **Follow-up audit:** all 40 raw demos yielded zero `player_blind` events under
+  the pinned parser; a SHA-verified smoke event probe paired 5,523 detonation/expiry
+  intervals, 5,521 of them exactly 1,412 ticks at 64 Hz. This validates a smoke
+  event lifetime, not effective occlusion or flash-victim exposure
+  ([effect report](gate-3-effects.md)). The minimum controlled capture input is
+  specified in [the optional capture protocol](gate-3-external-input.md). A public-source search found
+  aligned professional POV video, but no paired controlled trial set for the
+  conditional effect matrix ([source audit](gate-3-effects.md#public-recording-search-2026-09-29)).
+- [x] Revisit D6 capability flags after J: unlock only metrics supported by actual
   armor/loadout/economy/lifecycle data. Extend the shared demo/simulator comparison
   path for the J-appropriate reference cohort. The new independent J reducer proves
   simulator metric consistency, not comparability with every professional metric.
-- [ ] `revaluatingPathfindingFacing`: verify the spatial integration against controlled
+  **Follow-up audit:** exact freeze-end gear is present in all 235 regulation
+  non-pistol Mirage rounds. The 39 J rounds have 0–5 armored rifle/sniper players;
+  14 have counts 0–1 with no Mirage counterpart, and 25 overlap Mirage counts 2–5
+  only superficially. Geometry and loadouts are still unmatched
+  ([D6 report](gate-3-d6.md)). **Owner decision, 2026-09-29:** accept the completed
+  capability audit, post-buy loadout observer and shared reducer as the Gate 3 D6
+  deliverable. Keep every unsupported or unmatched professional comparison `N/A`;
+  move distributional realism and buy-policy evaluation to Gate 4. This supersedes
+  the earlier requirement for a same-map/gear-matched fit in Gate 3
+  ([decision](../../DECISIONS.md), [handoff](gate-3-external-input.md)).
+- [x] `revaluatingPathfindingFacing`: verify the spatial integration against controlled
   smoke/flash/facing/LOS cases and the existing combat-effect approximation. Separate
   actual dynamic blocking from observation-limited policy knowledge. Directional cover
   scores must not silently change damage or armor mechanics; changed exposure must not
   be fitted away by altering reaction/turn/combat constants. Repeat affected effect
   evidence on final integrated code; pure geometry does not establish physical realism.
+  *Evidence:* `GrenadeEffectIntegrationTest` runs the current `RoundSimulator` through
+  facing, static-wall and live-smoke flash cases, numeric distance windows, overlapping
+  flash and smoke lifetimes, and a paired off-sightline cover change with equal actual
+  firearm damage and armor depletion. Existing smoke, flash, spatial and equipment
+  tests passed in the same focused run (28 tests total). The paired case fixes physical
+  positions; policy-driven exposure changes remain for Gate 4. See
+  [the effect report](gate-3-effects.md). External physical effect fitting remains
+  unverified under the revised scope above.
+
+The armor report verifies 40 content-addressed demo archives and compares selected
+nonfatal body hits to the declared expected-damage approximation. The owner accepted
+this limited evidence together with the recent online results for the armor gate;
+the controlled experiment remains a possible future accuracy study, not a Gate 3
+requirement ([armor report](gate-3-armor.md)).
+The D6 path now shares metric definitions with the existing demo reducer and rejects
+unsupported/mismatched comparisons as `N/A`. A new opt-in, post-buy equipment artifact
+records both teams' armor and primary weapons without changing the event stream.
+The reconciled 43-round J BO3 has 39 regulation non-pistol rounds but zero with all
+ten armored rifle/sniper players; its maps also differ from the audited Mirage
+reference. D6 is accepted as a capability audit, with no external fit verdict.
+See [the D6 report](gate-3-d6.md).
+
+Current validation (2026-09-29, source `aebd84f` plus this evidence pass):
+`./gradlew test :engine:javadoc :batch:javadoc :viewer:javadoc` passed (1,173 Java
+tests, zero failures); the follow-up `python3 -m unittest discover -s tools/refstats -t . -v`
+passed 60 tests with one optional demo-dependency skip. The archive reducers were
+rerun; armor totals and the 43,122 flash candidate observations match their reports.
+Map1–Map7 hashes still match gate 1's freeze, and the combat/flash/smoke source
+hashes were unchanged. This validation establishes current mechanics and reducer
+integrity, not an external CS2 effect fit.
+
+**Gate 3 sign-off (2026-09-29):** All four §3 items are complete under the
+recorded owner decisions. The focused integrated effect suite was rerun without
+Gradle's test cache and passed; the 60 reference-analysis tests passed with one
+optional dependency skip. This accepts declared simulator behavior, not an
+exact CS2 grenade model or matched professional distributions.
 
 Unsupported shot counts, discrete hitgroups, movement states or fire capabilities
 must remain N/A rather than invented zeroes or fitted-away gaps.
@@ -844,9 +912,11 @@ not closed. No owner decision is pending on the footprint budget. Genuinely open
 2. **Literal max-RSS** still exceeds the +128 MiB budget (median 516.0 MiB, +160.9 MiB vs the
    pooled baseline); it is reported only, with the metric decision in DECISIONS.md.
 
-Next, independent gate-3 rule/effect evidence can proceed, then rerun integration-sensitive
-evidence. After that, freeze gate 4's behavioral campaign, including the retained
-buy-policy issues and the §2.1 observations above, and gate 5's final
+Gate 3's integrated effect checks and first primary-data/comparison pass are now recorded
+in §3. Armor, D6 and grenade effects are accepted under revised manager-game scope;
+external grenade-effect fidelity remains unverified. Next, freeze gate 4's
+behavioral campaign, including the retained buy-policy issues and the §2.1 observations
+above, and gate 5's final
 technical/performance cohort. Finish with gate 6's human spatial-behavior review,
 including explicit acceptance of the replacement retake behavior, and the retained
 viewer-tooling issues. Gates 3–6 remain open as documented above.

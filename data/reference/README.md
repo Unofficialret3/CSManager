@@ -1,8 +1,17 @@
 # Reference data and target distributions (roadmap D6)
 
-Status: **contract written, targets not yet extracted.** This file is the implemented contract portion of D6 — the contract that says which real-CS number may be compared to which simulated
-number, under which filter, and from which roadmap block on. `targets.v*.json` only
-carries the numbers.
+Status note (2026-09-29): the line below is the historical D6 contract baseline. Audited
+Mirage targets and a J-series diagnostic comparison now exist; see
+[`cologne-mirage-v2/REPORT.md`](cologne-mirage-v2/REPORT.md) and
+[`docs/j/gate-3-d6.md`](../../docs/j/gate-3-d6.md). The full-buy comparison remains gated
+because the inspected J BO3 has zero rounds meeting the all-ten armored rifle/sniper
+filter, and the bundled maps do not match Mirage. The opt-in acceptance export now
+records post-buy armor and primary gear; see the linked Gate 3 review.
+
+Historical status: **contract written, targets not yet extracted.** This file is the
+implemented contract portion of D6: it says which real-CS number may be compared to
+which simulated number, under which filter, and from which roadmap block on.
+`targets.v*.json` only carries the numbers.
 
 Every claim below about the current code was checked against the repository on
 2026-09-08 (`DuelModel`, `Combatant`, `RoundSimulator`, `batch/README.md`,

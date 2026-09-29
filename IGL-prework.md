@@ -862,6 +862,13 @@ measurement pass; §13.5 remains open on its stated prerequisites.
 | H1b legacy Trade expectation | Separate follow-up **before reusing `engine.combat.Trade`** in a production path | Smoke-aware information/expectation tests for that API. It is not called by the current round simulator, so it does not block I's local smoke/flash path. |
 | Full post-J calibration | After armor/economy/buy decisions and full-match lifecycle exist | Repeat G/H5 with capability-appropriate cohorts and fresh held-out seeds; reassess gated ADR, round duration, plant and side-win comparisons. |
 
+**Gate 3 scope revision (owner decision, 2026-09-29):** The controlled
+flash/smoke fitting row above records the original fidelity goal, but is
+superseded as a Gate 3 requirement by acceptance of explicitly documented,
+integrated simulator assumptions. External CS2 fitting is optional future
+accuracy work and remains unverified; this revision does not unlock the
+separate fire statistics/export or Molotov-AI gates above.
+
 Do not turn these items into silently enabled I features. Keep direct-throw-only
 geometry, sparse zone sampling and current-facing prediction limits visible until
 separate evidence justifies richer trajectories or prediction.

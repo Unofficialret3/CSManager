@@ -5135,3 +5135,98 @@ distribution-level evaluation of movement, positioning and facing, and it is the
 matched baseline/slice comparisons can show whether these observations matter. Implementation
 readiness for §2.1 is closed on that basis, with the three items listed in gate 4's own
 checklist.
+
+## 2026-09-29 — Gate 3 retains exact CS2 armor evidence
+
+**Decision (project owner):** Retain the original J-04/Gate 3 requirement for controlled
+primary evidence of actual CS2 armor coverage, penetration and depletion. Do not replace
+it with acceptance of the simulator's expected-hit, finite-armor approximation. The
+approximation remains an explicitly unverified implementation choice; the Gate 3 armor
+item stays open until the controlled evidence is captured and compared with a declared
+rounding tolerance. The 40-demo observational analysis in
+`docs/j/gate-3-armor.md` is supporting evidence, not the required controlled test.
+
+**Alternatives:** Accept expected-hit armor as the manager-game DoD with separately
+declared error tolerances (rejected by the owner). Treat selected professional demo
+hit observations as proof of exact CS2 mechanics (rejected because weapon mode,
+helmet, surfaces and other conditions were not controlled).
+
+**Next evidence:** Identify the game build and weapon data, fix weapon/mode, distance,
+health, armor quantity, helmet, hitgroup and unobstructed impact in controlled CS2
+trials, including legs and sequential depletion. Preserve the demo and event/pre-post
+state export, then compare per-hit health and armor changes against the simulator's
+expected-damage policy. Do not alter combat coefficients to hide a mismatch. The
+configured Steam library on this development Mac contains no Counter-Strike install
+as checked on 2026-09-29, so that primary capture cannot be performed here yet.
+
+## 2026-09-29 — Gate 3 armor evidence threshold revised
+
+**Decision (project owner, superseding the earlier Gate 3 armor decision above):**
+Accept the 40-demo primary-observation audit together with the July 2026 Memorin
+damage-event analysis and the build-14183 weapon-data extraction as sufficient
+evidence for the manager game's Gate 3 armor scope. A new controlled CS2 capture is
+no longer required for this gate. Close the armor evidence item under this revised
+Definition of Done, while keeping the simulator's expected-hit armor arithmetic
+explicitly an approximation. This decision does not assert exact per-shot CS2
+equivalence, a verified low-armor depletion rule, or validation of shots through
+surfaces. The original controlled protocol remains in `docs/j/gate-3-armor.md` for
+future accuracy work; it is no longer a release gate. Grenade-effect and D6
+comparability items remain open independently.
+
+**Basis and limit:** The local archive has content-addressed CS2 `player_hurt`
+observations for armor coverage and depletion, and selected chest-hit comparisons
+against the declared simulator model. [Memorin's original analysis](https://memorin.app/mechanics/bullet-damage)
+reports 29/30 integer-exact damage results including its armored rows, but does not
+publish the raw event rows or controlled low-armor trials. The
+[live weapon-data dump](https://github.com/scros22/cs2-universal-offsets/blob/main/include/weapons/weapons.json)
+provides current-build parameters, not observed damage outcomes. These limits are
+accepted for Gate 3; they must remain visible in any claim about model fidelity.
+
+## 2026-09-29 — Gate 3 D6 accepted as a capability audit
+
+**Decision (project owner, superseding the earlier D6 comparison requirement for Gate 3):**
+Accept the completed J capability audit, exact post-buy loadout observer and shared
+demo/simulator reducer as the Gate 3 D6 deliverable. Preserve every unsupported or
+unmatched professional comparison as `N/A`; the current J cohort has no all-ten
+armored rifle/sniper rounds and its custom maps are not Mirage. Do not claim a
+nine-metric fit or CS2 distributional realism from the diagnostic run. Close the
+Gate 3 D6 item under this manager-game scope. Distribution-level realism and buy
+policy evaluation remain in Gate 4. This does not close the independent grenade
+effect gate or retrospectively satisfy D6's original same-map fit criterion.
+
+**Basis:** The reconciled J BO3 retained its event hash after loadout capture;
+the comparison checks both metric definitions and exact gear eligibility.
+`docs/j/gate-3-d6.md` records the zero eligible J rounds and the gear-overlap
+audit against 235 professional Mirage non-pistol rounds. A further download of
+professional Mirage demos cannot remove the simulator map/gear mismatch.
+
+## 2026-09-29 — Gate 3 grenade effects accepted as explicit simulator assumptions
+
+**Decision (project owner, superseding the controlled effect-fitting requirement for
+Gate 3):** Accept the integrated flash/smoke behavior as the manager game's
+declared approximation, supported by controlled simulator tests and labelled
+observational CS2 evidence. A new paired CS2 demo/victim-view recording and a
+conditional fit are no longer required to close Gate 3. This is a scope decision,
+not a finding that the assumed constants or exposure curves match CS2. The
+original protocol in `docs/j/gate-3-external-input.md` remains available for an
+optional future fidelity study; do not silently promote its findings or change
+effect constants without a separate review.
+
+**Accepted assumptions:** A flash applies only when its detonation is in the
+victim's 90-degree sight cone with clear line of sight, including active smoke
+as a blocker. Its full-blind and fade windows each scale linearly with distance
+to zero at 1,600 game units, from maxima of 50 and 30 ticks. A later flash takes
+the maximum of the existing and new window endpoints; it does not add durations.
+A smoke flies by the abstract travel-time rule, blooms for 15 ticks without
+blocking, then fully blocks sight within 4.5 cells for 180 ticks; overlapping
+active clouds block the union of their sightlines. These are implementation
+rules at 100 ms per tick, not measured CS2 mechanics. They omit gradual opacity,
+volumetric smoke behavior, and angle-within-cone falloff.
+
+**Evidence and limit:** `docs/j/gate-3-effects.md` records fixed-seed,
+integrated round-simulator tests for facing, distance, static and smoke LOS,
+flash overlap and smoke overlap/expiry. The 40-demo archive supports only
+exploratory flash associations and a measured smoke detonation-to-expiry
+interval; neither validates effective victim visibility. Gate 4 still owns
+behavioral plausibility and policy-driven exposure. Fire/Molotov statistics,
+neutral export and AI use retain their separate §13.5 gates.

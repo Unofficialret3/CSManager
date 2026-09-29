@@ -9,6 +9,31 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Acceptance fixtures exercise real validators, then compare untouched twin engines. */
 class MatchAcceptanceTest {
+    @Test void postBuyLoadoutEvidenceCoversEveryPlayedRoundWithoutChangingEvents(
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path out) throws Exception {
+        var inputs = MatchInputs.load(MatchInputs.DIAGNOSTIC_POOL, 1);
+        var observed = new MatchSession(inputs, 5151);
+        var snapshots = MatchAcceptance.finishWithLoadouts(observed, 2000);
+        var automatic = new MatchSession(inputs, 5151);
+        while (!automatic.engine().isFinished()) automatic.advance(2000, true);
+        assertEquals(automatic.engine().state().eventStream().contentHash(),
+                observed.engine().state().eventStream().contentHash());
+        long played = observed.engine().state().eventStream().events().stream()
+                .filter(RoundLifecycle.class::isInstance).map(RoundLifecycle.class::cast)
+                .filter(e -> e.kind() == RoundLifecycle.Kind.STARTED).count();
+        assertEquals(played, snapshots.size());
+        for (var round : snapshots) {
+            assertEquals(10, round.players().size());
+            assertEquals(10, round.players().stream().map(MatchEvidence.PlayerGear::player).distinct().count());
+            assertTrue(round.players().stream().allMatch(p -> p.armor() >= 0));
+        }
+        MatchEvidence.writeLoadouts(out, snapshots);
+        var data = (java.util.Map<?, ?>) io.github.unofficialret3.cssim.engine.data.JsonParser.parse(
+                java.nio.file.Files.readString(out.resolve("round-loadouts.json")));
+        assertEquals(1.0, data.get("schemaVersion"));
+        assertEquals(played, ((java.util.List<?>) data.get("rounds")).size());
+    }
+
     @Test void zeroRoundSafetyAbortStillExportsHonestEvidence(@org.junit.jupiter.api.io.TempDir java.nio.file.Path out) throws Exception {
         var content = MatchInputs.load(MatchInputs.DIAGNOSTIC_POOL, 1);
         var setup = content.setup();

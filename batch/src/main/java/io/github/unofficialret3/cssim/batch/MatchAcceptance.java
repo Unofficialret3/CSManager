@@ -34,10 +34,11 @@ public final class MatchAcceptance {
         var serial = new ArrayList<Map<String, Object>>();
         for (int index = 0; index < count; index++) {
             var session = new MatchSession(inputs, seed + index);
-            finish(session, 2000);
+            var loadouts = finishWithLoadouts(session, 2000);
             Path directory = out.resolve(String.format(Locale.ROOT, "series-%04d", index + 1));
             MatchExport.write(directory, session);
             MatchEvidence.write(directory, session);
+            MatchEvidence.writeLoadouts(directory, loadouts);
             var replay = MatchSession.replay(inputs, session.saveReplay());
             finish(replay, 1);
             var signature = signature(session, seed + index);
@@ -70,6 +71,30 @@ public final class MatchAcceptance {
             session.advance(budget, true);
             if (session.atReplayPrefixEnd()) throw new IllegalStateException("Unexpected replay prefix");
         }
+    }
+
+    /** Observes both teams' committed gear at each RoundStart without consuming a tick or RNG. */
+    static List<MatchEvidence.RoundGear> finishWithLoadouts(MatchSession session, int budget) {
+        var snapshots = new ArrayList<MatchEvidence.RoundGear>();
+        while (!session.engine().isFinished()) {
+            session.advance(budget, false);
+            if (session.atReplayPrefixEnd()) throw new IllegalStateException("Unexpected replay prefix");
+            if (session.pending().isEmpty()) continue;
+            if (session.pending().orElseThrow() instanceof io.github.unofficialret3.cssim.engine.core.RoundStart) {
+                var engine = session.engine();
+                var context = engine.roundContext();
+                var players = new ArrayList<MatchEvidence.PlayerGear>();
+                for (var account : engine.economy().accounts()) {
+                    var gear = account.loadout();
+                    var primary = gear.primary();
+                    var category = primary.isBlank() ? "" : session.inputs().weapons().require(primary).category().name();
+                    players.add(new MatchEvidence.PlayerGear(account.player().value(), gear.armor(), primary, category));
+                }
+                snapshots.add(new MatchEvidence.RoundGear(context.mapIndex(), context.roundIndex(), players));
+            }
+            session.acceptDefault();
+        }
+        return List.copyOf(snapshots);
     }
 
     /** Canonical data excludes OS paths, locale, wall time and compressed-file bytes. */

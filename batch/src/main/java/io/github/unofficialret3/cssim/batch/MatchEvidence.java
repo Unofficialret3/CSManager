@@ -13,6 +13,21 @@ public final class MatchEvidence {
     /** Static exporter only. */
     private MatchEvidence() { }
 
+    /** Batch-only post-buy player state; kept separate from the version-1 event stream. */
+    record PlayerGear(int player, int armor, String primary, String primaryCategory) { }
+
+    /** Batch-only round snapshot in lifecycle order. */
+    record RoundGear(int mapIndex, int roundIndex, List<PlayerGear> players) {
+        RoundGear { players = List.copyOf(players); }
+    }
+
+    /** Writes observed post-buy gear without changing event or replay identity. */
+    static void writeLoadouts(Path directory, List<RoundGear> rounds) throws IOException {
+        Files.writeString(directory.resolve("round-loadouts.json"),
+                JsonWriter.write(value(Map.of("schemaVersion", 1, "rounds", rounds))) + "\n",
+                StandardOpenOption.CREATE_NEW);
+    }
+
     /** Writes every event and separate Java expectations into an existing report directory.
      * @param directory existing series report directory
      * @param session finished owning session

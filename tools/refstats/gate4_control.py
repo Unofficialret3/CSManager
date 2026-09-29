@@ -1,0 +1,217 @@
+"""Run and report a predeclared Gate 4 active-pool control campaign."""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+from .gate4_match_metrics import aggregate_series, measure_series
+from .gate4_spatial_metrics import measure_spatial
+from .run_match_acceptance import ROOT, sha256, frozen_content
+
+
+def validate_manifest(manifest):
+    """Reject overlapping seeds and invalid map/format cells before observing output."""
+    if manifest.get("schemaVersion") != 1 or manifest.get("pool") != "data/match-pools/active-v1.json":
+        raise ValueError("Unsupported control manifest or pool")
+    arms = manifest.get("arms")
+    if not isinstance(arms, list) or not arms:
+        raise ValueError("Control arms are required")
+    names, ranges = set(), []
+    for arm in arms:
+        name, count, seed = arm["name"], arm["count"], arm["firstSeed"]
+        if name in names:
+            raise ValueError("Duplicate control arm")
+        names.add(name)
+        if not name or any(c not in "abcdefghijklmnopqrstuvwxyz0123456789-_" for c in name):
+            raise ValueError("Invalid arm name")
+        if not isinstance(count, int) or not 1 <= count <= 1000 or not isinstance(seed, int):
+            raise ValueError("Invalid arm count or seed")
+        if seed < -(2**63) or seed + count - 1 > 2**63 - 1:
+            raise ValueError("Seed range exceeds signed 64-bit range")
+        best_of, forced = arm["bestOf"], arm["forceMap"]
+        if best_of not in (1, 3):
+            raise ValueError("Control format must be BO1 or BO3")
+        if best_of == 1 and forced not in {f"Map{i}" for i in range(1, 8)}:
+            raise ValueError("Invalid forced map")
+        if best_of == 3 and forced:
+            raise ValueError("BO3 must use unforced veto")
+        ranges.append((seed, seed + count - 1, name))
+    ranges.sort()
+    for previous, following in zip(ranges, ranges[1:]):
+        if previous[1] >= following[0]:
+            raise ValueError("Overlapping control seed ranges")
+    return arms
+
+
+def required_series(root, manifest):
+    """List every declared series only when all arm directories are complete."""
+    result = {}
+    for arm in validate_manifest(manifest):
+        cohort = Path(root) / arm["name"] / "cohort"
+        series = [cohort / f"series-{index:04d}" for index in range(1, arm["count"] + 1)]
+        for path in series:
+            if not path.is_dir() or not (path / "events.jsonl.gz").is_file():
+                raise FileNotFoundError(f"Missing declared control series: {path}")
+        actual = sorted(path.name for path in cohort.glob("series-*") if path.is_dir())
+        if actual != [path.name for path in series]:
+            raise ValueError(f"Unexpected series directories in {cohort}")
+        result[arm["name"]] = series
+    return result
+
+
+def same_frozen_inputs(manifests):
+    """Require byte-identical jars, JSON inputs and source across every arm."""
+    if not manifests:
+        raise ValueError("No frozen arm manifests")
+    keys = ("jars", "contentSha256", "sourceSha256")
+    first = {key: manifests[0][key] for key in keys}
+    if any({key: manifest[key] for key in keys} != first for manifest in manifests[1:]):
+        raise ValueError("Control arms used different frozen inputs")
+
+
+def capture_spatial_arm(root, arm, pool):
+    """Resume one arm's read-only sidecars, rejecting hash or content drift."""
+    destination = Path(root) / arm["name"]
+    frozen = json.loads((destination / "manifest.json").read_text(encoding="utf-8"))
+    if frozen["contentSha256"] != frozen_content(ROOT):
+        raise ValueError("Repository content changed after arm freeze")
+    signatures = json.loads((destination / "cohort" / "signatures.json").read_text(encoding="utf-8"))
+    if len(signatures) != arm["count"]:
+        raise ValueError("Missing acceptance signatures")
+    spatial = destination / "spatial"
+    spatial.mkdir(exist_ok=True)
+    ledger = destination / "spatial-signatures.jsonl"
+    records = [json.loads(line) for line in ledger.read_text(encoding="utf-8").splitlines()] if ledger.exists() else []
+    if len(records) > arm["count"]:
+        raise ValueError("Spatial ledger exceeds declared count")
+    java = str(Path(os.environ["JAVA_HOME"]) / "bin/java") if "JAVA_HOME" in os.environ else "java"
+    for index, signature in enumerate(signatures):
+        seed = arm["firstSeed"] + index
+        if signature["seed"] != seed or signature["aborted"]:
+            raise ValueError("Acceptance signature seed or abort mismatch")
+        output = spatial / f"series-{index + 1:04d}.jsonl.gz"
+        if index < len(records):
+            if (records[index]["seed"] != seed or records[index]["eventHash"] != signature["eventHash"]
+                    or not output.is_file() or records[index]["sidecarSha256"] != sha256(output)):
+                raise ValueError("Recorded spatial sidecar mismatch")
+            continue
+        if output.exists():
+            raise FileExistsError(f"Unrecorded spatial sidecar: {output}")
+        command = [java, "-Xmx768m", "-cp", str(destination / "lib" / "*"),
+                   "io.github.unofficialret3.cssim.batch.Gate4SpatialCapture", str(output), str(seed),
+                   str(ROOT / pool), str(arm["bestOf"])]
+        if arm["forceMap"]:
+            command.append(arm["forceMap"])
+        completed = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True)
+        event_hash = completed.stdout.strip()
+        if event_hash != signature["eventHash"]:
+            raise ValueError(f"Spatial observation changed event hash at seed {seed}")
+        record = {"seed": seed, "eventHash": event_hash, "sidecarSha256": sha256(output)}
+        with ledger.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(record, sort_keys=True) + "\n")
+        records.append(record)
+    if frozen["contentSha256"] != frozen_content(ROOT):
+        raise ValueError("Repository content changed during spatial capture")
+    return records
+
+
+def report(root, manifest):
+    """Verify every event stream and build complete-arm whole-series estimates."""
+    paths = required_series(root, manifest)
+    frozen = [json.loads((Path(root) / arm["name"] / "manifest.json").read_text(encoding="utf-8"))
+              for arm in validate_manifest(manifest)]
+    same_frozen_inputs(frozen)
+    output = {"schemaVersion": 1, "controlManifestSha256": sha256(Path(root) / "CONTROL.json"),
+              "arms": {}}
+    for name, series in paths.items():
+        measured = [measure_series(path) for path in series]
+        arm_root = Path(root) / name
+        spatial_records = [json.loads(line) for line in
+                           (arm_root / "spatial-signatures.jsonl").read_text(encoding="utf-8").splitlines()]
+        signatures = json.loads((arm_root / "cohort" / "signatures.json").read_text(encoding="utf-8"))
+        if len(spatial_records) != len(series):
+            raise FileNotFoundError(f"Missing spatial records for {name}")
+        spatial_rows = []
+        exploded_eligible = 0
+        exploded_no_ct_within_six = 0
+        for index, signature in enumerate(signatures):
+            sidecar = arm_root / "spatial" / f"series-{index + 1:04d}.jsonl.gz"
+            record = spatial_records[index]
+            if (record["seed"] != signature["seed"] or record["eventHash"] != signature["eventHash"]
+                    or not sidecar.is_file() or record["sidecarSha256"] != sha256(sidecar)):
+                raise ValueError(f"Spatial sidecar mismatch in {name}, series {index + 1}")
+            observed = measure_spatial(sidecar)
+            facts = {(row["mapIndex"], row["roundIndex"]): row for row in measured[index]["rounds"]}
+            if {(row["mapIndex"], row["roundIndex"]) for row in observed} != set(facts):
+                raise ValueError(f"Spatial rounds differ from verified events in {name}, series {index + 1}")
+            for row in observed:
+                fact = facts[row["mapIndex"], row["roundIndex"]]
+                postplant = row["postPlantCt"]
+                if fact["outcomeReason"] == "BOMB_EXPLODED" and postplant["classification"] != "ineligible":
+                    exploded_eligible += 1
+                    exploded_no_ct_within_six += int(not postplant["anyCtWithinSixCellsPostPlant"])
+            spatial_rows.extend(observed)
+        classifications = {}
+        for row in spatial_rows:
+            label = row["postPlantCt"]["classification"]
+            classifications[label] = classifications.get(label, 0) + 1
+        output["arms"][name] = {"series": len(series),
+                                "signaturesSha256": sha256(Path(root) / name / "cohort" / "signatures.json"),
+                                "metrics": aggregate_series(measured),
+                                "spatial": {"rounds": len(spatial_rows),
+                                            "postPlantClassifications": classifications,
+                                            "explodedWithTwoCtAtPlant": exploded_eligible,
+                                            "explodedNoCtWithinSixCells": exploded_no_ct_within_six,
+                                            "cachedPlanDetourSamples": sum(row["cachedPlanDetourSamples"]
+                                                                            for row in spatial_rows)}}
+    return output
+
+
+def main():
+    """Run one declared arm or report the complete immutable control cohort."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    parser.add_argument("out", type=Path)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--arm")
+    group.add_argument("--spatial-arm")
+    group.add_argument("--report", action="store_true")
+    args = parser.parse_args()
+    manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+    arms = validate_manifest(manifest)
+    args.out.mkdir(parents=True, exist_ok=True)
+    frozen = args.out / "CONTROL.json"
+    if frozen.exists():
+        if frozen.read_bytes() != args.manifest.read_bytes():
+            raise ValueError("Control manifest changed after campaign began")
+    else:
+        frozen.write_bytes(args.manifest.read_bytes())
+    if args.report:
+        result = report(args.out, manifest)
+        destination = args.out / "control-report.json"
+        if destination.exists():
+            raise FileExistsError(destination)
+        destination.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(destination)
+        return
+    if args.spatial_arm:
+        arm = next((item for item in arms if item["name"] == args.spatial_arm), None)
+        if arm is None:
+            parser.error("Unknown declared arm")
+        print(len(capture_spatial_arm(args.out, arm, manifest["pool"])))
+        return
+    arm = next((item for item in arms if item["name"] == args.arm), None)
+    if arm is None:
+        parser.error("Unknown declared arm")
+    destination = args.out / arm["name"]
+    subprocess.run([sys.executable, "-m", "tools.refstats.run_match_acceptance", str(destination),
+                    "--count", str(arm["count"]), "--seed", str(arm["firstSeed"]),
+                    "--pool", manifest["pool"], "--best-of", str(arm["bestOf"]),
+                    *(["--force-map", arm["forceMap"]] if arm["forceMap"] else [])],
+                   cwd=ROOT, check=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -9,6 +9,23 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Acceptance fixtures exercise real validators, then compare untouched twin engines. */
 class MatchAcceptanceTest {
+    @Test void activeBo1CanForceOneDeclaredMap(@org.junit.jupiter.api.io.TempDir java.nio.file.Path out) throws Exception {
+        var cohort = out.resolve("cohort");
+        MatchAcceptance.main(new String[]{cohort.toString(), "1", "4204100000", "", "1", "Map4"});
+        var protocol = java.nio.file.Files.readString(cohort.resolve("protocol.json"));
+        assertTrue(protocol.contains("\"bestOf\":1"));
+        assertTrue(protocol.contains("\"forceMap\":\"Map4\""));
+        var result = java.nio.file.Files.readString(cohort.resolve("series-0001/result.json"));
+        var inputs = MatchInputs.load("", 1);
+        var target = new MapId("Map4");
+        var preferences = java.util.Map.of(inputs.setup().teamA().id(), java.util.List.of(target),
+                inputs.setup().teamB().id(), java.util.List.of(target));
+        var independent = new MatchSession(inputs, 4204100000L, preferences);
+        while (!independent.engine().isFinished()) independent.advance(2000, true);
+        assertEquals(java.util.List.of(target), independent.engine().seriesMapOrder());
+        assertTrue(result.contains(independent.engine().state().eventStream().contentHash()));
+    }
+
     @Test void postBuyLoadoutEvidenceCoversEveryPlayedRoundWithoutChangingEvents(
             @org.junit.jupiter.api.io.TempDir java.nio.file.Path out) throws Exception {
         var inputs = MatchInputs.load(MatchInputs.DIAGNOSTIC_POOL, 1);

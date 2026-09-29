@@ -15,6 +15,16 @@ import org.junit.jupiter.api.Test;
 /** Regression checks that Gate 4 spatial observation cannot change match decisions. */
 final class Gate4SpatialCaptureTest {
     @Test
+    void cliCapturesForcedActiveBo1(@org.junit.jupiter.api.io.TempDir Path directory) throws Exception {
+        Path output = directory.resolve("map4.jsonl.gz");
+        Gate4SpatialCapture.main(new String[]{output.toString(), "4204100000", "", "1", "Map4"});
+        try (var reader = new java.io.BufferedReader(new InputStreamReader(
+                new GZIPInputStream(Files.newInputStream(output)), StandardCharsets.UTF_8))) {
+            assertTrue(reader.readLine().contains("\"mapId\":\"Map4\""));
+        }
+    }
+
+    @Test
     void captureLeavesEventsAndReplayIdenticalToUnobservedActiveSeries() throws Exception {
         var inputs = MatchInputs.load("", 3);
         long seed = 4204000000L;

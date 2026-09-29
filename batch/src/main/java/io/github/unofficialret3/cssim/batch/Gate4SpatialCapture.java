@@ -3,6 +3,7 @@ package io.github.unofficialret3.cssim.batch;
 import io.github.unofficialret3.cssim.engine.core.*;
 import io.github.unofficialret3.cssim.engine.data.JsonWriter;
 import io.github.unofficialret3.cssim.engine.map.GridPosition;
+import io.github.unofficialret3.cssim.engine.map.MapId;
 import java.io.IOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
@@ -10,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.List;
 import java.util.zip.GZIPOutputStream;
 
 /** Streams read-only Gate 4 spatial observations while accepting default match decisions. */
@@ -20,17 +22,27 @@ public final class Gate4SpatialCapture {
     /**
      * Writes a fresh gzip sidecar for one active-pool series.
      *
-     * @param args output path, seed, and optional pool path (blank selects active pool)
+     * @param args output path, seed, optional pool path, best-of and forced BO1 map
      * @throws Exception if inputs, simulation, or output fail
      */
     public static void main(String[] args) throws Exception {
-        if (args.length < 2 || args.length > 3) {
-            throw new IllegalArgumentException("OUT.jsonl.gz SEED [POOL.json]");
+        if (args.length < 2 || args.length > 5) {
+            throw new IllegalArgumentException("OUT.jsonl.gz SEED [POOL.json [BEST_OF [FORCE_MAP]]]");
         }
         Path output = Path.of(args[0]);
         long seed = Long.parseLong(args[1]);
-        var inputs = MatchInputs.load(args.length == 3 ? args[2] : "", 3);
-        var session = new MatchSession(inputs, seed);
+        int bestOf = args.length > 3 ? Integer.parseInt(args[3]) : 3;
+        var inputs = MatchInputs.load(args.length > 2 ? args[2] : "", bestOf);
+        Map<io.github.unofficialret3.cssim.engine.core.TeamId, List<MapId>> preferences = Map.of();
+        if (args.length > 4) {
+            if (bestOf != 1) throw new IllegalArgumentException("Forced map requires BO1");
+            var map = new MapId(args[4]);
+            if (inputs.setup().mapPool().stream().noneMatch(slot -> slot.map().mapId().equals(map)))
+                throw new IllegalArgumentException("Forced map is not in pool: " + args[4]);
+            preferences = Map.of(inputs.setup().teamA().id(), List.of(map),
+                    inputs.setup().teamB().id(), List.of(map));
+        }
+        var session = new MatchSession(inputs, seed, preferences);
         try (var writer = new java.io.BufferedWriter(new java.io.OutputStreamWriter(
                 new GZIPOutputStream(Files.newOutputStream(output,
                         java.nio.file.StandardOpenOption.CREATE_NEW)), StandardCharsets.UTF_8))) {
@@ -77,11 +89,9 @@ public final class Gate4SpatialCapture {
                 row.put("winTarget", pressure.winTarget());
                 row.put("overtime", pressure.overtime());
                 row.put("importance", pressure.importance());
-                var mapId = session.engine().seriesMapOrder().get(lastMap);
-                row.put("mapId", mapId.value());
-                row.put("cellSize", session.inputs().setup().mapPool().stream()
-                        .filter(template -> template.map().mapId().equals(mapId))
-                        .findFirst().orElseThrow().map().cellSize());
+                var selectedMap = session.inputs().setup().mapPool().get(lastMap).map();
+                row.put("mapId", selectedMap.mapId().value());
+                row.put("cellSize", selectedMap.cellSize());
                 write(writer, row);
             }
             if (tick == lastTick) continue;

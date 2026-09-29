@@ -1,6 +1,8 @@
 package io.github.unofficialret3.cssim.batch;
 
 import io.github.unofficialret3.cssim.engine.data.JsonWriter;
+import io.github.unofficialret3.cssim.engine.core.TeamId;
+import io.github.unofficialret3.cssim.engine.map.MapId;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -13,27 +15,41 @@ public final class MatchAcceptance {
 
     /** Runs serial, one-tick replay and bounded-parallel copies of the same cohort.
      * Arguments: fresh output directory, optional count (default 20), first seed
-     * (default 1101100000), optional external pool configuration.
+     * (default 1101100000), optional external pool configuration, best-of
+     * (default 3), and forced map for BO1 stratification.
      * @param args command-line arguments
      * @throws Exception if inputs/output are invalid, any comparison fails or a series aborts
      */
     public static void main(String[] args) throws Exception {
-        if (args.length < 1 || args.length > 4) throw new IllegalArgumentException("OUT [COUNT [SEED [POOL.json]]]");
+        if (args.length < 1 || args.length > 6) throw new IllegalArgumentException("OUT [COUNT [SEED [POOL.json [BEST_OF [FORCE_MAP]]]]]");
         Path out = Path.of(args[0]);
         int count = args.length > 1 ? Integer.parseInt(args[1]) : 20;
         long seed = args.length > 2 ? Long.parseLong(args[2]) : 1_101_100_000L;
         if (count < 1 || count > 1000 || seed > Long.MAX_VALUE - count + 1)
             throw new IllegalArgumentException("Invalid count/seed range");
         if (Files.exists(out)) throw new IllegalArgumentException("Output already exists: " + out);
-        var inputs = MatchInputs.load(args.length > 3 ? args[3] : MatchInputs.DIAGNOSTIC_POOL, 3);
+        int bestOf = args.length > 4 ? Integer.parseInt(args[4]) : 3;
+        var inputs = MatchInputs.load(args.length > 3 ? args[3] : MatchInputs.DIAGNOSTIC_POOL, bestOf);
+        String forceMap = args.length > 5 ? args[5] : "";
+        if (!forceMap.isBlank() && bestOf != 1)
+            throw new IllegalArgumentException("Forced map requires BO1");
+        Map<TeamId, List<MapId>> preferences = Map.of();
+        if (!forceMap.isBlank()) {
+            var map = new MapId(forceMap);
+            if (inputs.setup().mapPool().stream().noneMatch(slot -> slot.map().mapId().equals(map)))
+                throw new IllegalArgumentException("Forced map is not in pool: " + forceMap);
+            preferences = Map.of(inputs.setup().teamA().id(), List.of(map),
+                    inputs.setup().teamB().id(), List.of(map));
+        }
+        final Map<TeamId, List<MapId>> forcedPreferences = preferences;
         Files.createDirectories(out);
         Files.writeString(out.resolve("protocol.json"), JsonWriter.write(new TreeMap<>(Map.of(
-                "schemaVersion", 1, "count", count, "firstSeed", seed, "bestOf", 3,
+                "schemaVersion", 1, "count", count, "firstSeed", seed, "bestOf", bestOf,
                 "parallelWorkers", 2, "liveTickBudget", 2000, "replayTickBudget", 1,
-                "diagnostic", inputs.diagnostic(), "pool", inputs.name()))) + "\n");
+                "diagnostic", inputs.diagnostic(), "pool", inputs.name(), "forceMap", forceMap))) + "\n");
         var serial = new ArrayList<Map<String, Object>>();
         for (int index = 0; index < count; index++) {
-            var session = new MatchSession(inputs, seed + index);
+            var session = new MatchSession(inputs, seed + index, forcedPreferences);
             var loadouts = finishWithLoadouts(session, 2000);
             Path directory = out.resolve(String.format(Locale.ROOT, "series-%04d", index + 1));
             MatchExport.write(directory, session);
@@ -50,7 +66,7 @@ public final class MatchAcceptance {
         List<Map<String, Object>> parallel;
         try (var pool = new ForkJoinPool(2)) {
             parallel = pool.submit(() -> IntStream.range(0, count).parallel().mapToObj(index -> {
-                var session = new MatchSession(inputs, seed + index);
+                var session = new MatchSession(inputs, seed + index, forcedPreferences);
                 finish(session, 37);
                 return signature(session, seed + index);
             }).toList()).get();

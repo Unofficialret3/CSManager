@@ -413,6 +413,9 @@ input and checks that content again after the run. To select a repository pool, 
 and the Java runner receives that same path. The wrapper refuses a pool outside
 `data/`. It still freezes the installed jars, so rebuild the distribution first
 after any Java source change.
+`--best-of 1 --force-map Map4` runs a declared active-map BO1 stratum, retaining
+the same serial/replay/parallel and Python checks. A forced map must be in the
+selected pool; BO3 remains the default.
 
 For an explicitly frozen external pool, invoke the underlying runner:
 
@@ -439,7 +442,8 @@ python3 -c 'from tools.refstats.gate4_spatial_metrics import measure_spatial; pr
 ```
 
 An optional third argument selects the same explicit pool JSON as
-`MatchAcceptance`; omitted means bundled active Map1–Map7. See the
+`MatchAcceptance`; omitted means bundled active Map1–Map7. Add `1 Map4`
+after a pool path to observe the matching forced-map BO1. See the
 [Gate 4 metric dictionary](../data/calibration/2026-09-29-gate4/METRICS.md)
 for threshold and missingness definitions.
 

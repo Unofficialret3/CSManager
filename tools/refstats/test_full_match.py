@@ -123,16 +123,39 @@ class FullMatchGoldenTest(unittest.TestCase):
             out = Path(temporary) / "gate4"
             completed = subprocess.run([sys.executable, "-m", "tools.refstats.run_match_acceptance",
                                         str(out), "--count", "1", "--seed", "4204000000",
-                                        "--pool", "data/match-pools/active-v1.json"],
+                                        "--pool", "data/match-pools/active-v1.json",
+                                        "--best-of", "1", "--force-map", "Map4"],
                                        cwd=ROOT, capture_output=True, text=True, timeout=240)
             self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
             manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
             pool = ROOT / "data/match-pools/active-v1.json"
             self.assertEqual(manifest["protocol"]["pool"], "data/match-pools/active-v1.json")
+            self.assertEqual(manifest["protocol"]["bestOf"], 1)
+            self.assertEqual(manifest["protocol"]["forceMap"], "Map4")
             self.assertEqual(manifest["contentSha256"]["data/match-pools/active-v1.json"],
                              hashlib.sha256(pool.read_bytes()).hexdigest())
             self.assertIn("data/maps/Map1.json", manifest["contentSha256"])
             self.assertEqual(len(json.loads((out / "python-verification.json").read_text(encoding="utf-8"))), 1)
+            from .gate4_control import capture_spatial_arm, report
+            arm = {"name": "gate4", "bestOf": 1, "forceMap": "Map4",
+                   "firstSeed": 4204000000, "count": 1}
+            spatial = capture_spatial_arm(Path(temporary), arm,
+                                          "data/match-pools/active-v1.json")
+            self.assertEqual(len(spatial), 1)
+            self.assertEqual(spatial[0]["eventHash"],
+                             json.loads((out / "cohort/signatures.json").read_text())[0]["eventHash"])
+            control = {"schemaVersion": 1, "pool": "data/match-pools/active-v1.json", "arms": [arm]}
+            (Path(temporary) / "CONTROL.json").write_text(json.dumps(control), encoding="utf-8")
+            measured = report(Path(temporary), control)
+            self.assertEqual(measured["arms"]["gate4"]["series"], 1)
+            self.assertGreater(measured["arms"]["gate4"]["spatial"]["rounds"], 0)
+            invalid = Path(temporary) / "invalid-forced-map"
+            rejected = subprocess.run([sys.executable, "-m", "tools.refstats.run_match_acceptance",
+                                       str(invalid), "--pool", "data/match-pools/active-v1.json",
+                                       "--best-of", "1", "--force-map", "Mirage"],
+                                      cwd=ROOT, capture_output=True, text=True)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertFalse(invalid.exists())
 
     def test_live_java_series_and_corruption_rejection(self):
         """Requires installed distribution; one real BO3 also checks parallel and replay paths."""

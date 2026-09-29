@@ -33,10 +33,14 @@ def main():
     parser.add_argument("--count", type=int, default=20)
     parser.add_argument("--seed", type=int, default=1101100000)
     parser.add_argument("--pool", type=Path, help="Pool JSON under repository data/")
+    parser.add_argument("--best-of", type=int, choices=(1, 3, 5), default=3)
+    parser.add_argument("--force-map", help="Map ID to select in every BO1")
     args = parser.parse_args()
     args.out = args.out.resolve()
     if not 1 <= args.count <= 1000 or not -(2**63) <= args.seed <= 2**63 - args.count:
         parser.error("Invalid series count or 64-bit seed range")
+    if args.force_map and args.best_of != 1:
+        parser.error("--force-map requires --best-of 1")
     pool = None
     pool_name = "bundled diagnostic"
     if args.pool is not None:
@@ -48,6 +52,8 @@ def main():
         if not pool.is_file() or pool.suffix != ".json":
             parser.error("--pool must name an existing JSON file")
         pool_name = str(pool.relative_to(ROOT))
+        if args.force_map and args.force_map not in {entry["id"] for entry in json.loads(pool.read_text())["maps"]}:
+            parser.error("--force-map is not in selected pool")
     content_before = frozen_content(ROOT)
     jars = sorted((ROOT / "batch/build/install/batch/lib").glob("*.jar"))
     if len(jars) != 2:
@@ -70,12 +76,14 @@ def main():
                     java=(version.stdout + version.stderr).strip(), jars=before,
                     contentSha256=content_before,
                     sourceSha256={str(p.relative_to(ROOT)): sha256(p) for p in sources},
-                    protocol=dict(series=args.count, firstSeed=args.seed, bestOf=3, pool=pool_name,
+                    protocol=dict(series=args.count, firstSeed=args.seed, bestOf=args.best_of,
+                                  forceMap=args.force_map or "", pool=pool_name,
                                   serialBudget=2000, parallelBudget=37, replayBudget=1, parallelWorkers=2))
     (args.out / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     subprocess.run([java, "-Xmx768m", "-cp", str(libs / "*"),
                     "io.github.unofficialret3.cssim.batch.MatchAcceptance", str(args.out / "cohort"),
-                    str(args.count), str(args.seed), *([str(pool)] if pool is not None else [])], cwd=ROOT, check=True)
+                    str(args.count), str(args.seed), str(pool) if pool is not None else "diagnostic",
+                    str(args.best_of), *([args.force_map] if args.force_map else [])], cwd=ROOT, check=True)
     results = {p.name: verify(p) for p in sorted((args.out / "cohort").glob("series-*"))}
     if len(results) != args.count:
         raise AssertionError("Missing cohort output")

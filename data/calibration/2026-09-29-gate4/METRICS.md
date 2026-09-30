@@ -21,6 +21,8 @@ geometry or professional full-buy equivalence follows from a gear stratum.
 | `fullBuyProxyRate` | Rounds with all 10 armored rifle/sniper players | Completed rounds | Exact post-buy snapshots, including saved gear. |
 | `lossRecoveryRate` | A team winning immediately after losing the previous round on that map | Rounds after the first completed round of each map | Persistent team identity, independent of halftime side switches. |
 | `purchaseSpendMean`, `purchaseEventsPerRound` | Signed PURCHASE ledger debits / count | Completed rounds | Ledger entry round context; purchases may include gifts. |
+| `tPurchaseSpendMean`, `ctPurchaseSpendMean` | Side-assigned PURCHASE debits | Completed rounds | Purchase team joined to that round's side assignment, including halftime switches. |
+| `tArmoredRiflePlayersMean`, `ctArmoredRiflePlayersMean` | Side-assigned armored rifle/sniper count after buy | Completed rounds | Snapshot players joined to stable roster team and current round side. |
 | `flashThrowsPerRound`, `smokeThrowsPerRound` | `UtilityThrown` rows by kind | Completed rounds | Raw throws, not usefulness. |
 | `enemyFlashExposureEventsPerRound` | `PlayerBlinded` rows where thrower and victim are on opposing roster teams | Completed rounds | Exposure events, not distinct useful throws or visible seconds. |
 

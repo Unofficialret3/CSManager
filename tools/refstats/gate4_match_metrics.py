@@ -32,6 +32,7 @@ def round_facts(events, loadouts, roster, regulation_rounds_per_half):
         snapshots[key] = players
 
     spending = {}
+    spending_side = {}
     purchases = {}
     for event in events:
         if event["type"] != "EconomyAdjusted":
@@ -43,6 +44,13 @@ def round_facts(events, loadouts, roster, regulation_rounds_per_half):
         if entry["appliedDelta"] > 0:
             raise ValueError("Purchase credited money")
         spending[key] = spending.get(key, 0) - entry["appliedDelta"]
+        sides = entry["context"]["sides"]
+        team = entry["team"]["value"]
+        side = ("T" if team == sides["terrorists"]["value"] else
+                "CT" if team == sides["counterTerrorists"]["value"] else None)
+        if side is None:
+            raise ValueError("Purchase team is not assigned a round side")
+        spending_side[key, side] = spending_side.get((key, side), 0) - entry["appliedDelta"]
         purchases[key] = purchases.get(key, 0) + 1
 
     rows, current, score, last_winner = [], None, {}, {}
@@ -66,7 +74,15 @@ def round_facts(events, loadouts, roster, regulation_rounds_per_half):
                            isOvertime=key[1] >= 2 * regulation_rounds_per_half,
                            postBuyArmoredRiflePlayers=sum(p["armor"] > 0 and
                                p["primaryCategory"] in ("RIFLE", "SNIPER") for p in snapshots[key]),
+                           tArmoredRiflePlayers=sum(roster[p["player"]] == side_teams["T"] and
+                               p["armor"] > 0 and p["primaryCategory"] in ("RIFLE", "SNIPER")
+                               for p in snapshots[key]),
+                           ctArmoredRiflePlayers=sum(roster[p["player"]] == side_teams["CT"] and
+                               p["armor"] > 0 and p["primaryCategory"] in ("RIFLE", "SNIPER")
+                               for p in snapshots[key]),
                            purchaseSpend=spending.get(key, 0), purchaseEvents=purchases.get(key, 0),
+                           tPurchaseSpend=spending_side.get((key, "T"), 0),
+                           ctPurchaseSpend=spending_side.get((key, "CT"), 0),
                            plantEligible=0, defused=0, ctWin=0, flashThrows=0,
                            enemyFlashExposureEvents=0, smokeThrows=0,
                            effectiveSmokeOcclusion=None, distinctUsefulFlashThrows=None,
@@ -157,6 +173,10 @@ def aggregate_series(rows, bootstrap_samples=2000, bootstrap_seed=20260929):
                    "fullBuyProxyRate": ("fullBuyProxy", None),
                    "lossRecoveryRate": ("loserRecovered", "lossRecoveryEligible"),
                    "purchaseSpendMean": ("purchaseSpend", None),
+                   "tPurchaseSpendMean": ("tPurchaseSpend", None),
+                   "ctPurchaseSpendMean": ("ctPurchaseSpend", None),
+                   "tArmoredRiflePlayersMean": ("tArmoredRiflePlayers", None),
+                   "ctArmoredRiflePlayersMean": ("ctArmoredRiflePlayers", None),
                    "purchaseEventsPerRound": ("purchaseEvents", None),
                    "flashThrowsPerRound": ("flashThrows", None),
                    "enemyFlashExposureEventsPerRound": ("enemyFlashExposureEvents", None),

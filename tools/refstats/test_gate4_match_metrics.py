@@ -31,7 +31,9 @@ def aggregate_round(**overrides):
     row = dict(mapIndex=0, plantEligible=0, defused=0, ctWin=0,
                isOvertime=False, lossRecoveryEligible=0, loserRecovered=0,
                postBuyArmoredRiflePlayers=0, durationSeconds=30.0,
-               purchaseSpend=0, purchaseEvents=0, flashThrows=0,
+               tArmoredRiflePlayers=0, ctArmoredRiflePlayers=0,
+               purchaseSpend=0, tPurchaseSpend=0, ctPurchaseSpend=0,
+               purchaseEvents=0, flashThrows=0,
                enemyFlashExposureEvents=0, smokeThrows=0)
     row.update(overrides)
     return row
@@ -55,7 +57,8 @@ class Gate4RoundFactsTest(unittest.TestCase):
     def test_no_plant_is_ineligible_for_defuse_and_unobserved_effects_remain_missing(self):
         first = context(0, 0)
         events = [event("RoundLifecycle", 0, kind="STARTED", context=first),
-                  event("EconomyAdjusted", 0, entry=dict(context=first, reason="PURCHASE", appliedDelta=-300)),
+                  event("EconomyAdjusted", 0, entry=dict(context=first, reason="PURCHASE",
+                                                         appliedDelta=-300, team=identity("alpha"))),
                   event("UtilityThrown", 4, kind="FLASH", thrower=identity(1)),
                   event("RoundEnded", 20, outcome=dict(winner="CT", reason="ELIMINATION")),
                   event("RoundLifecycle", 20, kind="COMPLETED", context=first)]
@@ -65,7 +68,9 @@ class Gate4RoundFactsTest(unittest.TestCase):
         self.assertEqual(row["plantEligible"], 0)
         self.assertEqual(row["defused"], 0)
         self.assertEqual(row["purchaseSpend"], 300)
+        self.assertEqual((row["tPurchaseSpend"], row["ctPurchaseSpend"]), (300, 0))
         self.assertEqual(row["postBuyArmoredRiflePlayers"], 0)
+        self.assertEqual((row["tArmoredRiflePlayers"], row["ctArmoredRiflePlayers"]), (0, 0))
         self.assertIsNone(row["effectiveSmokeOcclusion"])
         self.assertIsNone(row["distinctUsefulFlashThrows"])
         self.assertIsNone(row["survivorEquipment"])
@@ -102,6 +107,19 @@ class Gate4RoundFactsTest(unittest.TestCase):
             round_facts(events, [], ROSTER, regulation_rounds_per_half=12)
         with self.assertRaisesRegex(ValueError, "loadout"):
             round_facts(events, [snapshot(0), snapshot(0)], ROSTER, regulation_rounds_per_half=12)
+
+    def test_side_gear_and_spend_follow_round_side_assignment(self):
+        swapped = context(12, 300)
+        swapped["sides"] = dict(terrorists=identity("bravo"),
+                                counterTerrorists=identity("alpha"))
+        events = [event("EconomyAdjusted", 300, entry=dict(context=swapped, reason="PURCHASE",
+                  appliedDelta=-500, team=identity("alpha"))),
+                  event("RoundLifecycle", 300, kind="STARTED", context=swapped),
+                  event("RoundEnded", 320, outcome=dict(winner="CT", reason="ELIMINATION")),
+                  event("RoundLifecycle", 320, kind="COMPLETED", context=swapped)]
+        row = round_facts(events, [snapshot(12, 5)], ROSTER, 12)[0]
+        self.assertEqual((row["tPurchaseSpend"], row["ctPurchaseSpend"]), (0, 500))
+        self.assertEqual((row["tArmoredRiflePlayers"], row["ctArmoredRiflePlayers"]), (0, 5))
 
 
 class Gate4AggregateTest(unittest.TestCase):
@@ -179,6 +197,7 @@ class Gate4AggregateTest(unittest.TestCase):
                     smokeThrows=1)])]
         report = aggregate_series(rows)["all"]
         self.assertEqual(report["purchaseSpendMean"]["value"], 300)
+        self.assertEqual(report["tPurchaseSpendMean"]["value"], 0)
         self.assertEqual(report["flashThrowsPerRound"]["value"], 2)
         self.assertEqual(report["enemyFlashExposureEventsPerRound"]["value"], 1)
         self.assertNotIn("distinctUsefulFlashThrows", report)

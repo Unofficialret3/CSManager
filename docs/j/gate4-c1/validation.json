@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Gate 4 candidate C1 paired validation; baseline and treatment reuse this manifest",
+  "pool": "data/match-pools/active-v1.json",
+  "independentUnit": "one complete match or BO3 series",
+  "trainingSeedStart": 4205100000,
+  "validationSeedStart": 4206100000,
+  "confirmationSeedStart": 4207100000,
+  "pressurePairSeedStart": 4204300000,
+  "pressurePairCount": 1000,
+  "arms": [
+    {
+      "name": "map1-bo1",
+      "bestOf": 1,
+      "forceMap": "Map1",
+      "firstSeed": 4206100000,
+      "count": 500
+    },
+    {
+      "name": "map2-bo1",
+      "bestOf": 1,
+      "forceMap": "Map2",
+      "firstSeed": 4206101000,
+      "count": 500
+    },
+    {
+      "name": "map3-bo1",
+      "bestOf": 1,
+      "forceMap": "Map3",
+      "firstSeed": 4206102000,
+      "count": 500
+    },
+    {
+      "name": "map4-bo1",
+      "bestOf": 1,
+      "forceMap": "Map4",
+      "firstSeed": 4206103000,
+      "count": 500
+    },
+    {
+      "name": "map5-bo1",
+      "bestOf": 1,
+      "forceMap": "Map5",
+      "firstSeed": 4206104000,
+      "count": 500
+    },
+    {
+      "name": "map6-bo1",
+      "bestOf": 1,
+      "forceMap": "Map6",
+      "firstSeed": 4206105000,
+      "count": 500
+    },
+    {
+      "name": "map7-bo1",
+      "bestOf": 1,
+      "forceMap": "Map7",
+      "firstSeed": 4206106000,
+      "count": 500
+    },
+    {
+      "name": "active-bo3",
+      "bestOf": 3,
+      "forceMap": "",
+      "firstSeed": 4206200000,
+      "count": 200
+    }
+  ],
+  "campaignPhase": "validation",
+  "candidate": "C1-CT-postplant-calls"
+}

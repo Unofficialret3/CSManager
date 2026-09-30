@@ -38,7 +38,11 @@ away.
   offset `100000`. These ranges are disjoint from the frozen control and
   from one another. Run the baseline on those seeds before modifying the
   templates, then run C1 with exact executable and JSON hashes. Preserve
-  all aborts and raw event signatures.
+  all aborts and raw event signatures. The machine-readable manifests are
+  [training](../../../../docs/j/gate4-c1/training.json),
+  [validation](../../../../docs/j/gate4-c1/validation.json) and
+  [confirmation](../../../../docs/j/gate4-c1/confirmation.json); baseline
+  and treatment for a phase use the same manifest bytes.
 - Primary target: the no-six-cell rate among explosions with at least two
   CTs alive at plant, separately on Map4 and Map6. Both maps must show a
   resolved paired improvement in validation and confirmation; a favorable

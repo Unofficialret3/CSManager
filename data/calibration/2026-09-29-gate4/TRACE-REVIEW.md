@@ -46,3 +46,33 @@ support claim remains unverified until a suitable observer or manual viewer
 inspection supplies it. The repeated utility-request diagnostics are a visible
 behavioral concern, but this selected trace set alone is not a distributional
 rate or a reason to change coefficients.
+
+The canonical event hash is for the complete series containing a selected
+round; the SHA-256 is for its complete compressed spatial sidecar. Several
+selected rounds share one series and therefore share these identifiers. Raw
+files are retained under ignored `generated/gate4-control/<arm>/cohort/` and
+`generated/gate4-control/<arm>/spatial/`.
+
+| Arm | Series | Seed | Canonical event hash | Spatial sidecar SHA-256 |
+| --- | --- | ---: | --- | --- |
+| map1-bo1 | series-0001 | 4204100000 | `7ff6a36dad922896f7932b2a6c21ecda4dbb3ba1d256c1ce6d6921cc16ba8253` | `826c37c73ff36cd50da10a54a5ab7cef88b8aca793e0e7108534fd67e94644a7` |
+| map2-bo1 | series-0001 | 4204101000 | `ead63de7290b2854e8b2519115dd10319ed14fc08da75712642c5aec2e4dc813` | `3d637391aa21fdbd849d3823a66a06b5966c7cbde32e09dc0e02c4d00d08210b` |
+| map3-bo1 | series-0001 | 4204102000 | `508256c26ad700188e15ba62d2d25cc7a77fc06a538965b99005c2afe40c7d71` | `11e2d46b70e778409a44b93deb003486a8772aedf628b2b2979b3467050a8f8c` |
+| map4-bo1 | series-0001 | 4204103000 | `bf1d5748bef089e9e5e3ebf146f2a3e2c5dac5164db0ea34db51a99a6621b587` | `043b66ad0737b7770b50b576ffa5d41fde5d21f79236487f9d1a93988773074c` |
+| map5-bo1 | series-0001 | 4204104000 | `31a7b9a1e09bc3baf264fc80752c7cc7ecf213ebfa0ee1f998099cb7f69749a5` | `1c07c488b943361c0ef0232962171a1701d5ba71656c4bf77f2861ba6ce8c2d4` |
+| map6-bo1 | series-0001 | 4204105000 | `d512fc38b5ea4010c8e2004b28eb01f7e2017e11b9bc208e8d6c60768d41263e` | `0bff641efd7dcd855b7f98655cfea21ea1aa0d372220ea6d5927b271404fb1c2` |
+| map7-bo1 | series-0001 | 4204106000 | `30f101be22b01b47bf51e646589762ff1d63163fc296b502bd1d0bb8cb1cb3df` | `bbf01140d523f5e625983bf592c79d46e274ad7b501c668da09553b6dd363b14` |
+| active-bo3 | series-0001 | 4204200000 | `e050dff74f661c73cbeb36ce681b7b165a647a2530d5fa3bc4c0f02e0b27612b` | `19b1bfbe2586c581290a37c97d7e9f41b21647c97cfaf7158f9bbb12d46725aa` |
+| active-bo3 | series-0002 | 4204200001 | `35307fd4f83ce8ae22115b72503fd560dbf19b681e9a5bc5b552687161a6b852` | `82a8e19954fb3db4905bb81812c538729a54213a681e0f44ab5ad915bf0bb80f` |
+| active-bo3 | series-0003 | 4204200002 | `27806b58feab2ee8cc719ced8215d5260543e79aecdd8f2e1512704344eddc54` | `3b24d08cf3d1ad90c228eebc8b9a5b5c92bf000677a3c3382f585911c55dd40a` |
+| active-bo3 | series-0005 | 4204200004 | `162e076861aaedbbdb96785f507eee5355e22340b7e75278cada59a0c86a9370` | `f72f38d4e4620ccaae51faacc6a97ea43c4ae19e8d01bc2fc92b77f33a2ee1e8` |
+
+The trace-level F plausibility reading has these limits:
+
+| Question | Observation from the selected rounds | Status |
+| --- | --- | --- |
+| Rotation and retake | Both successful late defuses and failed rotations after a delivered call are visible; the Map5 and BO3 examples above distinguish deaths in transit from stationary holding. | Observed, with adverse examples retained. |
+| Support and trades | Recorded trade flags and ordered kills identify combat exchanges, but do not establish that a supporting player had useful line-of-sight before contact. | Event association only; visible support unverified. |
+| Crossfire and attention | Facing and position are sampled; dynamic visibility and each player's inferred threat target are absent. | `N/A` for an effective crossfire or attention-quality claim. |
+| Passivity and position/route monopoly | Individual early delays and repeated utility requests are visible; this selected trace set cannot estimate population rates or repeated-position concentration. | Population question awaits complete-control spatial reduction. |
+| Role and disposition style | Active rosters assign no explicit roles or dispositions. | `N/A` until paired assigned-role/disposition traces. |

@@ -108,6 +108,9 @@ class Gate4ControlTest(unittest.TestCase):
         self.assertEqual(summary["all"]["explodedNoSixRate"]["seriesUnits"], 2)
         self.assertEqual(summary["map-0"]["explodedNoCtWithinSixCells"], 1)
         self.assertAlmostEqual(summary["map-0"]["cachedPlanDetourMean"], 1.14)
+        self.assertEqual(summary["map-0"]["cachedPlanDetour"]["seriesUnits"], 2)
+        self.assertAlmostEqual(summary["map-0"]["cachedPlanDetour"]["ci95"][0], 1.1)
+        self.assertAlmostEqual(summary["map-0"]["cachedPlanDetour"]["ci95"][1], 1.2)
         self.assertEqual(summary["map-1"]["explodedNoSixRate"]["seriesUnits"], 1)
         self.assertIsNone(summary["map-1"]["explodedNoSixRate"]["ci95"])
 

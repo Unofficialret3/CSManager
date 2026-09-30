@@ -142,6 +142,30 @@ def retake_rate_interval(series_totals, bootstrap_samples=2000, bootstrap_seed=2
                      values[int(.975 * (len(values) - 1))]] if len(series_totals) > 1 and values else None}
 
 
+def plan_detour_interval(series_pairs, bootstrap_samples=2000, bootstrap_seed=20260930):
+    """Resample complete series for the distinct cached-plan detour ratio."""
+    totals = [(sum(row["cachedPlanDetourMean"] * row["cachedPlanDetourSamples"]
+                   for _, row in series if row["cachedPlanDetourSamples"]),
+               sum(row["cachedPlanDetourSamples"] for _, row in series)) for series in series_pairs]
+    if not totals or bootstrap_samples < 0:
+        raise ValueError("Need series totals and nonnegative bootstrap count")
+    numerator = sum(n for n, _ in totals)
+    denominator = sum(d for _, d in totals)
+    rng = random.Random(bootstrap_seed)
+    values = []
+    for _ in range(bootstrap_samples):
+        sampled = [totals[rng.randrange(len(totals))] for _ in totals]
+        sample_denominator = sum(d for _, d in sampled)
+        if sample_denominator:
+            values.append(sum(n for n, _ in sampled) / sample_denominator)
+    values.sort()
+    return {"seriesUnits": len(totals), "bootstrapSamples": bootstrap_samples,
+            "numerator": numerator, "denominator": denominator,
+            "value": numerator / denominator if denominator else None,
+            "ci95": [values[int(.025 * (len(values) - 1))],
+                     values[int(.975 * (len(values) - 1))]] if len(totals) > 1 and values else None}
+
+
 def summarize_spatial(series_pairs):
     """Reduce all rounds and each played map with complete-series uncertainty."""
     if not series_pairs:
@@ -169,7 +193,8 @@ def summarize_spatial(series_pairs):
                         "explodedNoSixRate": retake_rate_interval(
                             [summarize_retakes(series) for series in units]),
                         "cachedPlanDetourSamples": detour_samples,
-                        "cachedPlanDetourMean": detour_total / detour_samples if detour_samples else None}
+                        "cachedPlanDetourMean": detour_total / detour_samples if detour_samples else None,
+                        "cachedPlanDetour": plan_detour_interval(units)}
     return result
 
 

@@ -9,6 +9,17 @@ all repository JSON inputs and source hashes are frozen separately by
 content hashes and installed jar hashes; a changed hash invalidates pooled
 control interpretation even if individual arms verify.
 
+All eight completed event arms carry the same source base commit
+`accb2a765e6100824b28033d388b485b296bb68a`, 267 JSON-input fingerprints
+and 383 Java/Python source fingerprints. Their frozen engine jar SHA-256 is
+`38e3d75390658d3bcaae80574082b69d7e36dcdba596262f888ddcc08ee46d45`;
+the batch jar is
+`ed2d63484201dc6a2898288ed9c1aedca91c86ab9a0674f941673aaaf779d215`.
+Each arm reports zero aborts and identical serial, one-tick replay and
+two-worker parallel signatures; Python independently reconciled all declared
+series. The report rechecks raw streams and sidecar digests rather than trusting
+these summary flags.
+
 The immutable [machine manifest](CONTROL.json) declares seven forced-map BO1
 arms, 500 independent matches each, plus 200 unforced active-pool BO3 series.
 Seeds are disjoint, and the pilot `4204000000`–`4204000002` is excluded.

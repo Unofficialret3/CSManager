@@ -1,5 +1,6 @@
 """Run and report a predeclared Gate 4 active-pool control campaign."""
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -156,51 +157,56 @@ def report(root, manifest):
                                         ROOT / "tools/refstats/gate4_spatial_metrics.py",
                                         ROOT / "tools/refstats/full_match.py")},
               "arms": {}}
-    for name, series in paths.items():
-        measured = [measure_series(path) for path in series]
-        arm_root = Path(root) / name
-        spatial_records = [json.loads(line) for line in
-                           (arm_root / "spatial-signatures.jsonl").read_text(encoding="utf-8").splitlines()]
-        signatures = json.loads((arm_root / "cohort" / "signatures.json").read_text(encoding="utf-8"))
-        if len(spatial_records) != len(series):
-            raise FileNotFoundError(f"Missing spatial records for {name}")
-        spatial_rows = []
-        pressure_pairs = []
-        exploded_eligible = 0
-        exploded_no_ct_within_six = 0
-        for index, signature in enumerate(signatures):
-            sidecar = arm_root / "spatial" / f"series-{index + 1:04d}.jsonl.gz"
-            record = spatial_records[index]
-            if (measured[index]["eventHash"] != signature["eventHash"] or
-                    record["seed"] != signature["seed"] or record["eventHash"] != signature["eventHash"]
-                    or not sidecar.is_file() or record["sidecarSha256"] != sha256(sidecar)):
-                raise ValueError(f"Spatial sidecar mismatch in {name}, series {index + 1}")
-            observed = measure_spatial(sidecar)
-            facts = {(row["mapIndex"], row["roundIndex"]): row for row in measured[index]["rounds"]}
-            if {(row["mapIndex"], row["roundIndex"]) for row in observed} != set(facts):
-                raise ValueError(f"Spatial rounds differ from verified events in {name}, series {index + 1}")
-            for row in observed:
-                fact = facts[row["mapIndex"], row["roundIndex"]]
-                postplant = row["postPlantCt"]
-                if fact["outcomeReason"] == "BOMB_EXPLODED" and postplant["classification"] != "ineligible":
-                    exploded_eligible += 1
-                    exploded_no_ct_within_six += int(not postplant["anyCtWithinSixCellsPostPlant"])
-                pressure_pairs.append((fact, row))
-            spatial_rows.extend(observed)
-        classifications = {}
-        for row in spatial_rows:
-            label = row["postPlantCt"]["classification"]
-            classifications[label] = classifications.get(label, 0) + 1
-        output["arms"][name] = {"series": len(series),
-                                "signaturesSha256": sha256(Path(root) / name / "cohort" / "signatures.json"),
-                                "metrics": aggregate_series(measured),
-                                "pressureCells": summarize_pressure(pressure_pairs),
-                                "spatial": {"rounds": len(spatial_rows),
-                                            "postPlantClassifications": classifications,
-                                            "explodedWithTwoCtAtPlant": exploded_eligible,
-                                            "explodedNoCtWithinSixCells": exploded_no_ct_within_six,
-                                            "cachedPlanDetourSamples": sum(row["cachedPlanDetourSamples"]
-                                                                            for row in spatial_rows)}}
+    # Every worker consumes a complete, independent series. Executor.map retains
+    # manifest order, so worker scheduling cannot change any grouped estimate.
+    with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as workers:
+        for name, series in paths.items():
+            measured = list(workers.map(measure_series, series))
+            arm_root = Path(root) / name
+            spatial_records = [json.loads(line) for line in
+                               (arm_root / "spatial-signatures.jsonl").read_text(encoding="utf-8").splitlines()]
+            signatures = json.loads((arm_root / "cohort" / "signatures.json").read_text(encoding="utf-8"))
+            if len(spatial_records) != len(series) or len(signatures) != len(series):
+                raise FileNotFoundError(f"Missing spatial records or signatures for {name}")
+            sidecars = []
+            for index, signature in enumerate(signatures):
+                sidecar = arm_root / "spatial" / f"series-{index + 1:04d}.jsonl.gz"
+                record = spatial_records[index]
+                if (measured[index]["eventHash"] != signature["eventHash"] or
+                        record["seed"] != signature["seed"] or record["eventHash"] != signature["eventHash"]
+                        or not sidecar.is_file() or record["sidecarSha256"] != sha256(sidecar)):
+                    raise ValueError(f"Spatial sidecar mismatch in {name}, series {index + 1}")
+                sidecars.append(sidecar)
+            spatial_rows = []
+            pressure_pairs = []
+            exploded_eligible = 0
+            exploded_no_ct_within_six = 0
+            for index, observed in enumerate(workers.map(measure_spatial, sidecars)):
+                facts = {(row["mapIndex"], row["roundIndex"]): row for row in measured[index]["rounds"]}
+                if {(row["mapIndex"], row["roundIndex"]) for row in observed} != set(facts):
+                    raise ValueError(f"Spatial rounds differ from verified events in {name}, series {index + 1}")
+                for row in observed:
+                    fact = facts[row["mapIndex"], row["roundIndex"]]
+                    postplant = row["postPlantCt"]
+                    if fact["outcomeReason"] == "BOMB_EXPLODED" and postplant["classification"] != "ineligible":
+                        exploded_eligible += 1
+                        exploded_no_ct_within_six += int(not postplant["anyCtWithinSixCellsPostPlant"])
+                    pressure_pairs.append((fact, row))
+                spatial_rows.extend(observed)
+            classifications = {}
+            for row in spatial_rows:
+                label = row["postPlantCt"]["classification"]
+                classifications[label] = classifications.get(label, 0) + 1
+            output["arms"][name] = {"series": len(series),
+                                    "signaturesSha256": sha256(Path(root) / name / "cohort" / "signatures.json"),
+                                    "metrics": aggregate_series(measured),
+                                    "pressureCells": summarize_pressure(pressure_pairs),
+                                    "spatial": {"rounds": len(spatial_rows),
+                                                "postPlantClassifications": classifications,
+                                                "explodedWithTwoCtAtPlant": exploded_eligible,
+                                                "explodedNoCtWithinSixCells": exploded_no_ct_within_six,
+                                                "cachedPlanDetourSamples": sum(row["cachedPlanDetourSamples"]
+                                                                                for row in spatial_rows)}}
     return output
 
 

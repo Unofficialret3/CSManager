@@ -8,6 +8,7 @@ import random
 from pathlib import Path
 
 from .gate4_match_metrics import measure_series
+from .run_match_acceptance import frozen_content
 
 
 def reduce_round(header, rows, planted_site, outcome):
@@ -177,6 +178,9 @@ def report(control_root, diagnostic_root):
               "analysisSourceSha256": sha256(Path(__file__)), "arms": {}}
     for arm in arms:
         name = arm["name"]
+        frozen_arm = json.loads((control_root / name / "manifest.json").read_text(encoding="utf-8"))
+        if frozen_arm["contentSha256"] != frozen_content(Path(__file__).resolve().parents[2]):
+            raise ValueError(f"Repository JSON content changed since frozen control: {name}")
         signatures = json.loads((control_root / name / "cohort/signatures.json").read_text(encoding="utf-8"))
         ledger_path = diagnostic_root / name / "signatures.jsonl"
         ledger = [json.loads(line) for line in ledger_path.read_text(encoding="utf-8").splitlines()]

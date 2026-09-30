@@ -38,13 +38,16 @@ def classify_postplant(rows, approach_cells=2, window_ticks=100):
 
     start = {player: distance(row) for player, row in initial.items()}
     all_postplant_ct = [row for row in planted if row["side"] == "CT" and row["tick"] >= plant_tick]
-    full_postplant_ct = [row for row in all_postplant_ct if row["alive"]]
-    full_minimum = min(distance(row) for row in full_postplant_ct)
+    full_minimum = math.inf
     full_minimum_by_player = dict(start)
-    for row in full_postplant_ct:
+    for row in all_postplant_ct:
+        if not row["alive"]:
+            continue
+        measured = distance(row)
+        full_minimum = min(full_minimum, measured)
         player = row["player"]
         if player in initial:
-            full_minimum_by_player[player] = min(full_minimum_by_player[player], distance(row))
+            full_minimum_by_player[player] = min(full_minimum_by_player[player], measured)
     final_tick = max(row["tick"] for row in all_postplant_ct)
     final_ct = {row["player"]: row for row in all_postplant_ct if row["tick"] == final_tick}
     if any(player not in final_ct for player in initial):

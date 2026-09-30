@@ -57,3 +57,16 @@ movement or a wrong destination. This scan narrows the hypothesis to
 post-plant action/destination timing and does not estimate its population
 frequency; the full frozen series, including successful retakes, must be
 measured before selecting a policy change.
+
+A bounded source audit identifies the decision seam to inspect next:
+`TacticalAi.candidatesFor` always offers CT `Hold` at both sites; a delivered
+gameplan zone call binds the CT's `Hold` objective through
+`applyGameplanZoneCall`; `profileFor` uses the RETAKE spatial profile only
+when that action's zone equals the planted site. A bomb-state change forces
+an action review, and `applyObjectiveDeadline` can override the scored action
+with `Defuse` only when its feasibility/urgency rule fires (or no enemy is
+alive). This makes the post-plant selected action **and its zone**, plus the
+deadline feasibility trace, the necessary observations for deciding whether
+a retained non-bomb Hold is causal. The current sidecar records `Hold` but
+not its zone or the decision-score/override trace; the source audit by
+itself is not a demonstrated bug or authorization for a policy edit.

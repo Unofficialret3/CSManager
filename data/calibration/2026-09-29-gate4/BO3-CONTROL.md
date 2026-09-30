@@ -8,9 +8,14 @@ same-seed spatial sidecars against the frozen event signatures and SHA-256
 ledger. The full ignored report is
 `generated/gate4-control/active-bo3/arm-report.json`, SHA-256
 `9b4f6c0e47c996cca85bcb4e63886a53f9e29caaad3d4ec19e34dead70f18c03`.
-It includes the exact analysis-source hashes, every map and gear cell,
+It includes the exact analysis-source hashes, each played map and gear cell,
 whole-series pointwise 95% bootstrap intervals and descriptive public J-09
 pressure cells.
+
+The automatic BO3 veto played only Map1–Map3: 4,543 rounds on Map1, 4,484
+on Map2 and 2,468 on Map3. Defuses among planted rounds were 1,251/3,400,
+1,436/3,169 and 1,412/2,026 respectively. Map4–Map7 require the separately
+predeclared forced-map BO1 arms; the BO3 pooled rate cannot stand in for them.
 
 | Active BO3 observation | Numerator / denominator | Estimate [whole-series 95% interval] |
 | --- | ---: | ---: |

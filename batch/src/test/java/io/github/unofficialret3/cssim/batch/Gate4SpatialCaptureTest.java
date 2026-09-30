@@ -21,6 +21,15 @@ final class Gate4SpatialCaptureTest {
         try (var reader = new java.io.BufferedReader(new InputStreamReader(
                 new GZIPInputStream(Files.newInputStream(output)), StandardCharsets.UTF_8))) {
             assertTrue(reader.readLine().contains("\"mapId\":\"Map4\""));
+            boolean observedZoneObjective = false;
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.contains("\"action\":\"Hold\"") && line.contains("\"actionZone\":\"")) {
+                    observedZoneObjective = true;
+                    break;
+                }
+            }
+            assertTrue(observedZoneObjective, "A held site must identify the selected action zone");
         }
     }
 

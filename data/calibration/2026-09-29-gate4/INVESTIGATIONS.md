@@ -48,6 +48,13 @@ destination but dies on the route. The existing sidecar does not expose
 dynamic visibility or the full decision score, so those require a verified
 observer or a bounded source-level audit before any coefficient change.
 
+The additive [action-zone probe](ACTION-ZONE-PROBE.md) replays the first five
+no-six explosions on each of Map4 and Map6 with identical event hashes. It
+shows non-bomb CT `Hold` zones at plant in those ten selected failures, with
+some later switching and bombward movement. This narrows the next population
+measurement but is outcome-selected exploratory evidence, not a treatment
+result or proof of a universally wrong call.
+
 An exploratory scan of the first **five** no-six explosions in seed order on
 each of Map4 and Map6 found `Hold` in most first-10-second CT samples in all
 ten rounds. Map4 still has cases with a CT closing 26–31 cells in that same

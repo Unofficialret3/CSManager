@@ -1,5 +1,6 @@
 package io.github.unofficialret3.cssim.batch;
 
+import io.github.unofficialret3.cssim.engine.ai.ZoneObjective;
 import io.github.unofficialret3.cssim.engine.core.*;
 import io.github.unofficialret3.cssim.engine.data.JsonWriter;
 import io.github.unofficialret3.cssim.engine.map.GridPosition;
@@ -116,6 +117,8 @@ public final class Gate4SpatialCapture {
                 row.put("y", snapshot.position().y());
                 row.put("facingDegrees", snapshot.facingDegrees());
                 row.put("action", snapshot.action().map(action -> action.getClass().getSimpleName()).orElse(""));
+                row.put("actionZone", snapshot.action().map(action -> action instanceof ZoneObjective zoned
+                        ? zoned.zone().value() : null).orElse(null));
                 row.put("destinationX", snapshot.destination().map(GridPosition::x).orElse(null));
                 row.put("destinationY", snapshot.destination().map(GridPosition::y).orElse(null));
                 row.put("remainingWaypoints", snapshot.remainingWaypointCount());

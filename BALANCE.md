@@ -537,3 +537,30 @@ optional skip, all three Javadocs, and configured/legacy desktop smoke checks.
 [all G/H5 curves and candidates](data/calibration/2026-09-22-pre-j/REPORT.md),
 [active IGL](data/calibration/2026-09-22-pre-j/IGL.md),
 [learning](data/calibration/2026-09-22-pre-j/LEARNING.md).
+
+## 2026-09-30 — Gate 4 frozen active-pool control in progress
+
+The Gate 3 implementation and its limited-scope technical acceptance are closed;
+post-J behavioral distribution acceptance remains open. The [Gate 4 control
+protocol](data/calibration/2026-09-29-gate4/CONTROL.md) freezes seven 500-match
+forced-map BO1 arms and 200 active-pool BO3s on disjoint seeds. All 3,700 event
+exports have zero aborts, matching serial/one-tick-replay/parallel signatures,
+and independent Python event reconciliation. Same-seed read-only spatial
+captures are still being completed and verified; no partial arm is a Gate 4
+rate or acceptance result.
+
+The preselected [20-round trace review](data/calibration/2026-09-29-gate4/TRACE-REVIEW.md)
+retains exact event and sidecar hashes. It exposes late successful retakes,
+failed rotations with CT deaths, no-inventory utility requests, and limits on
+support/crossfire and role-style interpretation. These are case observations,
+not a fitted coefficient. The [200-BO3 reference overlap audit](data/calibration/2026-09-29-gate4/CONTROL.md)
+finds only 37 regulation non-opening rounds with all ten players armored and
+holding a rifle/sniper after buy among 9,932 gear-eligible rounds. All
+custom-map-versus-Mirage fit verdicts remain `N/A (cohort unmatched)`; CS2
+mechanics absent from the simulator are also `N/A`.
+
+The [metric dictionary](data/calibration/2026-09-29-gate4/METRICS.md) identifies
+exact event/loadout/pressure observations, whole-series intervals and fields
+that cannot yet be measured. The control report, candidate root-cause checks,
+J-equipment sweeps and held-out confirmation are still pending. No Gate 4
+behavioral checkbox is signed off by this progress note.

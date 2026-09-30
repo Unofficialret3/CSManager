@@ -230,8 +230,8 @@ def compare(expected, actual, path="root"):
         raise AssertionError(f"{path}: {expected!r} != {actual!r}")
 
 
-def verify(directory):
-    """Verify raw hash, independent reducers, final balances and score for one series."""
+def verify(directory, include_rounds=False):
+    """Verify one series; optionally return its independently reduced round facts."""
     directory = Path(directory)
     digest = hashlib.sha256()
     count = 0
@@ -253,8 +253,11 @@ def verify(directory):
         raise ValueError("Raw event count/hash mismatch")
     expected = json.loads((directory / "java-statistics.json").read_text(encoding="utf-8"))
     compare(expected, actual)
-    return dict(eventHash=header["eventHash"], events=count, completedRounds=len(actual["rounds"]),
-                aborted=header["aborted"], diagnostics=diagnostics)
+    result = dict(eventHash=header["eventHash"], events=count, completedRounds=len(actual["rounds"]),
+                  aborted=header["aborted"], diagnostics=diagnostics)
+    if include_rounds:
+        result["verifiedRounds"] = actual["rounds"]
+    return result
 
 
 def main():

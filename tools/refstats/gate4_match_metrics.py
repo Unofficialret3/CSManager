@@ -83,6 +83,7 @@ def round_facts(events, loadouts, roster, regulation_rounds_per_half):
                            purchaseSpend=spending.get(key, 0), purchaseEvents=purchases.get(key, 0),
                            tPurchaseSpend=spending_side.get((key, "T"), 0),
                            ctPurchaseSpend=spending_side.get((key, "CT"), 0),
+                           openingObserved=0, openingSecondsTotal=0,
                            plantEligible=0, defused=0, ctWin=0, flashThrows=0,
                            enemyFlashExposureEvents=0, smokeThrows=0,
                            effectiveSmokeOcclusion=None, distinctUsefulFlashThrows=None,
@@ -104,6 +105,9 @@ def round_facts(events, loadouts, roster, regulation_rounds_per_half):
             rows.append(current)
             current = None
         elif current is not None:
+            if kind in ("Kill", "FireKill") and not current["openingObserved"]:
+                current["openingObserved"] = 1
+                current["openingSecondsTotal"] = (data["tickIndex"] - current["startTick"]) / 10
             if kind == "BombPlanted":
                 current["plantEligible"] = 1
             elif kind == "UtilityThrown":
@@ -131,7 +135,7 @@ def round_facts(events, loadouts, roster, regulation_rounds_per_half):
 def measure_series(series_dir: Path):
     """Verify one exported series, then compute its round observations."""
     series_dir = Path(series_dir)
-    checked = verify(series_dir)
+    checked = verify(series_dir, include_rounds=True)
     if checked["aborted"]:
         raise ValueError("Aborted series cannot enter Gate 4 comparison")
     with gzip.open(series_dir / "events.jsonl.gz", "rt", encoding="utf-8") as stream:
@@ -145,6 +149,17 @@ def measure_series(series_dir: Path):
                        header["format"]["regulationRoundsPerHalf"])
     if len(rows) != checked["completedRounds"]:
         raise ValueError("Measured round count differs from verified series")
+    independently_reduced = {(r["context"]["mapIndex"], r["context"]["roundIndex"]): r
+                             for r in checked["verifiedRounds"]}
+    if len(independently_reduced) != len(rows) or set(independently_reduced) != {
+            (r["mapIndex"], r["roundIndex"]) for r in rows}:
+        raise ValueError("Verified player rounds differ from measured rounds")
+    for row in rows:
+        players = independently_reduced[row["mapIndex"], row["roundIndex"]]["players"]
+        row.update(playerRounds=len(players), survivors=sum(p["survived"] for p in players),
+                   deaths=sum(not p["survived"] for p in players),
+                   tradedDeaths=sum(p["tradedDeath"] for p in players),
+                   enemyFirearmDamage=sum(p["enemyFirearmDamage"] for p in players))
     return dict(series=series_dir.name, eventHash=checked["eventHash"], rounds=rows)
 
 
@@ -181,6 +196,10 @@ def aggregate_series(rows, bootstrap_samples=2000, bootstrap_seed=20260929):
                    "flashThrowsPerRound": ("flashThrows", None),
                    "enemyFlashExposureEventsPerRound": ("enemyFlashExposureEvents", None),
                    "smokeThrowsPerRound": ("smokeThrows", None)}
+    definitions.update({"openingMeanSeconds": ("openingSecondsTotal", "openingObserved"),
+                        "survivalRate": ("survivors", "playerRounds"),
+                        "tradedDeathRate": ("tradedDeaths", "deaths"),
+                        "enemyGunDamagePerPlayerRound": ("enemyFirearmDamage", "playerRounds")})
 
     def counts(group, field, denominator_field):
         rounds = [round_ for series in group for round_ in series["rounds"]]

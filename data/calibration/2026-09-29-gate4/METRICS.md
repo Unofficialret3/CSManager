@@ -3,7 +3,10 @@
 [`gate4_match_metrics.py`](../../../tools/refstats/gate4_match_metrics.py)
 first invokes the independent `full_match.verify` check on each J-series
 export. It then reads raw ordered events and `round-loadouts.json`; Java
-summary metrics are never calculation inputs. A completed series is one
+summary metrics are never calculation inputs. The verifier's own reconstructed
+per-round player rows, already reconciled against the Java summary, supply
+survival, firearm damage and the shared five-second firearm-trade definition.
+A completed series is one
 independent uncertainty unit. The report resamples complete series with a
 fixed analysis seed, and leaves a one-series interval undefined. Per-map
 intervals resample only series that played that map. Gear strata count players
@@ -25,6 +28,10 @@ geometry or professional full-buy equivalence follows from a gear stratum.
 | `tArmoredRiflePlayersMean`, `ctArmoredRiflePlayersMean` | Side-assigned armored rifle/sniper count after buy | Completed rounds | Snapshot players joined to stable roster team and current round side. |
 | `flashThrowsPerRound`, `smokeThrowsPerRound` | `UtilityThrown` rows by kind | Completed rounds | Raw throws, not usefulness. |
 | `enemyFlashExposureEventsPerRound` | `PlayerBlinded` rows where thrower and victim are on opposing roster teams | Completed rounds | Exposure events, not distinct useful throws or visible seconds. |
+| `openingMeanSeconds` | Time from round start to first `Kill` or `FireKill` | Rounds with a recorded death | No-death timeout has an unavailable opening, not a zero-second contact. |
+| `survivalRate` | Players alive after the completed round | Ten player-rounds per round | Independently reduced firearm/fire deaths; not survivor equipment. |
+| `tradedDeathRate` | Players whose firearm death was avenged by a teammate's firearm kill within 50 ticks | All player deaths | Shared `full_match.py` definition; fire kills cannot create a trade. |
+| `enemyGunDamagePerPlayerRound` | Enemy firearm health damage, excluding friendly and fire damage | Ten player-rounds per round | Independently reduced `Damage` events; armor at impact is not exposed. |
 
 Every aggregate retains its numerator and denominator. `ci95` uses 2,000
 whole-series bootstrap draws by default; it is `null` with fewer than two

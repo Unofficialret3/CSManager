@@ -34,7 +34,10 @@ def aggregate_round(**overrides):
                tArmoredRiflePlayers=0, ctArmoredRiflePlayers=0,
                purchaseSpend=0, tPurchaseSpend=0, ctPurchaseSpend=0,
                purchaseEvents=0, flashThrows=0,
-               enemyFlashExposureEvents=0, smokeThrows=0)
+               enemyFlashExposureEvents=0, smokeThrows=0,
+               openingObserved=0, openingSecondsTotal=0,
+               survivors=10, deaths=0, tradedDeaths=0,
+               playerRounds=10, enemyFirearmDamage=0)
     row.update(overrides)
     return row
 
@@ -71,6 +74,7 @@ class Gate4RoundFactsTest(unittest.TestCase):
         self.assertEqual((row["tPurchaseSpend"], row["ctPurchaseSpend"]), (300, 0))
         self.assertEqual(row["postBuyArmoredRiflePlayers"], 0)
         self.assertEqual((row["tArmoredRiflePlayers"], row["ctArmoredRiflePlayers"]), (0, 0))
+        self.assertEqual((row["openingObserved"], row["openingSecondsTotal"]), (0, 0))
         self.assertIsNone(row["effectiveSmokeOcclusion"])
         self.assertIsNone(row["distinctUsefulFlashThrows"])
         self.assertIsNone(row["survivorEquipment"])
@@ -120,6 +124,17 @@ class Gate4RoundFactsTest(unittest.TestCase):
         row = round_facts(events, [snapshot(12, 5)], ROSTER, 12)[0]
         self.assertEqual((row["tPurchaseSpend"], row["ctPurchaseSpend"]), (0, 500))
         self.assertEqual((row["tArmoredRiflePlayers"], row["ctArmoredRiflePlayers"]), (0, 5))
+
+    def test_opening_time_uses_first_recorded_death(self):
+        first = context(0, 100)
+        events = [event("RoundLifecycle", 100, kind="STARTED", context=first),
+                  event("Kill", 135, killer=identity(1), victim=identity(6)),
+                  event("FireKill", 150, thrower=identity(2), victim=identity(7)),
+                  event("RoundEnded", 160, outcome=dict(winner="T", reason="ELIMINATION")),
+                  event("RoundLifecycle", 160, kind="COMPLETED", context=first)]
+        row = round_facts(events, [snapshot(0)], ROSTER, 12)[0]
+        self.assertEqual(row["openingObserved"], 1)
+        self.assertEqual(row["openingSecondsTotal"], 3.5)
 
 
 class Gate4AggregateTest(unittest.TestCase):
@@ -201,6 +216,18 @@ class Gate4AggregateTest(unittest.TestCase):
         self.assertEqual(report["flashThrowsPerRound"]["value"], 2)
         self.assertEqual(report["enemyFlashExposureEventsPerRound"]["value"], 1)
         self.assertNotIn("distinctUsefulFlashThrows", report)
+
+    def test_contact_trade_survival_and_damage_use_player_denominators(self):
+        rows = [dict(series="a", rounds=[aggregate_round(openingObserved=1,
+                    openingSecondsTotal=15.0, survivors=6, deaths=4,
+                    tradedDeaths=1, enemyFirearmDamage=500)]),
+                dict(series="b", rounds=[aggregate_round(openingObserved=0,
+                    survivors=8, deaths=2, tradedDeaths=0, enemyFirearmDamage=100)])]
+        report = aggregate_series(rows, bootstrap_samples=0)["all"]
+        self.assertEqual(report["openingMeanSeconds"]["value"], 15.0)
+        self.assertEqual(report["survivalRate"]["value"], 14 / 20)
+        self.assertEqual(report["tradedDeathRate"]["value"], 1 / 6)
+        self.assertEqual(report["enemyGunDamagePerPlayerRound"]["value"], 30)
 
 
 if __name__ == "__main__":

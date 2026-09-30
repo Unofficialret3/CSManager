@@ -67,6 +67,15 @@ files are retained under ignored `generated/gate4-control/<arm>/cohort/` and
 | active-bo3 | series-0003 | 4204200002 | `27806b58feab2ee8cc719ced8215d5260543e79aecdd8f2e1512704344eddc54` | `3b24d08cf3d1ad90c228eebc8b9a5b5c92bf000677a3c3382f585911c55dd40a` |
 | active-bo3 | series-0005 | 4204200004 | `162e076861aaedbbdb96785f507eee5355e22340b7e75278cada59a0c86a9370` | `f72f38d4e4620ccaae51faacc6a97ea43c4ae19e8d01bc2fc92b77f33a2ee1e8` |
 
+The expanded read-only reducer agrees with the manual retake reading in four
+adverse cases: Map2 seed `4204101000` round 0 has zero first-10-second
+distance reduction but a 52.27-cell reduction over the full post-plant and
+two CTs alive at the last sample; Map5 seed `4204104000` round 1 has no CT
+within six cells and all four CTs alive at plant dead by the last sample.
+BO3 seeds `4204200001` and `4204200002`, round 1, also never reach six cells;
+the former has one CT alive at the last sample, the latter none. None of these
+four measurements alone identifies why a call was chosen.
+
 The trace-level F plausibility reading has these limits:
 
 | Question | Observation from the selected rounds | Status |

@@ -4,6 +4,7 @@ from concurrent.futures import ProcessPoolExecutor
 import json
 import os
 from pathlib import Path
+import random
 import subprocess
 import sys
 
@@ -119,6 +120,28 @@ def summarize_retakes(round_pairs):
     return summary
 
 
+def retake_rate_interval(series_totals, bootstrap_samples=2000, bootstrap_seed=20260929):
+    """Estimate the no-six-cell explosion rate with complete series as units."""
+    if not series_totals or bootstrap_samples < 0:
+        raise ValueError("Need series totals and nonnegative bootstrap count")
+    numerator = sum(row["explodedNoCtWithinSixCells"] for row in series_totals)
+    denominator = sum(row["explodedWithTwoCtAtPlant"] for row in series_totals)
+    values = []
+    rng = random.Random(bootstrap_seed)
+    for _ in range(bootstrap_samples):
+        sampled = [series_totals[rng.randrange(len(series_totals))] for _ in series_totals]
+        sample_denominator = sum(row["explodedWithTwoCtAtPlant"] for row in sampled)
+        if sample_denominator:
+            values.append(sum(row["explodedNoCtWithinSixCells"] for row in sampled) /
+                          sample_denominator)
+    values.sort()
+    return {"seriesUnits": len(series_totals), "bootstrapSamples": bootstrap_samples,
+            "numerator": numerator, "denominator": denominator,
+            "value": numerator / denominator if denominator else None,
+            "ci95": [values[int(.025 * (len(values) - 1))],
+                     values[int(.975 * (len(values) - 1))]] if len(series_totals) > 1 and values else None}
+
+
 def capture_spatial_arm(root, arm, pool):
     """Resume one arm's read-only sidecars, rejecting hash or content drift."""
     destination = Path(root) / arm["name"]
@@ -200,13 +223,17 @@ def report(root, manifest):
                 sidecars.append(sidecar)
             spatial_rows = []
             pressure_pairs = []
+            retake_totals = []
             for index, observed in enumerate(workers.map(measure_spatial, sidecars)):
                 facts = {(row["mapIndex"], row["roundIndex"]): row for row in measured[index]["rounds"]}
                 if {(row["mapIndex"], row["roundIndex"]) for row in observed} != set(facts):
                     raise ValueError(f"Spatial rounds differ from verified events in {name}, series {index + 1}")
+                series_pairs = []
                 for row in observed:
                     fact = facts[row["mapIndex"], row["roundIndex"]]
-                    pressure_pairs.append((fact, row))
+                    series_pairs.append((fact, row))
+                pressure_pairs.extend(series_pairs)
+                retake_totals.append(summarize_retakes(series_pairs))
                 spatial_rows.extend(observed)
             classifications = {}
             for row in spatial_rows:
@@ -219,6 +246,7 @@ def report(root, manifest):
                                     "spatial": {"rounds": len(spatial_rows),
                                                 "postPlantClassifications": classifications,
                                                 **summarize_retakes(pressure_pairs),
+                                                "explodedNoSixRate": retake_rate_interval(retake_totals),
                                                 "cachedPlanDetourSamples": sum(row["cachedPlanDetourSamples"]
                                                                                 for row in spatial_rows)}}
     return output

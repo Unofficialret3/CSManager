@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 from .gate4_control import (validate_manifest, required_series, same_frozen_inputs,
-                            summarize_pressure, summarize_retakes)
+                            summarize_pressure, summarize_retakes, retake_rate_interval)
 
 
 class Gate4ControlTest(unittest.TestCase):
@@ -81,6 +81,16 @@ class Gate4ControlTest(unittest.TestCase):
         self.assertEqual(summary["explodedEarlyNoApproachLateWithinSix"], 1)
         self.assertEqual(summary["explodedNoSixAllPlantCtDead"], 1)
         self.assertEqual(summary["explodedNoSixCtStillAlive"], 1)
+
+    def test_retake_interval_resamples_complete_series_not_rounds(self):
+        totals = [dict(explodedWithTwoCtAtPlant=10, explodedNoCtWithinSixCells=10),
+                  dict(explodedWithTwoCtAtPlant=1, explodedNoCtWithinSixCells=0)]
+        result = retake_rate_interval(totals, bootstrap_samples=2000, bootstrap_seed=7)
+        self.assertEqual(result["seriesUnits"], 2)
+        self.assertEqual(result["numerator"], 10)
+        self.assertEqual(result["denominator"], 11)
+        self.assertEqual(result["value"], 10 / 11)
+        self.assertEqual(result["ci95"], [0.0, 1.0])
 
 
 if __name__ == "__main__":

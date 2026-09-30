@@ -81,6 +81,10 @@ six cells where all CTs alive at plant died, and those where a CT remained
 alive at the last sampled tick. The sidecar retains the full post-plant maximum
 distance reduction and final living-CT count. A no-six result with a surviving
 CT still does not prove an intentionally retained wrong-site call.
+The reported no-six explosion rate uses explosions with at least two CTs
+alive at plant as its denominator and resamples entire matches or BO3 series
+for its 95% interval; it does not treat planted rounds in one series as
+independent trials.
 
 The report joins the sidecar's exact public J-09 pressure header to the verified
 event round. It counts rounds, CT wins, plants, defuses and mean `importance`

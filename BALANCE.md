@@ -538,16 +538,22 @@ optional skip, all three Javadocs, and configured/legacy desktop smoke checks.
 [active IGL](data/calibration/2026-09-22-pre-j/IGL.md),
 [learning](data/calibration/2026-09-22-pre-j/LEARNING.md).
 
-## 2026-09-30 — Gate 4 frozen active-pool control in progress
+## 2026-09-30 — Gate 4 frozen active-pool control complete
 
 The Gate 3 implementation and its limited-scope technical acceptance are closed;
 post-J behavioral distribution acceptance remains open. The [Gate 4 control
 protocol](data/calibration/2026-09-29-gate4/CONTROL.md) freezes seven 500-match
 forced-map BO1 arms and 200 active-pool BO3s on disjoint seeds. All 3,700 event
 exports have zero aborts, matching serial/one-tick-replay/parallel signatures,
-and independent Python event reconciliation. Same-seed read-only spatial
-captures are still being completed and verified; no partial arm is a Gate 4
-rate or acceptance result.
+and independent Python event reconciliation. The [full control
+report](data/calibration/2026-09-29-gate4/CONTROL-REPORT.md) reverified all
+3,700 same-seed spatial captures and records whole-match/series intervals.
+It retains all seven maps, including adverse cells: Map5 has 1,703 defuses
+among 10,123 plants [16.14%, 17.49%], whereas Map3 has 6,836/9,421
+[71.54%, 73.59%]. Map4 and Map6 have the highest conditional no-six-cell
+explosion rates, 1,281/1,874 [66.12%, 70.41%] and 1,871/2,763
+[65.72%, 69.53%]. These map-specific control observations do not establish
+why defenders failed to reach the bomb.
 
 The preselected [20-round trace review](data/calibration/2026-09-29-gate4/TRACE-REVIEW.md)
 retains exact event and sidecar hashes. It exposes late successful retakes,
@@ -561,6 +567,6 @@ mechanics absent from the simulator are also `N/A`.
 
 The [metric dictionary](data/calibration/2026-09-29-gate4/METRICS.md) identifies
 exact event/loadout/pressure observations, whole-series intervals and fields
-that cannot yet be measured. The control report, candidate root-cause checks,
-J-equipment sweeps and held-out confirmation are still pending. No Gate 4
-behavioral checkbox is signed off by this progress note.
+that cannot yet be measured. Candidate root-cause checks, J-equipment sweeps,
+paired treatment and held-out confirmation are still pending. No Gate 4
+behavioral checkbox is signed off by the untreated control.

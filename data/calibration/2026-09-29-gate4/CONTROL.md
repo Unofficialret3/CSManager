@@ -56,6 +56,14 @@ ledger permits resuming after a completed sidecar. The report command must
 fail until every declared series has both a raw export and a verified sidecar.
 No partial arm or unverified file counts toward Gate 4 acceptance.
 
+The compact [3,700-row signature archive](CONTROL-SIGNATURES.jsonl.gz) records
+each declared seed, canonical event/statistics/replay hash and exact spatial
+sidecar SHA-256 in manifest order. It is deterministic gzip (`mtime=0`) and has
+SHA-256 `7dd9a3317ee8cb17b03e15e4652a0df22ceb8c77f78b81755e49bb4b13f6c6af`.
+The archive was assembled only after all eight append-only sidecar ledgers
+reached their declared counts; the complete report separately rechecks the
+underlying raw files.
+
 The control runner copied its executable jars and source/JSON fingerprints
 before running each arm. On 2026-09-30, after all 3,700 event exports were
 complete but while their frozen-jar spatial sidecars were still being captured,

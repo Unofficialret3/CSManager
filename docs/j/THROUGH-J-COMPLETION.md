@@ -767,6 +767,15 @@ indexes the frozen 3,700-unit control campaign, preselected 20-round trace revie
 capability-matched reference audit and remaining §4 proof. No §4 checkbox is
 closed by this progress evidence.
 
+**Control completed 2026-09-30:** the [verified seven-map BO1 and active BO3
+report](../../data/calibration/2026-09-29-gate4/CONTROL-REPORT.md) rechecked all
+3,700 complete event streams and same-seed spatial sidecars. It reports
+whole-match/series uncertainty and retains large adverse map differences,
+including low Map5 defuse rate and high conditional no-six-cell explosion
+rates on Map4 and Map6. This is untreated control evidence, not a causal
+diagnosis, treatment result or Gate 4 sign-off; the working ledger lists the
+remaining candidate, sweep and held-out requirements.
+
 The earlier measurement passes are complete, but **F7/G3/H5 distribution acceptance
 was not achieved**. Read `BALANCE.md`, the pre-J acceptance report and the J-09 pilot
 before designing new experiments; retain their adverse/null findings.

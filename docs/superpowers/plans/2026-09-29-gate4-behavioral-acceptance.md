@@ -70,8 +70,8 @@
 **Interfaces:** One declared campaign manifest maps disjoint seed ranges to active map, initial side, role/equipment context and BO1/BO3 unit. The report consumes Task 2/3 schemas and emits all map/side cells, whole-match intervals, missingness and adverse cases.
 
 - [x] Review pilot cost and precision *before* viewing any treatment result; lock 500 BO1/map/arm and 200 BO3 or document a pre-outcome budget change.
-- [ ] Test manifest duplicate/overlapping-seed rejection and missing-series failure; run the frozen control campaign.
-- [ ] Reconcile full events/gear and spatial sidecars; report the retained two-defuse, trace-2 and 11-round CT non-approach questions on current code with appropriate denominators.
+- [x] Test manifest duplicate/overlapping-seed rejection and missing-series failure; run the frozen control campaign.
+- [x] Reconcile full events/gear and spatial sidecars; report the retained two-defuse, trace-2 and 11-round CT non-approach questions on current code with appropriate denominators. The diagnostic two-defuse and trace-2 evidence remains historical; the current control's seven-map no-six distribution is reported separately.
 - [ ] Commit compact protocol, manifest, signatures and report; keep large evidence generated but content-addressed.
 
 ### Task 5: Investigate candidates and confirm one at a time

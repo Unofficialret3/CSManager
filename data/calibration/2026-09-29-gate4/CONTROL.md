@@ -59,3 +59,18 @@ Independent series verification and spatial reduction run in a bounded
 four-process pool; results are consumed in manifest order. This changes wall
 time, not the bootstrap unit or reduction definition. The one-series active
 pool integration test exercises the process-pool report path.
+
+The 200-series active BO3 export has already passed the separate
+capability-matched [reference audit](../../../tools/refstats/j_reference_compare.py)
+against the retained [96-round, 12-cluster CS2 cohort](../2026-09-22-pre-j/reference.json).
+It contains 11,495 completed rounds, 9,932 regulation non-opening rounds,
+and only **37** rounds in which all ten players had armor and rifle/sniper
+gear after buy. All nine supported metric rows in the audit carry the verdict
+`N/A (cohort unmatched)`: the seven active custom maps are not Mirage, and
+the 37-round gear overlap is too narrow for a geometry-dependent fit.
+Physical shot count, discrete hitgroups and walking-conditioned accuracy
+remain unsupported. The full per-series audit and hashes are retained at
+`generated/gate4-control/active-bo3/reference-comparison.json` (SHA-256
+`b9bf23c114f15281d8a714b41eff0f2f6350212bd742bc83157dc9f9edcea7aa`);
+the frozen CS2 source and extraction provenance remain in the linked reference
+package.

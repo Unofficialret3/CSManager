@@ -84,6 +84,15 @@ def measure_spatial(path):
             grouped.setdefault(key, []).append(row)
     result = []
     for key, rows in sorted(grouped.items()):
+        headers = [row for row in rows if row["kind"] == "round"]
+        if len(headers) != 1:
+            raise ValueError("Expected one spatial round header")
+        header = headers[0]
+        pressure = {field: header[field] for field in
+                    ("tScore", "ctScore", "tStageWins", "ctStageWins", "winTarget",
+                     "overtime", "importance")}
+        pressure["eitherMapPoint"] = (header["tStageWins"] == header["winTarget"] - 1 or
+                                      header["ctStageWins"] == header["winTarget"] - 1)
         route = {}
         for row in rows:
             if (row["kind"] != "player" or not row.get("alive") or
@@ -93,6 +102,7 @@ def measure_spatial(path):
             route.setdefault((row["player"], row["routePlanTick"], row["routeKind"],
                               row.get("destinationX"), row.get("destinationY")), row)
         result.append({"mapIndex": key[0], "roundIndex": key[1],
+                       "pressureContext": pressure,
                        "postPlantCt": classify_postplant(rows),
                        "cachedPlanDetourMean": (sum(row["riskAwareCells"] / row["directCells"]
                                                     for row in route.values()) / len(route)) if route else None,

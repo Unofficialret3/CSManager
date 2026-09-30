@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from .gate4_control import validate_manifest, required_series, same_frozen_inputs
+from .gate4_control import validate_manifest, required_series, same_frozen_inputs, summarize_pressure
 
 
 class Gate4ControlTest(unittest.TestCase):
@@ -46,6 +46,23 @@ class Gate4ControlTest(unittest.TestCase):
         second["contentSha256"]["data/map.json"] = "changed"
         with self.assertRaisesRegex(ValueError, "different frozen"):
             same_frozen_inputs([first, second])
+
+    def test_exact_pressure_cells_keep_map_point_and_overtime_separate(self):
+        rows = [(dict(isOvertime=False, ctWin=1, plantEligible=1, defused=1),
+                 dict(pressureContext=dict(overtime=False, eitherMapPoint=True, importance=.52))),
+                (dict(isOvertime=True, ctWin=0, plantEligible=1, defused=0),
+                 dict(pressureContext=dict(overtime=True, eitherMapPoint=False, importance=.29)))]
+        cells = summarize_pressure(rows)
+        self.assertEqual(cells["regulation-map-point"]["rounds"], 1)
+        self.assertEqual(cells["regulation-map-point"]["defuses"], 1)
+        self.assertEqual(cells["overtime-other"]["plants"], 1)
+        self.assertEqual(cells["overtime-other"]["importanceMean"], .29)
+        self.assertEqual(cells["regulation-other"]["rounds"], 0)
+        self.assertIsNone(cells["regulation-other"]["importanceMean"])
+        with self.assertRaisesRegex(ValueError, "Overtime mismatch"):
+            summarize_pressure([(dict(isOvertime=False, ctWin=0, plantEligible=0, defused=0),
+                                 dict(pressureContext=dict(overtime=True, eitherMapPoint=False,
+                                                           importance=.2)))])
 
 
 if __name__ == "__main__":

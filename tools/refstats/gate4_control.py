@@ -71,6 +71,32 @@ def same_frozen_inputs(manifests):
         raise ValueError("Control arms used different frozen inputs")
 
 
+def summarize_pressure(round_pairs):
+    """Count exact public J-09 score-pressure contexts without inferred stakes."""
+    labels = ("regulation-other", "regulation-map-point", "overtime-other",
+              "overtime-map-point")
+    cells = {label: dict(rounds=0, ctWins=0, plants=0, defuses=0,
+                         importanceSum=0.0, importanceMean=None) for label in labels}
+    for fact, observed in round_pairs:
+        pressure = observed["pressureContext"]
+        if fact["isOvertime"] != pressure["overtime"]:
+            raise ValueError("Overtime mismatch between event and spatial contexts")
+        if not 0 <= pressure["importance"] <= .8:
+            raise ValueError("Invalid pressure importance")
+        label = ("overtime" if pressure["overtime"] else "regulation") + "-" + (
+            "map-point" if pressure["eitherMapPoint"] else "other")
+        cell = cells[label]
+        cell["rounds"] += 1
+        cell["ctWins"] += fact["ctWin"]
+        cell["plants"] += fact["plantEligible"]
+        cell["defuses"] += fact["defused"]
+        cell["importanceSum"] += pressure["importance"]
+    for cell in cells.values():
+        if cell["rounds"]:
+            cell["importanceMean"] = cell["importanceSum"] / cell["rounds"]
+    return cells
+
+
 def capture_spatial_arm(root, arm, pool):
     """Resume one arm's read-only sidecars, rejecting hash or content drift."""
     destination = Path(root) / arm["name"]
@@ -139,6 +165,7 @@ def report(root, manifest):
         if len(spatial_records) != len(series):
             raise FileNotFoundError(f"Missing spatial records for {name}")
         spatial_rows = []
+        pressure_pairs = []
         exploded_eligible = 0
         exploded_no_ct_within_six = 0
         for index, signature in enumerate(signatures):
@@ -158,6 +185,7 @@ def report(root, manifest):
                 if fact["outcomeReason"] == "BOMB_EXPLODED" and postplant["classification"] != "ineligible":
                     exploded_eligible += 1
                     exploded_no_ct_within_six += int(not postplant["anyCtWithinSixCellsPostPlant"])
+                pressure_pairs.append((fact, row))
             spatial_rows.extend(observed)
         classifications = {}
         for row in spatial_rows:
@@ -166,6 +194,7 @@ def report(root, manifest):
         output["arms"][name] = {"series": len(series),
                                 "signaturesSha256": sha256(Path(root) / name / "cohort" / "signatures.json"),
                                 "metrics": aggregate_series(measured),
+                                "pressureCells": summarize_pressure(pressure_pairs),
                                 "spatial": {"rounds": len(spatial_rows),
                                             "postPlantClassifications": classifications,
                                             "explodedWithTwoCtAtPlant": exploded_eligible,

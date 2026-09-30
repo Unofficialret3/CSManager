@@ -73,3 +73,12 @@ The reducer also reports whether any living CT was observed within six cells
 of the bomb in the first 10 seconds and at any sampled post-plant tick. These
 fields can be joined to independently verified explosion outcomes to revisit
 the prior 11-round finding; they are not an explosion denominator by themselves.
+
+The report joins the sidecar's exact public J-09 pressure header to the verified
+event round. It counts rounds, CT wins, plants, defuses and mean `importance`
+in four mutually exclusive cells: regulation/OT × either side at map point or
+neither. An OT mismatch between the two streams fails verification. These are
+descriptive observed contexts, not causal Composure effects or uncertainty
+intervals. The match-only `pressureContext: null` remains honest when no
+spatial sidecar is present. Tournament stakes and experience terms remain
+unmodeled by J-09.

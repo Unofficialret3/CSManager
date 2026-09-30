@@ -11,7 +11,9 @@ from .gate4_spatial_metrics import classify_postplant, measure_spatial
 class Gate4SpatialMetricsTest(unittest.TestCase):
     def rows(self, distances, deaths=()):
         rows = [{"kind": "round", "schemaVersion": 1, "mapIndex": 0,
-                 "roundIndex": 1, "cellSize": 10}]
+                 "roundIndex": 1, "cellSize": 10, "tScore": 12, "ctScore": 11,
+                 "tStageWins": 12, "ctStageWins": 11, "winTarget": 13,
+                 "overtime": False, "importance": .53}]
         for tick, pair in enumerate(distances):
             for player, distance in enumerate(pair, 1):
                 rows.append({"kind": "player", "schemaVersion": 1, "mapIndex": 0,
@@ -69,6 +71,10 @@ class Gate4SpatialMetricsTest(unittest.TestCase):
             result = measure_spatial(path)
         self.assertEqual(2, result[0]["cachedPlanDetourSamples"])
         self.assertAlmostEqual(1.2, result[0]["cachedPlanDetourMean"])
+        self.assertEqual(result[0]["pressureContext"],
+                         dict(tScore=12, ctScore=11, tStageWins=12, ctStageWins=11,
+                              winTarget=13, overtime=False, importance=.53,
+                              eitherMapPoint=True))
 
 
 if __name__ == "__main__":

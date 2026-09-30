@@ -44,3 +44,14 @@ hash against the unobserved signature for every seed. Its append-only digest
 ledger permits resuming after a completed sidecar. The report command must
 fail until every declared series has both a raw export and a verified sidecar.
 No partial arm or unverified file counts toward Gate 4 acceptance.
+
+The control runner copied its executable jars and source/JSON fingerprints
+before running each arm. On 2026-09-30, after all 3,700 event exports were
+complete but while their frozen-jar spatial sidecars were still being captured,
+the Python report reducer's bootstrap loop was optimized to resample cached
+per-series totals. This did not change any simulator input, jar, event or
+sidecar; it changed only how the same whole-series totals are recombined for
+confidence intervals. A seeded fixture and a randomized eight-group,
+500-resample comparison against the original reducer found no result
+differences. The final report records separate SHA-256 hashes for its analysis
+source, so that this post-freeze analysis revision is explicit.

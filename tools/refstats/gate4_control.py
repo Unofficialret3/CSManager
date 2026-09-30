@@ -124,6 +124,11 @@ def report(root, manifest):
               for arm in validate_manifest(manifest)]
     same_frozen_inputs(frozen)
     output = {"schemaVersion": 1, "controlManifestSha256": sha256(Path(root) / "CONTROL.json"),
+              "analysisSourceSha256": {str(path.relative_to(ROOT)): sha256(path) for path in
+                                       (ROOT / "tools/refstats/gate4_control.py",
+                                        ROOT / "tools/refstats/gate4_match_metrics.py",
+                                        ROOT / "tools/refstats/gate4_spatial_metrics.py",
+                                        ROOT / "tools/refstats/full_match.py")},
               "arms": {}}
     for name, series in paths.items():
         measured = [measure_series(path) for path in series]
@@ -139,7 +144,8 @@ def report(root, manifest):
         for index, signature in enumerate(signatures):
             sidecar = arm_root / "spatial" / f"series-{index + 1:04d}.jsonl.gz"
             record = spatial_records[index]
-            if (record["seed"] != signature["seed"] or record["eventHash"] != signature["eventHash"]
+            if (measured[index]["eventHash"] != signature["eventHash"] or
+                    record["seed"] != signature["seed"] or record["eventHash"] != signature["eventHash"]
                     or not sidecar.is_file() or record["sidecarSha256"] != sha256(sidecar)):
                 raise ValueError(f"Spatial sidecar mismatch in {name}, series {index + 1}")
             observed = measure_spatial(sidecar)

@@ -105,6 +105,25 @@ class Gate4RoundFactsTest(unittest.TestCase):
 
 
 class Gate4AggregateTest(unittest.TestCase):
+    def test_seeded_whole_series_interval_reference_for_reducer_optimization(self):
+        rows = [dict(series="a", rounds=[aggregate_round(plantEligible=1, durationSeconds=20.1),
+                                          aggregate_round(durationSeconds=44.2)]),
+                dict(series="b", rounds=[aggregate_round(plantEligible=1, defused=1,
+                                                          durationSeconds=60.3)]),
+                dict(series="c", rounds=[aggregate_round(plantEligible=1, durationSeconds=33.4),
+                                          aggregate_round(plantEligible=1, defused=1,
+                                                          durationSeconds=25.5),
+                                          aggregate_round(durationSeconds=27.6)])]
+        report = aggregate_series(rows, bootstrap_samples=200, bootstrap_seed=73)["all"]
+        self.assertEqual(report["defuseGivenPlant"], dict(numerator=2, denominator=4,
+                         value=.5, ci95=[0.0, 1.0]))
+        self.assertEqual(report["plantRate"], dict(numerator=4, denominator=6,
+                         value=4 / 6, ci95=[.5, .8]))
+        self.assertAlmostEqual(report["durationMeanSeconds"]["value"], 35.18333333333333)
+        for actual, expected in zip(report["durationMeanSeconds"]["ci95"],
+                                    [28.833333333333332, 60.29999999999999]):
+            self.assertAlmostEqual(actual, expected)
+
     def test_map_interval_uses_only_series_that_played_that_map(self):
         rows = [dict(series="a", rounds=[aggregate_round(mapIndex=0, plantEligible=1,
                                                          defused=1, ctWin=1)]),

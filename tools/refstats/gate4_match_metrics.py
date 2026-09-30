@@ -178,10 +178,14 @@ def aggregate_series(rows, bootstrap_samples=2000, bootstrap_seed=20260929):
         output[name] = dict(seriesUnits=len(group)) if name != "all" else {}
         for metric, (field, denominator_field) in definitions.items():
             numerator, denominator = counts(group, field, denominator_field)
+            # A bootstrap draw repeats complete series. Cache each series' two
+            # sufficient totals so resampling never rebuilds its round list.
+            series_totals = [counts([series], field, denominator_field) for series in group]
             values = []
             for _ in range(bootstrap_samples):
-                sampled = [group[rng.randrange(len(group))] for _ in group]
-                n, d = counts(sampled, field, denominator_field)
+                sampled = [series_totals[rng.randrange(len(group))] for _ in group]
+                n = sum(pair[0] for pair in sampled)
+                d = sum(pair[1] for pair in sampled)
                 if d:
                     values.append(n / d)
             values.sort()

@@ -108,3 +108,25 @@ descriptive observed contexts, not causal Composure effects or uncertainty
 intervals. The match-only `pressureContext: null` remains honest when no
 spatial sidecar is present. Tournament stakes and experience terms remain
 unmodeled by J-09.
+
+## Additive CT action-zone diagnostic
+
+After the frozen control, the same read-only capture gained `actionZone` for
+public `ZoneObjective` actions such as `Hold`; other actions record `null`.
+This is an additive field in a separately replayed diagnostic sidecar. The
+original 3,700 frozen sidecars lack it and remain unchanged. Every new
+diagnostic replay must match its frozen canonical event hash, and the
+[action-zone reducer](../../../tools/refstats/gate4_action_zone_metrics.py)
+rejects a sidecar without the field.
+
+For a planted round with at least two CTs alive at the first planted tick,
+`allOffsiteAtPlantRate` counts rounds in which **every** such CT initially
+selected `Hold` at a zone other than the planted site. A connector/staging
+zone may still be a valid retake route; this field does not call it a wrong
+decision. `siteHoldTenRate` counts rounds with any initially living CT
+selecting `Hold` at the planted site within 100 ticks. The same flag is
+reported separately among no-six explosions and defuses. Those are
+descriptive outcome strata, not causal effects. The no-six denominator is
+explosions with at least two CTs alive at plant, matching the original
+control. Death samples cannot count as within-six approach. All pointwise
+intervals resample complete matches with a fixed analysis seed.

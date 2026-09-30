@@ -760,7 +760,12 @@ are recorded. The pilot verifies frozen input identity and Java/Python series
 reconciliation; it is excluded from training and confirmation. No §4 behavior
 acceptance checkbox is closed by the pilot. A new [match-level metric dictionary](../../data/calibration/2026-09-29-gate4/METRICS.md)
 and independent reducer preserve planted-round, gear and match/series denominators;
-unsupported effect, survivor-inventory and pressure fields remain `N/A`.
+unsupported effect and survivor-inventory fields remain `N/A` in the match-only
+export. The read-only spatial sidecar adds exact public J-09 pressure contexts.
+The [working Gate 4 acceptance ledger](../../data/calibration/2026-09-29-gate4/ACCEPTANCE.md)
+indexes the frozen 3,700-unit control campaign, preselected 20-round trace review,
+capability-matched reference audit and remaining §4 proof. No §4 checkbox is
+closed by this progress evidence.
 
 The earlier measurement passes are complete, but **F7/G3/H5 distribution acceptance
 was not achieved**. Read `BALANCE.md`, the pre-J acceptance report and the J-09 pilot

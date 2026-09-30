@@ -5,7 +5,8 @@ import tempfile
 import unittest
 
 from .gate4_control import (validate_manifest, required_series, same_frozen_inputs,
-                            summarize_pressure, summarize_retakes, retake_rate_interval)
+                            summarize_pressure, summarize_retakes, retake_rate_interval,
+                            summarize_spatial)
 
 
 class Gate4ControlTest(unittest.TestCase):
@@ -91,6 +92,24 @@ class Gate4ControlTest(unittest.TestCase):
         self.assertEqual(result["denominator"], 11)
         self.assertEqual(result["value"], 10 / 11)
         self.assertEqual(result["ci95"], [0.0, 1.0])
+
+    def test_spatial_summary_stratifies_maps_with_series_units(self):
+        def pair(map_index, within, samples, detour):
+            return (dict(outcomeReason="BOMB_EXPLODED"),
+                    dict(mapIndex=map_index, cachedPlanDetourSamples=samples,
+                         cachedPlanDetourMean=detour,
+                         postPlantCt=dict(classification="approached",
+                                          anyCtWithinSixCellsPostPlant=within,
+                                          allCtAtPlantDeadByLastTick=not within,
+                                          ctAliveAtLastObservedTick=int(within))))
+        series = [[pair(0, False, 2, 1.2), pair(1, True, 1, 1.5)],
+                  [pair(0, True, 3, 1.1)]]
+        summary = summarize_spatial(series)
+        self.assertEqual(summary["all"]["explodedNoSixRate"]["seriesUnits"], 2)
+        self.assertEqual(summary["map-0"]["explodedNoCtWithinSixCells"], 1)
+        self.assertAlmostEqual(summary["map-0"]["cachedPlanDetourMean"], 1.14)
+        self.assertEqual(summary["map-1"]["explodedNoSixRate"]["seriesUnits"], 1)
+        self.assertIsNone(summary["map-1"]["explodedNoSixRate"]["ci95"])
 
 
 if __name__ == "__main__":

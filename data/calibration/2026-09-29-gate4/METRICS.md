@@ -85,6 +85,11 @@ The reported no-six explosion rate uses explosions with at least two CTs
 alive at plant as its denominator and resamples entire matches or BO3 series
 for its 95% interval; it does not treat planted rounds in one series as
 independent trials.
+The final report repeats that retake rate, classifications and cached-plan
+detour for each played active map. A map interval resamples only the complete
+series that played that map. The detour mean weights each round's cached-plan
+ratio by its distinct plan sample count; it is still a plan-cost proxy, not
+realized travel distance or exposed stopping time.
 
 The report joins the sidecar's exact public J-09 pressure header to the verified
 event round. It counts rounds, CT wins, plants, defuses and mean `importance`

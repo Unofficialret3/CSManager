@@ -142,6 +142,37 @@ def retake_rate_interval(series_totals, bootstrap_samples=2000, bootstrap_seed=2
                      values[int(.975 * (len(values) - 1))]] if len(series_totals) > 1 and values else None}
 
 
+def summarize_spatial(series_pairs):
+    """Reduce all rounds and each played map with complete-series uncertainty."""
+    if not series_pairs:
+        raise ValueError("Need at least one spatial series")
+    maps = sorted({observed["mapIndex"] for series in series_pairs for _, observed in series})
+    grouped = {"all": series_pairs}
+    for map_index in maps:
+        selected = [[pair for pair in series if pair[1]["mapIndex"] == map_index]
+                    for series in series_pairs]
+        grouped[f"map-{map_index}"] = [series for series in selected if series]
+    result = {}
+    for name, units in grouped.items():
+        pairs = [pair for series in units for pair in series]
+        rows = [observed for _, observed in pairs]
+        classifications = {}
+        for row in rows:
+            label = row["postPlantCt"]["classification"]
+            classifications[label] = classifications.get(label, 0) + 1
+        detour_samples = sum(row["cachedPlanDetourSamples"] for row in rows)
+        detour_total = sum(row["cachedPlanDetourMean"] * row["cachedPlanDetourSamples"]
+                           for row in rows if row["cachedPlanDetourSamples"])
+        result[name] = {"rounds": len(rows), "seriesUnits": len(units),
+                        "postPlantClassifications": classifications,
+                        **summarize_retakes(pairs),
+                        "explodedNoSixRate": retake_rate_interval(
+                            [summarize_retakes(series) for series in units]),
+                        "cachedPlanDetourSamples": detour_samples,
+                        "cachedPlanDetourMean": detour_total / detour_samples if detour_samples else None}
+    return result
+
+
 def capture_spatial_arm(root, arm, pool):
     """Resume one arm's read-only sidecars, rejecting hash or content drift."""
     destination = Path(root) / arm["name"]
@@ -221,9 +252,8 @@ def report(root, manifest):
                         or not sidecar.is_file() or record["sidecarSha256"] != sha256(sidecar)):
                     raise ValueError(f"Spatial sidecar mismatch in {name}, series {index + 1}")
                 sidecars.append(sidecar)
-            spatial_rows = []
             pressure_pairs = []
-            retake_totals = []
+            spatial_series_pairs = []
             for index, observed in enumerate(workers.map(measure_spatial, sidecars)):
                 facts = {(row["mapIndex"], row["roundIndex"]): row for row in measured[index]["rounds"]}
                 if {(row["mapIndex"], row["roundIndex"]) for row in observed} != set(facts):
@@ -233,22 +263,15 @@ def report(root, manifest):
                     fact = facts[row["mapIndex"], row["roundIndex"]]
                     series_pairs.append((fact, row))
                 pressure_pairs.extend(series_pairs)
-                retake_totals.append(summarize_retakes(series_pairs))
-                spatial_rows.extend(observed)
-            classifications = {}
-            for row in spatial_rows:
-                label = row["postPlantCt"]["classification"]
-                classifications[label] = classifications.get(label, 0) + 1
+                spatial_series_pairs.append(series_pairs)
+            spatial_summary = summarize_spatial(spatial_series_pairs)
             output["arms"][name] = {"series": len(series),
                                     "signaturesSha256": sha256(Path(root) / name / "cohort" / "signatures.json"),
                                     "metrics": aggregate_series(measured),
                                     "pressureCells": summarize_pressure(pressure_pairs),
-                                    "spatial": {"rounds": len(spatial_rows),
-                                                "postPlantClassifications": classifications,
-                                                **summarize_retakes(pressure_pairs),
-                                                "explodedNoSixRate": retake_rate_interval(retake_totals),
-                                                "cachedPlanDetourSamples": sum(row["cachedPlanDetourSamples"]
-                                                                                for row in spatial_rows)}}
+                                    "spatial": spatial_summary["all"],
+                                    "spatialByMap": {key: value for key, value in spatial_summary.items()
+                                                     if key != "all"}}
     return output
 
 

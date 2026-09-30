@@ -1,0 +1,19 @@
+# Gate 4 behavioral acceptance ledger — in progress
+
+This ledger follows [§4 of THROUGH-J-COMPLETION](../../../docs/j/THROUGH-J-COMPLETION.md#4-run-post-j-behavioral-acceptance-f7g3h5ij9j11). It is a working evidence index, not a sign-off. Gate 3's approved technical scope remains closed independently of this behavioral gate. The [control protocol](CONTROL.md) excludes partial arms and the pilot from acceptance estimates; a complete match or BO3 series is the uncertainty unit.
+
+| §4 requirement | Current evidence | Status / remaining proof |
+| --- | --- | --- |
+| Freeze content, policy, seeds, independent units and precision | [Manifest and pre-outcome budget](CONTROL.md); 3,700 complete event exports with replay/parallel/Python checks. | Control frozen. Spatial capture and verified full-control report pending; treatment and held-out comparison cards remain to be frozen. |
+| J-era attribute, role, IGL and utility sweeps, including Composure separate from Consistency | [Historical adverse cases](INVESTIGATIONS.md) and current [J metric dictionary](METRICS.md). | Open. Old single-round sweeps do not satisfy J equipment/lifecycle repetition. Explicit role/disposition paired traces also remain open. |
+| Capability-matched CS2 comparison | [200-BO3 audit](CONTROL.md): 37/9,932 gear-eligible rounds reach all-ten armored rifle/sniper support; map geometry differs from Mirage. | Audit completed; all custom-map absolute fit verdicts `N/A (cohort unmatched)`, with unsupported mechanics also `N/A`. No professional realism claim. |
+| Economy, equipment, duration, utility and pressure reporting | [Event/loadout and spatial definitions](METRICS.md) include exact post-buy side gear/spend and public J-09 pressure cells. | Full-control rates/intervals pending. Survivor equipment, armor at impact, effective smoke occlusion and distinct useful flash throws remain `N/A` without another verified observer. |
+| Sparse/adverse outcomes and diagnostic 2/467 defuses | [Investigation register](INVESTIGATIONS.md) locates diagnostic defuses by pool slot; [preselected traces](TRACE-REVIEW.md) distinguish late retakes and deaths in transit. | Distribution-level active-map causes and any mechanism change remain open. Diagnostic and active cohorts are not interchangeable. |
+| Candidate choice, held-out confirmation and BALANCE decision | [BALANCE progress entry](../../../BALANCE.md). | No candidate promoted; no held-out confirmation. |
+| At least 20 sampled round logs and legible styles | [Predeclared selection](TRACE-PROTOCOL.md) and [20 exact-hash readings](TRACE-REVIEW.md). | Twenty-round reading done. Visible support/crossfire and explicit role/disposition differences unverified; these limit F plausibility acceptance. |
+| Matched pathfinding/facing outcomes and regressions | Read-only spatial observer, pilot equivalence and [metric dictionary](METRICS.md). | Full-control spatial report pending. Dynamic visibility, effective coverage and exposed stopping time remain `N/A`; no policy candidate or held-out comparison yet. |
+| Trace-2 survival significance | [Investigation register](INVESTIGATIONS.md). | Open: direction-bin shift is not a demonstrated survival effect. |
+| Eleven CT no-six-cell explosions | [Retake cases](TRACE-REVIEW.md) and exact first-window/full-post-plant metric distinction. | Open at distribution level; selected cases show both late approach and death in transit, so no retained-call cause is assumed. |
+| Placeholder spatial/defuse constants | [§4 list](../../../docs/j/THROUGH-J-COMPLETION.md#4-run-post-j-behavioral-acceptance-f7g3h5ij9j11). | Uncalibrated. Any candidate needs a root-cause card, explicit folder authorization where required, paired training/validation and held-out confirmation. |
+
+No §4 checkbox is closed by the control pipeline alone. A final decision requires either the declared evidence to pass or an explicit owner revision of the relevant scope or Definition of Done.

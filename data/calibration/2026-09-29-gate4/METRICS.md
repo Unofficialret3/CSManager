@@ -73,6 +73,12 @@ The reducer also reports whether any living CT was observed within six cells
 of the bomb in the first 10 seconds and at any sampled post-plant tick. These
 fields can be joined to independently verified explosion outcomes to revisit
 the prior 11-round finding; they are not an explosion denominator by themselves.
+The report's exploded-round breakdown also separates an early `no_approach`
+label followed by later arrival, explosions with no CT ever observed within
+six cells where all CTs alive at plant died, and those where a CT remained
+alive at the last sampled tick. The sidecar retains the full post-plant maximum
+distance reduction and final living-CT count. A no-six result with a surviving
+CT still does not prove an intentionally retained wrong-site call.
 
 The report joins the sidecar's exact public J-09 pressure header to the verified
 event round. It counts rounds, CT wins, plants, defuses and mean `importance`

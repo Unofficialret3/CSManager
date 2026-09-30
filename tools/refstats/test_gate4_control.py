@@ -4,7 +4,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from .gate4_control import validate_manifest, required_series, same_frozen_inputs, summarize_pressure
+from .gate4_control import (validate_manifest, required_series, same_frozen_inputs,
+                            summarize_pressure, summarize_retakes)
 
 
 class Gate4ControlTest(unittest.TestCase):
@@ -63,6 +64,23 @@ class Gate4ControlTest(unittest.TestCase):
             summarize_pressure([(dict(isOvertime=False, ctWin=0, plantEligible=0, defused=0),
                                  dict(pressureContext=dict(overtime=True, eitherMapPoint=False,
                                                            importance=.2)))])
+
+    def test_exploded_retake_breakdown_distinguishes_late_arrival_and_death(self):
+        def pair(reason, label, within, dead, alive):
+            return (dict(outcomeReason=reason), dict(postPlantCt=dict(
+                classification=label, anyCtWithinSixCellsPostPlant=within,
+                allCtAtPlantDeadByLastTick=dead, ctAliveAtLastObservedTick=alive)))
+        summary = summarize_retakes([
+            pair("BOMB_EXPLODED", "no_approach", True, False, 2),
+            pair("BOMB_EXPLODED", "approached", False, True, 0),
+            pair("BOMB_EXPLODED", "approached", False, False, 1),
+            pair("BOMB_DEFUSED", "approached", True, False, 1),
+            pair("BOMB_EXPLODED", "ineligible", False, False, 0)])
+        self.assertEqual(summary["explodedWithTwoCtAtPlant"], 3)
+        self.assertEqual(summary["explodedNoCtWithinSixCells"], 2)
+        self.assertEqual(summary["explodedEarlyNoApproachLateWithinSix"], 1)
+        self.assertEqual(summary["explodedNoSixAllPlantCtDead"], 1)
+        self.assertEqual(summary["explodedNoSixCtStillAlive"], 1)
 
 
 if __name__ == "__main__":

@@ -37,9 +37,18 @@ def classify_postplant(rows, approach_cells=2, window_ticks=100):
                           row["y"] / cell_size - bomb["bombY"])
 
     start = {player: distance(row) for player, row in initial.items()}
-    full_postplant_ct = [row for row in planted if row["side"] == "CT" and row["alive"]
-                         and row["tick"] >= plant_tick]
+    all_postplant_ct = [row for row in planted if row["side"] == "CT" and row["tick"] >= plant_tick]
+    full_postplant_ct = [row for row in all_postplant_ct if row["alive"]]
     full_minimum = min(distance(row) for row in full_postplant_ct)
+    full_minimum_by_player = dict(start)
+    for row in full_postplant_ct:
+        player = row["player"]
+        if player in initial:
+            full_minimum_by_player[player] = min(full_minimum_by_player[player], distance(row))
+    final_tick = max(row["tick"] for row in all_postplant_ct)
+    final_ct = {row["player"]: row for row in all_postplant_ct if row["tick"] == final_tick}
+    if any(player not in final_ct for player in initial):
+        raise ValueError("Missing final CT snapshot")
     minimum = dict(start)
     dead = set()
     last_tick = plant_tick
@@ -70,6 +79,10 @@ def classify_postplant(rows, approach_cells=2, window_ticks=100):
             "minCtDistanceCells": min(minimum.values()),
             "anyCtWithinSixCells": min(minimum.values()) <= 6,
             "anyCtWithinSixCellsPostPlant": full_minimum <= 6,
+            "maxDistanceReductionPostPlantCells": max(start[p] - full_minimum_by_player[p]
+                                                      for p in initial),
+            "ctAliveAtLastObservedTick": sum(row["alive"] for row in final_ct.values()),
+            "allCtAtPlantDeadByLastTick": all(not final_ct[p]["alive"] for p in initial),
             "observedTicks": last_tick - plant_tick}
 
 

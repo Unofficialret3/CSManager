@@ -39,6 +39,17 @@ class Gate4SpatialMetricsTest(unittest.TestCase):
     def test_death_en_route_is_distinct_from_no_approach(self):
         result = classify_postplant(self.rows([(10, 12), (9, 11), (9, 11)], {(1, 2), (2, 2)}))
         self.assertEqual("died_en_route", result["classification"])
+        self.assertTrue(result["allCtAtPlantDeadByLastTick"])
+        self.assertEqual(result["ctAliveAtLastObservedTick"], 0)
+
+    def test_early_delay_can_be_followed_by_late_arrival(self):
+        rows = self.rows([(10, 12), (10, 12)])
+        rows.extend([{**row, "tick": 200, "x": 50} for row in rows
+                     if row["kind"] == "player" and row["tick"] == 100])
+        result = classify_postplant(rows)
+        self.assertEqual(result["classification"], "no_approach")
+        self.assertTrue(result["anyCtWithinSixCellsPostPlant"])
+        self.assertEqual(result["maxDistanceReductionPostPlantCells"], 7)
 
     def test_near_bomb_at_plant_is_already_close(self):
         self.assertEqual("already_close", classify_postplant(self.rows([(1, 12), (1, 12)]))["classification"])

@@ -98,6 +98,27 @@ def summarize_pressure(round_pairs):
     return cells
 
 
+def summarize_retakes(round_pairs):
+    """Separate full post-plant proximity from early movement and CT deaths."""
+    summary = dict(explodedWithTwoCtAtPlant=0, explodedNoCtWithinSixCells=0,
+                   explodedEarlyNoApproachLateWithinSix=0,
+                   explodedNoSixAllPlantCtDead=0, explodedNoSixCtStillAlive=0)
+    for fact, observed in round_pairs:
+        postplant = observed["postPlantCt"]
+        if fact["outcomeReason"] != "BOMB_EXPLODED" or postplant["classification"] == "ineligible":
+            continue
+        summary["explodedWithTwoCtAtPlant"] += 1
+        within = postplant["anyCtWithinSixCellsPostPlant"]
+        if postplant["classification"] == "no_approach" and within:
+            summary["explodedEarlyNoApproachLateWithinSix"] += 1
+        if within:
+            continue
+        summary["explodedNoCtWithinSixCells"] += 1
+        summary["explodedNoSixAllPlantCtDead"] += int(postplant["allCtAtPlantDeadByLastTick"])
+        summary["explodedNoSixCtStillAlive"] += int(postplant["ctAliveAtLastObservedTick"] > 0)
+    return summary
+
+
 def capture_spatial_arm(root, arm, pool):
     """Resume one arm's read-only sidecars, rejecting hash or content drift."""
     destination = Path(root) / arm["name"]
@@ -179,18 +200,12 @@ def report(root, manifest):
                 sidecars.append(sidecar)
             spatial_rows = []
             pressure_pairs = []
-            exploded_eligible = 0
-            exploded_no_ct_within_six = 0
             for index, observed in enumerate(workers.map(measure_spatial, sidecars)):
                 facts = {(row["mapIndex"], row["roundIndex"]): row for row in measured[index]["rounds"]}
                 if {(row["mapIndex"], row["roundIndex"]) for row in observed} != set(facts):
                     raise ValueError(f"Spatial rounds differ from verified events in {name}, series {index + 1}")
                 for row in observed:
                     fact = facts[row["mapIndex"], row["roundIndex"]]
-                    postplant = row["postPlantCt"]
-                    if fact["outcomeReason"] == "BOMB_EXPLODED" and postplant["classification"] != "ineligible":
-                        exploded_eligible += 1
-                        exploded_no_ct_within_six += int(not postplant["anyCtWithinSixCellsPostPlant"])
                     pressure_pairs.append((fact, row))
                 spatial_rows.extend(observed)
             classifications = {}
@@ -203,8 +218,7 @@ def report(root, manifest):
                                     "pressureCells": summarize_pressure(pressure_pairs),
                                     "spatial": {"rounds": len(spatial_rows),
                                                 "postPlantClassifications": classifications,
-                                                "explodedWithTwoCtAtPlant": exploded_eligible,
-                                                "explodedNoCtWithinSixCells": exploded_no_ct_within_six,
+                                                **summarize_retakes(pressure_pairs),
                                                 "cachedPlanDetourSamples": sum(row["cachedPlanDetourSamples"]
                                                                                 for row in spatial_rows)}}
     return output

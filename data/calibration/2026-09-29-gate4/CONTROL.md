@@ -56,7 +56,7 @@ confidence intervals. A seeded fixture and a randomized eight-group,
 differences. The final report records separate SHA-256 hashes for its analysis
 source, so that this post-freeze analysis revision is explicit.
 Independent series verification and spatial reduction run in a bounded
-four-process pool; results are consumed in manifest order. This changes wall
+eight-process pool; results are consumed in manifest order. This changes wall
 time, not the bootstrap unit or reduction definition. The one-series active
 pool integration test exercises the process-pool report path.
 

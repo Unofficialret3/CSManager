@@ -180,7 +180,7 @@ def report(root, manifest):
               "arms": {}}
     # Every worker consumes a complete, independent series. Executor.map retains
     # manifest order, so worker scheduling cannot change any grouped estimate.
-    with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as workers:
+    with ProcessPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as workers:
         for name, series in paths.items():
             measured = list(workers.map(measure_series, series))
             arm_root = Path(root) / name

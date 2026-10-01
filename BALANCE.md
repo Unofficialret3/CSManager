@@ -555,6 +555,33 @@ explosion rates, 1,281/1,874 [66.12%, 70.41%] and 1,871/2,763
 [65.72%, 69.53%]. These map-specific control observations do not establish
 why defenders failed to reach the bomb.
 
+The separate [complete Map4/Map6 action-zone diagnostic](data/calibration/2026-09-29-gate4/ACTION-ZONE-REPORT.md)
+replayed 1,000 matches with identical event hashes. All CTs initially held
+non-bomb zones in 2,757/3,485 eligible Map4 plants and 2,651/4,084 Map6
+plants, but 539/1,281 and 810/1,871 no-six explosions respectively had a
+planted-site `Hold` within ten seconds. Off-site initial holds are therefore
+an incomplete cause. The [C1 planted-bomb call candidate](data/calibration/2026-09-29-gate4/candidates/2026-09-30-ct-postplant-calls.md)
+was predeclared for paired training; its later rejected result is recorded
+below.
+
+The [Map5 investigation](data/calibration/2026-09-29-gate4/INVESTIGATIONS.md)
+separates that sparse-defuse cell from the Map4/Map6 rotation question:
+only 648/8,220 eligible Map5 explosions lack a CT within six bomb cells,
+and the adverse CT-win/defuse rates persist even in the all-ten armored
+rifle/sniper stratum. In the first 20 Map3 and Map5 control matches selected
+by seed order, four or five CTs are alive at plant in 310/413 versus
+168/423 planted rounds. This is a descriptive, map-specific lead toward
+pre-plant attrition and site fights, not a causal diagnosis or a buy change.
+The independent untreated C1 training seed block now confirms this lead across
+all 500 Map3 and 500 Map5 BO1s: four or five CTs are alive at plant in
+6,957/9,223 (75.43%) versus 3,675/10,253 (35.84%) planted rounds. Within
+that survivor-count stratum, defuses remain 5,532/6,957 (79.52%) versus
+915/3,675 (24.90%). [Exact counts and match-level intervals](data/calibration/2026-09-29-gate4/MAP5-ATTRITION.json.txt)
+show that earlier attrition alone cannot explain the gap; map/plan/entry-fight
+causes remain unresolved.
+The exact [placeholder inventory](data/calibration/2026-09-29-gate4/PLACEHOLDER-AUDIT.md)
+records the spatial/facing/defuse constants without promoting any value.
+
 The preselected [20-round trace review](data/calibration/2026-09-29-gate4/TRACE-REVIEW.md)
 retains exact event and sidecar hashes. It exposes late successful retakes,
 failed rotations with CT deaths, no-inventory utility requests, and limits on
@@ -568,5 +595,27 @@ mechanics absent from the simulator are also `N/A`.
 The [metric dictionary](data/calibration/2026-09-29-gate4/METRICS.md) identifies
 exact event/loadout/pressure observations, whole-series intervals and fields
 that cannot yet be measured. Candidate root-cause checks, J-equipment sweeps,
-paired treatment and held-out confirmation are still pending. No Gate 4
+an accepted paired treatment and held-out confirmation are still pending. No Gate 4
 behavioral checkbox is signed off by the untreated control.
+
+## 2026-10-01 — C1 paired training rejected, treatment rolled back
+
+The [C1 decision](data/calibration/2026-09-29-gate4/C1-TRAINING-DECISION.md)
+preserves two fresh 500-pair target comparisons after complete baseline and
+treatment event/spatial verification. Map4's conditional no-six explosion
+rate fell from 1,331/1,995 to 1,217/1,874, paired delta −1.78 percentage
+points with 95% interval [−4.71, +0.83]. Map6 fell from 1,845/2,748 to
+1,655/2,659, delta −4.90 points [−7.32, −2.50]. The predeclared rule
+required resolved improvement on **both** maps; Map4 is unresolved. C1 is
+rejected, and its three CT tactic templates and mechanism test are restored
+to the untreated baseline. The complete raw campaign and exact [primary
+rows](data/calibration/2026-09-29-gate4/C1-TRAINING-PRIMARY.json.txt) remain
+retained. Other-map nonregression, validation and confirmation were not run
+after that target failure and are not marked as passes.
+
+An exploratory first-20-match probe finds planted-site `Hold` within ten
+seconds rose from 56.17% to 93.42% of eligible Map4 plants with C1, yet
+most conditional no-six explosions still ended after all initially living
+CTs died. This distinguishes an action-selection change from reaching the
+bomb alive; it does not identify the route, contact or fight mechanism.
+No C1 parameter is promoted, and Gate 4 remains open.

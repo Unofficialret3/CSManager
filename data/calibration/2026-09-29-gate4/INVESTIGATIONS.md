@@ -21,9 +21,77 @@ locates the sparse cases but does not distinguish geometry, plan, buys or
 retake behavior. The active pool's templated tactics make a direct rate
 comparison confounded even on Map1 geometry.
 
+The separate, fully event-verified C1 **untreated training baseline** gives a
+population-scale check of the Map5 pre-plant attrition lead. The [analysis
+source](map5-attrition-analysis.py) reads all 500 complete BO1s for each of
+Map3 and Map5 and retains the [counts and whole-match intervals](MAP5-ATTRITION.json.txt).
+The `.json.txt` suffix keeps this post-freeze analysis output outside the
+runner's `data/**/*.json` match-input fingerprint; the file still contains
+ordinary JSON and is not loaded by the simulator.
+At plant, four or five CTs remain in **6,957/9,223 (75.43%, 95% bootstrap
+74.57–76.23%)** Map3 plants, versus **3,675/10,253 (35.84%, 34.91–36.75%)**
+Map5 plants. Even within that surviving-count stratum, defuses are
+**5,532/6,957 (79.52%)** on Map3 and **915/3,675 (24.90%)** on Map5. Thus
+earlier CT deaths are a substantial population difference, but they do not
+by themselves explain Map5's low defuse rate. The same analysis includes
+every survivor-count cell, including zero occurrences of a plant with no CT
+alive in these exports. This is an observational cross-map comparison with
+different geometry and tactics, not a controlled map or combat effect.
+
 Do not change `engine/combat`, `engine/perception` or `engine/ai` from these
 observations alone. The repository requires explicit go-ahead for those
 production folders; a root-caused, reviewable candidate must be prepared first.
+
+## Map5 sparse-defuse discrimination on the complete control
+
+The verified [3,700-unit control report](CONTROL-REPORT.md) shows that the
+active Map5 cohort is a different failure mode from the Map4/Map6 no-six-cell
+retakes. Map5 has 1,703 defuses in 10,123 planted rounds (16.82%), but only
+648 of 8,220 eligible explosions (7.88%) have no CT observed within six bomb
+cells. Its CT win rate is 2,903/11,380 (25.51%). Thus a missing bombward
+approach cannot by itself account for most Map5 losses. This is a descriptive
+constraint on candidate selection, not proof that CTs entered safely or had a
+feasible defuse.
+
+The adverse result persists across the exact **post-buy** armored rifle/sniper
+strata in the same machine report. Map5 CT win / defuse-given-plant rates are
+27.18% / 19.06% in 0–1 gear (2,487 rounds), 24.45% / 15.72% in 2–5 gear
+(8,181), 25.00% / 15.38% in 6–9 gear (148), and 33.69% / 23.51% in all-ten
+gear (564). The 6–9 cell is sparse; these are observational strata, not a
+controlled buy-policy contrast. Even the all-ten cell remains adverse. The
+next Map5 trace study must distinguish CT deaths during entry, lost site
+fights, fuse timing and map/plan effects before a buy or retake parameter is
+promoted.
+
+An exploratory exact-join of the **first 20 Map5 control matches** (423
+planted rounds) finds 315 bomb explosions after at least one CT was observed
+within six cells post-plant, versus 34 explosions classified as early
+`approached` without ever reaching six cells. Another 66 explosions were
+`no_approach` in the first ten seconds but later reached six cells. These
+outcome-selected categories reinforce the need to inspect the entry/fight/
+defuse sequence, not just route proximity. The 20 matches were selected by
+seed order after seeing the complete control, so this join is a trace probe,
+not an independent acceptance estimate.
+
+One concrete entry-fight example is Map5 seed `4204104000`, round 6
+(series event hash `31a7b9a1e09bc3baf264fc80752c7cc7ecf213ebfa0ee1f998099cb7f69749a5`).
+Four CTs are alive at the A plant on tick 3919; at least one reaches within
+six cells. CTs kill three Ts after plant, but two surviving Ts kill all four
+remaining CTs by tick 4178, and the bomb explodes at tick 4319. The event
+schema does not expose defuse-start attempts. This supports a post-plant fight failure in this one
+round; it does not identify whether positioning, timing, utility or combat
+balance caused the population-level Map5 gap.
+
+A **seed-order trace probe**, using the first 20 frozen BO1 matches
+on Map3 and Map5, further separates pre-plant numbers from post-plant
+approach. At the first planted tick, Map3 has four or five CTs alive in
+310/413 planted rounds, versus 168/423 on Map5. In those same selected
+rounds, Map3 defuses 177/186 plants with five CTs alive, whereas Map5
+defuses 12/23; with two CTs alive, the counts are 9/17 and 12/132.
+This strongly suggests that Map5's very low defuse rate is compounded by
+earlier CT attrition and worse fight conditions even after reaching the bomb.
+It does not isolate map geometry from plan, buy, target or combat effects;
+the 20-match probe is not the population estimate or a parameter verdict.
 
 ## First map-specific control trace probes — exploratory, 2026-09-30
 
@@ -77,3 +145,17 @@ deadline feasibility trace, the necessary observations for deciding whether
 a retained non-bomb Hold is causal. The current sidecar records `Hold` but
 not its zone or the decision-score/override trace; the source audit by
 itself is not a demonstrated bug or authorization for a policy edit.
+
+## C1 call-transition treatment — rejected 2026-10-01
+
+The [complete paired training decision](C1-TRAINING-DECISION.md) tested the
+missing-call hypothesis with only three CT tactic templates changed. It
+resolved a Map6 no-six improvement but not Map4, so the candidate was
+rolled back. In an exploratory first-20-match Map4 probe, the fraction of
+eligible plants with a planted-site `Hold` in ten seconds rose from 56.17%
+to 93.42%, yet the full C1 Map4 arm still had 1,217 eligible no-six
+explosions, 1,216 with all initially living CTs dead by the last observed
+tick. Action-zone selection was changed, but safe arrival and survival were
+not demonstrated. This is a diagnostic constraint on the next route/contact
+study, not proof that a particular route policy or combat parameter caused
+the deaths. The three data files now again match the frozen baseline.

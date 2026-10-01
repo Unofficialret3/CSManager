@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "status": "target-gate-rejected-before-nonregression-reduction",
+  "unit": "paired complete BO1 match",
+  "bootstrapSamples": 2000,
+  "bootstrapSeed": 20260930,
+  "baselineReportSha256": "4d9bb65cfa3bea2f93878372787b3dffeacc18e3237533950165da53a87a4236",
+  "treatmentReportSha256": "24b98856bc29a541fbf88651c662d85e207bf9d1d779cfdd856e21f6038c4cc4",
+  "trainingManifestSha256": "1b5e69c362323af0d6d42efc232d431969c1f03af827dcd2775f95509e0c389c",
+  "analysisSourceSha256": {
+    "docs/j/gate4-c1/gate4_pair_core.py": "6952a804d8fb8c0ce3a2a4060e603138fefe4651bf411f7ed58e80b21e4bc730",
+    "docs/j/gate4-c1/gate4_pair_report.py": "5868e2a949b7076e193740fd999585ab5d4e57fea19101ce7e3aefe3e3e4767b",
+    "docs/j/gate4-c1/run-c1-pair.py": "f8aa610a23294e75e467bc6d56ea23b28cf4af8fa934281c234841b4d306c71e"
+  },
+  "target": "no-six-cell explosion rate among explosions with at least two CTs alive at plant",
+  "arms": {
+    "map4-bo1": {
+      "seriesPairs": 500,
+      "baseline": {"numerator": 1331, "denominator": 1995, "value": 0.6671679197994987},
+      "treatment": {"numerator": 1217, "denominator": 1874, "value": 0.6494130202774814},
+      "delta": -0.017754899522017364,
+      "ci95": [-0.04710097302596028, 0.00833338136988726],
+      "resolvedImprovement": false
+    },
+    "map6-bo1": {
+      "seriesPairs": 500,
+      "baseline": {"numerator": 1845, "denominator": 2748, "value": 0.6713973799126638},
+      "treatment": {"numerator": 1655, "denominator": 2659, "value": 0.6224144415193682},
+      "delta": -0.048982938393295594,
+      "ci95": [-0.07319558452817798, -0.025034171676634354],
+      "resolvedImprovement": true
+    }
+  }
+}

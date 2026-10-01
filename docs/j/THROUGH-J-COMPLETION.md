@@ -776,6 +776,15 @@ rates on Map4 and Map6. This is untreated control evidence, not a causal
 diagnosis, treatment result or Gate 4 sign-off; the working ledger lists the
 remaining candidate, sweep and held-out requirements.
 
+**C1 training rejected 2026-10-01:** the [predeclared three-template CT
+post-plant call candidate](../../data/calibration/2026-09-29-gate4/C1-TRAINING-DECISION.md)
+completed exact baseline and treatment event/spatial verification. Paired
+500-match Map4 and Map6 primary comparisons gave −1.78 percentage points
+[−4.71, +0.83] and −4.90 [−7.32, −2.50], respectively. Map4 did not resolve
+an improvement, so the candidate failed its two-map gate and the templates
+were rolled back. No validation or confirmation was run, and no §4 checkbox
+is closed by this rejected candidate.
+
 The earlier measurement passes are complete, but **F7/G3/H5 distribution acceptance
 was not achieved**. Read `BALANCE.md`, the pre-J acceptance report and the J-09 pilot
 before designing new experiments; retain their adverse/null findings.

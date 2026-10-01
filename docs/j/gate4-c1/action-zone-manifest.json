@@ -1,0 +1,26 @@
+{
+  "arms": [
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4204103000,
+      "forceMap": "Map4",
+      "name": "map4-bo1"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4204105000,
+      "forceMap": "Map6",
+      "name": "map6-bo1"
+    }
+  ],
+  "controlManifestSha256": "e9e461b8519075795b0d9fde6156d8d3d7c397d596369c6eddfc3ce2be37823e",
+  "jars": {
+    "batch-0.1.0.jar": "419d9ce9912f0c0eb05d4c59abed27980920435e59e4a021dda5e748bde28576",
+    "engine-0.1.0.jar": "38e3d75390658d3bcaae80574082b69d7e36dcdba596262f888ddcc08ee46d45"
+  },
+  "observerSourceSha256": "8d2d75cff8b6ad84e21d3009162ea806136d60b568526322b4f1df477dd0e8eb",
+  "purpose": "additive action-zone diagnostic on frozen untreated control",
+  "schemaVersion": 1
+}

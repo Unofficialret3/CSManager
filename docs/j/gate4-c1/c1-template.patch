@@ -1,0 +1,82 @@
+--- a/data/tactics/templates/ct-heavy.json
++++ b/data/tactics/templates/ct-heavy.json
+@@ -14,10 +14,20 @@
+         { "size": 1, "target": { "kind": "otherSite" } }
+       ],
+       "transitions": [
++        { "target": "retake-site", "kind": "CALLER_ISSUED",
++          "predicate": { "type": "bombPlantedAt", "zone": { "kind": "site" } } },
++        { "target": "retake-other", "kind": "CALLER_ISSUED",
++          "predicate": { "type": "bombPlantedAt", "zone": { "kind": "otherSite" } } },
+         { "target": "rotate", "kind": "CALLER_ISSUED",
+           "predicate": { "type": "enemyConfidence", "zone": { "kind": "otherSite" }, "threshold": 0.5 } }
+       ]
+     },
+-    { "id": "rotate", "slotGroups": [ { "size": 5, "target": { "kind": "otherSite" } } ], "transitions": [] }
++    { "id": "rotate", "slotGroups": [ { "size": 5, "target": { "kind": "otherSite" } } ],
++      "transitions": [
++        { "target": "retake-site", "kind": "CALLER_ISSUED",
++          "predicate": { "type": "bombPlantedAt", "zone": { "kind": "site" } } }
++      ] },
++    { "id": "retake-site", "slotGroups": [ { "size": 5, "target": { "kind": "site" } } ], "transitions": [] },
++    { "id": "retake-other", "slotGroups": [ { "size": 5, "target": { "kind": "otherSite" } } ], "transitions": [] }
+   ]
+ }
+--- a/data/tactics/templates/ct-heavy-mid.json
++++ b/data/tactics/templates/ct-heavy-mid.json
+@@ -15,12 +15,24 @@
+       ],
+       "transitions": [
+         { "target": "rotate-a", "kind": "CALLER_ISSUED",
++          "predicate": { "type": "bombPlantedAt", "zone": { "kind": "literalZone", "zoneId": "A_SITE" } } },
++        { "target": "rotate-b", "kind": "CALLER_ISSUED",
++          "predicate": { "type": "bombPlantedAt", "zone": { "kind": "literalZone", "zoneId": "B_SITE" } } },
++        { "target": "rotate-a", "kind": "CALLER_ISSUED",
+           "predicate": { "type": "enemyConfidence", "zone": { "kind": "literalZone", "zoneId": "A_SITE" }, "threshold": 0.5 } },
+         { "target": "rotate-b", "kind": "CALLER_ISSUED",
+           "predicate": { "type": "enemyConfidence", "zone": { "kind": "literalZone", "zoneId": "B_SITE" }, "threshold": 0.5 } }
+       ]
+     },
+-    { "id": "rotate-a", "slotGroups": [ { "size": 5, "target": { "kind": "literalZone", "zoneId": "A_SITE" } } ], "transitions": [] },
+-    { "id": "rotate-b", "slotGroups": [ { "size": 5, "target": { "kind": "literalZone", "zoneId": "B_SITE" } } ], "transitions": [] }
++    { "id": "rotate-a", "slotGroups": [ { "size": 5, "target": { "kind": "literalZone", "zoneId": "A_SITE" } } ],
++      "transitions": [
++        { "target": "rotate-b", "kind": "CALLER_ISSUED",
++          "predicate": { "type": "bombPlantedAt", "zone": { "kind": "literalZone", "zoneId": "B_SITE" } } }
++      ] },
++    { "id": "rotate-b", "slotGroups": [ { "size": 5, "target": { "kind": "literalZone", "zoneId": "B_SITE" } } ],
++      "transitions": [
++        { "target": "rotate-a", "kind": "CALLER_ISSUED",
++          "predicate": { "type": "bombPlantedAt", "zone": { "kind": "literalZone", "zoneId": "A_SITE" } } }
++      ] }
+   ]
+ }
+--- a/data/tactics/templates/ct-explore.json
++++ b/data/tactics/templates/ct-explore.json
+@@ -13,13 +13,24 @@
+         { "size": 2, "target": { "kind": "otherSite" } }
+       ],
+       "transitions": [
++        { "target": "retake-site", "kind": "CALLER_ISSUED",
++          "predicate": { "type": "bombPlantedAt", "zone": { "kind": "site" } } },
++        { "target": "retake-other", "kind": "CALLER_ISSUED",
++          "predicate": { "type": "bombPlantedAt", "zone": { "kind": "otherSite" } } },
+         { "target": "fallback", "kind": "PRE_AGREED", "predicate": { "type": "elapsed", "ticks": 300 } }
+       ]
+     },
+     {
+       "id": "fallback",
+       "slotGroups": [ { "size": 3, "target": { "kind": "site" } }, { "size": 2, "target": { "kind": "otherSite" } } ],
+-      "transitions": []
+-    }
++      "transitions": [
++        { "target": "retake-site", "kind": "CALLER_ISSUED",
++          "predicate": { "type": "bombPlantedAt", "zone": { "kind": "site" } } },
++        { "target": "retake-other", "kind": "CALLER_ISSUED",
++          "predicate": { "type": "bombPlantedAt", "zone": { "kind": "otherSite" } } }
++      ]
++    },
++    { "id": "retake-site", "slotGroups": [ { "size": 5, "target": { "kind": "site" } } ], "transitions": [] },
++    { "id": "retake-other", "slotGroups": [ { "size": 5, "target": { "kind": "otherSite" } } ], "transitions": [] }
+   ]
+ }

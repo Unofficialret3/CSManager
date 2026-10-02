@@ -794,6 +794,15 @@ effective smoke occlusion, distinct useful flash throws and dynamic
 visibility/coverage still need verified observers. No §4 acceptance checkbox
 is closed by this measurement alone.
 
+**Rifle/armor budget control completed 2026-10-02:** the [complete 3,700-series
+diagnostic](../../data/calibration/2026-09-29-gate4/BUY-BUDGET-REPORT.md)
+finds 31,390/49,137 eligible Map5 CT rifle purchases crowded out an otherwise
+affordable complete armor package (63.88% [62.88,64.88]). This establishes
+a specific ordinary-buy tradeoff, not a causal survival/defuse effect. The
+[C2 card](../../data/calibration/2026-09-29-gate4/candidates/2026-10-02-ct-affordable-armor.md)
+predeclares a bounded CT package-priority test and fresh three-stage seeds;
+no C2 treatment or held-out outcome is available. No §4 checkbox is closed.
+
 The earlier measurement passes are complete, but **F7/G3/H5 distribution acceptance
 was not achieved**. Read `BALANCE.md`, the pre-J acceptance report and the J-09 pilot
 before designing new experiments; retain their adverse/null findings.

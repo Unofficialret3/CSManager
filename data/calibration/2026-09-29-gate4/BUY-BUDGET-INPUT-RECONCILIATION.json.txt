@@ -1,0 +1,10 @@
+{
+  "budgetInputLedgerSha256": "e0e626962e3ff4c618e16332162994f8b2c8b08058864d7eca433cb780c7fce7",
+  "exactOriginalEventReplayStatistics": true,
+  "exactOriginalPostBuy": true,
+  "priorPostLossInputLedgerSha256": "3c09fcb4f4a07aa00605881668dc4d4bbd9be7c792b9d85c783d5c1786f13285",
+  "reportSha256": "834ec0d5eab63056505016e449526f2676df5f90d8da99e2fb3a2c7f3fe16d50",
+  "schemaVersion": 1,
+  "series": 3700,
+  "verificationSourceSha256": "aa19ab5dfb43ccbf011595ca89467229cd6b1e7b28f3a20acfbd44a617eb945d"
+}

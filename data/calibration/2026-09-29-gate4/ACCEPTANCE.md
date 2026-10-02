@@ -20,7 +20,10 @@ The [post-loss buy-state report](POST-LOSS-REPORT.md) extends loss-recovery
 measurement across all 3,700 control series and reconciles every eligible
 and recovered count to the original report. Map5 CT recovery remains
 adverse in both current gear strata; observational gear comparisons do not
-establish a causal buy-policy effect.
+establish a causal buy-policy effect. The [complete budget diagnostic](BUY-BUDGET-REPORT.md)
+identifies affordable rifle/armor packages crowded out by ordinary rifle priority;
+the [C2 card](candidates/2026-10-02-ct-affordable-armor.md) predeclares a bounded CT test,
+with treatment and held-out evidence still pending.
 
 The [exact firearm-impact observer pilot](IMPACT-PILOT.md) now verifies
 physical armor at impact and directed victim visibility against exact

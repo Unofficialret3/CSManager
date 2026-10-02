@@ -175,3 +175,15 @@ tick. Action-zone selection was changed, but safe arrival and survival were
 not demonstrated. This is a diagnostic constraint on the next route/contact
 study, not proof that a particular route policy or combat parameter caused
 the deaths. The three data files now again match the frozen baseline.
+
+## Rifle/armor package priority — 2026-10-02
+
+The [complete budget diagnostic](BUY-BUDGET-REPORT.md) independently reverified all
+3,700 control series against original content and replay hashes. Map5 CT has
+31,390/49,137 qualifying first self-paid rifle buys (63.88% [62.88,64.88]): a cheaper
+legal rifle plus the full armor package was affordable, the selected rifle consumed
+that budget, and post-buy armor was zero. This establishes policy exposure, not a
+causal explanation of CT deaths or defuses. C2 reserves affordable armor only for
+otherwise unarmored ordinary CT rifle choices; its [card](candidates/2026-10-02-ct-affordable-armor.md)
+requires fresh paired survival/defuse gains and all-map nonregression. No C2 outcome
+is available.

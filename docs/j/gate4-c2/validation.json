@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "purpose": "C2 validation; paired complete series; target Map5 first",
+  "pool": "data/match-pools/active-v1.json",
+  "independentUnit": "one complete match or BO3 series",
+  "arms": [
+    {
+      "name": "map1-bo1",
+      "bestOf": 1,
+      "forceMap": "Map1",
+      "firstSeed": 4206400000,
+      "count": 500
+    },
+    {
+      "name": "map2-bo1",
+      "bestOf": 1,
+      "forceMap": "Map2",
+      "firstSeed": 4206401000,
+      "count": 500
+    },
+    {
+      "name": "map3-bo1",
+      "bestOf": 1,
+      "forceMap": "Map3",
+      "firstSeed": 4206402000,
+      "count": 500
+    },
+    {
+      "name": "map4-bo1",
+      "bestOf": 1,
+      "forceMap": "Map4",
+      "firstSeed": 4206403000,
+      "count": 500
+    },
+    {
+      "name": "map5-bo1",
+      "bestOf": 1,
+      "forceMap": "Map5",
+      "firstSeed": 4206404000,
+      "count": 500
+    },
+    {
+      "name": "map6-bo1",
+      "bestOf": 1,
+      "forceMap": "Map6",
+      "firstSeed": 4206405000,
+      "count": 500
+    },
+    {
+      "name": "map7-bo1",
+      "bestOf": 1,
+      "forceMap": "Map7",
+      "firstSeed": 4206406000,
+      "count": 500
+    },
+    {
+      "name": "active-bo3",
+      "bestOf": 3,
+      "forceMap": "",
+      "firstSeed": 4206500000,
+      "count": 200
+    }
+  ]
+}

@@ -638,3 +638,15 @@ the round immediately after a loss in 1,843/7,621 cases (24.18%) with
 0–1 current armored-rifle players and 110/353 (31.16%) with 2–5.
 The latter is a small observational cell; these rates do not establish a
 buy-policy effect or close the causal recovery investigation.
+
+## Gate 4 rifle/armor budget exposure — 2026-10-02
+
+The [complete untreated-control budget diagnostic](data/calibration/2026-09-29-gate4/BUY-BUDGET-REPORT.md)
+reverified all 3,700 complete series and froze original catalog/rules identity.
+Map5 CT's 31,390/49,137 qualifying first self-paid rifle purchases (63.88%, whole-match
+95% interval [62.88,64.88]) demonstrate that ordinary weapon priority often spends
+an otherwise affordable full armor package. This is not a combat/defuse treatment
+effect or professional-policy fit. The [C2 card](data/calibration/2026-09-29-gate4/candidates/2026-10-02-ct-affordable-armor.md)
+predeclares CT package reservation, fresh three-stage seed blocks, survival/defuse
+primary gates and all-map nonregression. Current policy is unchanged; C2 has no
+accepted treatment or confirmation outcome.

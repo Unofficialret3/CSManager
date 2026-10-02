@@ -1,0 +1,366 @@
+diff --git a/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/DynamicSightObservation.java b/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/DynamicSightObservation.java
+new file mode 100644
+index 0000000..55a2c81
+--- /dev/null
++++ b/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/DynamicSightObservation.java
+@@ -0,0 +1,99 @@
++package io.github.unofficialret3.cssim.engine.core;
++
++import io.github.unofficialret3.cssim.engine.combat.MovementState;
++import io.github.unofficialret3.cssim.engine.map.GridPosition;
++import java.util.List;
++import java.util.Objects;
++import java.util.Optional;
++
++/**
++ * Immutable physical sight sample after movement/utility and before combat.
++ * Sampled player-ticks are not continuous sub-tick exposure or tactical success.
++ * @param tickIndex sampled simulation interval
++ * @param actors living players in ascending identity order
++ * @param pairs directed living-enemy pairs in observer/target identity order
++ * @param bomb physical planted/defusing bomb sight, absent without that opportunity
++ */
++public record DynamicSightObservation(int tickIndex, List<Actor> actors,
++                                      List<DirectedSight> pairs, Optional<BombSight> bomb) {
++    /**
++     * Copies observations so diagnostic consumers cannot mutate scheduler state.
++     * @throws NullPointerException if a collection, element or bomb option is null
++     * @throws IllegalArgumentException if the tick is negative
++     */
++    public DynamicSightObservation {
++        if (tickIndex < 0) throw new IllegalArgumentException("Negative sight tick");
++        actors = List.copyOf(actors); pairs = List.copyOf(pairs); Objects.requireNonNull(bomb);
++    }
++
++    /**
++     * One living player's authoritative movement classification at the sample boundary.
++     * @param player player identity
++     * @param side actual side in this round
++     * @param movement existing combat movement classification
++     */
++    public record Actor(PlayerId player, Side side, MovementState movement) {
++        /**
++         * Keeps identity and movement explicit, never a missing-state placeholder.
++         * @throws NullPointerException if a component is null
++         */
++        public Actor { Objects.requireNonNull(player); Objects.requireNonNull(side); Objects.requireNonNull(movement); }
++    }
++
++    /**
++     * Same-cone physical sight with all blockers and with only smoke removed.
++     * @param observer living observing player
++     * @param target living opponent
++     * @param visible actual cone/blindness/blocker sight
++     * @param visibleWithoutSmoke same sight eligibility retaining all non-smoke blockers
++     * @param occludingSmokeThrowIds known individually occluding smoke identities in throw order
++     * @param unattributedSmoke whether an unregistered synthetic cloud also occludes this pair
++     */
++    public record DirectedSight(PlayerId observer, PlayerId target, boolean visible,
++                                boolean visibleWithoutSmoke, List<Integer> occludingSmokeThrowIds,
++                                boolean unattributedSmoke) {
++        /**
++         * Copies attribution and rejects contradictory physical sight or identities.
++         * @throws NullPointerException if an identity, list or list element is null
++         * @throws IllegalArgumentException if identities coincide, attribution is unordered,
++         *                                  or smoke attribution contradicts visibility
++         */
++        public DirectedSight {
++            Objects.requireNonNull(observer); Objects.requireNonNull(target);
++            occludingSmokeThrowIds = List.copyOf(occludingSmokeThrowIds);
++            boolean occluded = visibleWithoutSmoke && !visible;
++            if (observer.equals(target) || visible && !visibleWithoutSmoke
++                    || occluded != (!occludingSmokeThrowIds.isEmpty() || unattributedSmoke))
++                throw new IllegalArgumentException("Contradictory directed sight");
++            int previous = -1;
++            for (int id : occludingSmokeThrowIds) {
++                if (id <= previous) throw new IllegalArgumentException("Smoke identities must be ordered and distinct");
++                previous = id;
++            }
++        }
++    }
++
++    /**
++     * Sight of the actual planted cell and, separately, the current living defuser.
++     * @param position physical planted cell from Planted/Defusing state
++     * @param defuser current defuser identity, absent when not defusing
++     * @param livingPlayersSeeingBomb all living actors seeing that cell, in identity order
++     * @param enemyPlayersSeeingDefuser living T actors seeing the current CT defuser
++     */
++    public record BombSight(GridPosition position, Optional<PlayerId> defuser,
++                            List<PlayerId> livingPlayersSeeingBomb,
++                            List<PlayerId> enemyPlayersSeeingDefuser) {
++        /**
++         * Copies physical sight identities without handing out live engine lists.
++         * @throws NullPointerException if an option, identity, cell, list or element is null
++         * @throws IllegalArgumentException if defuser sight is supplied without a defuser
++         */
++        public BombSight {
++            Objects.requireNonNull(position); Objects.requireNonNull(defuser);
++            livingPlayersSeeingBomb = List.copyOf(livingPlayersSeeingBomb);
++            enemyPlayersSeeingDefuser = List.copyOf(enemyPlayersSeeingDefuser);
++            if (defuser.isEmpty() && !enemyPlayersSeeingDefuser.isEmpty())
++                throw new IllegalArgumentException("Defuser coverage without defuser");
++        }
++    }
++}
+diff --git a/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/RoundSimulator.java b/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/RoundSimulator.java
+index 7603fb4..e79f1bc 100644
+--- a/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/RoundSimulator.java
++++ b/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/RoundSimulator.java
+@@ -29,6 +29,7 @@ import java.util.LinkedHashMap;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Objects;
++import java.util.Optional;
+ 
+ /**
+  * Drives movement, perception and interruptible combat on the match's single timeline.
+@@ -69,6 +70,10 @@ public final class RoundSimulator {
+     private boolean observeCombatImpacts;
+     /** Flash attribution is disabled unless a read-only consumer opts in. */
+     private boolean observeFlashEffects;
++    /** Physical sight sampling is an opt-in observer, never an AI input. */
++    private boolean observeDynamicSight;
++    /** One immutable sample replaces its predecessor each tick. */
++    private Optional<DynamicSightObservation> dynamicSight = Optional.empty();
+     /** Latest-tick effects avoid retaining replay frames inside the engine. */
+     private final List<FlashEffectObservation> flashEffects = new ArrayList<>();
+     /** Latest tick only; consumers receive immutable copies before advancing again. */
+@@ -197,6 +202,7 @@ public final class RoundSimulator {
+         if (round.isOver()) return;
+         if (observeCombatImpacts) combatImpacts.clear();
+         if (observeFlashEffects) flashEffects.clear();
++        if (observeDynamicSight) dynamicSight = Optional.empty();
+         deliverPendingComms();
+         var positions = ordered.stream().map(p -> p.mover().position()).toList();
+         refreshOwnTeamHazardKnowledge();
+@@ -210,6 +216,7 @@ public final class RoundSimulator {
+         }
+         detectFootsteps();
+         advanceUtility();
++        if (observeDynamicSight) dynamicSight = Optional.of(captureDynamicSight());
+         advanceCombat();
+         BombState beforeBombTick = round.bomb().state();
+         round.advanceOneTick();
+@@ -691,6 +698,75 @@ public final class RoundSimulator {
+         return List.copyOf(flashEffects);
+     }
+ 
++    /**
++     * Enables read-only physical sight samples from the next tick onward.
++     * Capture is disabled by default and does not consume RNG, routes or decisions.
++     */
++    public void enableDynamicSightObservations() {
++        observeDynamicSight = true;
++    }
++
++    /**
++     * Returns the latest immutable after-utility/pre-combat sample. Disabled capture
++     * and no completed observed tick return empty; round completion retains its
++     * final sample. The tick is the sampled interval, before internal clock advance.
++     * @return latest physical sight sample, possibly empty
++     */
++    public Optional<DynamicSightObservation> dynamicSightObservation() {
++        return dynamicSight;
++    }
++
++    /** Restricted diagnostic boundary samples existing truth without changing eligibility. */
++    private DynamicSightObservation captureDynamicSight() {
++        var living = ordered.stream().filter(Player::alive).toList();
++        var actors = living.stream().map(p -> new DynamicSightObservation.Actor(
++                p.id(), p.side(), movement.get(p.id()))).toList();
++        var nonSmoke = blockers.stream().filter(b -> !(b instanceof SmokeCloud)).toList();
++        var pairs = new ArrayList<DynamicSightObservation.DirectedSight>();
++        int tick = engine.state().tickIndex();
++        for (Player observer : living) {
++            var cone = new SightCone(ai.facingDegrees(observer.id()), SIGHT_FIELD_OF_VIEW_DEGREES);
++            boolean blind = observer.isFullyBlind(tick);
++            for (Player target : living) {
++                if (observer.side() == target.side()) continue;
++                boolean actual = !blind && cone.isVisible(map, observer.mover().position(), target.mover().position(), blockers);
++                boolean withoutSmoke = !blind && cone.isVisible(map, observer.mover().position(), target.mover().position(), nonSmoke);
++                var ids = new ArrayList<Integer>();
++                boolean unknown = false;
++                if (withoutSmoke && !actual) {
++                    for (SightBlocker blocker : blockers) {
++                        if (!(blocker instanceof SmokeCloud smoke)) continue;
++                        var single = new ArrayList<SightBlocker>(nonSmoke); single.add(smoke);
++                        if (!cone.isVisible(map, observer.mover().position(), target.mover().position(), single)) {
++                            Integer id = smokeIdentities.get(smoke);
++                            if (id == null) unknown = true; else ids.add(id);
++                        }
++                    }
++                }
++                pairs.add(new DynamicSightObservation.DirectedSight(observer.id(), target.id(),
++                        actual, withoutSmoke, ids, unknown));
++            }
++        }
++        Optional<DynamicSightObservation.BombSight> bomb = Optional.empty();
++        BombState state = round.bomb().state();
++        GridPosition position = state instanceof Planted p ? p.position()
++                : state instanceof Defusing d ? d.position() : null;
++        if (position != null) {
++            Optional<PlayerId> defuser = state instanceof Defusing d ? Optional.of(d.defuserId()) : Optional.empty();
++            var seeingBomb = new ArrayList<PlayerId>();
++            var seeingDefuser = new ArrayList<PlayerId>();
++            for (Player observer : living) {
++                if (!observer.isFullyBlind(tick) && new SightCone(ai.facingDegrees(observer.id()), SIGHT_FIELD_OF_VIEW_DEGREES)
++                        .isVisible(map, observer.mover().position(), map.cellCenter(position), blockers))
++                    seeingBomb.add(observer.id());
++                if (defuser.isPresent() && sees(observer, playerById(defuser.orElseThrow())))
++                    seeingDefuser.add(observer.id());
++            }
++            bomb = Optional.of(new DynamicSightObservation.BombSight(position, defuser, seeingBomb, seeingDefuser));
++        }
++        return new DynamicSightObservation(tick, actors, pairs, bomb);
++    }
++
+     /** Internal scheduler: acquire in ID order, then consume only due fire in time/ID order. */
+     private void advanceCombat() {
+         double now = engine.state().tickIndex() * (double) Engine.TICK_MS;
+diff --git a/engine/src/test/java/io/github/unofficialret3/cssim/engine/core/DynamicSightObservationTest.java b/engine/src/test/java/io/github/unofficialret3/cssim/engine/core/DynamicSightObservationTest.java
+new file mode 100644
+index 0000000..916aa78
+--- /dev/null
++++ b/engine/src/test/java/io/github/unofficialret3/cssim/engine/core/DynamicSightObservationTest.java
+@@ -0,0 +1,140 @@
++package io.github.unofficialret3.cssim.engine.core;
++
++import io.github.unofficialret3.cssim.engine.combat.*;
++import io.github.unofficialret3.cssim.engine.map.*;
++import io.github.unofficialret3.cssim.engine.utility.SmokeCloud;
++import org.junit.jupiter.api.Test;
++import java.util.*;
++import static org.junit.jupiter.api.Assertions.*;
++
++/** Pre-combat physical samples distinguish eligibility without changing decisions. */
++class DynamicSightObservationTest {
++    /** Mutable state is confined to fixtures; snapshots must be immutable. */
++    private record Fixture(Engine engine, RoundState round, RoundSimulator simulator, List<Player> players) { }
++
++    /** Minimal damage and a fixed facing driver isolate sight from decision changes. */
++    private static Fixture fixture(boolean wall, boolean facesEnemy, double damage, SmokeCloud cloud) {
++        var map = GridMapLoader.load("""
++                {"mapId":"sight-observer","cellSize":32,"width":11,"height":1,
++                "legend":{".":{"walkable":true,"blocksSight":false},"#":{"walkable":false,"blocksSight":true}},
++                "cells":["%s"],"zoneLegend":{"A":"site"},"zones":["AAAAAAAAAAA"]}
++                """.formatted(wall ? "....#......" : "..........."));
++        var players = new ArrayList<Player>();
++        for (int id = 1; id <= 3; id++) {
++            var side = id == 2 ? Side.CT : Side.T;
++            players.add(new Player(new PlayerId(id), side, new Mover(map,
++                    map.cellCenter(new GridPosition(id == 2 ? 8 : id == 3 ? 1 : 0, 0)), 320), Attributes.AVERAGE));
++        }
++        var round = new RoundState(new RoundRules(300, 1, 20, 400, List.of(new ZoneId("site"))),
++                map, players, players.getFirst().id());
++        var engine = new Engine(new MatchSetup(map.mapId()), 7);
++        var driver = new RoundDriver() {
++            @Override public void advanceOneTick(RoundState ignored) {
++                for (Player p : players) p.mover().advanceOneTick();
++            }
++            @Override public double facingDegrees(PlayerId id) { return (id.value() == 2) == facesEnemy ? 180 : 0; }
++        };
++        var blockers = new ArrayList<SightBlocker>(); blockers.add(new StaticSightBlocker(map));
++        if (cloud != null) blockers.add(cloud);
++        var weapon = new WeaponDefinition("test", "Test", WeaponCategory.RIFLE,
++                List.of(Side.T, Side.CT), 0, damage, .7, .97, 4, 600);
++        return new Fixture(engine, round, new RoundSimulator(engine, round, map, blockers, weapon, driver), players);
++    }
++
++    /** Every completed interval must supply its pre-combat tick index. */
++    private static DynamicSightObservation step(Fixture f) {
++        f.simulator().enableDynamicSightObservations();
++        f.simulator().advanceOneTick();
++        var sample = f.simulator().dynamicSightObservation().orElseThrow();
++        assertEquals(f.engine().state().tickIndex() - 1, sample.tickIndex());
++        return sample;
++    }
++
++    /** Even invisible living enemies retain an opportunity pair. */
++    private static DynamicSightObservation.DirectedSight pair(DynamicSightObservation s, int from, int to) {
++        return s.pairs().stream().filter(p -> p.observer().value() == from && p.target().value() == to).findFirst().orElseThrow();
++    }
++
++    @Test void smokeBloomExpiryAndUnknownIdentityAreDistinct() {
++        var f = fixture(false, true, 1, new SmokeCloud(new GridPosition(4, 0), 0, 1, 2, .5));
++        var first = pair(step(f), 1, 2);
++        assertTrue(first.visibleWithoutSmoke()); assertFalse(first.visible());
++        assertTrue(first.unattributedSmoke()); assertTrue(first.occludingSmokeThrowIds().isEmpty());
++        assertFalse(pair(step(f), 1, 2).visible());
++        var expired = pair(step(f), 1, 2);
++        assertTrue(expired.visible()); assertFalse(expired.unattributedSmoke());
++    }
++
++    @Test void overlappingPhysicalThrowsKeepBothIds() {
++        var f = fixture(false, true, 1, null);
++        f.simulator().throwSmoke(new PlayerId(1), new GridPosition(4, 0));
++        f.simulator().throwSmoke(new PlayerId(1), new GridPosition(4, 0));
++        DynamicSightObservation.DirectedSight blocked = null;
++        for (int i = 0; i < 50; i++) {
++            var p = pair(step(f), 1, 2);
++            if (!p.occludingSmokeThrowIds().isEmpty()) { blocked = p; break; }
++        }
++        assertNotNull(blocked); assertEquals(List.of(0, 1), blocked.occludingSmokeThrowIds());
++        assertTrue(blocked.visibleWithoutSmoke()); assertFalse(blocked.visible()); assertFalse(blocked.unattributedSmoke());
++    }
++
++    @Test void wallsFacingAndBlindnessAreNotSmokeEffects() {
++        var wall = fixture(true, true, 1, new SmokeCloud(new GridPosition(4, 0), 0, 1, 2, .5));
++        var w = pair(step(wall), 1, 2);
++        assertFalse(w.visibleWithoutSmoke()); assertTrue(w.occludingSmokeThrowIds().isEmpty());
++        assertFalse(pair(step(fixture(false, false, 1, null)), 1, 2).visibleWithoutSmoke());
++        var blind = fixture(false, true, 1, null);
++        blind.players().getFirst().applyFlash(0, 50, 10);
++        var s = step(blind); var b = pair(s, 1, 2);
++        assertFalse(b.visible()); assertFalse(b.visibleWithoutSmoke()); assertTrue(pair(s, 2, 1).visible());
++    }
++
++    @Test void movingSettlingAndStandingRemainSeparate() {
++        var f = fixture(false, true, 1, null);
++        f.players().getFirst().mover().followPath(List.of(new GridPosition(1, 0)));
++        for (var expected : List.of(MovementState.RUNNING, MovementState.JUST_STOPPED, MovementState.STANDING)) {
++            var s = step(f); assertEquals(expected, s.actors().getFirst().movement()); assertTrue(pair(s, 2, 1).visible());
++        }
++    }
++
++    @Test void bombUsesPhysicalCellAndActualDefuser() {
++        var f = fixture(false, true, 1, null);
++        f.round().startPlant(new PlayerId(1));
++        assertTrue(step(f).bomb().isEmpty());
++        assertEquals(new GridPosition(0, 0), step(f).bomb().orElseThrow().position());
++        f.players().get(1).mover().followPath(List.of(new GridPosition(0, 0)));
++        for (int i = 0; i < 8; i++) step(f);
++        f.round().startDefuse(new PlayerId(2));
++        var defusing = step(f).bomb().orElseThrow();
++        assertEquals(Optional.of(new PlayerId(2)), defusing.defuser());
++        assertEquals(List.of(new PlayerId(1)), defusing.enemyPlayersSeeingDefuser());
++        f.players().getFirst().applyFlash(f.engine().state().tickIndex(), 50, 10);
++        assertTrue(step(f).bomb().orElseThrow().enemyPlayersSeeingDefuser().isEmpty());
++    }
++
++    @Test void snapshotPrecedesLethalCombatAndRetainsImmutableFinalTick() {
++        var f = fixture(false, true, 1000, null);
++        for (int i = 0; i < 50 && !f.round().isOver(); i++) {
++            var s = step(f);
++            for (Event event : f.engine().state().eventStream().events())
++                if (event instanceof Kill k && k.tickIndex() == s.tickIndex())
++                    assertTrue(s.actors().stream().anyMatch(a -> a.player().equals(k.victim())));
++        }
++        assertTrue(f.round().isOver());
++        var last = f.simulator().dynamicSightObservation().orElseThrow();
++        assertThrows(UnsupportedOperationException.class, () -> last.actors().clear());
++        assertThrows(UnsupportedOperationException.class, () -> last.pairs().clear());
++        assertThrows(UnsupportedOperationException.class, () -> last.pairs().getFirst().occludingSmokeThrowIds().add(99));
++        f.simulator().advanceOneTick(); assertEquals(last, f.simulator().dynamicSightObservation().orElseThrow());
++    }
++
++    @Test void disabledCaptureChangesNeitherEventsNorNextRngDraw() {
++        var off = fixture(false, true, 1, null); var on = fixture(false, true, 1, null);
++        off.simulator().throwSmoke(new PlayerId(1), new GridPosition(4, 0));
++        on.simulator().throwSmoke(new PlayerId(1), new GridPosition(4, 0));
++        for (int i = 0; i < 40; i++) { off.simulator().advanceOneTick(); step(on); }
++        assertTrue(off.simulator().dynamicSightObservation().isEmpty());
++        assertEquals(off.engine().state().eventStream().events(), on.engine().state().eventStream().events());
++        assertEquals(off.engine().state().rng().nextDouble(), on.engine().state().rng().nextDouble());
++    }
++}

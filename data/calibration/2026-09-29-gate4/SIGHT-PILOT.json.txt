@@ -1,0 +1,553 @@
+{
+  "arms": {
+    "active-bo3": {
+      "metrics": {
+        "all": {
+          "defuserSeenByEnemyFraction": {
+            "ci95": null,
+            "denominator": 881,
+            "numerator": 47,
+            "value": 0.053348467650397274
+          },
+          "rounds": 36,
+          "series": 1,
+          "seriesWithPlayedMap": 1,
+          "sides": {
+            "CT": {
+              "aliveExposedFraction": {
+                "ci95": null,
+                "denominator": 76152,
+                "numerator": 1696,
+                "value": 0.02227124697972476
+              },
+              "bombPhasePlayerSightFraction": {
+                "ci95": null,
+                "denominator": 14213,
+                "numerator": 1406,
+                "value": 0.09892352072046717
+              },
+              "enemySightOccludingSmokeFraction": {
+                "ci95": null,
+                "denominator": 0,
+                "numerator": 0,
+                "value": null
+              },
+              "friendlySightOccludingSmokeFraction": {
+                "ci95": null,
+                "denominator": 0,
+                "numerator": 0,
+                "value": null
+              },
+              "justStoppedExposedFraction": {
+                "ci95": null,
+                "denominator": 368,
+                "numerator": 35,
+                "value": 0.09510869565217392
+              },
+              "smokeOccludedEligibleSightFraction": {
+                "ci95": null,
+                "denominator": 3387,
+                "numerator": 0,
+                "value": 0.0
+              },
+              "standingExposedFraction": {
+                "ci95": null,
+                "denominator": 47134,
+                "numerator": 915,
+                "value": 0.01941273815080409
+              }
+            },
+            "T": {
+              "aliveExposedFraction": {
+                "ci95": null,
+                "denominator": 78995,
+                "numerator": 2592,
+                "value": 0.03281220330400658
+              },
+              "bombPhasePlayerSightFraction": {
+                "ci95": null,
+                "denominator": 19919,
+                "numerator": 7977,
+                "value": 0.4004719112405241
+              },
+              "enemySightOccludingSmokeFraction": {
+                "ci95": null,
+                "denominator": 0,
+                "numerator": 0,
+                "value": null
+              },
+              "friendlySightOccludingSmokeFraction": {
+                "ci95": null,
+                "denominator": 0,
+                "numerator": 0,
+                "value": null
+              },
+              "justStoppedExposedFraction": {
+                "ci95": null,
+                "denominator": 300,
+                "numerator": 65,
+                "value": 0.21666666666666667
+              },
+              "smokeOccludedEligibleSightFraction": {
+                "ci95": null,
+                "denominator": 2783,
+                "numerator": 0,
+                "value": 0.0
+              },
+              "standingExposedFraction": {
+                "ci95": null,
+                "denominator": 41861,
+                "numerator": 1129,
+                "value": 0.026970210936193593
+              }
+            }
+          }
+        },
+        "bootstrapSamples": 2000,
+        "bootstrapSeed": 20261002,
+        "byMap": {
+          "Map1": {
+            "defuserSeenByEnemyFraction": {
+              "ci95": null,
+              "denominator": 367,
+              "numerator": 17,
+              "value": 0.04632152588555858
+            },
+            "rounds": 17,
+            "series": 1,
+            "seriesWithPlayedMap": 1,
+            "sides": {
+              "CT": {
+                "aliveExposedFraction": {
+                  "ci95": null,
+                  "denominator": 40471,
+                  "numerator": 837,
+                  "value": 0.020681475624521262
+                },
+                "bombPhasePlayerSightFraction": {
+                  "ci95": null,
+                  "denominator": 6103,
+                  "numerator": 522,
+                  "value": 0.0855317057184991
+                },
+                "enemySightOccludingSmokeFraction": {
+                  "ci95": null,
+                  "denominator": 0,
+                  "numerator": 0,
+                  "value": null
+                },
+                "friendlySightOccludingSmokeFraction": {
+                  "ci95": null,
+                  "denominator": 0,
+                  "numerator": 0,
+                  "value": null
+                },
+                "justStoppedExposedFraction": {
+                  "ci95": null,
+                  "denominator": 177,
+                  "numerator": 15,
+                  "value": 0.0847457627118644
+                },
+                "smokeOccludedEligibleSightFraction": {
+                  "ci95": null,
+                  "denominator": 1388,
+                  "numerator": 0,
+                  "value": 0.0
+                },
+                "standingExposedFraction": {
+                  "ci95": null,
+                  "denominator": 24259,
+                  "numerator": 416,
+                  "value": 0.017148274867059648
+                }
+              },
+              "T": {
+                "aliveExposedFraction": {
+                  "ci95": null,
+                  "denominator": 44468,
+                  "numerator": 1088,
+                  "value": 0.024467032472789422
+                },
+                "bombPhasePlayerSightFraction": {
+                  "ci95": null,
+                  "denominator": 11084,
+                  "numerator": 4036,
+                  "value": 0.36412847347527966
+                },
+                "enemySightOccludingSmokeFraction": {
+                  "ci95": null,
+                  "denominator": 0,
+                  "numerator": 0,
+                  "value": null
+                },
+                "friendlySightOccludingSmokeFraction": {
+                  "ci95": null,
+                  "denominator": 0,
+                  "numerator": 0,
+                  "value": null
+                },
+                "justStoppedExposedFraction": {
+                  "ci95": null,
+                  "denominator": 155,
+                  "numerator": 29,
+                  "value": 0.1870967741935484
+                },
+                "smokeOccludedEligibleSightFraction": {
+                  "ci95": null,
+                  "denominator": 1290,
+                  "numerator": 0,
+                  "value": 0.0
+                },
+                "standingExposedFraction": {
+                  "ci95": null,
+                  "denominator": 27155,
+                  "numerator": 527,
+                  "value": 0.019407107346713314
+                }
+              }
+            }
+          },
+          "Map2": {
+            "defuserSeenByEnemyFraction": {
+              "ci95": null,
+              "denominator": 514,
+              "numerator": 30,
+              "value": 0.058365758754863814
+            },
+            "rounds": 19,
+            "series": 1,
+            "seriesWithPlayedMap": 1,
+            "sides": {
+              "CT": {
+                "aliveExposedFraction": {
+                  "ci95": null,
+                  "denominator": 35681,
+                  "numerator": 859,
+                  "value": 0.02407443737563409
+                },
+                "bombPhasePlayerSightFraction": {
+                  "ci95": null,
+                  "denominator": 8110,
+                  "numerator": 884,
+                  "value": 0.10900123304562269
+                },
+                "enemySightOccludingSmokeFraction": {
+                  "ci95": null,
+                  "denominator": 0,
+                  "numerator": 0,
+                  "value": null
+                },
+                "friendlySightOccludingSmokeFraction": {
+                  "ci95": null,
+                  "denominator": 0,
+                  "numerator": 0,
+                  "value": null
+                },
+                "justStoppedExposedFraction": {
+                  "ci95": null,
+                  "denominator": 191,
+                  "numerator": 20,
+                  "value": 0.10471204188481675
+                },
+                "smokeOccludedEligibleSightFraction": {
+                  "ci95": null,
+                  "denominator": 1999,
+                  "numerator": 0,
+                  "value": 0.0
+                },
+                "standingExposedFraction": {
+                  "ci95": null,
+                  "denominator": 22875,
+                  "numerator": 499,
+                  "value": 0.021814207650273223
+                }
+              },
+              "T": {
+                "aliveExposedFraction": {
+                  "ci95": null,
+                  "denominator": 34527,
+                  "numerator": 1504,
+                  "value": 0.04356011237582182
+                },
+                "bombPhasePlayerSightFraction": {
+                  "ci95": null,
+                  "denominator": 8835,
+                  "numerator": 3941,
+                  "value": 0.446066779852858
+                },
+                "enemySightOccludingSmokeFraction": {
+                  "ci95": null,
+                  "denominator": 0,
+                  "numerator": 0,
+                  "value": null
+                },
+                "friendlySightOccludingSmokeFraction": {
+                  "ci95": null,
+                  "denominator": 0,
+                  "numerator": 0,
+                  "value": null
+                },
+                "justStoppedExposedFraction": {
+                  "ci95": null,
+                  "denominator": 145,
+                  "numerator": 36,
+                  "value": 0.2482758620689655
+                },
+                "smokeOccludedEligibleSightFraction": {
+                  "ci95": null,
+                  "denominator": 1493,
+                  "numerator": 0,
+                  "value": 0.0
+                },
+                "standingExposedFraction": {
+                  "ci95": null,
+                  "denominator": 14706,
+                  "numerator": 602,
+                  "value": 0.04093567251461988
+                }
+              }
+            }
+          }
+        },
+        "sampleMilliseconds": 100,
+        "series": 1,
+        "unit": "Complete match or BO3 series",
+        "unplayedMapIds": [
+          "Map3",
+          "Map4",
+          "Map5",
+          "Map6",
+          "Map7"
+        ]
+      },
+      "signatureSha256": "3fd5942d5cb8d5083446754b62bbd20de44dbcf21f192ccfd5073eaaba6fad5e"
+    },
+    "map1-bo1": {
+      "metrics": {
+        "all": {
+          "defuserSeenByEnemyFraction": {
+            "ci95": null,
+            "denominator": 892,
+            "numerator": 96,
+            "value": 0.10762331838565023
+          },
+          "rounds": 29,
+          "series": 1,
+          "seriesWithPlayedMap": 1,
+          "sides": {
+            "CT": {
+              "aliveExposedFraction": {
+                "ci95": null,
+                "denominator": 62842,
+                "numerator": 1546,
+                "value": 0.024601381241844626
+              },
+              "bombPhasePlayerSightFraction": {
+                "ci95": null,
+                "denominator": 17506,
+                "numerator": 2131,
+                "value": 0.12172969267679652
+              },
+              "enemySightOccludingSmokeFraction": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 0,
+                "value": 0.0
+              },
+              "friendlySightOccludingSmokeFraction": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 0,
+                "value": 0.0
+              },
+              "justStoppedExposedFraction": {
+                "ci95": null,
+                "denominator": 357,
+                "numerator": 29,
+                "value": 0.08123249299719888
+              },
+              "smokeOccludedEligibleSightFraction": {
+                "ci95": null,
+                "denominator": 2595,
+                "numerator": 0,
+                "value": 0.0
+              },
+              "standingExposedFraction": {
+                "ci95": null,
+                "denominator": 33691,
+                "numerator": 782,
+                "value": 0.023210946543587307
+              }
+            },
+            "T": {
+              "aliveExposedFraction": {
+                "ci95": null,
+                "denominator": 66170,
+                "numerator": 2022,
+                "value": 0.03055765452622034
+              },
+              "bombPhasePlayerSightFraction": {
+                "ci95": null,
+                "denominator": 21340,
+                "numerator": 6736,
+                "value": 0.31565135895032803
+              },
+              "enemySightOccludingSmokeFraction": {
+                "ci95": null,
+                "denominator": 3,
+                "numerator": 0,
+                "value": 0.0
+              },
+              "friendlySightOccludingSmokeFraction": {
+                "ci95": null,
+                "denominator": 3,
+                "numerator": 0,
+                "value": 0.0
+              },
+              "justStoppedExposedFraction": {
+                "ci95": null,
+                "denominator": 243,
+                "numerator": 39,
+                "value": 0.16049382716049382
+              },
+              "smokeOccludedEligibleSightFraction": {
+                "ci95": null,
+                "denominator": 2217,
+                "numerator": 0,
+                "value": 0.0
+              },
+              "standingExposedFraction": {
+                "ci95": null,
+                "denominator": 37337,
+                "numerator": 1112,
+                "value": 0.029782789190347377
+              }
+            }
+          }
+        },
+        "bootstrapSamples": 2000,
+        "bootstrapSeed": 20261002,
+        "byMap": {
+          "Map1": {
+            "defuserSeenByEnemyFraction": {
+              "ci95": null,
+              "denominator": 892,
+              "numerator": 96,
+              "value": 0.10762331838565023
+            },
+            "rounds": 29,
+            "series": 1,
+            "seriesWithPlayedMap": 1,
+            "sides": {
+              "CT": {
+                "aliveExposedFraction": {
+                  "ci95": null,
+                  "denominator": 62842,
+                  "numerator": 1546,
+                  "value": 0.024601381241844626
+                },
+                "bombPhasePlayerSightFraction": {
+                  "ci95": null,
+                  "denominator": 17506,
+                  "numerator": 2131,
+                  "value": 0.12172969267679652
+                },
+                "enemySightOccludingSmokeFraction": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 0,
+                  "value": 0.0
+                },
+                "friendlySightOccludingSmokeFraction": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 0,
+                  "value": 0.0
+                },
+                "justStoppedExposedFraction": {
+                  "ci95": null,
+                  "denominator": 357,
+                  "numerator": 29,
+                  "value": 0.08123249299719888
+                },
+                "smokeOccludedEligibleSightFraction": {
+                  "ci95": null,
+                  "denominator": 2595,
+                  "numerator": 0,
+                  "value": 0.0
+                },
+                "standingExposedFraction": {
+                  "ci95": null,
+                  "denominator": 33691,
+                  "numerator": 782,
+                  "value": 0.023210946543587307
+                }
+              },
+              "T": {
+                "aliveExposedFraction": {
+                  "ci95": null,
+                  "denominator": 66170,
+                  "numerator": 2022,
+                  "value": 0.03055765452622034
+                },
+                "bombPhasePlayerSightFraction": {
+                  "ci95": null,
+                  "denominator": 21340,
+                  "numerator": 6736,
+                  "value": 0.31565135895032803
+                },
+                "enemySightOccludingSmokeFraction": {
+                  "ci95": null,
+                  "denominator": 3,
+                  "numerator": 0,
+                  "value": 0.0
+                },
+                "friendlySightOccludingSmokeFraction": {
+                  "ci95": null,
+                  "denominator": 3,
+                  "numerator": 0,
+                  "value": 0.0
+                },
+                "justStoppedExposedFraction": {
+                  "ci95": null,
+                  "denominator": 243,
+                  "numerator": 39,
+                  "value": 0.16049382716049382
+                },
+                "smokeOccludedEligibleSightFraction": {
+                  "ci95": null,
+                  "denominator": 2217,
+                  "numerator": 0,
+                  "value": 0.0
+                },
+                "standingExposedFraction": {
+                  "ci95": null,
+                  "denominator": 37337,
+                  "numerator": 1112,
+                  "value": 0.029782789190347377
+                }
+              }
+            }
+          }
+        },
+        "sampleMilliseconds": 100,
+        "series": 1,
+        "unit": "Complete match or BO3 series",
+        "unplayedMapIds": [
+          "Map2",
+          "Map3",
+          "Map4",
+          "Map5",
+          "Map6",
+          "Map7"
+        ]
+      },
+      "signatureSha256": "4854b82cbffed658c0155e7b366404f3bcab40d116d0d1f74ea83237bf383a2f"
+    }
+  },
+  "controlManifestSha256": "3e2994c90e09ea0d46eb3263b00cecbdf2b955f505dce3a92bfa7ec1af967b28",
+  "controlReportSha256": "9570bca091daf1e86ff330bdf10cbd463cdc290452f213143ac31a6d27bba023",
+  "reportSourceSha256": "c20232c066807b6961a77b8eba16f6a56d0f25e02c228adb5e6fa2b3dd3937eb",
+  "runtimeManifestSha256": "dc09a5f8a2d0c2ff3b5d2422327dfb531134c4031e23c34f06aaa6bb10640d8b",
+  "schemaVersion": 1
+}

@@ -1,0 +1,21 @@
+{
+  "arms": [
+    {
+      "bestOf": 1,
+      "count": 1,
+      "firstSeed": 4204100000,
+      "forceMap": "Map1",
+      "name": "map1-bo1"
+    },
+    {
+      "bestOf": 1,
+      "count": 1,
+      "firstSeed": 4204105000,
+      "forceMap": "Map6",
+      "name": "map6-bo1"
+    }
+  ],
+  "pool": "data/match-pools/active-v1.json",
+  "purpose": "Excluded original-control input/runtime diagnostic pilot",
+  "schemaVersion": 1
+}

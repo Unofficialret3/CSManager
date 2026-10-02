@@ -193,3 +193,30 @@ The [complete impact report](IMPACT-REPORT.md) now retains exact armor-at-impact
 
 
 C2 is rejected on the [complete 500-pair Map5 target report](C2-TARGET-REPORT.md): survival −0.6123 pp [−1.2241,+0.0198], defuses/plant +0.2726 pp [−0.6945,+1.2664]. Neither resolves above zero despite much higher CT armor. The accepted policy is unchanged, later stages remain unused, and Gate 4 is open. Exact flash attribution passed excluded control pilots and the complete 3,700-series capture is underway; the full attribute campaign is running at its declared budget.
+
+
+Gate 4 execution update (2026-10-02): the [dynamic sight pilot](SIGHT-PILOT.md)
+reconciles 65 original control rounds and pins the isolated observer that passed
+1,193 Java tests. Full smoke-occlusion, exposed JUST_STOPPED/STANDING and physical
+bomb/defuser-sight capture is running across all 3,700 controls. The
+[additional flash-window pilot](FLASH-INCREMENTAL-PILOT.md) distinguishes ordered
+marginal living intervals from repeated positive exposure; population reduction
+requires the complete matching primary flash report. The
+[across-match sweep pilot](SWEEP-PARALLEL-PILOT.md) verifies exact control signatures;
+the full 792-arm/366,300-unit campaign now resumes with four independent owners.
+These are measurement/execution results, not completed population acceptance.
+
+The [trace-2 survival plan](../../../docs/superpowers/plans/2026-10-02-gate4-trace2-survival.md)
+starts an isolated diagnostic route-preview ablation. Its mechanism fixture fails
+on accepted source and passes when only that seam is disabled. Full test inventory
+and runtime review precede fresh paired population execution; deliberately removed
+route-preview behavior is not a production-compatible policy change. Accepted
+engine policy, frozen maps/atlases and exact CS2 evidence remain unchanged.
+
+Trace-2 execution freeze (2026-10-02): the four excluded diagnostic pilots pass
+exact serial/parallel/replay and independent verification. The retained
+`data/calibration/2026-09-29-gate4/TRACE2-PILOT.md` records the sole runtime class
+change and all seven deliberate/trajectory-dependent Java fixture failures
+(1,175/1,182 pass); this isolated ablation is not production compatible. The
+fresh 2,000-execution survival diagnostic is ready under its fixed comparison
+card. No policy promotion, held-out verdict or Gate 4 completion is claimed.

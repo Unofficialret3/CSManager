@@ -656,3 +656,14 @@ Gate 4 impact measurement update (2026-10-02): [complete report](data/calibratio
 
 
 C2 (2026-10-02) rejected after [complete 500-pair fresh Map5 training](data/calibration/2026-09-29-gate4/C2-TARGET-REPORT.md): survival −0.6123 pp [−1.2241,+0.0198]; defuses/plant +0.2726 pp [−0.6945,+1.2664]. Armor rose from 8.76% to 65.29%, but neither primary gain resolves. No accepted policy change or later-stage/held-out run. The rejected patch and all 1,000 signatures are retained.
+
+
+Gate 4 execution update (2026-10-02): verified [dynamic sight](data/calibration/2026-09-29-gate4/SIGHT-PILOT.md), [marginal flash-window](data/calibration/2026-09-29-gate4/FLASH-INCREMENTAL-PILOT.md) and [across-match scheduling](data/calibration/2026-09-29-gate4/SWEEP-PARALLEL-PILOT.md) pilots are retained. Full sight/flash controls and unchanged full attribute budgets are running; no policy is promoted. The [trace-2 survival follow-up](docs/superpowers/plans/2026-10-02-gate4-trace2-survival.md) begins with a red/green isolated route-preview ablation fixture. Population comparisons and intentional semantic test differences still need verification.
+
+Trace-2 execution freeze (2026-10-02): the four excluded diagnostic pilots pass
+exact serial/parallel/replay and independent verification. The retained
+`data/calibration/2026-09-29-gate4/TRACE2-PILOT.md` records the sole runtime class
+change and all seven deliberate/trajectory-dependent Java fixture failures
+(1,175/1,182 pass); this isolated ablation is not production compatible. The
+fresh 2,000-execution survival diagnostic is ready under its fixed comparison
+card. No policy promotion, held-out verdict or Gate 4 completion is claimed.

@@ -1,0 +1,166 @@
+{
+  "sequence-ablation": [
+    {
+      "eventHash": "8adedd41d39f1ac9531c4ce7c25da53b0525018b9cbc2c266adce4540308f29c",
+      "opportunitiesAfter": 0,
+      "opportunitiesBefore": 0,
+      "path": "tendency",
+      "plants": 0,
+      "seed": 30
+    },
+    {
+      "eventHash": "f919fa7d0ce1971d151cc523cf7eb081cbf1d785b147854af09115934b8b374b",
+      "opportunitiesAfter": 0,
+      "opportunitiesBefore": 0,
+      "path": "tendency",
+      "plants": 0,
+      "seed": 31
+    },
+    {
+      "eventHash": "f919fa7d0ce1971d151cc523cf7eb081cbf1d785b147854af09115934b8b374b",
+      "opportunitiesAfter": 0,
+      "opportunitiesBefore": 0,
+      "path": "resume",
+      "plants": 0,
+      "seed": 31
+    },
+    {
+      "eventHash": "66fb5b21bc35c1bf96b73f6cfd5421b2fd00d83f5f756f3c3012eaf355d4edba",
+      "opportunitiesAfter": 0,
+      "opportunitiesBefore": 0,
+      "path": "resume",
+      "plants": 0,
+      "seed": 38
+    },
+    {
+      "eventHash": "9a24db181e02b72e36c15f1dae8321deb6110d53d920fc48e780cb3ac999b1b7",
+      "opportunitiesAfter": 0,
+      "opportunitiesBefore": 0,
+      "path": "overlap",
+      "plants": 0,
+      "seed": 72
+    },
+    {
+      "eventHash": "9a24db181e02b72e36c15f1dae8321deb6110d53d920fc48e780cb3ac999b1b7",
+      "opportunitiesAfter": 0,
+      "opportunitiesBefore": 0,
+      "path": "overlap",
+      "plants": 0,
+      "seed": 72
+    },
+    {
+      "eventHash": "4a9412c6d991dcd6d42d05c44f4a5b14b26dee43ed12be7af2e23836166ce8e0",
+      "opportunitiesAfter": 0,
+      "opportunitiesBefore": 0,
+      "path": "learning",
+      "plants": 0,
+      "seed": 67
+    },
+    {
+      "eventHash": "56e02a7b373c1e58f87ca6df95e236bd5c09bfc0875642a4a57e4cf01a20348f",
+      "opportunitiesAfter": 0,
+      "opportunitiesBefore": 0,
+      "path": "learning",
+      "plants": 0,
+      "seed": 120
+    },
+    {
+      "eventHash": "aff6bd63d1608dc590c15b8d75f7001dae301eba765acfda8c740f7930f65293",
+      "opportunitiesAfter": 0,
+      "opportunitiesBefore": 0,
+      "path": "learning",
+      "plants": 0,
+      "seed": 154
+    }
+  ],
+  "sequence-baseline": [
+    {
+      "eventHash": "4082547d6043ef1fdd5cac2dd050df948cc80eded72fcfebcc45ecb58347a525",
+      "opportunitiesAfter": 0,
+      "opportunitiesBefore": 0,
+      "path": "tendency",
+      "plants": 0,
+      "seed": 30
+    },
+    {
+      "eventHash": "727b965e1d56c50eaf8af84d2f282c54cf8617c2d67c557da930d3a1b62b28c6",
+      "opportunitiesAfter": 1,
+      "opportunitiesBefore": 0,
+      "path": "tendency",
+      "plants": 1,
+      "seed": 31
+    },
+    {
+      "eventHash": "727b965e1d56c50eaf8af84d2f282c54cf8617c2d67c557da930d3a1b62b28c6",
+      "opportunitiesAfter": 1,
+      "opportunitiesBefore": 0,
+      "path": "resume",
+      "plants": 1,
+      "seed": 31
+    },
+    {
+      "eventHash": "398f220caa66d06ab5289c389f320580bd092261bfafa83ca3eb4b04a768cf3b",
+      "opportunitiesAfter": 2,
+      "opportunitiesBefore": 1,
+      "path": "resume",
+      "plants": 1,
+      "seed": 38
+    },
+    {
+      "eventHash": "db4293baf40037a435d962607ee9ab1c2efe73f62d4152b6a32ffd09338a8cde",
+      "opportunitiesAfter": 1,
+      "opportunitiesBefore": 0,
+      "path": "overlap",
+      "plants": 1,
+      "seed": 72
+    },
+    {
+      "eventHash": "db4293baf40037a435d962607ee9ab1c2efe73f62d4152b6a32ffd09338a8cde",
+      "opportunitiesAfter": 2,
+      "opportunitiesBefore": 1,
+      "path": "overlap",
+      "plants": 1,
+      "seed": 72
+    },
+    {
+      "eventHash": "f3c0a244e2e97fbc188812060ac64ee4e17fe232ad0edcbd1fc44be607ee48dd",
+      "opportunitiesAfter": 1,
+      "opportunitiesBefore": 0,
+      "path": "learning",
+      "plants": 1,
+      "seed": 67
+    },
+    {
+      "eventHash": "6dfcbd5fb7c9e8e06295836a572f3c31630651607c9bcdeadbce72772dd00b43",
+      "opportunitiesAfter": 1,
+      "opportunitiesBefore": 1,
+      "path": "learning",
+      "plants": 0,
+      "seed": 120
+    },
+    {
+      "eventHash": "16d0d8ea7311785635881e1bfa5f77ce6f1ec403e75499f3afbabedc69a08425",
+      "opportunitiesAfter": 1,
+      "opportunitiesBefore": 1,
+      "path": "learning",
+      "plants": 0,
+      "seed": 154
+    }
+  ],
+  "viewer-ablation": [
+    {
+      "eventHash": "b717e2bcd239abb7a6c908baadbd9ba5a0fb011dff4b00e478569f5fe5361e43",
+      "opportunities": 0,
+      "plants": 0,
+      "seed": 113
+    }
+  ],
+  "viewer-baseline": [
+    {
+      "eventHash": "0c17cca221754c18b4ed2758d206658c6233baa9d988e27939022ef557574759",
+      "opportunities": 1,
+      "plants": 1,
+      "seed": 113
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "ablationSourceCommit": "f5943f5",
+  "baselineSourceCommit": "9167ebd",
+  "campaignSha256": "94c19672d6011436795d0a3681bdbc353e6e2d6d067efc1d76ac69ed8e81cd73",
+  "coreSourceSha256": {
+    "ablation": "36a88bb4b613feb5d05aa477a25dc66c811ff81021ef4a6feabc26999b164a07",
+    "baseline": "e6fbb1531133239ac453f97b517d03dfc871dd0f84d37fa781c20cfd97bc6fe3"
+  },
+  "patchSha256": "bed4a551a5ff76e9b45d37e10631b6ca4832a6ca39530044ac95268aa72c30ec",
+  "purpose": "Diagnostic-only ablation; deliberately not production-compatible",
+  "runtimeDelta": {
+    "batch-0.1.0.jar": {
+      "baselineJarSha256": "419d9ce9912f0c0eb05d4c59abed27980920435e59e4a021dda5e748bde28576",
+      "candidateJarSha256": "419d9ce9912f0c0eb05d4c59abed27980920435e59e4a021dda5e748bde28576",
+      "changedClassOrJsonEntries": []
+    },
+    "engine-0.1.0.jar": {
+      "baselineJarSha256": "55734f7b346dabfe76c454de39701f0f899690c219923590d9a22bb5a4647971",
+      "candidateJarSha256": "7b32941b0a1fd428eb11e4484d383baafbe31540abfd56c1768ae538335e28ca",
+      "changedClassOrJsonEntries": [
+        "io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.class"
+      ]
+    }
+  },
+  "schemaVersion": 1,
+  "validation": {
+    "consumerProbeSha256": "00b4d602675a9ba73a5993746d9295bf64a70b25ebe22c6bf1152344a07cd936",
+    "errors": 0,
+    "expectedFailureNames": [
+      "io.github.unofficialret3.cssim.batch.SequenceRunnerTest.tendencyOnlyChangesOnRoundsWithAnObservedSite()",
+      "io.github.unofficialret3.cssim.batch.SequenceRunnerTest.realAccumulatedLearningProducesARealPositiveScoreForTheRealLeaningFixture()",
+      "io.github.unofficialret3.cssim.batch.SequenceRunnerTest.overlappingSeedRangesReplayIdenticalRoundsAndDoubleCountTheSameObservation()",
+      "io.github.unofficialret3.cssim.batch.SequenceRunnerTest.resumingASequenceContinuesRoundIndexingWithoutThrowing()",
+      "io.github.unofficialret3.cssim.engine.core.FacingAttentionTest.movingPlayerAimsAlongItsActualRouteNotTheCoarseZoneProjection()",
+      "io.github.unofficialret3.cssim.engine.core.FacingAttentionTest.cornerApproachPreAimsTheRoutesNextCorner()",
+      "io.github.unofficialret3.cssim.viewer.LiveRoundTest.nextSessionTendencyStartsFreshAndFoldsARealObservation()"
+    ],
+    "failures": 7,
+    "fullBuildResult": "FAILED, exact seven diagnostic incompatibilities retained without retuning",
+    "inventorySha256": "e748ecfda8c272ed3d63fe7bea3322f147cd6cc69cd3d65d3be02d93a59ed501",
+    "javadocExistingWarnings": 76,
+    "mechanismFixture": "Red: expected zone, actual route; ablation green",
+    "passed": 1175,
+    "probeSourceSha256": {
+      "docs/j/gate4-trace2/Trace2SequenceProbe.java": "e13b37c4f851ed165b477dc6bcf58cf5b83fac0f245224fa7bbc0b655e9b8875",
+      "docs/j/gate4-trace2/Trace2ViewerProbe.java": "db84d20be4b8628bed0eabcef82d2db141501fbbd60c000c4a43906a7ae75a93"
+    },
+    "productionCompatible": false,
+    "review": "No blocking source/design findings; consumer failures independently traced to absent neutral plants",
+    "skips": 0,
+    "tests": 1182,
+    "unexpectedFailures": 0
+  }
+}

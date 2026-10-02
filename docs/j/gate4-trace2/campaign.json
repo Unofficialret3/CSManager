@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Exploratory trace-2 survival sensitivity; diagnostic ablation, not a policy candidate",
+  "pool": "data/match-pools/active-v1.json",
+  "independentUnit": "One complete paired BO1 match; never a paired kill or round",
+  "primaryMetrics": ["tSurvival", "ctSurvival"],
+  "secondaryMetrics": ["tMeanSampledLifetimeSeconds", "ctMeanSampledLifetimeSeconds", "tWinRate", "ctWinRate", "durationMeanSeconds"],
+  "bootstrapSamples": 2000,
+  "bootstrapSeed": 20260930,
+  "interval": "Pointwise 95%; exploratory cells, no superiority/confirmation verdict",
+  "arms": [
+    {"name": "map1-bo1", "bestOf": 1, "forceMap": "Map1", "firstSeed": 4205600000, "count": 500},
+    {"name": "map6-bo1", "bestOf": 1, "forceMap": "Map6", "firstSeed": 4205605000, "count": 500}
+  ]
+}

@@ -1,0 +1,502 @@
+{
+  "arms": {
+    "map1-bo1": {
+      "ablationManifestSha256": "8d9978b7704a13e755db4138ea782e1f1be8e88fc4ee20e365e3aa9768862d95",
+      "ablationSignaturesSha256": "69ef223a37fbe567db45fa570d439fc7324d87e7bd24b4443ac7e7d0e11c7653",
+      "baselineManifestSha256": "55344bc26997299340415e3e6f8343c1035ed471980eaf4a634d0fa53439d98f",
+      "baselineSignaturesSha256": "8a6223bff6e39c1d3ce33b3f21cf9ad3b76ce2fcc70b57e2fa4dea648434e793",
+      "endpoints": {
+        "ctMeanSampledLifetimeSeconds": {
+          "baseline": {
+            "denominator": 145,
+            "numerator": 6284.2,
+            "value": 43.33931034482759
+          },
+          "bootstrapSamples": 2000,
+          "ci95": null,
+          "delta": 2.1489249492900555,
+          "seriesPairs": 1,
+          "treatment": {
+            "denominator": 170,
+            "numerator": 7733.0,
+            "value": 45.48823529411764
+          },
+          "unit": "paired complete series"
+        },
+        "ctSurvival": {
+          "baseline": {
+            "denominator": 145,
+            "numerator": 50,
+            "value": 0.3448275862068966
+          },
+          "bootstrapSamples": 2000,
+          "ci95": null,
+          "delta": -0.11541582150101423,
+          "seriesPairs": 1,
+          "treatment": {
+            "denominator": 170,
+            "numerator": 39,
+            "value": 0.22941176470588234
+          },
+          "unit": "paired complete series"
+        },
+        "ctWinRate": {
+          "baseline": {
+            "denominator": 29,
+            "numerator": 18,
+            "value": 0.6206896551724138
+          },
+          "bootstrapSamples": 2000,
+          "ci95": null,
+          "delta": -0.23833671399594325,
+          "seriesPairs": 1,
+          "treatment": {
+            "denominator": 34,
+            "numerator": 13,
+            "value": 0.38235294117647056
+          },
+          "unit": "paired complete series"
+        },
+        "durationMeanSeconds": {
+          "baseline": {
+            "denominator": 29,
+            "numerator": 1824.9,
+            "value": 62.92758620689656
+          },
+          "bootstrapSamples": 2000,
+          "ci95": null,
+          "delta": 7.678296146044623,
+          "seriesPairs": 1,
+          "treatment": {
+            "denominator": 34,
+            "numerator": 2400.6,
+            "value": 70.60588235294118
+          },
+          "unit": "paired complete series"
+        },
+        "tMeanSampledLifetimeSeconds": {
+          "baseline": {
+            "denominator": 145,
+            "numerator": 6617.0,
+            "value": 45.63448275862069
+          },
+          "bootstrapSamples": 2000,
+          "ci95": null,
+          "delta": 6.9549290060851945,
+          "seriesPairs": 1,
+          "treatment": {
+            "denominator": 170,
+            "numerator": 8940.2,
+            "value": 52.589411764705886
+          },
+          "unit": "paired complete series"
+        },
+        "tSurvival": {
+          "baseline": {
+            "denominator": 145,
+            "numerator": 46,
+            "value": 0.31724137931034485
+          },
+          "bootstrapSamples": 2000,
+          "ci95": null,
+          "delta": 0.06511156186612571,
+          "seriesPairs": 1,
+          "treatment": {
+            "denominator": 170,
+            "numerator": 65,
+            "value": 0.38235294117647056
+          },
+          "unit": "paired complete series"
+        },
+        "tWinRate": {
+          "baseline": {
+            "denominator": 29,
+            "numerator": 11,
+            "value": 0.3793103448275862
+          },
+          "bootstrapSamples": 2000,
+          "ci95": null,
+          "delta": 0.23833671399594325,
+          "seriesPairs": 1,
+          "treatment": {
+            "denominator": 34,
+            "numerator": 21,
+            "value": 0.6176470588235294
+          },
+          "unit": "paired complete series"
+        }
+      },
+      "pairedInputs": [
+        [
+          {
+            "inputs": {
+              "events.jsonl.gz": "a0342ef6ac79dfbbf72953eed2ca0c05624c03b130e85382362c84a7d2ec501f",
+              "java-statistics.json": "30004c9d0a6324a5a0c13ee267fbaabd260713ffc4c89b98708d1910da149a48",
+              "replay.json": "89b92b8c85e0d9f4903dca372f8187edb03a0c92e67710acc11f38e45c6f7eec",
+              "round-loadouts.json": "7b398643e7be892d2ba27ee8405480e7f46e10860cc9614cec543d829dcfeb05"
+            },
+            "seed": 4204100000,
+            "totals": {
+              "ctMeanSampledLifetimeSeconds": [
+                6284.2,
+                145
+              ],
+              "ctSurvival": [
+                50,
+                145
+              ],
+              "ctWinRate": [
+                18,
+                29
+              ],
+              "durationMeanSeconds": [
+                1824.9,
+                29
+              ],
+              "tMeanSampledLifetimeSeconds": [
+                6617.0,
+                145
+              ],
+              "tSurvival": [
+                46,
+                145
+              ],
+              "tWinRate": [
+                11,
+                29
+              ]
+            }
+          },
+          {
+            "inputs": {
+              "events.jsonl.gz": "5d9405d50a41dc54d53bc4710f49714a20762da211dc19ad60d761e056e4ff6f",
+              "java-statistics.json": "eb8ec066b8364849bbe06d4253594e9034cb4a31da6cc7c135fdd3abd1b35ccc",
+              "replay.json": "908902ce051ee11802e90be2fc006b1a9ca73e086756b85da95ee9b2d3f2b984",
+              "round-loadouts.json": "0bb5499cb03262d4e62d418b57fce0dfe51987dacee83ed9054f1183f93db2c0"
+            },
+            "seed": 4204100000,
+            "totals": {
+              "ctMeanSampledLifetimeSeconds": [
+                7733.0,
+                170
+              ],
+              "ctSurvival": [
+                39,
+                170
+              ],
+              "ctWinRate": [
+                13,
+                34
+              ],
+              "durationMeanSeconds": [
+                2400.6,
+                34
+              ],
+              "tMeanSampledLifetimeSeconds": [
+                8940.2,
+                170
+              ],
+              "tSurvival": [
+                65,
+                170
+              ],
+              "tWinRate": [
+                21,
+                34
+              ]
+            }
+          }
+        ]
+      ],
+      "pairs": 1
+    },
+    "map6-bo1": {
+      "ablationManifestSha256": "5ff055ac3be382029ca3258570d4badb7f7427991462afda65efe6591282e4d0",
+      "ablationSignaturesSha256": "6560bc12019a97409a3928f0344eff0528dad0dea7a30543fa3474102d46dda2",
+      "baselineManifestSha256": "7b82164beb7eae3d942eb969333561519661162c8a4f430f899d304940f9d33c",
+      "baselineSignaturesSha256": "476f0028f508a90cda950750ca003b64376d7d98ac4053033fc97d1679e61e1e",
+      "endpoints": {
+        "ctMeanSampledLifetimeSeconds": {
+          "baseline": {
+            "denominator": 105,
+            "numerator": 3879.5,
+            "value": 36.94761904761905
+          },
+          "bootstrapSamples": 2000,
+          "ci95": null,
+          "delta": -7.523271221532092,
+          "seriesPairs": 1,
+          "treatment": {
+            "denominator": 115,
+            "numerator": 3383.8,
+            "value": 29.424347826086958
+          },
+          "unit": "paired complete series"
+        },
+        "ctSurvival": {
+          "baseline": {
+            "denominator": 105,
+            "numerator": 27,
+            "value": 0.2571428571428571
+          },
+          "bootstrapSamples": 2000,
+          "ci95": null,
+          "delta": 0.012422360248447228,
+          "seriesPairs": 1,
+          "treatment": {
+            "denominator": 115,
+            "numerator": 31,
+            "value": 0.26956521739130435
+          },
+          "unit": "paired complete series"
+        },
+        "ctWinRate": {
+          "baseline": {
+            "denominator": 21,
+            "numerator": 12,
+            "value": 0.5714285714285714
+          },
+          "bootstrapSamples": 2000,
+          "ci95": null,
+          "delta": -0.0496894409937888,
+          "seriesPairs": 1,
+          "treatment": {
+            "denominator": 23,
+            "numerator": 12,
+            "value": 0.5217391304347826
+          },
+          "unit": "paired complete series"
+        },
+        "durationMeanSeconds": {
+          "baseline": {
+            "denominator": 21,
+            "numerator": 1269.4,
+            "value": 60.44761904761905
+          },
+          "bootstrapSamples": 2000,
+          "ci95": null,
+          "delta": -8.360662525879917,
+          "seriesPairs": 1,
+          "treatment": {
+            "denominator": 23,
+            "numerator": 1198.0,
+            "value": 52.08695652173913
+          },
+          "unit": "paired complete series"
+        },
+        "tMeanSampledLifetimeSeconds": {
+          "baseline": {
+            "denominator": 105,
+            "numerator": 4121.6,
+            "value": 39.25333333333334
+          },
+          "bootstrapSamples": 2000,
+          "ci95": null,
+          "delta": -1.0324637681159459,
+          "seriesPairs": 1,
+          "treatment": {
+            "denominator": 115,
+            "numerator": 4395.4,
+            "value": 38.22086956521739
+          },
+          "unit": "paired complete series"
+        },
+        "tSurvival": {
+          "baseline": {
+            "denominator": 105,
+            "numerator": 25,
+            "value": 0.23809523809523808
+          },
+          "bootstrapSamples": 2000,
+          "ci95": null,
+          "delta": 0.10973084886128365,
+          "seriesPairs": 1,
+          "treatment": {
+            "denominator": 115,
+            "numerator": 40,
+            "value": 0.34782608695652173
+          },
+          "unit": "paired complete series"
+        },
+        "tWinRate": {
+          "baseline": {
+            "denominator": 21,
+            "numerator": 9,
+            "value": 0.42857142857142855
+          },
+          "bootstrapSamples": 2000,
+          "ci95": null,
+          "delta": 0.04968944099378886,
+          "seriesPairs": 1,
+          "treatment": {
+            "denominator": 23,
+            "numerator": 11,
+            "value": 0.4782608695652174
+          },
+          "unit": "paired complete series"
+        }
+      },
+      "pairedInputs": [
+        [
+          {
+            "inputs": {
+              "events.jsonl.gz": "92d9db9cec43de9cdc904e16557535ac90cf94592c7461f21f5e5283c16128e0",
+              "java-statistics.json": "d6d4003793674e6efcfbded2f651532a243221e395202825f29b865f5dd2190f",
+              "replay.json": "8a91304aa9d3560b87dfa9e1369f9040a8aac72a2bdcdfc85e3f7b5923684ff3",
+              "round-loadouts.json": "a1384776a4e4c1e6c080c149e97e15122381573343d325b4e1f188142d6dc9b5"
+            },
+            "seed": 4204105000,
+            "totals": {
+              "ctMeanSampledLifetimeSeconds": [
+                3879.5,
+                105
+              ],
+              "ctSurvival": [
+                27,
+                105
+              ],
+              "ctWinRate": [
+                12,
+                21
+              ],
+              "durationMeanSeconds": [
+                1269.4,
+                21
+              ],
+              "tMeanSampledLifetimeSeconds": [
+                4121.6,
+                105
+              ],
+              "tSurvival": [
+                25,
+                105
+              ],
+              "tWinRate": [
+                9,
+                21
+              ]
+            }
+          },
+          {
+            "inputs": {
+              "events.jsonl.gz": "9683e54d2d3d9daad4f08d0d044373a3f626f78de711174b6724edf57f34ea87",
+              "java-statistics.json": "4a81967e32c6aee9e572bcf246aed2e74a242b412e27ae1d0708e49df6463d7a",
+              "replay.json": "5e25f63128922e5ec88a9c749804aae2937895bcf289daa65523edea163d95bc",
+              "round-loadouts.json": "875b5354dee59bf4f8e0abf25830cd5f0fe06c969e96f3c57976bc8c96e8431d"
+            },
+            "seed": 4204105000,
+            "totals": {
+              "ctMeanSampledLifetimeSeconds": [
+                3383.8,
+                115
+              ],
+              "ctSurvival": [
+                31,
+                115
+              ],
+              "ctWinRate": [
+                12,
+                23
+              ],
+              "durationMeanSeconds": [
+                1198.0,
+                23
+              ],
+              "tMeanSampledLifetimeSeconds": [
+                4395.4,
+                115
+              ],
+              "tSurvival": [
+                40,
+                115
+              ],
+              "tWinRate": [
+                11,
+                23
+              ]
+            }
+          }
+        ]
+      ],
+      "pairs": 1
+    }
+  },
+  "interpretation": "Exploratory paired survival sensitivity; pointwise intervals, no held-out verdict",
+  "manifestSha256": "2b26bded8f61ccc2b69390b801697c72a103c4e2c33eaa13a5ad3195d8382215",
+  "mechanismSha256": "2df98b0107c228f75518b50b87d60bd018a76084053fed39277f48dedb667a88",
+  "pilot": true,
+  "policyPromoted": false,
+  "schemaVersion": 1,
+  "sourceSha256": {
+    "/Users/marius/IdeaProjects/CSManager/data/calibration/2026-09-29-gate4/TRACE2-MECHANISM.json.txt": "2df98b0107c228f75518b50b87d60bd018a76084053fed39277f48dedb667a88",
+    "/Users/marius/IdeaProjects/CSManager/docs/j/gate4-c1/gate4_pair_core.py": "6952a804d8fb8c0ce3a2a4060e603138fefe4651bf411f7ed58e80b21e4bc730",
+    "/Users/marius/IdeaProjects/CSManager/docs/j/gate4-c2/c2_metrics.py": "f9e88cb8490c8aa2ee430955e4146410fe741ecfb2183d37fc930386eb8d044c",
+    "/Users/marius/IdeaProjects/CSManager/docs/j/gate4-c2/run-c2-target.py": "71f8f937b15d08b5befe545a68910f42946278b28d48f97909eace86667d66ce",
+    "/Users/marius/IdeaProjects/CSManager/docs/j/gate4-trace2/pilot.json": "2b26bded8f61ccc2b69390b801697c72a103c4e2c33eaa13a5ad3195d8382215",
+    "/Users/marius/IdeaProjects/CSManager/docs/j/gate4-trace2/report-trace2.py": "ae56f2e0b75c57a58fae74d230afac7ae3ed924c2fc1aab16f60aeb768d5e491",
+    "/Users/marius/IdeaProjects/CSManager/docs/j/gate4-trace2/trace2_metrics.py": "9536a9d004b57db708f5bc9e6363c7e7665b72cb3756aa1deb06864e59a2cef4",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/__init__.py": "629b7952a3701bf7512f93d1008c48bc67529497a4025e7195ca4d7d54a012c7",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/archive_demos.py": "2f206d4d6b1da5db93706cb3e8b207fcf6f141447892055f85b523d202f7b44a",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/archive_reader.py": "c97d926382cdc4eb81a82d4fe7f07a976d652d105808265401ecc72d27915864",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/armor_evidence.py": "9fbe9d5c8af5bfd42ca4d12363f578e445f858cd6ff0d0fa4530eaa07ae90f5b",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/calibration_confirmation.py": "4ae6b2a2bb21ac111a1bfe409dd8eb7af024d7c6219769bd113ff78c3bd7394a",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/calibration_consistency_probe.py": "a887d5b5889b2d59feec9f47a4ee399ca752620a575dafefe5bcad823ccd69dd",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/calibration_reference.py": "478a1851583a4e74c9d8fe5878b0e9a108372a29252c3c80479c1c9595008db3",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/calibration_report.py": "e19358e576c1b050164fd03a95a58fda2e4dfc0e0b8a05567c54777cdc2c7c37",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/calibration_sweeps.py": "0811cf52b73d23aff30e7e89344c774c45ee6567bd2dfe6983085a6951e843a3",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/calibration_utility_report.py": "2cc77b3ddf628c4a933f828cc50b5f4df0362acea3c58f665135280279ee8007",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/calibration_weights.py": "d7e39a42d4aa1d2b8199f9c7ea6a2c85b4a0278f2a8591e1a552d3be5ba19c41",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/cohort.py": "2eaee922f6e469395cfdb0792949d836774ec2410a59650cb54ad9bb5eba070e",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/compare_match_signatures.py": "76eaaa5d5b8c2d3269def2b6533973b3ae355664f11c216dff72e8f8e86d6c62",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/d6_gear_coverage.py": "b1957d46102cb4a99e440d34b64f5b3d93c8a802ec52cf50496a7d8a756d4eba",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/encounter_report.py": "f2db0e64216ac0615c29a6dcacb8cce0dde654bd7475aca567b6dfdf4ae754db",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/extract_demos.py": "6ba10611885c449b0b6f1f0ccb54cd43275336617cc0bcd4e4ff801c22323ca5",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/extract_sim.py": "1bd5fa747972fc0d7f252cde248f4756f92e0c8c2b0d471be0aef71e410816a9",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/full_match.py": "d746de113fa4ae00aaaebacd73643a20dcf0da72d6abb53b0c50d0f2285532f0",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/gate4_action_capture.py": "133ca52e50f73e0a1061d4b804188c0a3d428afe9d4a4e50b98a127fadf9d5bf",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/gate4_action_zone_metrics.py": "e8c11ba3d32ea1da33c768a0da8d8f437e767e1afc7883b84cb8c98ea1e0634d",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/gate4_buy_tradeoffs.py": "d9b93027fc2f2e1a4391d7032ab6502e32bb3fef2942ee53f14a73dc410f18da",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/gate4_control.py": "7743227853eef3afa0e9a1f87878bdccf9fcf2ece02e702c0b57ca0428ef0f9e",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/gate4_equipment_metrics.py": "4b9d43b2d65a1a5a488aaa0f53797ebb17148f619f5462a81d6ce330a8df7018",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/gate4_impact_metrics.py": "33f2a28a60154af128cb27b7fdf31c2c6861deb96831395873b3636121cbd051",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/gate4_loss_recovery.py": "5f0f9006c87218b2e9baa1aa4fa4db953430e732cbba402bb7416f020cf4818c",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/gate4_match_metrics.py": "22ac9f183bb28f7643ea1a33811ec1955e242703c7a26e691b27cf773e78de43",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/gate4_spatial_metrics.py": "8f641a9c286201408fd89c489cbc5468f8ae755826d0324e46a2b32b8a148d18",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/grenade_effect_probe.py": "ebd651ce9df67681741ebd0dd55e1a3e9f17cb665bdf9806ba5b02f29bd6408c",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/j_reference_compare.py": "7a117abfbb47cf3ffee865506f894cc161d8b738cabd103e99b6f62d927ce739",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/metrics.py": "addd59a25489ce0a520d951e9866e0170d2e9f6b45c51b891ae1dff068170bae",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/pre_j_igl.py": "9489a65cb7bb715e8d84e729d7ada5cf5fb81b5619771598cf799f6810d1e392",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/pre_j_igl_report.py": "331fdd82d056e30e764f812b17d82a11bf3ba8a6c7c1a058adcc1f4b865ee69a",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/pre_j_learning_report.py": "99c24d21a84935280748276d01295972e2a8d836c2a1ff817b422046b8222bfe",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/run_manifest.py": "40d839b9e4ed776eb3f731bc38bc2d0f44b83e77e5a2b8223faac2e76a4e11d8",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/run_match_acceptance.py": "f77b9b1be41507a4913eee4e91b1f875fbd7f373a977d93f5f97d5c8ee9e5b2a",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/smoke_duration_probe.py": "e39a3efbcd6aaa4db53919eb65e48113dea161a801cd597e4ef17477afbec389",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/targets.py": "0007fa04369554ab0d3a85054d02ebb4432fc92485bc4d7694ca2bc362e7a428",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_archive.py": "8b4d8946e8a99560db0b7aa6c6b1bc1866437b6b8fa53b25cf3b933d6b12cca7",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_calibration.py": "b927df954e8c7cafdb7fb2a448b30c28f488c14023f674dad287babf63ce9b32",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_cohort.py": "b7b9e968774a22cc4f4f878ff252084ccf03c7c0b9c3720d6b2a34211399f35c",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_d6_gear_coverage.py": "22833097826226e8c19e13da5fe9b7a67f5492da46ce45207ea82f3c6e831f49",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_demo_adapter.py": "fd49c4b7e16ecc2b3b03c14ffd55c3db5a0416c801829a1196332f39d0d3c1ac",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_encounter.py": "6b3dd3bdd3d25f70231e3d179f1c6803f0a17ddcd96289c552b55ddaf618897a",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_full_match.py": "837eff4026c27e073e174eaaed0465284bccf1e2640ee79e7694ed401aa9c751",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_gate4_action_zone_metrics.py": "c3872616c4c9a4677fcb3ba7e9f652803f4dcbe6812f6707392601fd532407ef",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_gate4_buy_tradeoffs.py": "ac7ed5573e8f4fc84daaa82df62a66532f7fea38bc1ffc23327de8ca79105288",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_gate4_control.py": "814dcf5abe4b3b378610bf5ece5c49a22d498a4ae3b47a30346b80386193178c",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_gate4_equipment_metrics.py": "d37922f99dfc73c035d2e2cebdb80170698a8dfd0532ee391006da6a33506cc0",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_gate4_impact_metrics.py": "4e4d28b547965313fa1fd1550ceebacb97f2f6b436f873016a837635ef5f1e38",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_gate4_loss_recovery.py": "f782605d0a9f4288c81a6b33c390d88431319bf5a5d5398f6df4fe3be464fca8",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_gate4_match_metrics.py": "e5e4516def914a5a5d41fee4b54bc0b089fa4fff0b04cade057f217803d4eefe",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_gate4_spatial_metrics.py": "ce1ef8facfe7327654e856f8f5c2a406a5dd5c5433d17d85b9ff8941fab686ad",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_golden.py": "ee1807e4ccef6a18d950490148490b525c5d08ff5f65c2e10068aaa62bb486df",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_j_reference_compare.py": "7ac8b3cfee1cf9b3382273e826efee48cde139d9b289b9183c11b5864662dd78",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_manifest.py": "7c97806fa27a528d80c91b76b7bb2c9a4f58d33c5dfa7f0360dcfb785f3760ed",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_match_signatures.py": "b0d1cf0740e7f6ad91eea9d23c377def9959df1f7651d0c89ac1a3f95d44bbe0",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_metrics.py": "49e5451e85bc2ade52b7469e71584dc9a5102c26240bc340db007823ab4ed7c1",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_pre_j_igl.py": "9a35727ae66fda65855970e1abac10260953d9731f82387d05111ca3dca948be",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_smoke_duration_probe.py": "b5b6a261c2763464f7769cc4536970ac0f72ff92e7e2b06c3821257e6c8517f4",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_targets.py": "96c5ec121b21a382ebe49da21681e747954e37588df71095ba1525b3f1a4905d",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/test_utility_diagnostics.py": "cf1c9fb897bcd443039da2114e53f00115811feca1794b4d784cffed884463d3",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/utility_diagnostics.py": "25852d83bd2937c4dc8a1dcc4c164524a5ed15faea43df6d0d44436aea0498c3",
+    "/Users/marius/IdeaProjects/CSManager/tools/refstats/utility_policy_check.py": "7d3d565445bce0b48f65f7e69c89c707de3b635946d907068eb4ff2231331d45"
+  }
+}

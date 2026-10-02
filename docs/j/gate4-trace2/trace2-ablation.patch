@@ -1,0 +1,37 @@
+diff --git a/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.java b/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.java
+index 2b47668..9440c52 100644
+--- a/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.java
++++ b/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.java
+@@ -172,7 +172,8 @@ final class GeometryFacingPlanner {
+         }
+         forgetSaturatedObservations(current, now);
+ 
+-        Optional<Double> routeBearing = routePreviewBearing(player, observer, origin, current);
++        // Trace-2 diagnostic ablation only: retain coarse zone intent, omit committed-route preview.
++        Optional<Double> routeBearing = Optional.empty();
+         Optional<Double> intentBearing = routeBearing.isPresent() ? routeBearing
+                 : intent.flatMap(zone -> routeBearing(observer, zone));
+         String intentSource = routeBearing.isPresent() ? "route" : intentBearing.isPresent() ? "zone" : "none";
+diff --git a/engine/src/test/java/io/github/unofficialret3/cssim/engine/core/FacingAttentionTest.java b/engine/src/test/java/io/github/unofficialret3/cssim/engine/core/FacingAttentionTest.java
+index 3f12249..763efc6 100644
+--- a/engine/src/test/java/io/github/unofficialret3/cssim/engine/core/FacingAttentionTest.java
++++ b/engine/src/test/java/io/github/unofficialret3/cssim/engine/core/FacingAttentionTest.java
+@@ -217,6 +217,18 @@ class FacingAttentionTest {
+         assertTrue(diff(f.facing(t), 0.0) <= 60.0, "faces the route's side (east), was " + f.facing(t));
+     }
+ 
++    /** Diagnostic-only ablation must remove route preview while retaining zone intent. */
++    @Test void trace2AblationRetainsCoarseZoneInsteadOfCommittedRoute() {
++        var f = new Fixture(room());
++        var t = f.add(1, Side.T, 3, 5, WALK / 4);
++        f.add(2, Side.CT, 3, 11, 0);
++        f.start();
++        f.movement.zones.put(t.id(), new ZoneId("WEST"));
++        t.mover().followPath(row(5, 3, 14));
++        f.tick();
++        assertEquals("zone", f.facing.attentionSnapshot(t.id()).orElseThrow().intentSource());
++    }
++
+     /** A three-wide corridor running east that bends south, with a hidden side room to the
+      * north-west behind the walker (a competing corner). */
+     private static GridMap bend() {

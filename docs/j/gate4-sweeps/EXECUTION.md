@@ -32,3 +32,26 @@ no parallel work occurs within a match. Neither a running campaign nor pipeline
 validation closes Gate 4. Paired population reduction, adverse-cell investigation,
 controlled pressure, active roles/IGL, useful utility and held-out policy acceptance
 remain necessary.
+
+## Across-match execution update (2026-10-02)
+
+The [parallel scheduling pilot](../../../data/calibration/2026-09-29-gate4/SWEEP-PARALLEL-PILOT.md)
+reproduces the exact original Map1/BO3 signatures concurrently. The new
+`parallel_campaign.py` imports the unchanged frozen unit runner/checks; it never
+changes the campaign inventory or any match implementation. Independent review
+found no blocking issues. Four owners operate across distinct arms, each match
+remaining serial. Queue ordering remains Composure first.
+
+Before handoff, pause only the Python serial owner while it awaits its current
+Java child, allow that child's live/replay/export to finish, then terminate the
+Python owner. Independently reconcile its complete orphan and all retained records;
+never kill a partial Java match. The parallel owner then resumes the same output
+with a separately frozen scheduler identity and exclusive owner lock. The old
+serial runner must stay terminated because it does not honor that lock.
+
+Run `python3 docs/j/gate4-sweeps/parallel_campaign.py docs/j/gate4-sweeps/campaign.json generated/gate4-sweep-campaign --workers 4`.
+On failure, cancel pending arms and let current units finish and verify before
+exit. A stale lock is retained for audit after an ungraceful process death; do not
+remove it while an owner remains alive. No population budget has been reduced.
+Across-match concurrency improves throughput but does not establish a completion
+date or replace the required complete-population and paired-outcome reduction.

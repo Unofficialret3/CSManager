@@ -1,0 +1,465 @@
+{
+  "arms": {
+    "active-bo3": {
+      "metrics": {
+        "all": {
+          "rounds": 36,
+          "series": 1,
+          "seriesWithPlayedMap": 1,
+          "sides": {
+            "CT": {
+              "distinctEnemyExtendingThrowsPerThrow": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 2,
+                "value": 1.0
+              },
+              "distinctFriendlyExtendingThrowsPerThrow": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 1,
+                "value": 0.5
+              },
+              "enemyAffectedEndpointLivingTicksAddedPerThrow": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 216,
+                "value": 108.0
+              },
+              "enemyFullBlindLivingTicksAddedPerThrow": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 170,
+                "value": 85.0
+              },
+              "friendlyAffectedEndpointLivingTicksAddedPerThrow": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 44,
+                "value": 22.0
+              },
+              "friendlyFullBlindLivingTicksAddedPerThrow": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 30,
+                "value": 15.0
+              }
+            },
+            "T": {
+              "distinctEnemyExtendingThrowsPerThrow": {
+                "ci95": null,
+                "denominator": 7,
+                "numerator": 5,
+                "value": 0.7142857142857143
+              },
+              "distinctFriendlyExtendingThrowsPerThrow": {
+                "ci95": null,
+                "denominator": 7,
+                "numerator": 4,
+                "value": 0.5714285714285714
+              },
+              "enemyAffectedEndpointLivingTicksAddedPerThrow": {
+                "ci95": null,
+                "denominator": 7,
+                "numerator": 171,
+                "value": 24.428571428571427
+              },
+              "enemyFullBlindLivingTicksAddedPerThrow": {
+                "ci95": null,
+                "denominator": 7,
+                "numerator": 141,
+                "value": 20.142857142857142
+              },
+              "friendlyAffectedEndpointLivingTicksAddedPerThrow": {
+                "ci95": null,
+                "denominator": 7,
+                "numerator": 318,
+                "value": 45.42857142857143
+              },
+              "friendlyFullBlindLivingTicksAddedPerThrow": {
+                "ci95": null,
+                "denominator": 7,
+                "numerator": 210,
+                "value": 30.0
+              }
+            }
+          }
+        },
+        "bootstrapSamples": 2000,
+        "bootstrapSeed": 20261002,
+        "byMap": {
+          "Map1": {
+            "rounds": 17,
+            "series": 1,
+            "seriesWithPlayedMap": 1,
+            "sides": {
+              "CT": {
+                "distinctEnemyExtendingThrowsPerThrow": {
+                  "ci95": null,
+                  "denominator": 0,
+                  "numerator": 0,
+                  "value": null
+                },
+                "distinctFriendlyExtendingThrowsPerThrow": {
+                  "ci95": null,
+                  "denominator": 0,
+                  "numerator": 0,
+                  "value": null
+                },
+                "enemyAffectedEndpointLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 0,
+                  "numerator": 0,
+                  "value": null
+                },
+                "enemyFullBlindLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 0,
+                  "numerator": 0,
+                  "value": null
+                },
+                "friendlyAffectedEndpointLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 0,
+                  "numerator": 0,
+                  "value": null
+                },
+                "friendlyFullBlindLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 0,
+                  "numerator": 0,
+                  "value": null
+                }
+              },
+              "T": {
+                "distinctEnemyExtendingThrowsPerThrow": {
+                  "ci95": null,
+                  "denominator": 5,
+                  "numerator": 3,
+                  "value": 0.6
+                },
+                "distinctFriendlyExtendingThrowsPerThrow": {
+                  "ci95": null,
+                  "denominator": 5,
+                  "numerator": 3,
+                  "value": 0.6
+                },
+                "enemyAffectedEndpointLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 5,
+                  "numerator": 79,
+                  "value": 15.8
+                },
+                "enemyFullBlindLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 5,
+                  "numerator": 79,
+                  "value": 15.8
+                },
+                "friendlyAffectedEndpointLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 5,
+                  "numerator": 238,
+                  "value": 47.6
+                },
+                "friendlyFullBlindLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 5,
+                  "numerator": 160,
+                  "value": 32.0
+                }
+              }
+            }
+          },
+          "Map2": {
+            "rounds": 19,
+            "series": 1,
+            "seriesWithPlayedMap": 1,
+            "sides": {
+              "CT": {
+                "distinctEnemyExtendingThrowsPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 2,
+                  "value": 1.0
+                },
+                "distinctFriendlyExtendingThrowsPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 1,
+                  "value": 0.5
+                },
+                "enemyAffectedEndpointLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 216,
+                  "value": 108.0
+                },
+                "enemyFullBlindLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 170,
+                  "value": 85.0
+                },
+                "friendlyAffectedEndpointLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 44,
+                  "value": 22.0
+                },
+                "friendlyFullBlindLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 30,
+                  "value": 15.0
+                }
+              },
+              "T": {
+                "distinctEnemyExtendingThrowsPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 2,
+                  "value": 1.0
+                },
+                "distinctFriendlyExtendingThrowsPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 1,
+                  "value": 0.5
+                },
+                "enemyAffectedEndpointLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 92,
+                  "value": 46.0
+                },
+                "enemyFullBlindLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 62,
+                  "value": 31.0
+                },
+                "friendlyAffectedEndpointLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 80,
+                  "value": 40.0
+                },
+                "friendlyFullBlindLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 50,
+                  "value": 25.0
+                }
+              }
+            }
+          }
+        },
+        "sampleMilliseconds": 100,
+        "series": 1,
+        "unit": "Complete match or BO3 series",
+        "unplayedMapIds": [
+          "Map3",
+          "Map4",
+          "Map5",
+          "Map6",
+          "Map7"
+        ]
+      },
+      "signatureSha256": "1dd50f40c360e0f6fc0056e1f323ac284785e693d9f870b7ac513b95bdbe1714"
+    },
+    "map1-bo1": {
+      "metrics": {
+        "all": {
+          "rounds": 29,
+          "series": 1,
+          "seriesWithPlayedMap": 1,
+          "sides": {
+            "CT": {
+              "distinctEnemyExtendingThrowsPerThrow": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 1,
+                "value": 0.5
+              },
+              "distinctFriendlyExtendingThrowsPerThrow": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 1,
+                "value": 0.5
+              },
+              "enemyAffectedEndpointLivingTicksAddedPerThrow": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 58,
+                "value": 29.0
+              },
+              "enemyFullBlindLivingTicksAddedPerThrow": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 58,
+                "value": 29.0
+              },
+              "friendlyAffectedEndpointLivingTicksAddedPerThrow": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 152,
+                "value": 76.0
+              },
+              "friendlyFullBlindLivingTicksAddedPerThrow": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 95,
+                "value": 47.5
+              }
+            },
+            "T": {
+              "distinctEnemyExtendingThrowsPerThrow": {
+                "ci95": null,
+                "denominator": 7,
+                "numerator": 3,
+                "value": 0.42857142857142855
+              },
+              "distinctFriendlyExtendingThrowsPerThrow": {
+                "ci95": null,
+                "denominator": 7,
+                "numerator": 5,
+                "value": 0.7142857142857143
+              },
+              "enemyAffectedEndpointLivingTicksAddedPerThrow": {
+                "ci95": null,
+                "denominator": 7,
+                "numerator": 117,
+                "value": 16.714285714285715
+              },
+              "enemyFullBlindLivingTicksAddedPerThrow": {
+                "ci95": null,
+                "denominator": 7,
+                "numerator": 95,
+                "value": 13.571428571428571
+              },
+              "friendlyAffectedEndpointLivingTicksAddedPerThrow": {
+                "ci95": null,
+                "denominator": 7,
+                "numerator": 500,
+                "value": 71.42857142857143
+              },
+              "friendlyFullBlindLivingTicksAddedPerThrow": {
+                "ci95": null,
+                "denominator": 7,
+                "numerator": 341,
+                "value": 48.714285714285715
+              }
+            }
+          }
+        },
+        "bootstrapSamples": 2000,
+        "bootstrapSeed": 20261002,
+        "byMap": {
+          "Map1": {
+            "rounds": 29,
+            "series": 1,
+            "seriesWithPlayedMap": 1,
+            "sides": {
+              "CT": {
+                "distinctEnemyExtendingThrowsPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 1,
+                  "value": 0.5
+                },
+                "distinctFriendlyExtendingThrowsPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 1,
+                  "value": 0.5
+                },
+                "enemyAffectedEndpointLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 58,
+                  "value": 29.0
+                },
+                "enemyFullBlindLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 58,
+                  "value": 29.0
+                },
+                "friendlyAffectedEndpointLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 152,
+                  "value": 76.0
+                },
+                "friendlyFullBlindLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 95,
+                  "value": 47.5
+                }
+              },
+              "T": {
+                "distinctEnemyExtendingThrowsPerThrow": {
+                  "ci95": null,
+                  "denominator": 7,
+                  "numerator": 3,
+                  "value": 0.42857142857142855
+                },
+                "distinctFriendlyExtendingThrowsPerThrow": {
+                  "ci95": null,
+                  "denominator": 7,
+                  "numerator": 5,
+                  "value": 0.7142857142857143
+                },
+                "enemyAffectedEndpointLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 7,
+                  "numerator": 117,
+                  "value": 16.714285714285715
+                },
+                "enemyFullBlindLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 7,
+                  "numerator": 95,
+                  "value": 13.571428571428571
+                },
+                "friendlyAffectedEndpointLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 7,
+                  "numerator": 500,
+                  "value": 71.42857142857143
+                },
+                "friendlyFullBlindLivingTicksAddedPerThrow": {
+                  "ci95": null,
+                  "denominator": 7,
+                  "numerator": 341,
+                  "value": 48.714285714285715
+                }
+              }
+            }
+          }
+        },
+        "sampleMilliseconds": 100,
+        "series": 1,
+        "unit": "Complete match or BO3 series",
+        "unplayedMapIds": [
+          "Map2",
+          "Map3",
+          "Map4",
+          "Map5",
+          "Map6",
+          "Map7"
+        ]
+      },
+      "signatureSha256": "c1b52064de856ba4e1a0697d883e0a4989cff83cdc97a9554d09cbdf57927fe1"
+    }
+  },
+  "controlManifestSha256": "3e2994c90e09ea0d46eb3263b00cecbdf2b955f505dce3a92bfa7ec1af967b28",
+  "controlReportSha256": "9570bca091daf1e86ff330bdf10cbd463cdc290452f213143ac31a6d27bba023",
+  "marginalRuntimeManifestSha256": "68134144d8f21ee700cd52a7796ed4c750f3224d4e5b89deb7edf12d29c4c540",
+  "primaryFlashReportSha256": "34f31872cbc47c4999507aaa79d068a6f211b45cfdf68dd1d1bbb2ea1f63b646",
+  "reportSourceSha256": "11f38328df154b24e5571f8c7539fe8a68dc1826852ba297d281183a86d8e652",
+  "runtimeManifestSha256": "a22c130286bb301424556ef375e39225c62b7586f0c52807ef33357165285257",
+  "schemaVersion": 1
+}

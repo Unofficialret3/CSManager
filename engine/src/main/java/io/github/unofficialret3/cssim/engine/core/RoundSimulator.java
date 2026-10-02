@@ -65,6 +65,10 @@ public final class RoundSimulator {
     private final Map<PlayerId, FireState> fire = new LinkedHashMap<>();
     /** Tick-local movement classification supplies the combat curves. */
     private final Map<PlayerId, MovementState> movement = new LinkedHashMap<>();
+    /** Optional observer state never enters decisions, events, replay or RNG consumption. */
+    private boolean observeCombatImpacts;
+    /** Latest tick only; consumers receive immutable copies before advancing again. */
+    private final List<CombatImpactObservation> combatImpacts = new ArrayList<>();
     /** Last actual kill per player, retained for subsequent trade classification. */
     private final Map<PlayerId, Integer> lastKillTick = new LinkedHashMap<>();
     /** Flashbangs still in flight, ticked down and detonated by {@link #advanceUtility} (roadmap H2). */
@@ -187,6 +191,7 @@ public final class RoundSimulator {
         // Also cover deaths applied externally through RoundState before this step.
         for (Player player : ordered) if (!player.alive()) forgetDeadPlayer(player.id());
         if (round.isOver()) return;
+        if (observeCombatImpacts) combatImpacts.clear();
         deliverPendingComms();
         var positions = ordered.stream().map(p -> p.mover().position()).toList();
         refreshOwnTeamHazardKnowledge();
@@ -641,6 +646,24 @@ public final class RoundSimulator {
         return sees(playerById(observer), playerById(target));
     }
 
+    /**
+     * Enables read-only impact capture from the next simulation tick onward.
+     * Observation is disabled by default and neither changes decisions nor consumes RNG.
+     */
+    public void enableCombatImpactObservations() {
+        observeCombatImpacts = true;
+    }
+
+    /**
+     * Returns immutable firearm impacts from the latest completed tick, in firing order.
+     * A later tick replaces these observations; a call after round completion retains
+     * the final tick. Disabled observation and ticks without firearm damage return empty lists.
+     * @return latest-tick impact observations, never null
+     */
+    public List<CombatImpactObservation> combatImpactObservations() {
+        return List.copyOf(combatImpacts);
+    }
+
     /** Internal scheduler: acquire in ID order, then consume only due fire in time/ID order. */
     private void advanceCombat() {
         double now = engine.state().tickIndex() * (double) Engine.TICK_MS;
@@ -698,13 +721,27 @@ public final class RoundSimulator {
             }
             var attacker = toCombatant(shooter, target);
             double rawDamage;
+            CombatImpactObservation.Armor observedArmor = null;
             if (target.loadout().isPresent()) {
                 var gear = target.loadout().orElseThrow();
                 var hit = CombatTiming.resolveArmor(attacker, toCombatant(target, shooter), gear.armor(), gear.helmet());
                 rawDamage = hit.healthDamage();
+                if (observeCombatImpacts) {
+                    observedArmor = new CombatImpactObservation.Armor(gear.armor(), gear.helmet(), hit.armorUsed());
+                }
                 target.consumeArmor(hit.armorUsed());
             } else rawDamage = CombatTiming.damage(attacker, toCombatant(target, shooter));
             double amount = Math.min(target.health(), rawDamage);
+            if (observeCombatImpacts) {
+                var support = new ArrayList<PlayerId>();
+                for (Player teammate : ordered) {
+                    if (teammate.side() == target.side() && !teammate.id().equals(target.id())
+                            && sees(teammate, shooter)) support.add(teammate.id());
+                }
+                combatImpacts.add(new CombatImpactObservation(engine.state().tickIndex(), earliest - now,
+                        shooter.id(), target.id(), target.side(), java.util.Optional.ofNullable(observedArmor),
+                        amount, sees(target, shooter), support));
+            }
             activity(shooter, target.id(), CombatActivity.Kind.FIRED, earliest);
             Perception.recordSound(beliefs, shooter, round.livingPlayers(target.side()), map,
                     Perception.GUNFIRE_RADIUS_CELLS, Perception.SOUND_CONFIDENCE, engine.state().tickIndex());

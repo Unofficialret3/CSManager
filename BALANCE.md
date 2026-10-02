@@ -653,3 +653,6 @@ accepted treatment or confirmation outcome.
 
 
 Gate 4 impact measurement update (2026-10-02): [complete report](data/calibration/2026-09-29-gate4/IMPACT-REPORT.md) retains all 3,700 exact control replays with pre-impact armor and firearm opening visibility/support. No policy or frozen CS2/map evidence changed. This resolves those control measurement gaps; useful utility/coverage and behavioral acceptance remain open.
+
+
+C2 (2026-10-02) rejected after [complete 500-pair fresh Map5 training](data/calibration/2026-09-29-gate4/C2-TARGET-REPORT.md): survival −0.6123 pp [−1.2241,+0.0198]; defuses/plant +0.2726 pp [−0.6945,+1.2664]. Armor rose from 8.76% to 65.29%, but neither primary gain resolves. No accepted policy change or later-stage/held-out run. The rejected patch and all 1,000 signatures are retained.

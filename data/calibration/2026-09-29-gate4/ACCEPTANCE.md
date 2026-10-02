@@ -36,3 +36,6 @@ No §4 checkbox is closed by the control pipeline alone. A final decision requir
 
 
 The [complete impact report](IMPACT-REPORT.md) now retains exact armor-at-impact and firearm opening visibility/support for all 3,700 untouched control series, including separate BO3 map/side cells. Earlier match-only null fields remain historical; this separate verified observer supplies these population measurements. Dynamic useful utility and bomb coverage remain open.
+
+
+C2 is rejected on the [complete 500-pair Map5 target report](C2-TARGET-REPORT.md): survival −0.6123 pp [−1.2241,+0.0198], defuses/plant +0.2726 pp [−0.6945,+1.2664]. Neither resolves above zero despite much higher CT armor. The accepted policy is unchanged, later stages remain unused, and Gate 4 is open. Exact flash attribution passed excluded control pilots and the complete 3,700-series capture is underway; the full attribute campaign is running at its declared budget.

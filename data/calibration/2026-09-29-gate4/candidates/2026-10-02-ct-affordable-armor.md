@@ -1,6 +1,6 @@
 # Candidate C2 — preserve an affordable CT rifle/armor package
 
-**Status: isolated implementation tested; fresh paired Map5 training underway; no treatment estimates inspected or promotion.** Gate 4's survivor-equipment
+**Status: rejected after complete predeclared Map5 training; no promotion or later-stage runs.** Gate 4's survivor-equipment
 and post-loss reports show low CT armor support in adverse Map5 contexts. A concrete
 frozen trace is Map5 seed 4204104000, round 1, player 6: cash $4,200; first self-paid
 rifle purchase AUG $3,300; $900 remaining; post-buy armor zero. The active catalog
@@ -88,3 +88,7 @@ pointwise 95% intervals, never rounds/players as independent observations. Sourc
 content, replay, inventory or abort failure rejects the run. Later policy changes
 invalidate affected confirmation. Record all results/rejections in BALANCE.md and
 keep frozen Map1–Map7 plus exact CS2 evidence unchanged.
+
+## Training decision (2026-10-02)
+
+The [complete target report](../C2-TARGET-REPORT.md) rejects C2: survival −0.6123 pp [−1.2241,+0.0198] and defuses/plant +0.2726 pp [−0.6945,+1.2664] both remain unresolved. Post-buy positive armor rose from 8.76% to 65.29%, which does not substitute for either primary target. All 500 complete seed pairs independently verified with zero aborts. The original pre-outcome definition is frozen in commit `b921f89` and C2-MECHANISM; source/target checks were unchanged during analysis. The patch remains isolated at `11c8e6c`. No other-map, validation or confirmation stages were launched.

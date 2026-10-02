@@ -73,8 +73,10 @@ Gate 5 work; causal effects and population acceptance are not pilot claims.
 
 ## Task 3: Complete control capture and report
 
-- [ ] Freeze source/executable hashes and run all 3,700 existing control series.
-- [ ] Retain sidecar signatures and all map/side/armor cells with whole-series
+- [x] Freeze source/executable hashes and run all 3,700 existing control series.
+- [x] Retain sidecar signatures and all map/side/armor cells with whole-series
   2,000-draw intervals; report fire-first opening missingness explicitly.
-- [ ] Update the metric dictionary, acceptance ledger and `BALANCE.md`.
-- [ ] Verify exact source/report hashes, tests and checklist; commit evidence.
+- [x] Update the metric dictionary, acceptance ledger and `BALANCE.md`.
+- [x] Verify exact source/report hashes, tests and checklist; commit evidence.
+
+Complete report SHA-256: `a1835a68eb2d9ac4c00a14cca0b8e8a7b6b95152064135e4fc9436e72574912b`. All 3,700 units independently reconciled; evidence committed in `b921f89`. See [complete report](../../../data/calibration/2026-09-29-gate4/IMPACT-REPORT.md). This finishes this observer plan, not Gate 4 acceptance.

@@ -1,0 +1,219 @@
+diff --git a/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/FlashEffectObservation.java b/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/FlashEffectObservation.java
+new file mode 100644
+index 0000000..d719dd5
+--- /dev/null
++++ b/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/FlashEffectObservation.java
+@@ -0,0 +1,18 @@
++package io.github.unofficialret3.cssim.engine.core;
++
++/**
++ * Exact emitted flash exposure, attributed to its physical round-local throw identity.
++ * Friendly and self exposures remain present; positive enemy exposure is observable
++ * effect, not proof of a strategically useful decision.
++ * @param throwId round-local physical utility throw identity, shared across smoke/flash progress
++ * @param tickIndex existing exposure event tick
++ * @param thrower player who released the flash
++ * @param throwerSide actual side of the thrower in this round
++ * @param victim living player who received positive exposure
++ * @param victimSide actual side of the victim in this round
++ * @param fullBlindTicks existing computed full-blind duration
++ * @param fadeTicks existing computed fading penalty duration
++ */
++public record FlashEffectObservation(int throwId, int tickIndex, PlayerId thrower,
++                                     Side throwerSide, PlayerId victim, Side victimSide,
++                                     int fullBlindTicks, int fadeTicks) { }
+diff --git a/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/RoundSimulator.java b/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/RoundSimulator.java
+index ed7b8e8..7603fb4 100644
+--- a/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/RoundSimulator.java
++++ b/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/RoundSimulator.java
+@@ -67,6 +67,10 @@ public final class RoundSimulator {
+     private final Map<PlayerId, MovementState> movement = new LinkedHashMap<>();
+     /** Optional observer state never enters decisions, events, replay or RNG consumption. */
+     private boolean observeCombatImpacts;
++    /** Flash attribution is disabled unless a read-only consumer opts in. */
++    private boolean observeFlashEffects;
++    /** Latest-tick effects avoid retaining replay frames inside the engine. */
++    private final List<FlashEffectObservation> flashEffects = new ArrayList<>();
+     /** Latest tick only; consumers receive immutable copies before advancing again. */
+     private final List<CombatImpactObservation> combatImpacts = new ArrayList<>();
+     /** Last actual kill per player, retained for subsequent trade classification. */
+@@ -192,6 +196,7 @@ public final class RoundSimulator {
+         for (Player player : ordered) if (!player.alive()) forgetDeadPlayer(player.id());
+         if (round.isOver()) return;
+         if (observeCombatImpacts) combatImpacts.clear();
++        if (observeFlashEffects) flashEffects.clear();
+         deliverPendingComms();
+         var positions = ordered.stream().map(p -> p.mover().position()).toList();
+         refreshOwnTeamHazardKnowledge();
+@@ -526,7 +531,7 @@ public final class RoundSimulator {
+             flash.ticksRemaining--;
+             if (flash.ticksRemaining <= 0) {
+                 recordUtilityEffect(flash.throwId);
+-                detonateFlash(flash.thrower, flash.target);
++                detonateFlash(flash.thrower, flash.target, flash.throwId);
+                 pending.remove();
+             }
+         }
+@@ -589,8 +594,9 @@ public final class RoundSimulator {
+      *
+      * @param thrower the player who threw this flash, for event attribution
+      * @param point   the cell the flashbang detonated on
++     * @param throwId existing physical round-local throw identity, for observation only
+      */
+-    private void detonateFlash(PlayerId thrower, GridPosition point) {
++    private void detonateFlash(PlayerId thrower, GridPosition point, int throwId) {
+         Position detonation = map.cellCenter(point);
+         int tick = engine.state().tickIndex();
+         for (Player victim : ordered) {
+@@ -605,6 +611,9 @@ public final class RoundSimulator {
+                 if (exposure.fullBlindTicks() > 0 || exposure.fadeTicks() > 0) {
+                     engine.state().eventStream().add(new PlayerBlinded(
+                             tick, thrower, victim.id(), exposure.fullBlindTicks(), exposure.fadeTicks()));
++                    if (observeFlashEffects) flashEffects.add(new FlashEffectObservation(
++                            throwId, tick, thrower, playerById(thrower).side(), victim.id(),
++                            victim.side(), exposure.fullBlindTicks(), exposure.fadeTicks()));
+                 }
+             }
+         }
+@@ -664,6 +673,24 @@ public final class RoundSimulator {
+         return List.copyOf(combatImpacts);
+     }
+ 
++    /**
++     * Enables read-only flash attribution from the next tick onward.
++     * Observation is disabled by default and consumes no RNG or decision work.
++     */
++    public void enableFlashEffectObservations() {
++        observeFlashEffects = true;
++    }
++
++    /**
++     * Returns immutable positive flash exposures from the latest completed tick,
++     * in detonation/player order. Later ticks replace the list; calls after round
++     * completion retain the final tick. Disabled capture returns an empty list.
++     * @return latest-tick exact flash attributions, never null
++     */
++    public List<FlashEffectObservation> flashEffectObservations() {
++        return List.copyOf(flashEffects);
++    }
++
+     /** Internal scheduler: acquire in ID order, then consume only due fire in time/ID order. */
+     private void advanceCombat() {
+         double now = engine.state().tickIndex() * (double) Engine.TICK_MS;
+diff --git a/engine/src/test/java/io/github/unofficialret3/cssim/engine/core/FlashEffectObservationTest.java b/engine/src/test/java/io/github/unofficialret3/cssim/engine/core/FlashEffectObservationTest.java
+new file mode 100644
+index 0000000..f54905c
+--- /dev/null
++++ b/engine/src/test/java/io/github/unofficialret3/cssim/engine/core/FlashEffectObservationTest.java
+@@ -0,0 +1,111 @@
++package io.github.unofficialret3.cssim.engine.core;
++
++import io.github.unofficialret3.cssim.engine.combat.*;
++import io.github.unofficialret3.cssim.engine.map.*;
++import io.github.unofficialret3.cssim.engine.utility.GrenadeFlight;
++import org.junit.jupiter.api.Test;
++import java.util.*;
++import static org.junit.jupiter.api.Assertions.*;
++
++/** Exact flash attribution is an inert observer, never a new exposure calculation. */
++class FlashEffectObservationTest {
++    /** A stationary short range keeps every eligible player alive through detonation. */
++    private record Fixture(Engine engine, RoundSimulator simulator, int flight) { }
++
++    /** No decision updates are needed to isolate identical simultaneous throws. */
++    private static Fixture fixture() { return fixture(32); }
++
++    /** Changing only physical distance exercises negligible-exposure exclusion. */
++    private static Fixture fixture(int cellSize) {
++        var map = GridMapLoader.load("""
++                {"mapId":"flash-observer","cellSize":%d,"width":5,"height":1,
++                "legend":{".":{"walkable":true,"blocksSight":false}},"cells":["....."],
++                "zoneLegend":{".":null},"zones":["....."]}
++                """.formatted(cellSize));
++        var players = new ArrayList<Player>();
++        for (int id = 1; id <= 3; id++) {
++            var side = id == 2 ? Side.CT : Side.T;
++            players.add(new Player(new PlayerId(id), side, new Mover(map,
++                    map.cellCenter(new GridPosition(id == 2 ? 2 : 0, 0)), 100), Attributes.AVERAGE));
++        }
++        var weapon = new WeaponDefinition("test", "Test", WeaponCategory.RIFLE,
++                List.of(Side.T, Side.CT), 0, 1, .7, .97, 4, 600);
++        var round = new RoundState(new RoundRules(300, 32, 100, 400, List.of()),
++                map, players, players.getFirst().id());
++        var engine = new Engine(new MatchSetup(map.mapId()), 7);
++        var driver = new RoundDriver() {
++            @Override public void advanceOneTick(RoundState ignored) { }
++            @Override public double facingDegrees(PlayerId id) { return id.value() == 2 ? 180 : 0; }
++        };
++        return new Fixture(engine, new RoundSimulator(engine, round, map,
++                List.of(new StaticSightBlocker(map)), weapon, driver),
++                GrenadeFlight.ticksBetween(new GridPosition(0, 0), new GridPosition(1, 0)));
++    }
++
++    /** Both throws have equal thrower, point and activation tick, so IDs must disambiguate. */
++    private static List<FlashEffectObservation> detonate(Fixture f, boolean observe) {
++        if (observe) f.simulator().enableFlashEffectObservations();
++        f.simulator().throwFlash(new PlayerId(1), new GridPosition(1, 0));
++        f.simulator().throwFlash(new PlayerId(1), new GridPosition(1, 0));
++        for (int tick = 0; tick < f.flight(); tick++) f.simulator().advanceOneTick();
++        return f.simulator().flashEffectObservations();
++    }
++
++    @Test void samePlayerSimultaneousThrowsKeepDistinctIdentitiesAndExactExposure() {
++        var f = fixture();
++        var rows = detonate(f, true);
++        assertEquals(6, rows.size());
++        assertEquals(2, rows.stream().map(FlashEffectObservation::throwId).distinct().count());
++        assertEquals(2, rows.stream().filter(r -> r.throwerSide() != r.victimSide()).count());
++        var events = f.engine().state().eventStream().events().stream()
++                .filter(PlayerBlinded.class::isInstance).map(PlayerBlinded.class::cast).toList();
++        assertEquals(events.size(), rows.size());
++        for (int i = 0; i < rows.size(); i++) {
++            var row = rows.get(i); var event = events.get(i);
++            assertEquals(event.tickIndex(), row.tickIndex());
++            assertEquals(event.thrower(), row.thrower());
++            assertEquals(event.victim(), row.victim());
++            assertEquals(event.fullBlindTicks(), row.fullBlindTicks());
++            assertEquals(event.fadeTicks(), row.fadeTicks());
++        }
++        assertThrows(UnsupportedOperationException.class, () -> rows.add(null));
++        f.simulator().advanceOneTick();
++        assertTrue(f.simulator().flashEffectObservations().isEmpty());
++        assertEquals(6, rows.size());
++    }
++
++    @Test void flashIdentitySharesSmokeProgressButNotLegacyMolotovs() {
++        var f = fixture();
++        f.simulator().throwSmoke(new PlayerId(1), new GridPosition(4, 0));
++        f.simulator().throwMolotov(new PlayerId(1), new GridPosition(4, 0));
++        var rows = detonate(f, true);
++        assertEquals(Set.of(1, 2), rows.stream().map(FlashEffectObservation::throwId)
++                .collect(java.util.stream.Collectors.toSet()));
++    }
++
++    @Test void zeroExposureCreatesNeitherEventsNorObservations() {
++        var f = fixture(1600);
++        assertTrue(detonate(f, true).isEmpty());
++        assertTrue(f.engine().state().eventStream().events().stream()
++                .noneMatch(PlayerBlinded.class::isInstance));
++    }
++
++    @Test void outOfViewEnemyIsNotInventedAsUsefulExposure() {
++        var f = fixture();
++        f.simulator().enableFlashEffectObservations();
++        f.simulator().throwFlash(new PlayerId(1), new GridPosition(4, 0));
++        int flight = GrenadeFlight.ticksBetween(new GridPosition(0, 0), new GridPosition(4, 0));
++        for (int tick = 0; tick < flight; tick++) f.simulator().advanceOneTick();
++        var rows = f.simulator().flashEffectObservations();
++        assertEquals(2, rows.size());
++        assertTrue(rows.stream().allMatch(r -> r.throwerSide() == r.victimSide()));
++    }
++
++    @Test void disabledObserverChangesNeitherEventsNorDownstreamRng() {
++        var off = fixture(); var on = fixture();
++        assertTrue(detonate(off, false).isEmpty());
++        assertFalse(detonate(on, true).isEmpty());
++        assertEquals(off.engine().state().eventStream().events(), on.engine().state().eventStream().events());
++        assertEquals(off.engine().state().rng().nextDouble(), on.engine().state().rng().nextDouble());
++    }
++}

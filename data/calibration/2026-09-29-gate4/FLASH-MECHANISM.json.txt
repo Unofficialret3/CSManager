@@ -1,0 +1,44 @@
+{
+  "acceptedPolicyChanged": false,
+  "errors": 0,
+  "existingJavadocWarnings": 76,
+  "failures": 0,
+  "fullJavaTests": 1185,
+  "observerCommit": "f1e3794",
+  "observerSourceSha256": {
+    "engine/src/main/java/io/github/unofficialret3/cssim/engine/core/FlashEffectObservation.java": "f80f2b8e7c84d420986b427e9ee163918637a127f101b8c9e3441809b630da78",
+    "engine/src/main/java/io/github/unofficialret3/cssim/engine/core/RoundSimulator.java": "38cb691f6171a321ac084aa0df40f7edd72fe70637d65078e3f5bd7b70392329"
+  },
+  "patchSha256": "c58cf8455525df2ff053250502b58fef8f25d2d4bde15da438afa7eaa114f22a",
+  "runtimeDelta": {
+    "batch-0.1.0.jar": {
+      "addedClassOrJsonEntries": [],
+      "baselineJarSha256": "419d9ce9912f0c0eb05d4c59abed27980920435e59e4a021dda5e748bde28576",
+      "changedClassOrJsonEntries": [],
+      "observerJarSha256": "419d9ce9912f0c0eb05d4c59abed27980920435e59e4a021dda5e748bde28576",
+      "unchangedNestedInstructionsSignaturesConstantsSha256": {}
+    },
+    "engine-0.1.0.jar": {
+      "addedClassOrJsonEntries": [
+        "io/github/unofficialret3/cssim/engine/core/FlashEffectObservation.class"
+      ],
+      "baselineJarSha256": "55734f7b346dabfe76c454de39701f0f899690c219923590d9a22bb5a4647971",
+      "changedClassOrJsonEntries": [
+        "io/github/unofficialret3/cssim/engine/core/RoundSimulator$ActiveFire.class",
+        "io/github/unofficialret3/cssim/engine/core/RoundSimulator$ActiveSmoke.class",
+        "io/github/unofficialret3/cssim/engine/core/RoundSimulator$FireState.class",
+        "io/github/unofficialret3/cssim/engine/core/RoundSimulator$PendingFlash.class",
+        "io/github/unofficialret3/cssim/engine/core/RoundSimulator.class"
+      ],
+      "observerJarSha256": "78871a16d5c886b273e7b132eece964b103c209e225f1912f9e109b3493d96ba",
+      "unchangedNestedInstructionsSignaturesConstantsSha256": {
+        "io/github/unofficialret3/cssim/engine/core/RoundSimulator$ActiveFire.class": "939ee872d7ce14ebd0ea23747bfe30e875d3686d1540631d5ab1739d6e13a774",
+        "io/github/unofficialret3/cssim/engine/core/RoundSimulator$ActiveSmoke.class": "a33c31a9dad1bec9d54ded38b9dccba00170c0eac84c8b937b1e095018560a7d",
+        "io/github/unofficialret3/cssim/engine/core/RoundSimulator$FireState.class": "d74d78fdbe67bd3b0a07c074c96593871346fec75af2fef70ecbfa1c931dbb3d",
+        "io/github/unofficialret3/cssim/engine/core/RoundSimulator$PendingFlash.class": "c99deb1945cd1b4bc2a2bd8df24af30f0eda558693dd9a9381dfd8263dd06e86"
+      }
+    }
+  },
+  "schemaVersion": 1,
+  "skips": 0
+}

@@ -1,0 +1,401 @@
+{
+  "arms": {
+    "active-bo3": {
+      "metrics": {
+        "all": {
+          "rounds": 36,
+          "series": 1,
+          "seriesWithPlayedMap": 1,
+          "sides": {
+            "CT": {
+              "enemyExposingFraction": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 2,
+                "value": 1.0
+              },
+              "enemyExposingThrowsPerRound": {
+                "ci95": null,
+                "denominator": 36,
+                "numerator": 2,
+                "value": 0.05555555555555555
+              },
+              "enemyExposureEventsPerThrow": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 5,
+                "value": 2.5
+              },
+              "flashThrowsPerRound": {
+                "ci95": null,
+                "denominator": 36,
+                "numerator": 2,
+                "value": 0.05555555555555555
+              },
+              "friendlyExposureEventsPerThrow": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 1,
+                "value": 0.5
+              }
+            },
+            "T": {
+              "enemyExposingFraction": {
+                "ci95": null,
+                "denominator": 7,
+                "numerator": 5,
+                "value": 0.7142857142857143
+              },
+              "enemyExposingThrowsPerRound": {
+                "ci95": null,
+                "denominator": 36,
+                "numerator": 5,
+                "value": 0.1388888888888889
+              },
+              "enemyExposureEventsPerThrow": {
+                "ci95": null,
+                "denominator": 7,
+                "numerator": 9,
+                "value": 1.2857142857142858
+              },
+              "flashThrowsPerRound": {
+                "ci95": null,
+                "denominator": 36,
+                "numerator": 7,
+                "value": 0.19444444444444445
+              },
+              "friendlyExposureEventsPerThrow": {
+                "ci95": null,
+                "denominator": 7,
+                "numerator": 5,
+                "value": 0.7142857142857143
+              }
+            }
+          }
+        },
+        "bootstrapSamples": 2000,
+        "bootstrapSeed": 20261002,
+        "byMap": {
+          "Map1": {
+            "rounds": 17,
+            "series": 1,
+            "seriesWithPlayedMap": 1,
+            "sides": {
+              "CT": {
+                "enemyExposingFraction": {
+                  "ci95": null,
+                  "denominator": 0,
+                  "numerator": 0,
+                  "value": null
+                },
+                "enemyExposingThrowsPerRound": {
+                  "ci95": null,
+                  "denominator": 17,
+                  "numerator": 0,
+                  "value": 0.0
+                },
+                "enemyExposureEventsPerThrow": {
+                  "ci95": null,
+                  "denominator": 0,
+                  "numerator": 0,
+                  "value": null
+                },
+                "flashThrowsPerRound": {
+                  "ci95": null,
+                  "denominator": 17,
+                  "numerator": 0,
+                  "value": 0.0
+                },
+                "friendlyExposureEventsPerThrow": {
+                  "ci95": null,
+                  "denominator": 0,
+                  "numerator": 0,
+                  "value": null
+                }
+              },
+              "T": {
+                "enemyExposingFraction": {
+                  "ci95": null,
+                  "denominator": 5,
+                  "numerator": 3,
+                  "value": 0.6
+                },
+                "enemyExposingThrowsPerRound": {
+                  "ci95": null,
+                  "denominator": 17,
+                  "numerator": 3,
+                  "value": 0.17647058823529413
+                },
+                "enemyExposureEventsPerThrow": {
+                  "ci95": null,
+                  "denominator": 5,
+                  "numerator": 6,
+                  "value": 1.2
+                },
+                "flashThrowsPerRound": {
+                  "ci95": null,
+                  "denominator": 17,
+                  "numerator": 5,
+                  "value": 0.29411764705882354
+                },
+                "friendlyExposureEventsPerThrow": {
+                  "ci95": null,
+                  "denominator": 5,
+                  "numerator": 4,
+                  "value": 0.8
+                }
+              }
+            }
+          },
+          "Map2": {
+            "rounds": 19,
+            "series": 1,
+            "seriesWithPlayedMap": 1,
+            "sides": {
+              "CT": {
+                "enemyExposingFraction": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 2,
+                  "value": 1.0
+                },
+                "enemyExposingThrowsPerRound": {
+                  "ci95": null,
+                  "denominator": 19,
+                  "numerator": 2,
+                  "value": 0.10526315789473684
+                },
+                "enemyExposureEventsPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 5,
+                  "value": 2.5
+                },
+                "flashThrowsPerRound": {
+                  "ci95": null,
+                  "denominator": 19,
+                  "numerator": 2,
+                  "value": 0.10526315789473684
+                },
+                "friendlyExposureEventsPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 1,
+                  "value": 0.5
+                }
+              },
+              "T": {
+                "enemyExposingFraction": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 2,
+                  "value": 1.0
+                },
+                "enemyExposingThrowsPerRound": {
+                  "ci95": null,
+                  "denominator": 19,
+                  "numerator": 2,
+                  "value": 0.10526315789473684
+                },
+                "enemyExposureEventsPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 3,
+                  "value": 1.5
+                },
+                "flashThrowsPerRound": {
+                  "ci95": null,
+                  "denominator": 19,
+                  "numerator": 2,
+                  "value": 0.10526315789473684
+                },
+                "friendlyExposureEventsPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 1,
+                  "value": 0.5
+                }
+              }
+            }
+          }
+        },
+        "series": 1,
+        "unit": "Complete match or BO3 series",
+        "unplayedMapIds": [
+          "Map3",
+          "Map4",
+          "Map5",
+          "Map6",
+          "Map7"
+        ]
+      },
+      "signatureSha256": "1dd50f40c360e0f6fc0056e1f323ac284785e693d9f870b7ac513b95bdbe1714"
+    },
+    "map1-bo1": {
+      "metrics": {
+        "all": {
+          "rounds": 29,
+          "series": 1,
+          "seriesWithPlayedMap": 1,
+          "sides": {
+            "CT": {
+              "enemyExposingFraction": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 1,
+                "value": 0.5
+              },
+              "enemyExposingThrowsPerRound": {
+                "ci95": null,
+                "denominator": 29,
+                "numerator": 1,
+                "value": 0.034482758620689655
+              },
+              "enemyExposureEventsPerThrow": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 3,
+                "value": 1.5
+              },
+              "flashThrowsPerRound": {
+                "ci95": null,
+                "denominator": 29,
+                "numerator": 2,
+                "value": 0.06896551724137931
+              },
+              "friendlyExposureEventsPerThrow": {
+                "ci95": null,
+                "denominator": 2,
+                "numerator": 2,
+                "value": 1.0
+              }
+            },
+            "T": {
+              "enemyExposingFraction": {
+                "ci95": null,
+                "denominator": 7,
+                "numerator": 3,
+                "value": 0.42857142857142855
+              },
+              "enemyExposingThrowsPerRound": {
+                "ci95": null,
+                "denominator": 29,
+                "numerator": 3,
+                "value": 0.10344827586206896
+              },
+              "enemyExposureEventsPerThrow": {
+                "ci95": null,
+                "denominator": 7,
+                "numerator": 6,
+                "value": 0.8571428571428571
+              },
+              "flashThrowsPerRound": {
+                "ci95": null,
+                "denominator": 29,
+                "numerator": 7,
+                "value": 0.2413793103448276
+              },
+              "friendlyExposureEventsPerThrow": {
+                "ci95": null,
+                "denominator": 7,
+                "numerator": 8,
+                "value": 1.1428571428571428
+              }
+            }
+          }
+        },
+        "bootstrapSamples": 2000,
+        "bootstrapSeed": 20261002,
+        "byMap": {
+          "Map1": {
+            "rounds": 29,
+            "series": 1,
+            "seriesWithPlayedMap": 1,
+            "sides": {
+              "CT": {
+                "enemyExposingFraction": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 1,
+                  "value": 0.5
+                },
+                "enemyExposingThrowsPerRound": {
+                  "ci95": null,
+                  "denominator": 29,
+                  "numerator": 1,
+                  "value": 0.034482758620689655
+                },
+                "enemyExposureEventsPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 3,
+                  "value": 1.5
+                },
+                "flashThrowsPerRound": {
+                  "ci95": null,
+                  "denominator": 29,
+                  "numerator": 2,
+                  "value": 0.06896551724137931
+                },
+                "friendlyExposureEventsPerThrow": {
+                  "ci95": null,
+                  "denominator": 2,
+                  "numerator": 2,
+                  "value": 1.0
+                }
+              },
+              "T": {
+                "enemyExposingFraction": {
+                  "ci95": null,
+                  "denominator": 7,
+                  "numerator": 3,
+                  "value": 0.42857142857142855
+                },
+                "enemyExposingThrowsPerRound": {
+                  "ci95": null,
+                  "denominator": 29,
+                  "numerator": 3,
+                  "value": 0.10344827586206896
+                },
+                "enemyExposureEventsPerThrow": {
+                  "ci95": null,
+                  "denominator": 7,
+                  "numerator": 6,
+                  "value": 0.8571428571428571
+                },
+                "flashThrowsPerRound": {
+                  "ci95": null,
+                  "denominator": 29,
+                  "numerator": 7,
+                  "value": 0.2413793103448276
+                },
+                "friendlyExposureEventsPerThrow": {
+                  "ci95": null,
+                  "denominator": 7,
+                  "numerator": 8,
+                  "value": 1.1428571428571428
+                }
+              }
+            }
+          }
+        },
+        "series": 1,
+        "unit": "Complete match or BO3 series",
+        "unplayedMapIds": [
+          "Map2",
+          "Map3",
+          "Map4",
+          "Map5",
+          "Map6",
+          "Map7"
+        ]
+      },
+      "signatureSha256": "c1b52064de856ba4e1a0697d883e0a4989cff83cdc97a9554d09cbdf57927fe1"
+    }
+  },
+  "controlManifestSha256": "3e2994c90e09ea0d46eb3263b00cecbdf2b955f505dce3a92bfa7ec1af967b28",
+  "controlReportSha256": "9570bca091daf1e86ff330bdf10cbd463cdc290452f213143ac31a6d27bba023",
+  "reportSourceSha256": "f4b785512c895a7f243bd868f22a60ec60b552f92a45ae678e40949661532688",
+  "runtimeManifestSha256": "a22c130286bb301424556ef375e39225c62b7586f0c52807ef33357165285257",
+  "schemaVersion": 1
+}

@@ -785,6 +785,15 @@ an improvement, so the candidate failed its two-map gate and the templates
 were rolled back. No validation or confirmation was run, and no §4 checkbox
 is closed by this rejected candidate.
 
+**Survivor-equipment control completed 2026-10-02:** a [read-only physical
+inventory replay](../../data/calibration/2026-09-29-gate4/EQUIPMENT-REPORT.md)
+reconciled every player in all 3,700 frozen control series against the
+independent survival export and preserved exact event hashes. It closes the
+untreated-control survivor-equipment measurement gap. Armor at impact,
+effective smoke occlusion, distinct useful flash throws and dynamic
+visibility/coverage still need verified observers. No §4 acceptance checkbox
+is closed by this measurement alone.
+
 The earlier measurement passes are complete, but **F7/G3/H5 distribution acceptance
 was not achieved**. Read `BALANCE.md`, the pre-J acceptance report and the J-09 pilot
 before designing new experiments; retain their adverse/null findings.

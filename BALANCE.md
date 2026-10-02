@@ -619,3 +619,15 @@ most conditional no-six explosions still ended after all initially living
 CTs died. This distinguishes an action-selection change from reaching the
 bomb alive; it does not identify the route, contact or fight mechanism.
 No C1 parameter is promoted, and Gate 4 remains open.
+
+## 2026-10-02 — Physical survivor equipment measured in untreated control
+
+The [read-only end-round observer](data/calibration/2026-09-29-gate4/EQUIPMENT-REPORT.md)
+replayed all 3,700 frozen control series with exact event hashes, zero aborts
+and per-player survivor counts matching the independent event reducer. Map5
+CTs survive 7,537/56,900 player-rounds (13.25%) versus Ts 30,347/56,900
+(53.33%); only 787/7,537 surviving CTs retain armor (10.44%), while
+6,577/7,537 retain a rifle/sniper-category primary (87.26%). This records
+physical inventory at round end. It does not explain Map5 attrition or
+measure armor at impact, utility effectiveness, visibility or coverage.
+No balance parameter is promoted; Gate 4 remains open.

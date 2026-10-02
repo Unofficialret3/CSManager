@@ -63,6 +63,14 @@ next Map5 trace study must distinguish CT deaths during entry, lost site
 fights, fuse timing and map/plan effects before a buy or retake parameter is
 promoted.
 
+The separate [physical survivor-equipment replay](EQUIPMENT-REPORT.md)
+confirms the end-round imbalance in all 500 Map5 BO1s: CTs survive
+7,537/56,900 player-rounds (13.25%) versus T 30,347/56,900 (53.33%).
+Only 787/7,537 surviving CTs retain armor (10.44%), although 6,577/7,537
+retain a rifle/sniper-category primary (87.26%). This is a survivor
+inventory observation, not armor at impact or evidence that one equipment
+choice caused the sparse defuses.
+
 An exploratory exact-join of the **first 20 Map5 control matches** (423
 planted rounds) finds 315 bomb explosions after at least one CT was observed
 within six cells post-plant, versus 34 explosions classified as early

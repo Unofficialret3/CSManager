@@ -1,5 +1,7 @@
 """Verify all frozen Gate 4 equipment replays and summarize survivor gear."""
 import argparse
+import csv
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -20,6 +22,19 @@ def sha256(path):
         for chunk in iter(lambda: stream.read(1024 * 1024), b''):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def verify_survivor_counts(sidecar, players_csv):
+    """Reconcile physical alive rows to frozen per-player series statistics."""
+    observed = {player: 0 for player in range(1, 11)}
+    with gzip.open(sidecar, 'rt', encoding='utf-8') as stream:
+        for line in stream:
+            row = json.loads(line)
+            observed[row['player']] += int(row['alive'])
+    with Path(players_csv).open(newline='', encoding='utf-8') as stream:
+        expected = {int(row['player']): int(row['survived']) for row in csv.DictReader(stream)}
+    if observed != expected:
+        raise ValueError(f'Physical survivor counts differ from verified series statistics: {sidecar}')
 
 
 def main():
@@ -59,6 +74,7 @@ def main():
                     record['sidecarSha256'] != sha256(sidecar):
                 raise ValueError(f'Event or sidecar drift: {name} {index}')
             facts = measure_equipment_series(sidecar, series / 'round-loadouts.json')
+            verify_survivor_counts(sidecar, series / 'players.csv')
             if len(facts['rounds']) != record['rounds']:
                 raise ValueError(f'Round-count drift: {name} {index}')
             measured.append(facts)

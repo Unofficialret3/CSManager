@@ -13,7 +13,9 @@ For every one of the 3,700 declared series, require the same seed and exact
 canonical event hash as the frozen control signature, zero aborts, the
 original `data/**/*.json` fingerprint, one group of ten ordered rows for
 each independently exported round-loadout context, and a SHA-256 digest of
-the gzip sidecar. A missing or orphan sidecar fails closed. The unit for
+the gzip sidecar. The final report also reconciles each player's count of
+physical alive rows with the frozen, independently checked `players.csv`
+survival total. A missing or orphan sidecar fails closed. The unit for
 uncertainty remains the complete match or BO3 series; any later summary
 must resample those units, not individual player-rounds. This observer does
 not measure armor *at impact*, visibility, utility effectiveness or whether
@@ -27,6 +29,8 @@ while the round runs and reads physical gear before calling the session
 again for the next decision. Repeated pilots now match exact control event
 hashes and capture 29/29 Map1 BO1 rounds and 53/53 active BO3 rounds, with
 ten sorted player rows per round and nonnegative physical quantities. The
+BO3's 159 physical survivor rows also equal the independent event reducer's
+159 survivors, round by round. The
 failed pilot outputs remain disposable `/tmp` artifacts and are excluded
 from evidence. The full campaign uses
 [`capture-equipment.py`](capture-equipment.py) and

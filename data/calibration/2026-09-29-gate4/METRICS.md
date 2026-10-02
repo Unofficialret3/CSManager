@@ -130,3 +130,27 @@ descriptive outcome strata, not causal effects. The no-six denominator is
 explosions with at least two CTs alive at plant, matching the original
 control. Death samples cannot count as within-six approach. All pointwise
 intervals resample complete matches with a fixed analysis seed.
+
+## Separate physical survivor-equipment observer
+
+The [end-round capture protocol](../../../docs/j/gate4-equipment/PROTOCOL.md)
+adds one physical `Loadout` row per player at each completed round's final
+tick. It is a separate exact-hash replay of the frozen control and does not
+rewrite the match-only round facts' `survivorEquipment: null`. The
+[verified full-control report](EQUIPMENT-REPORT.md) and [machine report](EQUIPMENT-REPORT.json.txt)
+now give physical survivor equipment by map, side and post-buy armored-rifle
+stratum. `survivalRate` uses five player-rounds per side per round;
+`armoredGivenSurvival`, `rifleSniperGivenSurvival` and
+`kitGivenSurvival` divide by living players at round end. Remaining armor
+units, smoke and flash counts are also divided by living players; a zero
+survivor denominator is `null`, never zero. Primary weapon category joins to
+the independently exported post-buy snapshot only after verifying the
+physical primary ID is unchanged. Every sidecar's event hash, round groups,
+SHA-256 and per-player survival totals are checked against frozen control
+evidence. All intervals resample complete matches or BO3 series with analysis
+seed `20261001` and 2,000 draws.
+
+This observer measures inventory at round end, not armor at impact or the
+causal value of a saved item. Remaining grenades are not effective utility.
+The match-only output's `armorAtImpact`, `effectiveSmokeOcclusion` and
+`distinctUsefulFlashThrows` continue to be unavailable.

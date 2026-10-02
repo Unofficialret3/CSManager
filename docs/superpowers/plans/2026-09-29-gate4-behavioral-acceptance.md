@@ -80,7 +80,7 @@
 
 **Interfaces:** Candidate card names one mechanism, exact changed inputs, primary metric, 5-percentage-point rate and 5-second timing nonregression margins, training/validation/confirmation seeds and rollback criterion before any treatment output.
 
-- [ ] Repeat J-equipment attribute, role, IGL and utility sweeps; separate Composure from Consistency and preserve adverse contexts.
+- [ ] Repeat J-equipment attribute, role, IGL and utility sweeps; separate Composure from Consistency and preserve adverse contexts. The 2026-10-02 [input/replay pilot](../../../data/calibration/2026-09-29-gate4/SWEEP-PILOT.md) establishes one-axis full-match execution; full curves and controlled-pressure/style comparisons remain open.
 - [ ] Root-cause buy recovery, retake non-approach, opening visibility and sparse defuses with event/spatial traces; reject changes justified solely by aggregate win rate.
 - [ ] For each candidate, write a failing mechanism test, make the smallest authorized change, run paired training and independent validation, then either reject or freeze it for held-out confirmation.
 - [ ] Retain every candidate, interval and rejection in `BALANCE.md`; any later policy change invalidates its old confirmation.

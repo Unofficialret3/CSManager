@@ -33,3 +33,6 @@ report are pending. Effective utility, exposed stopping and bomb coverage
 remain separate gaps.
 
 No §4 checkbox is closed by the control pipeline alone. A final decision requires either the declared evidence to pass or an explicit owner revision of the relevant scope or Definition of Done.
+
+
+The [complete impact report](IMPACT-REPORT.md) now retains exact armor-at-impact and firearm opening visibility/support for all 3,700 untouched control series, including separate BO3 map/side cells. Earlier match-only null fields remain historical; this separate verified observer supplies these population measurements. Dynamic useful utility and bomb coverage remain open.

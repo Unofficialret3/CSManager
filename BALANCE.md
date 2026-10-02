@@ -650,3 +650,6 @@ effect or professional-policy fit. The [C2 card](data/calibration/2026-09-29-gat
 predeclares CT package reservation, fresh three-stage seed blocks, survival/defuse
 primary gates and all-map nonregression. Current policy is unchanged; C2 has no
 accepted treatment or confirmation outcome.
+
+
+Gate 4 impact measurement update (2026-10-02): [complete report](data/calibration/2026-09-29-gate4/IMPACT-REPORT.md) retains all 3,700 exact control replays with pre-impact armor and firearm opening visibility/support. No policy or frozen CS2/map evidence changed. This resolves those control measurement gaps; useful utility/coverage and behavioral acceptance remain open.

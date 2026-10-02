@@ -165,3 +165,6 @@ This observer measures inventory at round end, not armor at impact or the
 causal value of a saved item. Remaining grenades are not effective utility.
 The match-only output's `armorAtImpact`, `effectiveSmokeOcclusion` and
 `distinctUsefulFlashThrows` continue to be unavailable.
+
+
+The [complete impact report](IMPACT-REPORT.md) now retains exact armor-at-impact and firearm opening visibility/support for all 3,700 untouched control series, including separate BO3 map/side cells. Earlier match-only null fields remain historical; this separate verified observer supplies these population measurements. Dynamic useful utility and bomb coverage remain open.

@@ -976,3 +976,6 @@ Historical selection-change verification only (not verification of the new scope
 configuration's seven file references and packaged resource names were checked.
 No active-map loader, connectivity, tactics or gameplay checks were run. The earlier
 888-test/20-series evidence remains evidence for its recorded diagnostic inputs.
+
+
+Gate 4 impact measurement update (2026-10-02): the [complete report](../../data/calibration/2026-09-29-gate4/IMPACT-REPORT.md) verifies pre-impact armor and firearm opening visibility/support on all 3,700 exact control replays. Earlier open observer statements are superseded for these measurements only. No §4 acceptance checkbox closes; dynamic useful utility/coverage and behavioral acceptance remain open.

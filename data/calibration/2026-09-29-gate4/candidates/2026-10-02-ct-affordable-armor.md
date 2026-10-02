@@ -1,6 +1,6 @@
 # Candidate C2 — preserve an affordable CT rifle/armor package
 
-**Status: proposed; complete untreated-control budget exposure retained, no treatment output or promotion.** Gate 4's survivor-equipment
+**Status: isolated implementation tested; fresh paired Map5 training underway; no treatment estimates inspected or promotion.** Gate 4's survivor-equipment
 and post-loss reports show low CT armor support in adverse Map5 contexts. A concrete
 frozen trace is Map5 seed 4204104000, round 1, player 6: cash $4,200; first self-paid
 rifle purchase AUG $3,300; $900 remaining; post-buy armor zero. The active catalog
@@ -33,7 +33,7 @@ C2 changes only the ordinary CT rifle choice in FULL/FORCE construction:
   armor arithmetic, rewards, timing, maps, templates, all AI weights and RNG behavior.
   Do not add a cheap-armor fallback as a second coupled intervention.
 
-This explicitly trades rifle firepower/upgrade choice for protection. Higher armor
+This changes rifle/upgrade choice together with protection; weapon price does not establish firepower ordering, so this is not an isolated armor effect. Higher armor
 coverage alone cannot establish tactical improvement. Implement in an isolated
 candidate workspace or retain a reviewed patch until the fresh baseline is frozen;
 the accepted current policy stays unchanged unless all promotion gates pass.

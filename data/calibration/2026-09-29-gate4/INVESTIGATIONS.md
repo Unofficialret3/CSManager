@@ -187,3 +187,6 @@ causal explanation of CT deaths or defuses. C2 reserves affordable armor only fo
 otherwise unarmored ordinary CT rifle choices; its [card](candidates/2026-10-02-ct-affordable-armor.md)
 requires fresh paired survival/defuse gains and all-map nonregression. No C2 outcome
 is available.
+
+
+The [complete impact report](IMPACT-REPORT.md) now retains exact armor-at-impact and firearm opening visibility/support for all 3,700 untouched control series, including separate BO3 map/side cells. Earlier match-only null fields remain historical; this separate verified observer supplies these population measurements. Dynamic useful utility and bomb coverage remain open.

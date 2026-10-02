@@ -1,0 +1,35 @@
+{
+  "acceptedPolicyChanged": false,
+  "baselineCommit": "bac63f7",
+  "candidateCardSha256": "0dfd145d2473d729da1d1f1de3f14994066bd62ed7f1206c57d505b20ff066b3",
+  "candidateCommit": "11c8e6c",
+  "javaValidation": {
+    "errors": 0,
+    "failures": 0,
+    "javadocExistingWarnings": 76,
+    "skips": 0,
+    "tests": 1186
+  },
+  "patchSha256": "3f538a24a722e99d397030e4f9ae90219889f8f5933ce14186f454c49fa104dd",
+  "plannerSourceSha256": {
+    "baseline": "b88d8ca7b1de01e63bba538d7bc71d3b3e4d10cb2382a441884786cb3e1217d4",
+    "candidate": "1492fba564fa73a4ef247bc2999f66926690e1eac444b03c3996915f2d635b97"
+  },
+  "review": "Source/fixtures and target reducer independently reviewed: no remaining findings. Full completed-pair results not yet available.",
+  "runtimeDelta": {
+    "batch-0.1.0.jar": {
+      "baselineJarSha256": "419d9ce9912f0c0eb05d4c59abed27980920435e59e4a021dda5e748bde28576",
+      "candidateJarSha256": "419d9ce9912f0c0eb05d4c59abed27980920435e59e4a021dda5e748bde28576",
+      "changedClassOrJsonEntries": []
+    },
+    "engine-0.1.0.jar": {
+      "baselineJarSha256": "55734f7b346dabfe76c454de39701f0f899690c219923590d9a22bb5a4647971",
+      "candidateJarSha256": "6fb1bdc7cecb2f15790ed7efcd125fe8d6c880ca1f777c1b3d8bb3995e823248",
+      "changedClassOrJsonEntries": [
+        "io/github/unofficialret3/cssim/engine/economy/BuyPlanner.class"
+      ]
+    }
+  },
+  "schemaVersion": 1,
+  "targetReducerTests": 5
+}

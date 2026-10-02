@@ -1,0 +1,133 @@
+diff --git a/engine/src/main/java/io/github/unofficialret3/cssim/engine/economy/BuyPlanner.java b/engine/src/main/java/io/github/unofficialret3/cssim/engine/economy/BuyPlanner.java
+index 20c4679..79542e5 100644
+--- a/engine/src/main/java/io/github/unofficialret3/cssim/engine/economy/BuyPlanner.java
++++ b/engine/src/main/java/io/github/unofficialret3/cssim/engine/economy/BuyPlanner.java
+@@ -185,14 +185,29 @@ public final class BuyPlanner {
+             Loadout old = ledger.account(id).loadout();
+             boolean sniperHandled = sniperPriority.isPresent() && sniperPriority.get().equals(id)
+                     && trySniperPriority(items, remaining, ledger, weapons, side, id, old);
++            String armorReason = "weapon tier";
+             if (!sniperHandled) {
+-                bestAffordable(weapons, tiers, side, remaining.get(id), old).ifPresent(w -> {
++                int budget = remaining.get(id);
++                int armorCost = plannedArmorCost(old, equipment);
++                var ordinary = bestAffordable(weapons, tiers, side, budget, old);
++                // C2 reserves protection only for an otherwise affordable zero-armor CT
++                // rifle package. A carried rifle is retained if no alternative fits.
++                boolean reserveArmor = side == Side.CT && old.armor() == 0
++                        && ordinary.isPresent() && ordinary.orElseThrow().category() == WeaponCategory.RIFLE
++                        && budget - ordinary.orElseThrow().price() < armorCost
++                        && budget >= cheapestPrice(weapons, WeaponCategory.RIFLE, side) + armorCost;
++                var chosen = reserveArmor
++                        ? bestAffordable(weapons, WeaponCategory.RIFLE, side, budget - armorCost, old.primary())
++                        : ordinary;
++                String reason = reserveArmor ? "CT rifle and armor package" : "weapon tier";
++                armorReason = reason;
++                chosen.ifPresent(w -> {
+                     items.add(new LineItem(new Purchase(id, id, Purchase.Kind.WEAPON, w.id()),
+-                            "weapon tier: best affordable " + w.category() + " (" + w.id() + ")"));
++                            reason + ": best affordable " + w.category() + " (" + w.id() + ")"));
+                     remaining.merge(id, -w.price(), Integer::sum);
+                 });
+             }
+-            buyArmor(items, remaining, id, old, equipment, "weapon tier");
++            buyArmor(items, remaining, id, old, equipment, armorReason);
+             if (buyKit && side == Side.CT && !old.kit() && remaining.get(id) >= equipment.kit()) {
+                 items.add(new LineItem(new Purchase(id, id, Purchase.Kind.KIT, ""), "kit priority: affordable CT kit"));
+                 remaining.merge(id, -equipment.kit(), Integer::sum);
+diff --git a/engine/src/test/java/io/github/unofficialret3/cssim/engine/economy/BuyPlannerTest.java b/engine/src/test/java/io/github/unofficialret3/cssim/engine/economy/BuyPlannerTest.java
+index 4a91cf0..0b088f9 100644
+--- a/engine/src/test/java/io/github/unofficialret3/cssim/engine/economy/BuyPlannerTest.java
++++ b/engine/src/test/java/io/github/unofficialret3/cssim/engine/economy/BuyPlannerTest.java
+@@ -170,4 +170,91 @@ class BuyPlannerTest {
+         assertTrue(gift.reason().contains("team gift"));
+         assertLedgerLegal(state, A, recommendation);
+     }
++    @Test void ctRifleChoicePreservesAnAffordableArmorPackage() throws Exception {
++        var state = start(4200);
++        var recommendation = BuyPlanner.plan(policy(), rules(4200), state, B, Map.of(), IglProfile.NEUTRAL);
++        assertEquals(BuyPlanner.Mode.FULL, recommendation.mode());
++        var bought = live(state, Map.of(A, List.of(), B, recommendation.purchases()));
++        for (var id : TB.players()) {
++            var gear = bought.account(id).loadout();
++            assertEquals(100, gear.armor(), "A legal rifle/armor package was affordable");
++            assertTrue(gear.helmet());
++            assertEquals(WeaponCategory.RIFLE, weapons().require(gear.primary()).category());
++        }
++        assertTrue(recommendation.items().stream().anyMatch(i -> i.reason().contains("armor package")));
++    }
++
++    @Test void ctInsufficientPackageAndTChoicesRetainWeaponPriority() throws Exception {
++        var state = start(2900);
++        var a = BuyPlanner.plan(policy(), rules(2900), state, A, Map.of(), IglProfile.NEUTRAL);
++        var b = BuyPlanner.plan(policy(), rules(2900), state, B, Map.of(), IglProfile.NEUTRAL);
++        var bought = live(state, Map.of(A, a.purchases(), B, b.purchases()));
++        for (var id : TA.players()) {
++            assertEquals("ak_47", bought.account(id).loadout().primary());
++            assertEquals(0, bought.account(id).loadout().armor());
++        }
++        for (var id : TB.players()) {
++            assertEquals("m4a1_s", bought.account(id).loadout().primary());
++            assertEquals(0, bought.account(id).loadout().armor());
++        }
++    }
++
++    @Test void ctAlreadyAffordableRifleArmorAndSniperPriorityRemain() throws Exception {
++        var state = start(6000);
++        var ordinary = BuyPlanner.plan(policy(), rules(6000), state, B, Map.of(), IglProfile.NEUTRAL);
++        var ordinaryBought = live(state, Map.of(A, List.of(), B, ordinary.purchases()));
++        assertEquals("aug", ordinaryBought.account(p(5)).loadout().primary());
++        assertEquals(100, ordinaryBought.account(p(5)).loadout().armor());
++        var sniper = BuyPlanner.plan(policy(), rules(6000), state, B, awper(5), IglProfile.NEUTRAL);
++        var sniperBought = live(state, Map.of(A, List.of(), B, sniper.purchases()));
++        assertEquals(WeaponCategory.SNIPER, weapons().require(sniperBought.account(p(5)).loadout().primary()).category());
++        assertEquals(100, sniperBought.account(p(5)).loadout().armor());
++    }
++
++    /** A planted-bomb loss can retain CT equipment, unlike a CT elimination fixture. */
++    private static RoundEconomyFacts survivedExplosion() {
++        return new RoundEconomyFacts(new RoundOutcome(Side.T, RoundEndReason.BOMB_EXPLODED),
++                List.of(), Optional.of(p(0)), Optional.empty(), ids(0, 10));
++    }
++
++    @Test void ctReserveKeepsCarriedRifleWhenNoAlternativeFits() throws Exception {
++        var state = start(3700);
++        var requests = TB.players().stream().map(id -> gun(id.value(), id.value(), "famas")).toList();
++        var previous = live(state, Map.of(A, List.of(), B, requests));
++        var settled = previous.settle(previous.context(), survivedExplosion());
++        var next = nextRound(settled, unchangedCarry(settled));
++        assertEquals(3650, next.account(p(5)).money());
++        var recommendation = BuyPlanner.plan(policy(), rules(3700), next, B, Map.of(), IglProfile.NEUTRAL);
++        var bought = live(next, Map.of(A, List.of(), B, recommendation.purchases()));
++        for (var id : TB.players()) {
++            assertEquals("famas", bought.account(id).loadout().primary());
++            assertEquals(100, bought.account(id).loadout().armor());
++        }
++    }
++
++    @Test void ctPositiveArmorDoesNotChangeRifleUpgradeToRefillInstead() throws Exception {
++        var state = start(4150);
++        var requests = new ArrayList<Purchase>();
++        for (var id : TB.players()) {
++            requests.add(gun(id.value(), id.value(), "famas"));
++            requests.add(item(id.value(), Purchase.Kind.HELMET));
++        }
++        var previous = live(state, Map.of(A, List.of(), B, requests));
++        var settled = previous.settle(previous.context(), survivedExplosion());
++        var carry = unchangedCarry(settled);
++        for (var id : TB.players()) {
++            var old = carry.get(id);
++            carry.put(id, new Loadout(old.primary(), old.secondary(), 50, old.helmet(),
++                    old.kit(), old.smokes(), old.flashes()));
++        }
++        var next = nextRound(settled, carry);
++        assertEquals(3100, next.account(p(5)).money());
++        var recommendation = BuyPlanner.plan(policy(), rules(4150), next, B, Map.of(), IglProfile.NEUTRAL);
++        var bought = live(next, Map.of(A, List.of(), B, recommendation.purchases()));
++        for (var id : TB.players()) {
++            assertEquals("m4a1_s", bought.account(id).loadout().primary());
++            assertEquals(50, bought.account(id).loadout().armor());
++        }
++    }
++
+ }

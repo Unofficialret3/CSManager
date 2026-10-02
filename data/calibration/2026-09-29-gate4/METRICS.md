@@ -131,6 +131,17 @@ explosions with at least two CTs alive at plant, matching the original
 control. Death samples cannot count as within-six approach. All pointwise
 intervals resample complete matches with a fixed analysis seed.
 
+## Post-loss buy-state subdivision
+
+The [post-loss buy-state protocol](../../../docs/j/gate4-loss/PROTOCOL.md)
+adds an observational subdivision of `lossRecoveryRate`, reported in
+[POST-LOSS-REPORT.md](POST-LOSS-REPORT.md). It identifies the previous
+loser by persistent team identity, joins that team's next-round side and
+post-buy equipment, and resets at each new map. Its 0–1 versus 2–5
+armored-rifle counts cover only that five-player team. All eligible and
+recovered totals reconcile to the original control report. Intervals
+resample complete series, retaining units with empty cells.
+
 ## Separate physical survivor-equipment observer
 
 The [end-round capture protocol](../../../docs/j/gate4-equipment/PROTOCOL.md)

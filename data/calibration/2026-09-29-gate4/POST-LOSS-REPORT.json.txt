@@ -1,0 +1,419 @@
+{
+  "arms": {
+    "active-bo3": {
+      "bootstrapSamples": 2000,
+      "cells": {
+        "CT-gear-0-1": {
+          "ci95": [
+            0.5150806640168343,
+            0.5452974574179215
+          ],
+          "eligible": 4186,
+          "meanArmoredRiflePlayers": 0.027472527472527472,
+          "meanSpend": 10473.375537505972,
+          "rate": 0.5305781175346392,
+          "recovered": 2221
+        },
+        "CT-gear-2-5": {
+          "ci95": [
+            0.5506607929515418,
+            0.6712328767123288
+          ],
+          "eligible": 220,
+          "meanArmoredRiflePlayers": 4.777272727272727,
+          "meanSpend": 25295.68181818182,
+          "rate": 0.6136363636363636,
+          "recovered": 135
+        },
+        "T-gear-0-1": {
+          "ci95": [
+            0.34213421342134215,
+            0.36980883322346736
+          ],
+          "eligible": 4535,
+          "meanArmoredRiflePlayers": 0.20418963616317531,
+          "meanSpend": 12644.476295479602,
+          "rate": 0.35611907386990077,
+          "recovered": 1615
+        },
+        "T-gear-2-5": {
+          "ci95": [
+            0.31186752529898804,
+            0.3532879818594104
+          ],
+          "eligible": 2047,
+          "meanArmoredRiflePlayers": 3.993649242794333,
+          "meanSpend": 19130.214948705423,
+          "rate": 0.3326819736199316,
+          "recovered": 681
+        }
+      },
+      "series": 200,
+      "unit": "complete match or BO3 series"
+    },
+    "map1-bo1": {
+      "bootstrapSamples": 2000,
+      "cells": {
+        "CT-gear-0-1": {
+          "ci95": [
+            0.48462145110410093,
+            0.5116653258246179
+          ],
+          "eligible": 5037,
+          "meanArmoredRiflePlayers": 0.02600754417311892,
+          "meanSpend": 10972.483621203097,
+          "rate": 0.49751836410561845,
+          "recovered": 2506
+        },
+        "CT-gear-2-5": {
+          "ci95": [
+            0.5211267605633803,
+            0.6325757575757576
+          ],
+          "eligible": 284,
+          "meanArmoredRiflePlayers": 4.859154929577465,
+          "meanSpend": 25482.394366197183,
+          "rate": 0.5774647887323944,
+          "recovered": 164
+        },
+        "T-gear-0-1": {
+          "ci95": [
+            0.44250331711632024,
+            0.47366081351411427
+          ],
+          "eligible": 4523,
+          "meanArmoredRiflePlayers": 0.1686933451249171,
+          "meanSpend": 12119.19080256467,
+          "rate": 0.4581030289630776,
+          "recovered": 2072
+        },
+        "T-gear-2-5": {
+          "ci95": [
+            0.41304347826086957,
+            0.46244477172312226
+          ],
+          "eligible": 1311,
+          "meanArmoredRiflePlayers": 3.833714721586575,
+          "meanSpend": 18609.000762776508,
+          "rate": 0.43783371472158655,
+          "recovered": 574
+        }
+      },
+      "series": 500,
+      "unit": "complete match or BO3 series"
+    },
+    "map2-bo1": {
+      "bootstrapSamples": 2000,
+      "cells": {
+        "CT-gear-0-1": {
+          "ci95": [
+            0.5182553295760843,
+            0.5489212242849975
+          ],
+          "eligible": 4018,
+          "meanArmoredRiflePlayers": 0.029118964659034345,
+          "meanSpend": 10459.656545545047,
+          "rate": 0.5331010452961672,
+          "recovered": 2142
+        },
+        "CT-gear-2-5": {
+          "ci95": [
+            0.5077720207253886,
+            0.6439024390243903
+          ],
+          "eligible": 207,
+          "meanArmoredRiflePlayers": 4.8019323671497585,
+          "meanSpend": 25357.004830917875,
+          "rate": 0.5748792270531401,
+          "recovered": 119
+        },
+        "T-gear-0-1": {
+          "ci95": [
+            0.32522407170294493,
+            0.35324563295233985
+          ],
+          "eligible": 4656,
+          "meanArmoredRiflePlayers": 0.19179553264604812,
+          "meanSpend": 12627.867268041236,
+          "rate": 0.3393470790378007,
+          "recovered": 1580
+        },
+        "T-gear-2-5": {
+          "ci95": [
+            0.3322751322751323,
+            0.37885714285714284
+          ],
+          "eligible": 1819,
+          "meanArmoredRiflePlayers": 3.8499175371083014,
+          "meanSpend": 19023.88675096207,
+          "rate": 0.35514018691588783,
+          "recovered": 646
+        }
+      },
+      "series": 500,
+      "unit": "complete match or BO3 series"
+    },
+    "map3-bo1": {
+      "bootstrapSamples": 2000,
+      "cells": {
+        "CT-gear-0-1": {
+          "ci95": [
+            0.6670639650377433,
+            0.7026182102383743
+          ],
+          "eligible": 2521,
+          "meanArmoredRiflePlayers": 0.035303451011503374,
+          "meanSpend": 8996.251487504958,
+          "rate": 0.685442284807616,
+          "recovered": 1728
+        },
+        "CT-gear-2-5": {
+          "ci95": [
+            0.7336448598130841,
+            0.8321917808219178
+          ],
+          "eligible": 227,
+          "meanArmoredRiflePlayers": 4.766519823788546,
+          "meanSpend": 25230.176211453745,
+          "rate": 0.7841409691629956,
+          "recovered": 178
+        },
+        "T-gear-0-1": {
+          "ci95": [
+            0.1857075693464974,
+            0.21122424816481175
+          ],
+          "eligible": 4172,
+          "meanArmoredRiflePlayers": 0.27277085330776607,
+          "meanSpend": 13740.100671140939,
+          "rate": 0.19822627037392138,
+          "recovered": 827
+        },
+        "T-gear-2-5": {
+          "ci95": [
+            0.1989632189582819,
+            0.22493157501866134
+          ],
+          "eligible": 4109,
+          "meanArmoredRiflePlayers": 4.313944998783159,
+          "meanSpend": 19725.371136529568,
+          "rate": 0.21148697980043807,
+          "recovered": 869
+        }
+      },
+      "series": 500,
+      "unit": "complete match or BO3 series"
+    },
+    "map4-bo1": {
+      "bootstrapSamples": 2000,
+      "cells": {
+        "CT-gear-0-1": {
+          "ci95": [
+            0.6164519326065411,
+            0.6489290495314591
+          ],
+          "eligible": 3041,
+          "meanArmoredRiflePlayers": 0.009536336731338375,
+          "meanSpend": 9103.995396251234,
+          "rate": 0.632357777047024,
+          "recovered": 1923
+        },
+        "CT-gear-2-5": {
+          "ci95": [
+            0.6355555555555555,
+            0.76
+          ],
+          "eligible": 222,
+          "meanArmoredRiflePlayers": 4.905405405405405,
+          "meanSpend": 25658.558558558558,
+          "rate": 0.6936936936936937,
+          "recovered": 154
+        },
+        "T-gear-0-1": {
+          "ci95": [
+            0.2555725710396461,
+            0.2785380218257405
+          ],
+          "eligible": 5828,
+          "meanArmoredRiflePlayers": 0.20984900480439259,
+          "meanSpend": 13134.763212079615,
+          "rate": 0.26664378860672616,
+          "recovered": 1554
+        },
+        "T-gear-2-5": {
+          "ci95": [
+            0.24352331606217617,
+            0.28863936591809775
+          ],
+          "eligible": 1537,
+          "meanArmoredRiflePlayers": 4.035133376707872,
+          "meanSpend": 19774.918672739102,
+          "rate": 0.2654521795705921,
+          "recovered": 408
+        }
+      },
+      "series": 500,
+      "unit": "complete match or BO3 series"
+    },
+    "map5-bo1": {
+      "bootstrapSamples": 2000,
+      "cells": {
+        "CT-gear-0-1": {
+          "ci95": [
+            0.23228652997664156,
+            0.251482018179423
+          ],
+          "eligible": 7621,
+          "meanArmoredRiflePlayers": 0.01745177798189214,
+          "meanSpend": 14174.353759349167,
+          "rate": 0.24183178060621965,
+          "recovered": 1843
+        },
+        "CT-gear-2-5": {
+          "ci95": [
+            0.259946949602122,
+            0.3644067796610169
+          ],
+          "eligible": 353,
+          "meanArmoredRiflePlayers": 4.796033994334278,
+          "meanSpend": 25471.813031161473,
+          "rate": 0.311614730878187,
+          "recovered": 110
+        },
+        "T-gear-0-1": {
+          "ci95": [
+            0.7085574572127139,
+            0.7457539886773031
+          ],
+          "eligible": 2012,
+          "meanArmoredRiflePlayers": 0.20924453280318092,
+          "meanSpend": 10301.739562624254,
+          "rate": 0.7271371769383698,
+          "recovered": 1463
+        },
+        "T-gear-2-5": {
+          "ci95": [
+            0.6798196166854565,
+            0.7394957983193278
+          ],
+          "eligible": 894,
+          "meanArmoredRiflePlayers": 3.3467561521252795,
+          "meanSpend": 16916.5548098434,
+          "rate": 0.7102908277404921,
+          "recovered": 635
+        }
+      },
+      "series": 500,
+      "unit": "complete match or BO3 series"
+    },
+    "map6-bo1": {
+      "bootstrapSamples": 2000,
+      "cells": {
+        "CT-gear-0-1": {
+          "ci95": [
+            0.5069222577209798,
+            0.5363616510155056
+          ],
+          "eligible": 4636,
+          "meanArmoredRiflePlayers": 0.008628127696289905,
+          "meanSpend": 10544.63977566868,
+          "rate": 0.520923209663503,
+          "recovered": 2415
+        },
+        "CT-gear-2-5": {
+          "ci95": [
+            0.4982078853046595,
+            0.6098901098901099
+          ],
+          "eligible": 291,
+          "meanArmoredRiflePlayers": 4.783505154639175,
+          "meanSpend": 25478.694158075603,
+          "rate": 0.5567010309278351,
+          "recovered": 162
+        },
+        "T-gear-0-1": {
+          "ci95": [
+            0.4113460756405043,
+            0.4394151812537553
+          ],
+          "eligible": 4973,
+          "meanArmoredRiflePlayers": 0.18721093907098332,
+          "meanSpend": 11162.648300824452,
+          "rate": 0.42569877337623163,
+          "recovered": 2117
+        },
+        "T-gear-2-5": {
+          "ci95": [
+            0.4247460757156048,
+            0.4856860809476802
+          ],
+          "eligible": 1042,
+          "meanArmoredRiflePlayers": 3.5777351247600766,
+          "meanSpend": 16995.057581573896,
+          "rate": 0.45489443378119004,
+          "recovered": 474
+        }
+      },
+      "series": 500,
+      "unit": "complete match or BO3 series"
+    },
+    "map7-bo1": {
+      "bootstrapSamples": 2000,
+      "cells": {
+        "CT-gear-0-1": {
+          "ci95": [
+            0.5137362637362637,
+            0.5431547619047619
+          ],
+          "eligible": 4023,
+          "meanArmoredRiflePlayers": 0.014914243102162566,
+          "meanSpend": 10051.317424807357,
+          "rate": 0.5279642058165548,
+          "recovered": 2124
+        },
+        "CT-gear-2-5": {
+          "ci95": [
+            0.5829596412556054,
+            0.7191489361702128
+          ],
+          "eligible": 249,
+          "meanArmoredRiflePlayers": 4.839357429718875,
+          "meanSpend": 25377.911646586344,
+          "rate": 0.6506024096385542,
+          "recovered": 162
+        },
+        "T-gear-0-1": {
+          "ci95": [
+            0.3344632768361582,
+            0.36422947131608546
+          ],
+          "eligible": 4429,
+          "meanArmoredRiflePlayers": 0.27003838338225333,
+          "meanSpend": 12435.369157823436,
+          "rate": 0.34906299390381573,
+          "recovered": 1546
+        },
+        "T-gear-2-5": {
+          "ci95": [
+            0.33036112349531876,
+            0.3724137931034483
+          ],
+          "eligible": 2053,
+          "meanArmoredRiflePlayers": 3.785679493424257,
+          "meanSpend": 18312.031173891864,
+          "rate": 0.35168046760837796,
+          "recovered": 722
+        }
+      },
+      "series": 500,
+      "unit": "complete match or BO3 series"
+    }
+  },
+  "controlManifestSha256": "e9e461b8519075795b0d9fde6156d8d3d7c397d596369c6eddfc3ce2be37823e",
+  "controlReportSha256": "9570bca091daf1e86ff330bdf10cbd463cdc290452f213143ac31a6d27bba023",
+  "schemaVersion": 1,
+  "sourceSha256": {
+    "docs/j/gate4-loss/reduce.py": "2e83bb8c91e59f6f9e37c5201c90f8cfc997b678f3c748c128d74257691c6f99",
+    "tools/refstats/gate4_loss_recovery.py": "5f0f9006c87218b2e9baa1aa4fa4db953430e732cbba402bb7416f020cf4818c"
+  }
+}

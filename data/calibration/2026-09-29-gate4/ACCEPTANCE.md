@@ -16,4 +16,10 @@ This ledger follows [§4 of THROUGH-J-COMPLETION](../../../docs/j/THROUGH-J-COMP
 | Eleven CT no-six-cell explosions | [Retake cases](TRACE-REVIEW.md), [complete Map4/Map6 action-zone diagnostic](ACTION-ZONE-REPORT.md), and [seven-map control](CONTROL-REPORT.md): Map4 1,281/1,874 and Map6 1,871/2,763 eligible explosions; BO3 762/4,487. [C1 target comparison](C1-TRAINING-DECISION.md) and [exact route-to-death trace probe](ROUTE-CONTACT-TRACE-20.md) narrow the mechanism. | Population action timing measured. C1 rejected because Map4 remained unresolved; the mechanism remains partial and unproven. Route/contact/survival cause and an accepted fix remain open. |
 | Placeholder spatial/defuse constants | [Exact source-value and evidence audit](PLACEHOLDER-AUDIT.md). | Uncalibrated. Any candidate needs a root-cause card, explicit folder authorization where required, paired training/validation and held-out confirmation. |
 
+The [post-loss buy-state report](POST-LOSS-REPORT.md) extends loss-recovery
+measurement across all 3,700 control series and reconciles every eligible
+and recovered count to the original report. Map5 CT recovery remains
+adverse in both current gear strata; observational gear comparisons do not
+establish a causal buy-policy effect.
+
 No §4 checkbox is closed by the control pipeline alone. A final decision requires either the declared evidence to pass or an explicit owner revision of the relevant scope or Definition of Done.

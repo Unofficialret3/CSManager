@@ -44,6 +44,14 @@ production folders; a root-caused, reviewable candidate must be prepared first.
 
 ## Map5 sparse-defuse discrimination on the complete control
 
+The separate [post-loss buy-state analysis](POST-LOSS-REPORT.md) rechecks
+all 3,700 complete control series and conditions immediate recovery on
+the previous loser's next-round side and post-buy gear. Map5 CT recovery
+is 1,843/7,621 (24.18%) with 0–1 armored-rifle players and 110/353
+(31.16%) with 2–5. The higher-gear cell is sparse and observational;
+the adverse result remains, and a causal buy-policy intervention still
+needs to distinguish money, carry, pressure, map and plan effects.
+
 The verified [3,700-unit control report](CONTROL-REPORT.md) shows that the
 active Map5 cohort is a different failure mode from the Map4/Map6 no-six-cell
 retakes. Map5 has 1,703 defuses in 10,123 planted rounds (16.82%), but only

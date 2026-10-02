@@ -631,3 +631,10 @@ CTs survive 7,537/56,900 player-rounds (13.25%) versus Ts 30,347/56,900
 physical inventory at round end. It does not explain Map5 attrition or
 measure armor at impact, utility effectiveness, visibility or coverage.
 No balance parameter is promoted; Gate 4 remains open.
+
+The [post-loss buy-state extension](data/calibration/2026-09-29-gate4/POST-LOSS-REPORT.md)
+reconciles all recovery counts across the same 3,700 series. Map5 CTs win
+the round immediately after a loss in 1,843/7,621 cases (24.18%) with
+0–1 current armored-rifle players and 110/353 (31.16%) with 2–5.
+The latter is a small observational cell; these rates do not establish a
+buy-policy effect or close the causal recovery investigation.

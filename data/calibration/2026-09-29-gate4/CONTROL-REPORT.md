@@ -66,8 +66,11 @@ subsequent trace investigation.
 
 The professional CS2 reference comparison stays `N/A (cohort unmatched)`:
 only 37 of 9,932 regulation non-opening BO3 rounds have all-ten armored
-rifle/sniper support, and the custom maps differ from Mirage. Survivor
-equipment, armor at impact, effective smoke occlusion, distinct useful
+rifle/sniper support, and the custom maps differ from Mirage. The later
+[physical survivor-equipment replay](EQUIPMENT-REPORT.md) supplies end-round
+inventory, and [post-loss buy-state analysis](POST-LOSS-REPORT.md) separates
+recovery by the previous loser's current side and gear. Armor at impact,
+effective smoke occlusion, distinct useful
 flash throws, dynamic visibility, effective crossfire and exposed stopping
 time remain unobserved. No parameter is promoted and no Gate 4 behavioral
 criterion is accepted by this control report alone. The next causal work is

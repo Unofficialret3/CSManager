@@ -22,4 +22,11 @@ and recovered count to the original report. Map5 CT recovery remains
 adverse in both current gear strata; observational gear comparisons do not
 establish a causal buy-policy effect.
 
+The [exact firearm-impact observer pilot](IMPACT-PILOT.md) now verifies
+physical armor at impact and directed victim visibility against exact
+BO1/BO3 event, statistics and replay signatures. Its two pipeline units
+are excluded from acceptance; the complete control capture and population
+report are pending. Effective utility, exposed stopping and bomb coverage
+remain separate gaps.
+
 No §4 checkbox is closed by the control pipeline alone. A final decision requires either the declared evidence to pass or an explicit owner revision of the relevant scope or Definition of Done.

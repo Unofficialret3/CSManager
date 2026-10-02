@@ -48,14 +48,28 @@ observer or `RoundSimulator`. Log: `/tmp/csmanager-gate4-impact-check.log`.
 Files: a standalone helper and protocol under `docs/j/gate4-impact/`;
 `tools/refstats/gate4_impact_metrics.py` and focused tests.
 
-- [ ] Export one observation per firearm impact by directly stepping each round.
-- [ ] Write hand-authored joins for lethal/nonlethal hits, fire-first openings,
+- [x] Export one observation per firearm impact by directly stepping each round.
+- [x] Write hand-authored joins for lethal/nonlethal hits, fire-first openings,
   same-tick impacts, depletion and missing observations; confirm failure first.
-- [ ] Require exact one-to-one ordered `Damage`/impact matching and canonical
+- [x] Require exact one-to-one ordered `Damage`/impact matching and canonical
   event hashes; reject missing, orphan or ambiguous records.
-- [ ] Replay frozen BO1 and active BO3 pilots; reconcile events, statistics,
+- [x] Replay frozen BO1 and active BO3 pilots; reconcile events, statistics,
   round counts and impact counts before interpreting metrics.
-- [ ] Run Python checks and retain pilot signatures and limitations.
+- [x] Run Python checks and retain pilot signatures and limitations.
+
+The [pipeline pilot](../../../data/calibration/2026-09-29-gate4/IMPACT-PILOT.md)
+reconciled 611 impacts/29 BO1 rounds and 750 impacts/36 BO3 rounds; events,
+statistics and replay hashes exactly match untreated control. It also
+verified completed-ledger resume and final report revalidation. The pilots
+remain excluded from population acceptance estimates.
+
+Code review found that pooled BO3 output omitted map cells and two executed
+validation dependencies were absent from the source freeze. Both were
+fixed before population capture, with a failing map-cell fixture, pool-index
+identity test and fresh pipeline pilot. The reviewed delta has no remaining
+findings. Full Python verification now passes 113 tests with one existing
+optional-dependency skip. Cross-platform identity and performance remain
+Gate 5 work; causal effects and population acceptance are not pilot claims.
 
 ## Task 3: Complete control capture and report
 

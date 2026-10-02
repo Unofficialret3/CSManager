@@ -1,0 +1,492 @@
+{
+  "arms": {
+    "active-bo3": {
+      "metrics": {
+        "bootstrapSamples": 2000,
+        "byMap": {
+          "Map1": {
+            "bootstrapSamples": 2000,
+            "rounds": 17,
+            "roundsWithoutDeath": 0,
+            "series": 1,
+            "seriesWithPlayedMap": 1,
+            "sides": {
+              "CT": {
+                "fireFirstOpeningRounds": 0,
+                "metrics": {
+                  "armorConsumedPerKnownImpact": {
+                    "ci95": null,
+                    "denominator": 164,
+                    "numerator": 73,
+                    "value": 0.4451219512195122
+                  },
+                  "armoredHealthDamagePerImpact": {
+                    "ci95": null,
+                    "denominator": 26,
+                    "numerator": 799.9999999999998,
+                    "value": 30.76923076923076
+                  },
+                  "knownArmorImpactFraction": {
+                    "ci95": null,
+                    "denominator": 164,
+                    "numerator": 164,
+                    "value": 1.0
+                  },
+                  "openingVictimSeesShooter": {
+                    "ci95": null,
+                    "denominator": 13,
+                    "numerator": 1,
+                    "value": 0.07692307692307693
+                  },
+                  "openingWithVisibleSupport": {
+                    "ci95": null,
+                    "denominator": 13,
+                    "numerator": 4,
+                    "value": 0.3076923076923077
+                  },
+                  "unarmoredHealthDamagePerImpact": {
+                    "ci95": null,
+                    "denominator": 138,
+                    "numerator": 5252.847524999636,
+                    "value": 38.064112499997364
+                  }
+                }
+              },
+              "T": {
+                "fireFirstOpeningRounds": 0,
+                "metrics": {
+                  "armorConsumedPerKnownImpact": {
+                    "ci95": null,
+                    "denominator": 174,
+                    "numerator": 280,
+                    "value": 1.6091954022988506
+                  },
+                  "armoredHealthDamagePerImpact": {
+                    "ci95": null,
+                    "denominator": 57,
+                    "numerator": 1792.304262201203,
+                    "value": 31.44393442458251
+                  },
+                  "knownArmorImpactFraction": {
+                    "ci95": null,
+                    "denominator": 174,
+                    "numerator": 174,
+                    "value": 1.0
+                  },
+                  "openingVictimSeesShooter": {
+                    "ci95": null,
+                    "denominator": 4,
+                    "numerator": 2,
+                    "value": 0.5
+                  },
+                  "openingWithVisibleSupport": {
+                    "ci95": null,
+                    "denominator": 4,
+                    "numerator": 3,
+                    "value": 0.75
+                  },
+                  "unarmoredHealthDamagePerImpact": {
+                    "ci95": null,
+                    "denominator": 117,
+                    "numerator": 4317.552125051264,
+                    "value": 36.902154914968065
+                  }
+                }
+              }
+            },
+            "unit": "complete match or BO3 series"
+          },
+          "Map2": {
+            "bootstrapSamples": 2000,
+            "rounds": 19,
+            "roundsWithoutDeath": 0,
+            "series": 1,
+            "seriesWithPlayedMap": 1,
+            "sides": {
+              "CT": {
+                "fireFirstOpeningRounds": 0,
+                "metrics": {
+                  "armorConsumedPerKnownImpact": {
+                    "ci95": null,
+                    "denominator": 156,
+                    "numerator": 46,
+                    "value": 0.2948717948717949
+                  },
+                  "armoredHealthDamagePerImpact": {
+                    "ci95": null,
+                    "denominator": 33,
+                    "numerator": 1096.4199746733636,
+                    "value": 33.22484771737466
+                  },
+                  "knownArmorImpactFraction": {
+                    "ci95": null,
+                    "denominator": 156,
+                    "numerator": 156,
+                    "value": 1.0
+                  },
+                  "openingVictimSeesShooter": {
+                    "ci95": null,
+                    "denominator": 12,
+                    "numerator": 6,
+                    "value": 0.5
+                  },
+                  "openingWithVisibleSupport": {
+                    "ci95": null,
+                    "denominator": 12,
+                    "numerator": 4,
+                    "value": 0.3333333333333333
+                  },
+                  "unarmoredHealthDamagePerImpact": {
+                    "ci95": null,
+                    "denominator": 123,
+                    "numerator": 4583.028412219533,
+                    "value": 37.26039359528075
+                  }
+                }
+              },
+              "T": {
+                "fireFirstOpeningRounds": 0,
+                "metrics": {
+                  "armorConsumedPerKnownImpact": {
+                    "ci95": null,
+                    "denominator": 256,
+                    "numerator": 362,
+                    "value": 1.4140625
+                  },
+                  "armoredHealthDamagePerImpact": {
+                    "ci95": null,
+                    "denominator": 65,
+                    "numerator": 1800.0,
+                    "value": 27.692307692307693
+                  },
+                  "knownArmorImpactFraction": {
+                    "ci95": null,
+                    "denominator": 256,
+                    "numerator": 256,
+                    "value": 1.0
+                  },
+                  "openingVictimSeesShooter": {
+                    "ci95": null,
+                    "denominator": 7,
+                    "numerator": 6,
+                    "value": 0.8571428571428571
+                  },
+                  "openingWithVisibleSupport": {
+                    "ci95": null,
+                    "denominator": 7,
+                    "numerator": 6,
+                    "value": 0.8571428571428571
+                  },
+                  "unarmoredHealthDamagePerImpact": {
+                    "ci95": null,
+                    "denominator": 191,
+                    "numerator": 6866.540394883415,
+                    "value": 35.95047327164092
+                  }
+                }
+              }
+            },
+            "unit": "complete match or BO3 series"
+          }
+        },
+        "rounds": 36,
+        "roundsWithoutDeath": 0,
+        "series": 1,
+        "sides": {
+          "CT": {
+            "fireFirstOpeningRounds": 0,
+            "metrics": {
+              "armorConsumedPerKnownImpact": {
+                "ci95": null,
+                "denominator": 320,
+                "numerator": 119,
+                "value": 0.371875
+              },
+              "armoredHealthDamagePerImpact": {
+                "ci95": null,
+                "denominator": 59,
+                "numerator": 1896.4199746733634,
+                "value": 32.142711435141756
+              },
+              "knownArmorImpactFraction": {
+                "ci95": null,
+                "denominator": 320,
+                "numerator": 320,
+                "value": 1.0
+              },
+              "openingVictimSeesShooter": {
+                "ci95": null,
+                "denominator": 25,
+                "numerator": 7,
+                "value": 0.28
+              },
+              "openingWithVisibleSupport": {
+                "ci95": null,
+                "denominator": 25,
+                "numerator": 8,
+                "value": 0.32
+              },
+              "unarmoredHealthDamagePerImpact": {
+                "ci95": null,
+                "denominator": 261,
+                "numerator": 9835.875937219162,
+                "value": 37.68534841846422
+              }
+            }
+          },
+          "T": {
+            "fireFirstOpeningRounds": 0,
+            "metrics": {
+              "armorConsumedPerKnownImpact": {
+                "ci95": null,
+                "denominator": 430,
+                "numerator": 642,
+                "value": 1.4930232558139536
+              },
+              "armoredHealthDamagePerImpact": {
+                "ci95": null,
+                "denominator": 122,
+                "numerator": 3592.304262201203,
+                "value": 29.44511690328855
+              },
+              "knownArmorImpactFraction": {
+                "ci95": null,
+                "denominator": 430,
+                "numerator": 430,
+                "value": 1.0
+              },
+              "openingVictimSeesShooter": {
+                "ci95": null,
+                "denominator": 11,
+                "numerator": 8,
+                "value": 0.7272727272727273
+              },
+              "openingWithVisibleSupport": {
+                "ci95": null,
+                "denominator": 11,
+                "numerator": 9,
+                "value": 0.8181818181818182
+              },
+              "unarmoredHealthDamagePerImpact": {
+                "ci95": null,
+                "denominator": 308,
+                "numerator": 11184.09251993467,
+                "value": 36.31198870108659
+              }
+            }
+          }
+        },
+        "unit": "complete match or BO3 series",
+        "unplayedMapIds": [
+          "Map3",
+          "Map4",
+          "Map5",
+          "Map6",
+          "Map7"
+        ]
+      },
+      "signatureSha256": "bd3163be7be0d9ade9021a6e610dc1100e688ef4087323c8dd749b27424c4e71"
+    },
+    "map1-bo1": {
+      "metrics": {
+        "bootstrapSamples": 2000,
+        "byMap": {
+          "Map1": {
+            "bootstrapSamples": 2000,
+            "rounds": 29,
+            "roundsWithoutDeath": 0,
+            "series": 1,
+            "seriesWithPlayedMap": 1,
+            "sides": {
+              "CT": {
+                "fireFirstOpeningRounds": 0,
+                "metrics": {
+                  "armorConsumedPerKnownImpact": {
+                    "ci95": null,
+                    "denominator": 292,
+                    "numerator": 16,
+                    "value": 0.0547945205479452
+                  },
+                  "armoredHealthDamagePerImpact": {
+                    "ci95": null,
+                    "denominator": 103,
+                    "numerator": 3519.6751310417594,
+                    "value": 34.17160321399766
+                  },
+                  "knownArmorImpactFraction": {
+                    "ci95": null,
+                    "denominator": 292,
+                    "numerator": 292,
+                    "value": 1.0
+                  },
+                  "openingVictimSeesShooter": {
+                    "ci95": null,
+                    "denominator": 17,
+                    "numerator": 4,
+                    "value": 0.23529411764705882
+                  },
+                  "openingWithVisibleSupport": {
+                    "ci95": null,
+                    "denominator": 17,
+                    "numerator": 4,
+                    "value": 0.23529411764705882
+                  },
+                  "unarmoredHealthDamagePerImpact": {
+                    "ci95": null,
+                    "denominator": 189,
+                    "numerator": 6993.035415914198,
+                    "value": 37.00018738578941
+                  }
+                }
+              },
+              "T": {
+                "fireFirstOpeningRounds": 0,
+                "metrics": {
+                  "armorConsumedPerKnownImpact": {
+                    "ci95": null,
+                    "denominator": 319,
+                    "numerator": 845,
+                    "value": 2.6489028213166144
+                  },
+                  "armoredHealthDamagePerImpact": {
+                    "ci95": null,
+                    "denominator": 184,
+                    "numerator": 5530.626688603842,
+                    "value": 30.057753742412185
+                  },
+                  "knownArmorImpactFraction": {
+                    "ci95": null,
+                    "denominator": 319,
+                    "numerator": 319,
+                    "value": 1.0
+                  },
+                  "openingVictimSeesShooter": {
+                    "ci95": null,
+                    "denominator": 12,
+                    "numerator": 9,
+                    "value": 0.75
+                  },
+                  "openingWithVisibleSupport": {
+                    "ci95": null,
+                    "denominator": 12,
+                    "numerator": 10,
+                    "value": 0.8333333333333334
+                  },
+                  "unarmoredHealthDamagePerImpact": {
+                    "ci95": null,
+                    "denominator": 135,
+                    "numerator": 4853.175386742438,
+                    "value": 35.949447309203244
+                  }
+                }
+              }
+            },
+            "unit": "complete match or BO3 series"
+          }
+        },
+        "rounds": 29,
+        "roundsWithoutDeath": 0,
+        "series": 1,
+        "sides": {
+          "CT": {
+            "fireFirstOpeningRounds": 0,
+            "metrics": {
+              "armorConsumedPerKnownImpact": {
+                "ci95": null,
+                "denominator": 292,
+                "numerator": 16,
+                "value": 0.0547945205479452
+              },
+              "armoredHealthDamagePerImpact": {
+                "ci95": null,
+                "denominator": 103,
+                "numerator": 3519.6751310417594,
+                "value": 34.17160321399766
+              },
+              "knownArmorImpactFraction": {
+                "ci95": null,
+                "denominator": 292,
+                "numerator": 292,
+                "value": 1.0
+              },
+              "openingVictimSeesShooter": {
+                "ci95": null,
+                "denominator": 17,
+                "numerator": 4,
+                "value": 0.23529411764705882
+              },
+              "openingWithVisibleSupport": {
+                "ci95": null,
+                "denominator": 17,
+                "numerator": 4,
+                "value": 0.23529411764705882
+              },
+              "unarmoredHealthDamagePerImpact": {
+                "ci95": null,
+                "denominator": 189,
+                "numerator": 6993.035415914198,
+                "value": 37.00018738578941
+              }
+            }
+          },
+          "T": {
+            "fireFirstOpeningRounds": 0,
+            "metrics": {
+              "armorConsumedPerKnownImpact": {
+                "ci95": null,
+                "denominator": 319,
+                "numerator": 845,
+                "value": 2.6489028213166144
+              },
+              "armoredHealthDamagePerImpact": {
+                "ci95": null,
+                "denominator": 184,
+                "numerator": 5530.626688603842,
+                "value": 30.057753742412185
+              },
+              "knownArmorImpactFraction": {
+                "ci95": null,
+                "denominator": 319,
+                "numerator": 319,
+                "value": 1.0
+              },
+              "openingVictimSeesShooter": {
+                "ci95": null,
+                "denominator": 12,
+                "numerator": 9,
+                "value": 0.75
+              },
+              "openingWithVisibleSupport": {
+                "ci95": null,
+                "denominator": 12,
+                "numerator": 10,
+                "value": 0.8333333333333334
+              },
+              "unarmoredHealthDamagePerImpact": {
+                "ci95": null,
+                "denominator": 135,
+                "numerator": 4853.175386742438,
+                "value": 35.949447309203244
+              }
+            }
+          }
+        },
+        "unit": "complete match or BO3 series",
+        "unplayedMapIds": [
+          "Map2",
+          "Map3",
+          "Map4",
+          "Map5",
+          "Map6",
+          "Map7"
+        ]
+      },
+      "signatureSha256": "f55b32d395316104ca0166cfe4cf64c42b2b4b7e126c4477d03577c74203c8de"
+    }
+  },
+  "controlManifestSha256": "3e2994c90e09ea0d46eb3263b00cecbdf2b955f505dce3a92bfa7ec1af967b28",
+  "controlReportSha256": "9570bca091daf1e86ff330bdf10cbd463cdc290452f213143ac31a6d27bba023",
+  "reportSourceSha256": "cf34cea9f4bce9f6de31d227c7d3d26029a224aba4efc018aacbf50e0a77378d",
+  "runtimeManifestSha256": "406f05686408c7ea7c100de8c629d9995ec7c0834ed95b26ca3e223259844395",
+  "schemaVersion": 1
+}

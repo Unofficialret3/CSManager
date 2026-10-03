@@ -66,3 +66,5 @@ change and all seven deliberate/trajectory-dependent Java fixture failures
 (1,175/1,182 pass); this isolated ablation is not production compatible. The
 fresh 2,000-execution survival diagnostic is ready under its fixed comparison
 card. No policy promotion, held-out verdict or Gate 4 completion is claimed.
+
+Style capture launch (2026-10-03): `cf56689` freezes the reviewed 88-arm / 40,700-series runner and independently reverified 44 excluded pilot executions. Two across-match owners are running; the first Map1 and Map2 population units independently verified. `docs/j/gate4-style/trace-selection.json` retains the predeclared first-series / first-two-completed-round selection for all 88 arms. Complete population reduction, observed readable traces, calibration acceptance and Gate 4 completion remain open.

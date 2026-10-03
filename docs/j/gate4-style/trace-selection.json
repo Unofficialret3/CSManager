@@ -1,0 +1,1079 @@
+{
+  "campaignSha256": "48fae8590ff4a5843c0f97f32ce5acda7c78405f39824067438abc3297c0f02f",
+  "fallback": "If any declared trace cannot be verified, retain failure and leave acceptance open; never substitute a prettier seed",
+  "fieldsRequired": [
+    "phase",
+    "actualSide",
+    "activeRole",
+    "position",
+    "action",
+    "support",
+    "crossfire",
+    "utility"
+  ],
+  "observations": [
+    {
+      "arm": "BASELINE-Map1",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map1",
+      "populationUnit": "unit-0001",
+      "seed": 4220000000,
+      "style": "BASELINE"
+    },
+    {
+      "arm": "BASELINE-Map2",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map2",
+      "populationUnit": "unit-0001",
+      "seed": 4220001000,
+      "style": "BASELINE"
+    },
+    {
+      "arm": "BASELINE-Map3",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map3",
+      "populationUnit": "unit-0001",
+      "seed": 4220002000,
+      "style": "BASELINE"
+    },
+    {
+      "arm": "BASELINE-Map4",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map4",
+      "populationUnit": "unit-0001",
+      "seed": 4220003000,
+      "style": "BASELINE"
+    },
+    {
+      "arm": "BASELINE-Map5",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map5",
+      "populationUnit": "unit-0001",
+      "seed": 4220004000,
+      "style": "BASELINE"
+    },
+    {
+      "arm": "BASELINE-Map6",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map6",
+      "populationUnit": "unit-0001",
+      "seed": 4220005000,
+      "style": "BASELINE"
+    },
+    {
+      "arm": "BASELINE-Map7",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map7",
+      "populationUnit": "unit-0001",
+      "seed": 4220006000,
+      "style": "BASELINE"
+    },
+    {
+      "arm": "BASELINE-BO3",
+      "bestOf": 3,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "-",
+      "populationUnit": "unit-0001",
+      "seed": 4220010000,
+      "style": "BASELINE"
+    },
+    {
+      "arm": "AGGRESSION_LOW-Map1",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map1",
+      "populationUnit": "unit-0001",
+      "seed": 4220000000,
+      "style": "AGGRESSION_LOW"
+    },
+    {
+      "arm": "AGGRESSION_LOW-Map2",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map2",
+      "populationUnit": "unit-0001",
+      "seed": 4220001000,
+      "style": "AGGRESSION_LOW"
+    },
+    {
+      "arm": "AGGRESSION_LOW-Map3",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map3",
+      "populationUnit": "unit-0001",
+      "seed": 4220002000,
+      "style": "AGGRESSION_LOW"
+    },
+    {
+      "arm": "AGGRESSION_LOW-Map4",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map4",
+      "populationUnit": "unit-0001",
+      "seed": 4220003000,
+      "style": "AGGRESSION_LOW"
+    },
+    {
+      "arm": "AGGRESSION_LOW-Map5",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map5",
+      "populationUnit": "unit-0001",
+      "seed": 4220004000,
+      "style": "AGGRESSION_LOW"
+    },
+    {
+      "arm": "AGGRESSION_LOW-Map6",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map6",
+      "populationUnit": "unit-0001",
+      "seed": 4220005000,
+      "style": "AGGRESSION_LOW"
+    },
+    {
+      "arm": "AGGRESSION_LOW-Map7",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map7",
+      "populationUnit": "unit-0001",
+      "seed": 4220006000,
+      "style": "AGGRESSION_LOW"
+    },
+    {
+      "arm": "AGGRESSION_LOW-BO3",
+      "bestOf": 3,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "-",
+      "populationUnit": "unit-0001",
+      "seed": 4220010000,
+      "style": "AGGRESSION_LOW"
+    },
+    {
+      "arm": "AGGRESSION_HIGH-Map1",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map1",
+      "populationUnit": "unit-0001",
+      "seed": 4220000000,
+      "style": "AGGRESSION_HIGH"
+    },
+    {
+      "arm": "AGGRESSION_HIGH-Map2",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map2",
+      "populationUnit": "unit-0001",
+      "seed": 4220001000,
+      "style": "AGGRESSION_HIGH"
+    },
+    {
+      "arm": "AGGRESSION_HIGH-Map3",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map3",
+      "populationUnit": "unit-0001",
+      "seed": 4220002000,
+      "style": "AGGRESSION_HIGH"
+    },
+    {
+      "arm": "AGGRESSION_HIGH-Map4",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map4",
+      "populationUnit": "unit-0001",
+      "seed": 4220003000,
+      "style": "AGGRESSION_HIGH"
+    },
+    {
+      "arm": "AGGRESSION_HIGH-Map5",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map5",
+      "populationUnit": "unit-0001",
+      "seed": 4220004000,
+      "style": "AGGRESSION_HIGH"
+    },
+    {
+      "arm": "AGGRESSION_HIGH-Map6",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map6",
+      "populationUnit": "unit-0001",
+      "seed": 4220005000,
+      "style": "AGGRESSION_HIGH"
+    },
+    {
+      "arm": "AGGRESSION_HIGH-Map7",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map7",
+      "populationUnit": "unit-0001",
+      "seed": 4220006000,
+      "style": "AGGRESSION_HIGH"
+    },
+    {
+      "arm": "AGGRESSION_HIGH-BO3",
+      "bestOf": 3,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "-",
+      "populationUnit": "unit-0001",
+      "seed": 4220010000,
+      "style": "AGGRESSION_HIGH"
+    },
+    {
+      "arm": "INDEPENDENCE_LOW-Map1",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map1",
+      "populationUnit": "unit-0001",
+      "seed": 4220000000,
+      "style": "INDEPENDENCE_LOW"
+    },
+    {
+      "arm": "INDEPENDENCE_LOW-Map2",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map2",
+      "populationUnit": "unit-0001",
+      "seed": 4220001000,
+      "style": "INDEPENDENCE_LOW"
+    },
+    {
+      "arm": "INDEPENDENCE_LOW-Map3",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map3",
+      "populationUnit": "unit-0001",
+      "seed": 4220002000,
+      "style": "INDEPENDENCE_LOW"
+    },
+    {
+      "arm": "INDEPENDENCE_LOW-Map4",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map4",
+      "populationUnit": "unit-0001",
+      "seed": 4220003000,
+      "style": "INDEPENDENCE_LOW"
+    },
+    {
+      "arm": "INDEPENDENCE_LOW-Map5",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map5",
+      "populationUnit": "unit-0001",
+      "seed": 4220004000,
+      "style": "INDEPENDENCE_LOW"
+    },
+    {
+      "arm": "INDEPENDENCE_LOW-Map6",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map6",
+      "populationUnit": "unit-0001",
+      "seed": 4220005000,
+      "style": "INDEPENDENCE_LOW"
+    },
+    {
+      "arm": "INDEPENDENCE_LOW-Map7",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map7",
+      "populationUnit": "unit-0001",
+      "seed": 4220006000,
+      "style": "INDEPENDENCE_LOW"
+    },
+    {
+      "arm": "INDEPENDENCE_LOW-BO3",
+      "bestOf": 3,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "-",
+      "populationUnit": "unit-0001",
+      "seed": 4220010000,
+      "style": "INDEPENDENCE_LOW"
+    },
+    {
+      "arm": "INDEPENDENCE_HIGH-Map1",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map1",
+      "populationUnit": "unit-0001",
+      "seed": 4220000000,
+      "style": "INDEPENDENCE_HIGH"
+    },
+    {
+      "arm": "INDEPENDENCE_HIGH-Map2",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map2",
+      "populationUnit": "unit-0001",
+      "seed": 4220001000,
+      "style": "INDEPENDENCE_HIGH"
+    },
+    {
+      "arm": "INDEPENDENCE_HIGH-Map3",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map3",
+      "populationUnit": "unit-0001",
+      "seed": 4220002000,
+      "style": "INDEPENDENCE_HIGH"
+    },
+    {
+      "arm": "INDEPENDENCE_HIGH-Map4",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map4",
+      "populationUnit": "unit-0001",
+      "seed": 4220003000,
+      "style": "INDEPENDENCE_HIGH"
+    },
+    {
+      "arm": "INDEPENDENCE_HIGH-Map5",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map5",
+      "populationUnit": "unit-0001",
+      "seed": 4220004000,
+      "style": "INDEPENDENCE_HIGH"
+    },
+    {
+      "arm": "INDEPENDENCE_HIGH-Map6",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map6",
+      "populationUnit": "unit-0001",
+      "seed": 4220005000,
+      "style": "INDEPENDENCE_HIGH"
+    },
+    {
+      "arm": "INDEPENDENCE_HIGH-Map7",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map7",
+      "populationUnit": "unit-0001",
+      "seed": 4220006000,
+      "style": "INDEPENDENCE_HIGH"
+    },
+    {
+      "arm": "INDEPENDENCE_HIGH-BO3",
+      "bestOf": 3,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "-",
+      "populationUnit": "unit-0001",
+      "seed": 4220010000,
+      "style": "INDEPENDENCE_HIGH"
+    },
+    {
+      "arm": "UTILITY_FOCUS_LOW-Map1",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map1",
+      "populationUnit": "unit-0001",
+      "seed": 4220000000,
+      "style": "UTILITY_FOCUS_LOW"
+    },
+    {
+      "arm": "UTILITY_FOCUS_LOW-Map2",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map2",
+      "populationUnit": "unit-0001",
+      "seed": 4220001000,
+      "style": "UTILITY_FOCUS_LOW"
+    },
+    {
+      "arm": "UTILITY_FOCUS_LOW-Map3",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map3",
+      "populationUnit": "unit-0001",
+      "seed": 4220002000,
+      "style": "UTILITY_FOCUS_LOW"
+    },
+    {
+      "arm": "UTILITY_FOCUS_LOW-Map4",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map4",
+      "populationUnit": "unit-0001",
+      "seed": 4220003000,
+      "style": "UTILITY_FOCUS_LOW"
+    },
+    {
+      "arm": "UTILITY_FOCUS_LOW-Map5",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map5",
+      "populationUnit": "unit-0001",
+      "seed": 4220004000,
+      "style": "UTILITY_FOCUS_LOW"
+    },
+    {
+      "arm": "UTILITY_FOCUS_LOW-Map6",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map6",
+      "populationUnit": "unit-0001",
+      "seed": 4220005000,
+      "style": "UTILITY_FOCUS_LOW"
+    },
+    {
+      "arm": "UTILITY_FOCUS_LOW-Map7",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map7",
+      "populationUnit": "unit-0001",
+      "seed": 4220006000,
+      "style": "UTILITY_FOCUS_LOW"
+    },
+    {
+      "arm": "UTILITY_FOCUS_LOW-BO3",
+      "bestOf": 3,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "-",
+      "populationUnit": "unit-0001",
+      "seed": 4220010000,
+      "style": "UTILITY_FOCUS_LOW"
+    },
+    {
+      "arm": "UTILITY_FOCUS_HIGH-Map1",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map1",
+      "populationUnit": "unit-0001",
+      "seed": 4220000000,
+      "style": "UTILITY_FOCUS_HIGH"
+    },
+    {
+      "arm": "UTILITY_FOCUS_HIGH-Map2",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map2",
+      "populationUnit": "unit-0001",
+      "seed": 4220001000,
+      "style": "UTILITY_FOCUS_HIGH"
+    },
+    {
+      "arm": "UTILITY_FOCUS_HIGH-Map3",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map3",
+      "populationUnit": "unit-0001",
+      "seed": 4220002000,
+      "style": "UTILITY_FOCUS_HIGH"
+    },
+    {
+      "arm": "UTILITY_FOCUS_HIGH-Map4",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map4",
+      "populationUnit": "unit-0001",
+      "seed": 4220003000,
+      "style": "UTILITY_FOCUS_HIGH"
+    },
+    {
+      "arm": "UTILITY_FOCUS_HIGH-Map5",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map5",
+      "populationUnit": "unit-0001",
+      "seed": 4220004000,
+      "style": "UTILITY_FOCUS_HIGH"
+    },
+    {
+      "arm": "UTILITY_FOCUS_HIGH-Map6",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map6",
+      "populationUnit": "unit-0001",
+      "seed": 4220005000,
+      "style": "UTILITY_FOCUS_HIGH"
+    },
+    {
+      "arm": "UTILITY_FOCUS_HIGH-Map7",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map7",
+      "populationUnit": "unit-0001",
+      "seed": 4220006000,
+      "style": "UTILITY_FOCUS_HIGH"
+    },
+    {
+      "arm": "UTILITY_FOCUS_HIGH-BO3",
+      "bestOf": 3,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "-",
+      "populationUnit": "unit-0001",
+      "seed": 4220010000,
+      "style": "UTILITY_FOCUS_HIGH"
+    },
+    {
+      "arm": "PATIENCE_LOW-Map1",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map1",
+      "populationUnit": "unit-0001",
+      "seed": 4220000000,
+      "style": "PATIENCE_LOW"
+    },
+    {
+      "arm": "PATIENCE_LOW-Map2",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map2",
+      "populationUnit": "unit-0001",
+      "seed": 4220001000,
+      "style": "PATIENCE_LOW"
+    },
+    {
+      "arm": "PATIENCE_LOW-Map3",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map3",
+      "populationUnit": "unit-0001",
+      "seed": 4220002000,
+      "style": "PATIENCE_LOW"
+    },
+    {
+      "arm": "PATIENCE_LOW-Map4",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map4",
+      "populationUnit": "unit-0001",
+      "seed": 4220003000,
+      "style": "PATIENCE_LOW"
+    },
+    {
+      "arm": "PATIENCE_LOW-Map5",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map5",
+      "populationUnit": "unit-0001",
+      "seed": 4220004000,
+      "style": "PATIENCE_LOW"
+    },
+    {
+      "arm": "PATIENCE_LOW-Map6",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map6",
+      "populationUnit": "unit-0001",
+      "seed": 4220005000,
+      "style": "PATIENCE_LOW"
+    },
+    {
+      "arm": "PATIENCE_LOW-Map7",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map7",
+      "populationUnit": "unit-0001",
+      "seed": 4220006000,
+      "style": "PATIENCE_LOW"
+    },
+    {
+      "arm": "PATIENCE_LOW-BO3",
+      "bestOf": 3,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "-",
+      "populationUnit": "unit-0001",
+      "seed": 4220010000,
+      "style": "PATIENCE_LOW"
+    },
+    {
+      "arm": "PATIENCE_HIGH-Map1",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map1",
+      "populationUnit": "unit-0001",
+      "seed": 4220000000,
+      "style": "PATIENCE_HIGH"
+    },
+    {
+      "arm": "PATIENCE_HIGH-Map2",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map2",
+      "populationUnit": "unit-0001",
+      "seed": 4220001000,
+      "style": "PATIENCE_HIGH"
+    },
+    {
+      "arm": "PATIENCE_HIGH-Map3",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map3",
+      "populationUnit": "unit-0001",
+      "seed": 4220002000,
+      "style": "PATIENCE_HIGH"
+    },
+    {
+      "arm": "PATIENCE_HIGH-Map4",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map4",
+      "populationUnit": "unit-0001",
+      "seed": 4220003000,
+      "style": "PATIENCE_HIGH"
+    },
+    {
+      "arm": "PATIENCE_HIGH-Map5",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map5",
+      "populationUnit": "unit-0001",
+      "seed": 4220004000,
+      "style": "PATIENCE_HIGH"
+    },
+    {
+      "arm": "PATIENCE_HIGH-Map6",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map6",
+      "populationUnit": "unit-0001",
+      "seed": 4220005000,
+      "style": "PATIENCE_HIGH"
+    },
+    {
+      "arm": "PATIENCE_HIGH-Map7",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map7",
+      "populationUnit": "unit-0001",
+      "seed": 4220006000,
+      "style": "PATIENCE_HIGH"
+    },
+    {
+      "arm": "PATIENCE_HIGH-BO3",
+      "bestOf": 3,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "-",
+      "populationUnit": "unit-0001",
+      "seed": 4220010000,
+      "style": "PATIENCE_HIGH"
+    },
+    {
+      "arm": "ROLE_ENTRY-Map1",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map1",
+      "populationUnit": "unit-0001",
+      "seed": 4220000000,
+      "style": "ROLE_ENTRY"
+    },
+    {
+      "arm": "ROLE_ENTRY-Map2",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map2",
+      "populationUnit": "unit-0001",
+      "seed": 4220001000,
+      "style": "ROLE_ENTRY"
+    },
+    {
+      "arm": "ROLE_ENTRY-Map3",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map3",
+      "populationUnit": "unit-0001",
+      "seed": 4220002000,
+      "style": "ROLE_ENTRY"
+    },
+    {
+      "arm": "ROLE_ENTRY-Map4",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map4",
+      "populationUnit": "unit-0001",
+      "seed": 4220003000,
+      "style": "ROLE_ENTRY"
+    },
+    {
+      "arm": "ROLE_ENTRY-Map5",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map5",
+      "populationUnit": "unit-0001",
+      "seed": 4220004000,
+      "style": "ROLE_ENTRY"
+    },
+    {
+      "arm": "ROLE_ENTRY-Map6",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map6",
+      "populationUnit": "unit-0001",
+      "seed": 4220005000,
+      "style": "ROLE_ENTRY"
+    },
+    {
+      "arm": "ROLE_ENTRY-Map7",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map7",
+      "populationUnit": "unit-0001",
+      "seed": 4220006000,
+      "style": "ROLE_ENTRY"
+    },
+    {
+      "arm": "ROLE_ENTRY-BO3",
+      "bestOf": 3,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "-",
+      "populationUnit": "unit-0001",
+      "seed": 4220010000,
+      "style": "ROLE_ENTRY"
+    },
+    {
+      "arm": "ROLE_SUPPORT-Map1",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map1",
+      "populationUnit": "unit-0001",
+      "seed": 4220000000,
+      "style": "ROLE_SUPPORT"
+    },
+    {
+      "arm": "ROLE_SUPPORT-Map2",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map2",
+      "populationUnit": "unit-0001",
+      "seed": 4220001000,
+      "style": "ROLE_SUPPORT"
+    },
+    {
+      "arm": "ROLE_SUPPORT-Map3",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map3",
+      "populationUnit": "unit-0001",
+      "seed": 4220002000,
+      "style": "ROLE_SUPPORT"
+    },
+    {
+      "arm": "ROLE_SUPPORT-Map4",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map4",
+      "populationUnit": "unit-0001",
+      "seed": 4220003000,
+      "style": "ROLE_SUPPORT"
+    },
+    {
+      "arm": "ROLE_SUPPORT-Map5",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map5",
+      "populationUnit": "unit-0001",
+      "seed": 4220004000,
+      "style": "ROLE_SUPPORT"
+    },
+    {
+      "arm": "ROLE_SUPPORT-Map6",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map6",
+      "populationUnit": "unit-0001",
+      "seed": 4220005000,
+      "style": "ROLE_SUPPORT"
+    },
+    {
+      "arm": "ROLE_SUPPORT-Map7",
+      "bestOf": 1,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "Map7",
+      "populationUnit": "unit-0001",
+      "seed": 4220006000,
+      "style": "ROLE_SUPPORT"
+    },
+    {
+      "arm": "ROLE_SUPPORT-BO3",
+      "bestOf": 3,
+      "completedRoundOrdinals": [
+        0,
+        1
+      ],
+      "forceMap": "-",
+      "populationUnit": "unit-0001",
+      "seed": 4220010000,
+      "style": "ROLE_SUPPORT"
+    }
+  ],
+  "observerMustPreserve": [
+    "eventHash",
+    "statisticsHash",
+    "replayHash"
+  ],
+  "schemaVersion": 1,
+  "selectionRule": "First declared complete series and its first two completed rounds per arm; never outcome-selected"
+}

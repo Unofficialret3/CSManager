@@ -33,7 +33,7 @@ Create `docs/j/gate4-pressure/campaign.py`, `test_campaign.py`, `campaign.json`.
 New helper/runner files live under `docs/j/gate4-pressure`; reuse unchanged sweep helper and independent per-unit checks where applicable.
 - [x] Pin exact runtime/content/source identity and atomic per-unit records; tests reject wrong clamp/runtime, partial evidence, wrong input/seed and duplicate ownership.
 - [x] Verify excluded BO1/BO3 compatibility/replay/parallel/independent pilots for all six arms, preserving the shared baseline input.
-- [ ] Review pipeline, freeze pre-outcome card, commit and launch all 6,000 executions. Independent review is complete and all 24 raw excluded pilots revalidated; commit/launch follows.
+- [x] Review pipeline, freeze pre-outcome card, commit and launch all 6,000 executions. Independent review rechecked all 24 raw pilots; `bcaad84` retains card/evidence before launch.
 - [ ] Independently reduce complete six-arm matched seed vectors; retain full map/side estimates, difference-of-effects uncertainty and adverse cells.
 
 ### Task 3: Role/IGL legibility input contrasts
@@ -53,3 +53,5 @@ Ruling: clamp public importance rather than total pressure — the existing core
 Execution record (2026-10-03): LOW/HIGH isolated commits `66c714c`/`50669bc`; full inventories 1,183 tests each with 3/13 diagnosed failures, production incompatible. Five focused mechanism/numeric-policy tests pass per build. All derived instruction changes outside RoundPressureContext are compiler-inlined policy strings. Eleven Python campaign/runtime/data/ownership/pilot-contract tests pass. Style fixture checks all seven maps/every phase; 22 excluded contexts and 44 duplicate live/replay executions verify exactly. Calibration preparation is complete, calibration remains open.
 
 Ruling: duplicate neutral exports compare complete parsed JSON records plus canonical signatures, not gzip bytes — Map.of export object field order differs between JVMs outside decision-relevant code — cost: each raw artifact hash remains individually pinned, and changed parsed data must fail. Initial failed pilot retained; corrected fresh pilots complete all twelve contexts and 24 duplicate live/replay executions. No one-tick-pacing proof is claimed.
+
+Style population execution preparation: new `style_capture.py` preserves all 88 arms / 40,700 complete series, independently rechecks all 44 excluded pilots, snapshots their exact executable and freezes source/content/card/runtime. Five focused tests pass. Independent code review found no blocking findings. Readable traces and complete population reduction remain open.

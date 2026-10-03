@@ -1,0 +1,64 @@
+diff --git a/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/RoundPressureContext.java b/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/RoundPressureContext.java
+index 7f29e36..e311b66 100644
+--- a/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/RoundPressureContext.java
++++ b/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/RoundPressureContext.java
+@@ -20,7 +20,7 @@ public record RoundPressureContext(int tScore, int ctScore, int tStageWins, int
+     /** Canonical formula and constants included in replay/content fingerprints. */
+     public static final String POLICY = "J09-pressure-v1;importance=" + PROGRESS_WEIGHT
+             + "*max(stage)/target*(1-abs(stageDifference)/target)+" + MAP_POINT_WEIGHT
+-            + "*eitherMapPoint+" + OVERTIME_WEIGHT + "*OT;combine=n+(1-n)*importance;stakes=0;experience=0";
++            + "*eitherMapPoint+" + OVERTIME_WEIGHT + "*OT;combine=n+(1-n)*importance;stakes=0;experience=0;gate4-fixed-importance-HIGH;fixedImportance=43/60;diagnosticOnly=true";
+ 
+     /** Validates public score bounds; terminal stage scores remain inspectable.
+      * @throws IllegalArgumentException if scores are negative/inconsistent or target is below two
+@@ -42,15 +42,12 @@ public record RoundPressureContext(int tScore, int ctScore, int tStageWins, int
+         return (side == Side.T ? tStageWins : ctStageWins) == winTarget - 1;
+     }
+ 
+-    /** Computes bounded importance exclusively from public facts; no RNG or hidden state.
+-     * The coefficients are uncalibrated simulator policy, not psychological estimates.
++    /** Returns the isolated Gate 4 diagnostic importance clamp; no RNG or hidden state.
++     * This diagnostic replaces public-score importance only; it is not a production policy.
+      * @return importance in [0, 0.8]
+      */
+     public double importance() {
+-        double progress = Math.max(tStageWins, ctStageWins) / (double) winTarget;
+-        double closeness = 1 - Math.abs((double) tStageWins - ctStageWins) / winTarget;
+-        return PROGRESS_WEIGHT * progress * closeness
+-                + (mapPoint(Side.T) || mapPoint(Side.CT) ? MAP_POINT_WEIGHT : 0)
+-                + (overtime ? OVERTIME_WEIGHT : 0);
++        // Gate 4 diagnostic only: hold public importance fixed; preserve real score and numeric deficits.
++        return 43.0 / 60.0;
+     }
+ }
+diff --git a/engine/src/test/java/io/github/unofficialret3/cssim/engine/core/FixedImportanceDiagnosticTest.java b/engine/src/test/java/io/github/unofficialret3/cssim/engine/core/FixedImportanceDiagnosticTest.java
+new file mode 100644
+index 0000000..ac76c35
+--- /dev/null
++++ b/engine/src/test/java/io/github/unofficialret3/cssim/engine/core/FixedImportanceDiagnosticTest.java
+@@ -0,0 +1,25 @@
++package io.github.unofficialret3.cssim.engine.core;
++
++import org.junit.jupiter.api.Test;
++import static org.junit.jupiter.api.Assertions.*;
++
++/** Isolated experiment fixture; intentionally fails on accepted score-derived policy. */
++class FixedImportanceDiagnosticTest {
++    @Test void importanceIsFixedAcrossRealScoreAndOvertimeContexts() {
++        var contexts = new RoundPressureContext[]{RoundPressureContext.NEUTRAL,
++            new RoundPressureContext(11,11,11,11,13,false),
++            new RoundPressureContext(12,11,12,11,13,false),
++            new RoundPressureContext(18,18,0,0,3,true),
++            new RoundPressureContext(20,20,2,2,3,true)};
++        for (var context : contexts) assertEquals(43.0 / 60.0, context.importance());
++        assertTrue(contexts[2].mapPoint(Side.T));
++        assertTrue(contexts[4].overtime());
++        assertEquals(20,contexts[4].tScore());
++    }
++    @Test void canonicalReplayPolicyIdentifiesDiagnosticClamp() {
++        assertTrue(RoundPressureContext.POLICY.contains("fixedImportance=43/60"));
++        assertTrue(RoundPressureContext.POLICY.contains("gate4-fixed-importance-HIGH"));
++        assertTrue(io.github.unofficialret3.cssim.engine.ai.TacticalAi.PRESSURE_POLICY
++            .contains("gate4-fixed-importance-HIGH"));
++    }
++}

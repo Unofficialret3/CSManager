@@ -1,0 +1,713 @@
+{
+  "arms": [
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220000000,
+      "forceMap": "Map1",
+      "name": "BASELINE-Map1",
+      "style": "BASELINE"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220001000,
+      "forceMap": "Map2",
+      "name": "BASELINE-Map2",
+      "style": "BASELINE"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220002000,
+      "forceMap": "Map3",
+      "name": "BASELINE-Map3",
+      "style": "BASELINE"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220003000,
+      "forceMap": "Map4",
+      "name": "BASELINE-Map4",
+      "style": "BASELINE"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220004000,
+      "forceMap": "Map5",
+      "name": "BASELINE-Map5",
+      "style": "BASELINE"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220005000,
+      "forceMap": "Map6",
+      "name": "BASELINE-Map6",
+      "style": "BASELINE"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220006000,
+      "forceMap": "Map7",
+      "name": "BASELINE-Map7",
+      "style": "BASELINE"
+    },
+    {
+      "bestOf": 3,
+      "count": 200,
+      "firstSeed": 4220010000,
+      "forceMap": "-",
+      "name": "BASELINE-BO3",
+      "style": "BASELINE"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220000000,
+      "forceMap": "Map1",
+      "name": "AGGRESSION_LOW-Map1",
+      "style": "AGGRESSION_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220001000,
+      "forceMap": "Map2",
+      "name": "AGGRESSION_LOW-Map2",
+      "style": "AGGRESSION_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220002000,
+      "forceMap": "Map3",
+      "name": "AGGRESSION_LOW-Map3",
+      "style": "AGGRESSION_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220003000,
+      "forceMap": "Map4",
+      "name": "AGGRESSION_LOW-Map4",
+      "style": "AGGRESSION_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220004000,
+      "forceMap": "Map5",
+      "name": "AGGRESSION_LOW-Map5",
+      "style": "AGGRESSION_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220005000,
+      "forceMap": "Map6",
+      "name": "AGGRESSION_LOW-Map6",
+      "style": "AGGRESSION_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220006000,
+      "forceMap": "Map7",
+      "name": "AGGRESSION_LOW-Map7",
+      "style": "AGGRESSION_LOW"
+    },
+    {
+      "bestOf": 3,
+      "count": 200,
+      "firstSeed": 4220010000,
+      "forceMap": "-",
+      "name": "AGGRESSION_LOW-BO3",
+      "style": "AGGRESSION_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220000000,
+      "forceMap": "Map1",
+      "name": "AGGRESSION_HIGH-Map1",
+      "style": "AGGRESSION_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220001000,
+      "forceMap": "Map2",
+      "name": "AGGRESSION_HIGH-Map2",
+      "style": "AGGRESSION_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220002000,
+      "forceMap": "Map3",
+      "name": "AGGRESSION_HIGH-Map3",
+      "style": "AGGRESSION_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220003000,
+      "forceMap": "Map4",
+      "name": "AGGRESSION_HIGH-Map4",
+      "style": "AGGRESSION_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220004000,
+      "forceMap": "Map5",
+      "name": "AGGRESSION_HIGH-Map5",
+      "style": "AGGRESSION_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220005000,
+      "forceMap": "Map6",
+      "name": "AGGRESSION_HIGH-Map6",
+      "style": "AGGRESSION_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220006000,
+      "forceMap": "Map7",
+      "name": "AGGRESSION_HIGH-Map7",
+      "style": "AGGRESSION_HIGH"
+    },
+    {
+      "bestOf": 3,
+      "count": 200,
+      "firstSeed": 4220010000,
+      "forceMap": "-",
+      "name": "AGGRESSION_HIGH-BO3",
+      "style": "AGGRESSION_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220000000,
+      "forceMap": "Map1",
+      "name": "INDEPENDENCE_LOW-Map1",
+      "style": "INDEPENDENCE_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220001000,
+      "forceMap": "Map2",
+      "name": "INDEPENDENCE_LOW-Map2",
+      "style": "INDEPENDENCE_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220002000,
+      "forceMap": "Map3",
+      "name": "INDEPENDENCE_LOW-Map3",
+      "style": "INDEPENDENCE_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220003000,
+      "forceMap": "Map4",
+      "name": "INDEPENDENCE_LOW-Map4",
+      "style": "INDEPENDENCE_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220004000,
+      "forceMap": "Map5",
+      "name": "INDEPENDENCE_LOW-Map5",
+      "style": "INDEPENDENCE_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220005000,
+      "forceMap": "Map6",
+      "name": "INDEPENDENCE_LOW-Map6",
+      "style": "INDEPENDENCE_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220006000,
+      "forceMap": "Map7",
+      "name": "INDEPENDENCE_LOW-Map7",
+      "style": "INDEPENDENCE_LOW"
+    },
+    {
+      "bestOf": 3,
+      "count": 200,
+      "firstSeed": 4220010000,
+      "forceMap": "-",
+      "name": "INDEPENDENCE_LOW-BO3",
+      "style": "INDEPENDENCE_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220000000,
+      "forceMap": "Map1",
+      "name": "INDEPENDENCE_HIGH-Map1",
+      "style": "INDEPENDENCE_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220001000,
+      "forceMap": "Map2",
+      "name": "INDEPENDENCE_HIGH-Map2",
+      "style": "INDEPENDENCE_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220002000,
+      "forceMap": "Map3",
+      "name": "INDEPENDENCE_HIGH-Map3",
+      "style": "INDEPENDENCE_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220003000,
+      "forceMap": "Map4",
+      "name": "INDEPENDENCE_HIGH-Map4",
+      "style": "INDEPENDENCE_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220004000,
+      "forceMap": "Map5",
+      "name": "INDEPENDENCE_HIGH-Map5",
+      "style": "INDEPENDENCE_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220005000,
+      "forceMap": "Map6",
+      "name": "INDEPENDENCE_HIGH-Map6",
+      "style": "INDEPENDENCE_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220006000,
+      "forceMap": "Map7",
+      "name": "INDEPENDENCE_HIGH-Map7",
+      "style": "INDEPENDENCE_HIGH"
+    },
+    {
+      "bestOf": 3,
+      "count": 200,
+      "firstSeed": 4220010000,
+      "forceMap": "-",
+      "name": "INDEPENDENCE_HIGH-BO3",
+      "style": "INDEPENDENCE_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220000000,
+      "forceMap": "Map1",
+      "name": "UTILITY_FOCUS_LOW-Map1",
+      "style": "UTILITY_FOCUS_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220001000,
+      "forceMap": "Map2",
+      "name": "UTILITY_FOCUS_LOW-Map2",
+      "style": "UTILITY_FOCUS_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220002000,
+      "forceMap": "Map3",
+      "name": "UTILITY_FOCUS_LOW-Map3",
+      "style": "UTILITY_FOCUS_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220003000,
+      "forceMap": "Map4",
+      "name": "UTILITY_FOCUS_LOW-Map4",
+      "style": "UTILITY_FOCUS_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220004000,
+      "forceMap": "Map5",
+      "name": "UTILITY_FOCUS_LOW-Map5",
+      "style": "UTILITY_FOCUS_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220005000,
+      "forceMap": "Map6",
+      "name": "UTILITY_FOCUS_LOW-Map6",
+      "style": "UTILITY_FOCUS_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220006000,
+      "forceMap": "Map7",
+      "name": "UTILITY_FOCUS_LOW-Map7",
+      "style": "UTILITY_FOCUS_LOW"
+    },
+    {
+      "bestOf": 3,
+      "count": 200,
+      "firstSeed": 4220010000,
+      "forceMap": "-",
+      "name": "UTILITY_FOCUS_LOW-BO3",
+      "style": "UTILITY_FOCUS_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220000000,
+      "forceMap": "Map1",
+      "name": "UTILITY_FOCUS_HIGH-Map1",
+      "style": "UTILITY_FOCUS_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220001000,
+      "forceMap": "Map2",
+      "name": "UTILITY_FOCUS_HIGH-Map2",
+      "style": "UTILITY_FOCUS_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220002000,
+      "forceMap": "Map3",
+      "name": "UTILITY_FOCUS_HIGH-Map3",
+      "style": "UTILITY_FOCUS_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220003000,
+      "forceMap": "Map4",
+      "name": "UTILITY_FOCUS_HIGH-Map4",
+      "style": "UTILITY_FOCUS_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220004000,
+      "forceMap": "Map5",
+      "name": "UTILITY_FOCUS_HIGH-Map5",
+      "style": "UTILITY_FOCUS_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220005000,
+      "forceMap": "Map6",
+      "name": "UTILITY_FOCUS_HIGH-Map6",
+      "style": "UTILITY_FOCUS_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220006000,
+      "forceMap": "Map7",
+      "name": "UTILITY_FOCUS_HIGH-Map7",
+      "style": "UTILITY_FOCUS_HIGH"
+    },
+    {
+      "bestOf": 3,
+      "count": 200,
+      "firstSeed": 4220010000,
+      "forceMap": "-",
+      "name": "UTILITY_FOCUS_HIGH-BO3",
+      "style": "UTILITY_FOCUS_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220000000,
+      "forceMap": "Map1",
+      "name": "PATIENCE_LOW-Map1",
+      "style": "PATIENCE_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220001000,
+      "forceMap": "Map2",
+      "name": "PATIENCE_LOW-Map2",
+      "style": "PATIENCE_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220002000,
+      "forceMap": "Map3",
+      "name": "PATIENCE_LOW-Map3",
+      "style": "PATIENCE_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220003000,
+      "forceMap": "Map4",
+      "name": "PATIENCE_LOW-Map4",
+      "style": "PATIENCE_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220004000,
+      "forceMap": "Map5",
+      "name": "PATIENCE_LOW-Map5",
+      "style": "PATIENCE_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220005000,
+      "forceMap": "Map6",
+      "name": "PATIENCE_LOW-Map6",
+      "style": "PATIENCE_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220006000,
+      "forceMap": "Map7",
+      "name": "PATIENCE_LOW-Map7",
+      "style": "PATIENCE_LOW"
+    },
+    {
+      "bestOf": 3,
+      "count": 200,
+      "firstSeed": 4220010000,
+      "forceMap": "-",
+      "name": "PATIENCE_LOW-BO3",
+      "style": "PATIENCE_LOW"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220000000,
+      "forceMap": "Map1",
+      "name": "PATIENCE_HIGH-Map1",
+      "style": "PATIENCE_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220001000,
+      "forceMap": "Map2",
+      "name": "PATIENCE_HIGH-Map2",
+      "style": "PATIENCE_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220002000,
+      "forceMap": "Map3",
+      "name": "PATIENCE_HIGH-Map3",
+      "style": "PATIENCE_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220003000,
+      "forceMap": "Map4",
+      "name": "PATIENCE_HIGH-Map4",
+      "style": "PATIENCE_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220004000,
+      "forceMap": "Map5",
+      "name": "PATIENCE_HIGH-Map5",
+      "style": "PATIENCE_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220005000,
+      "forceMap": "Map6",
+      "name": "PATIENCE_HIGH-Map6",
+      "style": "PATIENCE_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220006000,
+      "forceMap": "Map7",
+      "name": "PATIENCE_HIGH-Map7",
+      "style": "PATIENCE_HIGH"
+    },
+    {
+      "bestOf": 3,
+      "count": 200,
+      "firstSeed": 4220010000,
+      "forceMap": "-",
+      "name": "PATIENCE_HIGH-BO3",
+      "style": "PATIENCE_HIGH"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220000000,
+      "forceMap": "Map1",
+      "name": "ROLE_ENTRY-Map1",
+      "style": "ROLE_ENTRY"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220001000,
+      "forceMap": "Map2",
+      "name": "ROLE_ENTRY-Map2",
+      "style": "ROLE_ENTRY"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220002000,
+      "forceMap": "Map3",
+      "name": "ROLE_ENTRY-Map3",
+      "style": "ROLE_ENTRY"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220003000,
+      "forceMap": "Map4",
+      "name": "ROLE_ENTRY-Map4",
+      "style": "ROLE_ENTRY"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220004000,
+      "forceMap": "Map5",
+      "name": "ROLE_ENTRY-Map5",
+      "style": "ROLE_ENTRY"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220005000,
+      "forceMap": "Map6",
+      "name": "ROLE_ENTRY-Map6",
+      "style": "ROLE_ENTRY"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220006000,
+      "forceMap": "Map7",
+      "name": "ROLE_ENTRY-Map7",
+      "style": "ROLE_ENTRY"
+    },
+    {
+      "bestOf": 3,
+      "count": 200,
+      "firstSeed": 4220010000,
+      "forceMap": "-",
+      "name": "ROLE_ENTRY-BO3",
+      "style": "ROLE_ENTRY"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220000000,
+      "forceMap": "Map1",
+      "name": "ROLE_SUPPORT-Map1",
+      "style": "ROLE_SUPPORT"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220001000,
+      "forceMap": "Map2",
+      "name": "ROLE_SUPPORT-Map2",
+      "style": "ROLE_SUPPORT"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220002000,
+      "forceMap": "Map3",
+      "name": "ROLE_SUPPORT-Map3",
+      "style": "ROLE_SUPPORT"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220003000,
+      "forceMap": "Map4",
+      "name": "ROLE_SUPPORT-Map4",
+      "style": "ROLE_SUPPORT"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220004000,
+      "forceMap": "Map5",
+      "name": "ROLE_SUPPORT-Map5",
+      "style": "ROLE_SUPPORT"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220005000,
+      "forceMap": "Map6",
+      "name": "ROLE_SUPPORT-Map6",
+      "style": "ROLE_SUPPORT"
+    },
+    {
+      "bestOf": 1,
+      "count": 500,
+      "firstSeed": 4220006000,
+      "forceMap": "Map7",
+      "name": "ROLE_SUPPORT-Map7",
+      "style": "ROLE_SUPPORT"
+    },
+    {
+      "bestOf": 3,
+      "count": 200,
+      "firstSeed": 4220010000,
+      "forceMap": "-",
+      "name": "ROLE_SUPPORT-BO3",
+      "style": "ROLE_SUPPORT"
+    }
+  ],
+  "bootstrapSamples": 2000,
+  "exploratory": true,
+  "pool": "data/match-pools/active-v1.json",
+  "schemaVersion": 1,
+  "totalSeries": 40700
+}

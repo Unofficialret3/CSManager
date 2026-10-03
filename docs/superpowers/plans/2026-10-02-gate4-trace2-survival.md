@@ -39,9 +39,11 @@ requires its own card, nonregression, validation and held-out confirmation.
       explicit expected semantic failures; review source and runtime delta.
 - [x] Freeze exact protocol, sources, runtimes, pilot compatibility and report
       definitions before launching all 2,000 diagnostic units.
-- [ ] Independently reconcile the complete paired campaign, retain every map/side
+- [x] Independently reconcile the complete paired campaign, retain every map/side
       outcome and uncertainty, update trace-2 investigation and acceptance ledger.
 
 The accepted engine and all ongoing frozen campaigns remain untouched. Exact CS2
 artifacts and Map1–Map7/atlases stay unchanged. This follow-up does not close the
 full curves, controlled-pressure, role/IGL legibility or held-out acceptance gates.
+
+Completed 2026-10-03: [complete results](../../../data/calibration/2026-09-29-gate4/TRACE2-REPORT.md). Independent review reproduced all four primary bootstrap intervals exactly; no critical/important issues. Diagnostic remains unmerged.

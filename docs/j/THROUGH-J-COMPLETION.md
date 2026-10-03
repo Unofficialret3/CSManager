@@ -845,7 +845,7 @@ new policy requires fresh affected behavioral acceptance.
   and attention differences without multiplying noise/skill effects. Review fresh sampled
   traces alongside aggregate results and retain all regressions/rejected candidates in
   `BALANCE.md`. Any further policy change invalidates affected confirmation evidence.
-- [ ] `revaluatingPathfindingFacing` (routed from §2.1, explicit scope decision, DECISIONS.md
+- [x] `revaluatingPathfindingFacing` (routed from §2.1, explicit scope decision, DECISIONS.md
   2026-09-29): resolve **trace-2 survival significance**. Route-preview intent shifts
   unseen-killer deaths toward the >135° bucket without changing the overall unseen-death
   rate; whether that matters for survival needs turn-time or round/win-outcome data. See the
@@ -990,3 +990,7 @@ change and all seven deliberate/trajectory-dependent Java fixture failures
 (1,175/1,182 pass); this isolated ablation is not production compatible. The
 fresh 2,000-execution survival diagnostic is ready under its fixed comparison
 card. No policy promotion, held-out verdict or Gate 4 completion is claimed.
+
+Gate 4 population evidence update (2026-10-03): complete [flash effects](../../data/calibration/2026-09-29-gate4/FLASH-REPORT.md), [marginal living flash windows](../../data/calibration/2026-09-29-gate4/FLASH-INCREMENTAL-REPORT.md), and [dynamic sight](../../data/calibration/2026-09-29-gate4/SIGHT-REPORT.md) independently reconcile all 3,700 exact control units. These supersede pending-capture statements only. They measure physical effects, sampled movement exposure and bomb/defuser sight, not tactical usefulness or policy acceptance.
+
+The [complete trace-2 diagnostic](../../data/calibration/2026-09-29-gate4/TRACE2-REPORT.md) resolves its narrow survival-sensitivity item: 500 paired fresh matches on each of Map1/Map6 show resolved terminal-survival differences, with opposite CT directions by map. All 2,000 executions pass exact replay/parallel and independent verification; a second reviewer exactly reproduced all four primary intervals. The deliberately incompatible isolated ablation remains unmerged, with all seven diagnosed fixture failures retained. No universal superiority or held-out verdict is claimed. Full attribute curves, controlled pressure, readable roles/IGL, accepted mechanism changes and placeholder calibration remain open.

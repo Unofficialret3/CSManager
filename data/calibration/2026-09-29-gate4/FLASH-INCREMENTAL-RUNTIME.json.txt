@@ -1,0 +1,11 @@
+{
+  "flashRuntimeManifestSha256": "d0b4812ab652a700ead74f5e074226ec5a6a828e4f59a7d4fd537923fe8a7582",
+  "primaryFlashReportSha256": "05d8c19506980770adf7b73f288aff39e1aa975a9a01a1e0399acb28c1193341",
+  "schemaVersion": 1,
+  "sourceSha256": {
+    "docs/j/gate4-flash-incremental/PROTOCOL.md": "a7e2a56511832cc661598c85609a0aa0cb37c734ead96d098086b8bb93e25630",
+    "docs/j/gate4-flash-incremental/incremental.py": "9487d3f688a97960d834dff89e9d1f6681cfc474d59f8aeda64627b8ac6cd707",
+    "docs/j/gate4-flash-incremental/report-incremental.py": "11f38328df154b24e5571f8c7539fe8a68dc1826852ba297d281183a86d8e652",
+    "engine/src/main/java/io/github/unofficialret3/cssim/engine/core/Player.java": "ab256353b2eba43a3bb7c3ae605284fc94f41430fd51aefa6ec1dd73e0270d3f"
+  }
+}

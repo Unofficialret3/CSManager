@@ -5230,3 +5230,12 @@ exploratory flash associations and a measured smoke detonation-to-expiry
 interval; neither validates effective victim visibility. Gate 4 still owns
 behavioral plausibility and policy-driven exposure. Fire/Molotov statistics,
 neutral export and AI use retain their separate §13.5 gates.
+
+
+## 2026-10-05 — Gate 4 coarse attribute budget and verified batching
+
+**Decision (project owner):** Replace the remaining nine-value / 366,300-unit attribute campaign with a fresh three-value / 49,500-unit study: 50/70/90 across all eleven team/IGL axes, 200 paired BO1s per map and 100 paired BO3s per value. The owner rejected a twenty-day runtime and selected the three-value alternative. Fine five-point-step curve acceptance is replaced by coarse effect characterization, with small effects explicitly allowed to remain unresolved. This does not waive the other Gate 4 requirements or establish behavioral acceptance.
+
+**Execution:** Reuse unchanged frozen Java producers with their existing multiple-match COUNT argument, after exact live/replay, retained-signature, independent-export and parallel pilots. Style batching is separately authorized at its unchanged full 40,700-unit budget; controlled pressure retains 6,000 executions. Keep one RNG per match and no concurrency within a match.
+
+**Evidence and cost:** [Protocol and precision review](docs/j/gate4-batching/PROTOCOL.md), [immutable replacement card](docs/j/gate4-batching/attribute-campaign.json). Fresh blocks start at 4230000000; partial original Composure results remain historical and excluded from replacement estimates. The original manifest/source/runtime remain intact. Conservative paired-map precision can be as wide as approximately ±13.9 percentage points at 200 seeds; missing resolution must be reported rather than hidden. No constants, policy, maps or atlases are changed.

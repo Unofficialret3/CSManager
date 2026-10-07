@@ -49,7 +49,7 @@ public final class Gate4StyleTrace {
                 String key = context.mapIndex() + ":" + context.roundIndex();
                 if (!seen.contains(key)) seen.add(key);
                 if (seen.indexOf(key) >= 2) continue;
-                var mapId = session.engine().seriesMapOrder().get(context.mapIndex());
+                var mapId = inputs.setup().mapPool().get(context.mapIndex()).map().mapId();
                 var template = inputs.setup().mapPool().stream().filter(m -> m.map().mapId().equals(mapId)).findFirst().orElseThrow();
                 var snapshots = session.engine().spatialSnapshots();
                 if (seen.get(seen.size()-1).equals(key) && !key.equals(lastSample.split("/")[0])) {

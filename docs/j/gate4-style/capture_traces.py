@@ -21,7 +21,7 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('--classes', type=Path, default=ROOT / 'generated/gate4-style-traces/classes')
     parser.add_argument('--only', default='')
-    parser.add_argument('--pilot', type=Path, default=ROOT / 'generated/gate4-style-trace-pilot-v2/pilot-report.json')
+    parser.add_argument('--pilot', type=Path, default=ROOT / 'generated/gate4-style-trace-pilot-v3/pilot-report.json')
     args = parser.parse_args()
     manifest = Path(__file__).with_name('campaign.json')
     selection = Path(__file__).with_name('trace-selection.json')

@@ -105,3 +105,5 @@ Raw throws and graph requests do not establish effective utility or useful suppo
 spacing and potential crossfire are descriptive geometry without LOS. BO3 endpoints
 aggregate played maps; separately named map endpoints are forced-map BO1 arms.
 No behavioral-acceptance checkbox closes from running this machinery.
+
+2026-10-07 trace-context correction: RoundContext.mapIndex is the original setup-pool index, not the position in the resolved short play-order list. A forced Map4 regression reproduced the previous out-of-range lookup; the Java observer and independent Python validator now use the exact setup-pool mapping. All 22 newly fingerprinted neutrality contexts pass again in `generated/gate4-style-trace-pilot-v3/`, and a fresh BASELINE-Map4 trace independently verifies complete identities, pool context, roster and sampling coverage. Earlier readable output is retained in `generated/gate4-style-readable-before-map-index-fix/`. The style completion watcher was refreshed after the expected source-drift stop; capture producers/cards and the attribute watcher are unchanged.

@@ -32,7 +32,7 @@ def validate_rows(rows, events, replay):
         sides=dict(T=c['sides']['terrorists']['value'],CT=c['sides']['counterTerrorists']['value'])
         binding={s:teams[t] for s,t in sides.items()}
         if (header['mapIndex'],header['roundIndex'])!=key or header['startTick']!=c['startTick'] or \
-            header['map']!=maps[c['mapIndex']] or header['sides']!=sides or header['bindings']!=binding:
+            header['map']!=setup['mapPool'][c['mapIndex']]['mapId'] or header['map'] not in maps or header['sides']!=sides or header['bindings']!=binding:
             raise ValueError('Observer context/map/side/binding mismatch')
         samples=[r for r in rows if r['kind']=='sample' and (r['mapIndex'],r['roundIndex'])==key]
         ticks=list(range(c['startTick']+(10 if ordinal==0 else 0),done['tickIndex'],10))

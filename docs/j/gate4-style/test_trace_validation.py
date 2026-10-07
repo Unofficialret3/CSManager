@@ -26,6 +26,16 @@ class ValidationTest(unittest.TestCase):
             with self.assertRaises(ValueError):validate_rows(rows,e,r)
         rows,e,r=self.fixture();rows[1]['players'].pop()
         with self.assertRaises(ValueError):validate_rows(rows,e,r)
+    def test_forced_map_uses_pool_context_index_not_play_order(self):
+        rows,events,replay=self.fixture()
+        replay['setup']['mapPool']=[dict(mapId=f'Map{i}') for i in range(1,8)]
+        replay['vetoJournal']=[dict(map=f'Map{i}',action='A_BAN') for i in (7,6,5,3,2,1)]
+        for row in rows:
+            row['mapIndex']=3
+            if row['kind']=='round':row['map']='Map4'
+        for event in events:event['data']['context']['mapIndex']=3
+        validate_rows(rows,events,replay)
+
     def test_selection_is_exact(self):
         arm=dict(name='x',firstSeed=1,style='BASELINE',bestOf=1,forceMap='Map1')
         card=dict(observations=[dict(arm='x',seed=1,style='BASELINE',bestOf=1,forceMap='Map1',populationUnit='unit-0001',completedRoundOrdinals=[0,1])])

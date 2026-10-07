@@ -1,0 +1,608 @@
+{
+  "complete": true,
+  "diagnosticOnly": true,
+  "runtimeManifestSha256": "58a113a433d54307ba43c6b5fbe2a2c2cec3b258b8eee4ae9b01654cb381b3e4",
+  "series": 40,
+  "units": [
+    {
+      "firstInteractions": 4,
+      "index": 1,
+      "map": "map4",
+      "reviews": 224,
+      "rounds": 24,
+      "sidecarSha256": "3c3fc6c5e86ea53d9c04644bfcd4760fa4117650cc10c4123baf788936532e6a",
+      "signature": {
+        "aborted": false,
+        "eventHash": "63d69c23a3172ac9ae06134078c8104a182395e69408246e5768c8e5c966edfd",
+        "replayHash": "8494a77ef0d5250d56d1c89992dec36a2fd13eb871095c78a35a8295afc41aa3",
+        "seed": 4205103000,
+        "statisticsHash": "82465963d707bd1b0493888b39989cae5224f72f037d06b871f4a08a2bf41902"
+      }
+    },
+    {
+      "firstInteractions": 5,
+      "index": 2,
+      "map": "map4",
+      "reviews": 277,
+      "rounds": 19,
+      "sidecarSha256": "095d2f3c565f269ecdda20426a3b73c1ce2222c66e6bf78e6553725204754643",
+      "signature": {
+        "aborted": false,
+        "eventHash": "fcc6cd44233ac6cd5592d1ad18986f00571c8b9e785c1e7278df28665637c396",
+        "replayHash": "741dd0162298ed7162bb47cdb67d286dde08b478c2c04cfa6d91a33609170218",
+        "seed": 4205103001,
+        "statisticsHash": "7023527bfdb5c41a42e1208fad1019ee58f313f40a443a408562b90652dd6080"
+      }
+    },
+    {
+      "firstInteractions": 7,
+      "index": 3,
+      "map": "map4",
+      "reviews": 449,
+      "rounds": 29,
+      "sidecarSha256": "2387c13e052e2a26b3e68a367442032c93769846dcaec6ccb7b2c56646f4f148",
+      "signature": {
+        "aborted": false,
+        "eventHash": "88dadc120eb05ae7a295265f60ffdb36acd8222915e99a8a6f85b6e649f216c8",
+        "replayHash": "40d8d0d32a8084b6e1e225f3822f53728e324b6440b739df710892b7e4069483",
+        "seed": 4205103002,
+        "statisticsHash": "df19fb8742d3fbb22864826692c9b84897f262fb014a67e729550631767c1089"
+      }
+    },
+    {
+      "firstInteractions": 3,
+      "index": 4,
+      "map": "map4",
+      "reviews": 304,
+      "rounds": 19,
+      "sidecarSha256": "206e45430662d636b8626abc350375837ff8070a23f651537a4f19a19b244a2d",
+      "signature": {
+        "aborted": false,
+        "eventHash": "2a6ad153bbdacc7b80e587dcd915e8b6a31faa1f1f94ccf35c3975c1434bc67a",
+        "replayHash": "49bc10a993d47db6e563007d31774df8f7b6a4e0abe87e750f0a13d88e58cb25",
+        "seed": 4205103003,
+        "statisticsHash": "e706a4d89ae5acc3fd0d6111000cec21a72ad4da98d196cf9fb7e0bd4e5ed996"
+      }
+    },
+    {
+      "firstInteractions": 2,
+      "index": 5,
+      "map": "map4",
+      "reviews": 218,
+      "rounds": 20,
+      "sidecarSha256": "1be13d9894b6bfe686536d53c1eb619abcca05eb571e486d11867ad8aedfe6c6",
+      "signature": {
+        "aborted": false,
+        "eventHash": "8c24c0870527542ca584513746b4855a316c31205334a0e250cfe79af7a27a41",
+        "replayHash": "e54a804047720ab8a2bd1ad50625a9696f86fc41de9fdbd2800f00643c684411",
+        "seed": 4205103004,
+        "statisticsHash": "6127371991fda7280755ffda112606dc835550f7204fc872d111656a17143f62"
+      }
+    },
+    {
+      "firstInteractions": 5,
+      "index": 6,
+      "map": "map4",
+      "reviews": 257,
+      "rounds": 16,
+      "sidecarSha256": "d85fdba3eb2e9568b7f43511edfc9a1824d17ccfb09819c0923da606d2dfe28e",
+      "signature": {
+        "aborted": false,
+        "eventHash": "adbe2999a028c49e78b9c1ec47effc28a15f453df3b0fff2b68b1652865e2b70",
+        "replayHash": "1a7dc5ec196ce2d3a461396a3ebfe39f960e39c13fa8849784234f6c9189d16c",
+        "seed": 4205103005,
+        "statisticsHash": "28b24396a3c0fd46d504c1b115df2c65fbb04bc153837da918a9b2dfe7f72f67"
+      }
+    },
+    {
+      "firstInteractions": 4,
+      "index": 7,
+      "map": "map4",
+      "reviews": 312,
+      "rounds": 29,
+      "sidecarSha256": "8c8d59908c6c1502ff5f125da6ac32d6b9582c6ff9d09054aafb309f7bf326da",
+      "signature": {
+        "aborted": false,
+        "eventHash": "38b4cc37a449ba2b41da9277e08c05e11593865ccfb611b721066ff6bff9c26e",
+        "replayHash": "f5157df17b68fd14b0a800929e0b16bdefe30048ecc5efc9808125971b0e92a3",
+        "seed": 4205103006,
+        "statisticsHash": "adc66b25de13e18b0f2490330d94bd4102e6a546cb676280601734d3b2c6c65d"
+      }
+    },
+    {
+      "firstInteractions": 3,
+      "index": 8,
+      "map": "map4",
+      "reviews": 109,
+      "rounds": 14,
+      "sidecarSha256": "4bf37333f8f5070a5c0c57aaa900ec04e70c530acc6de29ef8d351c42432e1c5",
+      "signature": {
+        "aborted": false,
+        "eventHash": "9f8a0dcbe3feaf303644897bde34b039d33f0626953a34e740b0f7ec454b7858",
+        "replayHash": "97f9d8b2e1202d46689bceb6ad964c7a73acd91d9751ddc52c1b74104431c656",
+        "seed": 4205103007,
+        "statisticsHash": "a9542c30dd966c873ed730d58d2c637620027db07c1fb320b0c1a9ccdb3019bd"
+      }
+    },
+    {
+      "firstInteractions": 3,
+      "index": 9,
+      "map": "map4",
+      "reviews": 225,
+      "rounds": 18,
+      "sidecarSha256": "8656a1023581cd461ebaa2aa2361079a72355df408e624c1e47728a2ed8ea252",
+      "signature": {
+        "aborted": false,
+        "eventHash": "cd3e4586664b143c673eee71191a4ab5025496eb64f53d84ea5c28b9438a7d20",
+        "replayHash": "057e9c1dce28c6da3a786b9fed783d01929c19f94a44b78c9e781dccd6b1e237",
+        "seed": 4205103008,
+        "statisticsHash": "8baa96df5e7c2bfb9c829546ff467fd6dd064b835c321a45fe404fff235c50c0"
+      }
+    },
+    {
+      "firstInteractions": 3,
+      "index": 10,
+      "map": "map4",
+      "reviews": 140,
+      "rounds": 15,
+      "sidecarSha256": "55ccc285fa7683bbd91f4cdc746f22a2f947e468bd7f90d413156422352dff30",
+      "signature": {
+        "aborted": false,
+        "eventHash": "07bf92c951a4974399ca101561db81c6dd799181beb3fabe047462551d28f901",
+        "replayHash": "1c5212b52f869d0b63b9f3c63cdf9549249ff05577f8f2e47fceaf144285b514",
+        "seed": 4205103009,
+        "statisticsHash": "a2a6e78bf413654bb12d0d74dad8f49d4a07af68971ad025571b2804fd2d33ee"
+      }
+    },
+    {
+      "firstInteractions": 1,
+      "index": 11,
+      "map": "map4",
+      "reviews": 227,
+      "rounds": 22,
+      "sidecarSha256": "437149fa0867ce40197c300374d0f1149b6ca5731dedfc3c2591f72fcc28d2b1",
+      "signature": {
+        "aborted": false,
+        "eventHash": "f5398c5b02ddc3fb346035a00b91033dbc64419eb5dc0a6bee70d0673641701e",
+        "replayHash": "4b5c914db8bb3abe784171aeb83b65d3ce564c3e6ed51d73c35b3ff4bc6fa845",
+        "seed": 4205103010,
+        "statisticsHash": "e29db769c400d8e7ef652427013c270d6b7c5de819c3b38ee272358c1d2b548e"
+      }
+    },
+    {
+      "firstInteractions": 8,
+      "index": 12,
+      "map": "map4",
+      "reviews": 239,
+      "rounds": 23,
+      "sidecarSha256": "78620769afe66ca18139241296e065cac28e8cc153228a3c4b353d7996b6d302",
+      "signature": {
+        "aborted": false,
+        "eventHash": "6b11ef5fe5658e61cef6a335ce41abbb2bfb974779a2ebd1c627259f068ad051",
+        "replayHash": "156d6693543530499ea747061269b3b936cc043ea2feb2b62083127ee228140a",
+        "seed": 4205103011,
+        "statisticsHash": "12c6fdf8c1ab00c8ca8d67169bdcfa9705fbeb51241131d8d2a4ada7bb00b2c8"
+      }
+    },
+    {
+      "firstInteractions": 6,
+      "index": 13,
+      "map": "map4",
+      "reviews": 270,
+      "rounds": 23,
+      "sidecarSha256": "dad629ee039ba596324cb0d4d4adb0ec239b60b6132b899ccd0faf1ef0f4f27e",
+      "signature": {
+        "aborted": false,
+        "eventHash": "13ee1d20f6bdea5776d6b2e01aeb3e1a4b7934c0eaec647975eb890cabeb6d75",
+        "replayHash": "f2bd6a1ef80b5d00ae30f168c958df67c738aa282fa2dbf1760bcd8a49abc997",
+        "seed": 4205103012,
+        "statisticsHash": "ef31c00eb4d84d624529d4ad538121185258cb7e8a9df52572f04dec7cf852f8"
+      }
+    },
+    {
+      "firstInteractions": 3,
+      "index": 14,
+      "map": "map4",
+      "reviews": 328,
+      "rounds": 21,
+      "sidecarSha256": "b026c63a8aca6e1df4893cd94061820c0c94226ba8606d433462f32d525d7941",
+      "signature": {
+        "aborted": false,
+        "eventHash": "e87133c42bec70aee43e259b28ceded21f3099a0ae767aa41d0000042e17052f",
+        "replayHash": "37e81869927eef00061905f15787e51cc5fc14b2f347a4aa750b19cf9d15d1ce",
+        "seed": 4205103013,
+        "statisticsHash": "c0085a65f0a18b4e96351caa8e34548edb1a1d7b8e32144ec9bdfe8e2bd3d782"
+      }
+    },
+    {
+      "firstInteractions": 6,
+      "index": 15,
+      "map": "map4",
+      "reviews": 375,
+      "rounds": 23,
+      "sidecarSha256": "9d13dbdae18ac3f15292409e09e97ba694ab4374864b20ea3c0c0701dfaca6fe",
+      "signature": {
+        "aborted": false,
+        "eventHash": "586596dc51e9d8595a91c8079bcd2cddd7311b7ce905d6361ada596f2b56d04f",
+        "replayHash": "6615e42e7daacc796d3d2da01282bff292d4f3720052ed24b8def152cb785cd8",
+        "seed": 4205103014,
+        "statisticsHash": "b52a44dad631797b678b2693bd958c5a5416773be2506cfb500e6c4f29568081"
+      }
+    },
+    {
+      "firstInteractions": 5,
+      "index": 16,
+      "map": "map4",
+      "reviews": 362,
+      "rounds": 35,
+      "sidecarSha256": "477768b79f94873199262b75b3691deccd05bf5285f633c1d2ed15b613b631ff",
+      "signature": {
+        "aborted": false,
+        "eventHash": "7e04ac79415b4a10312987e5839d6907c49397766ec527daa52a8bf7c1068293",
+        "replayHash": "3aa33c464171abf7da02aac1b490258297e26471188c57d6ef02337c005012f1",
+        "seed": 4205103015,
+        "statisticsHash": "f3dca1d2a29608d56dff457890feb65f78af448769772643a7acc0fdf7414788"
+      }
+    },
+    {
+      "firstInteractions": 1,
+      "index": 17,
+      "map": "map4",
+      "reviews": 104,
+      "rounds": 22,
+      "sidecarSha256": "efa83b572ddce26458e03910c6734e3bc2f46b83cce5bb3c8d405008ee8bb7ba",
+      "signature": {
+        "aborted": false,
+        "eventHash": "579fe459d8c61687930fd1d766e329d63e7706d5dad33fa986fee68e7cc2a0f7",
+        "replayHash": "2b7eb4ac15b710afe92978d8b8419a7c0cc06f1692f3360ed3c07698d1808141",
+        "seed": 4205103016,
+        "statisticsHash": "2cdae4c00fdd0984d74d1905f531777723518bb76ca477d16e3f5962af8d3da7"
+      }
+    },
+    {
+      "firstInteractions": 6,
+      "index": 18,
+      "map": "map4",
+      "reviews": 375,
+      "rounds": 24,
+      "sidecarSha256": "86aa77f9c795366ffd4b51bf95b56595792699b82384fa035a3cc7ec490e45c6",
+      "signature": {
+        "aborted": false,
+        "eventHash": "e85a68d5c46756530bd873e7950526fd5190e7a718fee229a14111f39d2297e7",
+        "replayHash": "545053cc2cb6401d9baa040177a326c3c8853120f800e24341b2a0545b64bd65",
+        "seed": 4205103017,
+        "statisticsHash": "79b42fe1a46aa760855b65b7358c386e0176f0cb25584b3710039053e1c8bf6c"
+      }
+    },
+    {
+      "firstInteractions": 9,
+      "index": 19,
+      "map": "map4",
+      "reviews": 447,
+      "rounds": 41,
+      "sidecarSha256": "20793accc4aa79beb0c71489f36c6213f46e75f2001f93232910c16636c5977d",
+      "signature": {
+        "aborted": false,
+        "eventHash": "354661598d268befbb6a06b5bc451b648b1fd9baa0896c1670a24db70a05db2d",
+        "replayHash": "1f2d675c563f1e4653e281cb7026af3c46865fb318400d36f75d055f7da9abf2",
+        "seed": 4205103018,
+        "statisticsHash": "40138f753bce8127085d491e34ed3cfbc43f066ccc4bf09b98cb0ad5b7e1f743"
+      }
+    },
+    {
+      "firstInteractions": 7,
+      "index": 20,
+      "map": "map4",
+      "reviews": 374,
+      "rounds": 24,
+      "sidecarSha256": "80b135eec44dc18a881f5af05a9e754dbc3213eefa979d7b265aaa89a6c79a25",
+      "signature": {
+        "aborted": false,
+        "eventHash": "81cccb192707e426335e70f2c2190480f9a101ea90fd121e5e80063247ad3418",
+        "replayHash": "d5c753536946cb95eff700b3a2c825ec27b219c91833f106648c74e961e9beee",
+        "seed": 4205103019,
+        "statisticsHash": "b178edf51f84c1df1808303b9e50fcdd687e2c39eedab5ba399c1fb8e33df532"
+      }
+    },
+    {
+      "firstInteractions": 2,
+      "index": 1,
+      "map": "map6",
+      "reviews": 244,
+      "rounds": 21,
+      "sidecarSha256": "70fe26f51a46088b994eac425559b7e497c61c6b5bba5243e0e3f09d68c7ecee",
+      "signature": {
+        "aborted": false,
+        "eventHash": "d8a6d04ee5d9f0f9d7da247a9b784dd724a7b82169c56552c156cfde2ff088e4",
+        "replayHash": "8def01ee504b09c3fe95f7c7f6c2417a4574f7b2f41be18424d97a2535e715e5",
+        "seed": 4205105000,
+        "statisticsHash": "3f289bd4045b976418040db81754ac76c98610429e325d0dd9d45c5eb3a6911c"
+      }
+    },
+    {
+      "firstInteractions": 3,
+      "index": 2,
+      "map": "map6",
+      "reviews": 388,
+      "rounds": 30,
+      "sidecarSha256": "a20a09305e68d696c8301c1d0ca33887b508f6b4ac072560806ee0a3c4f8382a",
+      "signature": {
+        "aborted": false,
+        "eventHash": "c2f9a8a82781b54df86e0525f7e081671f46235f533e0d3b36be14ee8807b5a0",
+        "replayHash": "52d026772ebb26416a9b7268942184d5ffb8aa771210acc182cf4b71b0603e24",
+        "seed": 4205105001,
+        "statisticsHash": "70410bab3eab1d2a072b32a0ffd80f0198433dcec2b930c1fdf1d61a2c8a7626"
+      }
+    },
+    {
+      "firstInteractions": 2,
+      "index": 3,
+      "map": "map6",
+      "reviews": 350,
+      "rounds": 23,
+      "sidecarSha256": "3317fbeb07225cd3aaba22ea1229867a9a44fd32e49e1522ea4765429b423472",
+      "signature": {
+        "aborted": false,
+        "eventHash": "33413ea56a822ebdc53449fc58534832059d237e949eeabfe02e5ddcd1ea0494",
+        "replayHash": "0417787a9511b1c014e33e037a95202bc81a8816a56a7787f0e894ad2c78d407",
+        "seed": 4205105002,
+        "statisticsHash": "d54a09a1b593cd773a9ac5dbc6a133521716ffc05522d9e154b71467b8b4ee5c"
+      }
+    },
+    {
+      "firstInteractions": 3,
+      "index": 4,
+      "map": "map6",
+      "reviews": 271,
+      "rounds": 21,
+      "sidecarSha256": "403530334501873ca9dbeadebf99aedad0faf48cc5b678fab7694a25a0a72e96",
+      "signature": {
+        "aborted": false,
+        "eventHash": "a2b87d9786d58ce5f86e564ab0a31c9872d53d800833ed64ed8f93777a711bc5",
+        "replayHash": "9b2b5352a4d7d3d0c5302172e190af8ae49a63f52908e6060d212135d235d975",
+        "seed": 4205105003,
+        "statisticsHash": "325be2bbbb990e1583695205bdeb1886c7e678d66303c1e0480fbb75349ff8a7"
+      }
+    },
+    {
+      "firstInteractions": 2,
+      "index": 5,
+      "map": "map6",
+      "reviews": 198,
+      "rounds": 20,
+      "sidecarSha256": "6f3798d42e46c3f67130b6848eecc0bb10dea13da4e04a25b08e46478226509a",
+      "signature": {
+        "aborted": false,
+        "eventHash": "4a943a37eb56f8c2590e4c8443d5fc30e42f122a11f069605b4816c7c94f80a5",
+        "replayHash": "9e2719885da7311468f32d38b21762ddde6fdfc112aaa5fda24f42c310f3b446",
+        "seed": 4205105004,
+        "statisticsHash": "c5c3c227a8ebd5c01f6c058af4b5f014537d99c35736ed50bed8e2c4a58d951d"
+      }
+    },
+    {
+      "firstInteractions": 2,
+      "index": 6,
+      "map": "map6",
+      "reviews": 355,
+      "rounds": 24,
+      "sidecarSha256": "63a2dd2c2f54be6a9b1594f7821f40dc20c2e9d33adfcdf7d206d85d31a56bd9",
+      "signature": {
+        "aborted": false,
+        "eventHash": "51f8b6ec20faad5c6634051eae3bb7e73d5901cb32ac2b526319dbcdf4c832d6",
+        "replayHash": "a7df88c4e00133fa2a531905437ae1bfb904124ab6f7100fa5245b5c8617ee23",
+        "seed": 4205105005,
+        "statisticsHash": "313fe4680448484b5cf72e79a1330fd9b4940e994642945b4b9ccde933e89e7f"
+      }
+    },
+    {
+      "firstInteractions": 6,
+      "index": 7,
+      "map": "map6",
+      "reviews": 335,
+      "rounds": 23,
+      "sidecarSha256": "2eb60fefe64088b16ffea187c7f9ec19e42ccc50df88e313488f2c90c25c7ce6",
+      "signature": {
+        "aborted": false,
+        "eventHash": "27347183b9446d68cd47fb18582886ed3035ef5aae4759b50e19e805b31662ea",
+        "replayHash": "fc3183411378e99ec920e8e1630bdbfa1fa79c00557cda5518643e6369cddd96",
+        "seed": 4205105006,
+        "statisticsHash": "5d8139848501e086cdd9f97d36ca167628f441175ed34d7c81a9fba645b41fa3"
+      }
+    },
+    {
+      "firstInteractions": 1,
+      "index": 8,
+      "map": "map6",
+      "reviews": 140,
+      "rounds": 16,
+      "sidecarSha256": "2f8f64a945080ace809633a18dd0f5d075c59f8ba7c740f5c1aba02036cbd42c",
+      "signature": {
+        "aborted": false,
+        "eventHash": "6ed46ef36e4473c9110b1109de26afd08384d134180ad83f193a132996a81179",
+        "replayHash": "fbff74f3585e7500a24c819965f1197e89d44d31670d7e3f7602f22e94eacacc",
+        "seed": 4205105007,
+        "statisticsHash": "454d1cc4ca8eae5fd8455f113de43d64f74612271fba19920dcfb7d6e235a6ca"
+      }
+    },
+    {
+      "firstInteractions": 3,
+      "index": 9,
+      "map": "map6",
+      "reviews": 295,
+      "rounds": 24,
+      "sidecarSha256": "9937cb805729413726bea41ecc894a15d91db14e6123b0f0657a6471b2bd6039",
+      "signature": {
+        "aborted": false,
+        "eventHash": "594560356adacff797385411ee0cbfcaff31a184393ccd71f5d7816f3a8d6326",
+        "replayHash": "46ae6859c3fef9763110d4e734b19cccd28491da859a231a42e9598497ef2899",
+        "seed": 4205105008,
+        "statisticsHash": "b0a2c02e5bd9a54588c520bbad4aa5ed4770775d767ffb72ba2338f133548d26"
+      }
+    },
+    {
+      "firstInteractions": 7,
+      "index": 10,
+      "map": "map6",
+      "reviews": 329,
+      "rounds": 24,
+      "sidecarSha256": "ad5c377614cc6a34fc0770082f173428f547e591b35647d14a185fbe3a7f4d3f",
+      "signature": {
+        "aborted": false,
+        "eventHash": "564128151491568fde47e76529c9632e83c8bc313c01c64349bace3c2643aeec",
+        "replayHash": "eb8b5e4f581bb33154aa8ee1a1b04d1fbb193c91c2a2bbe8003e671e0113bdfa",
+        "seed": 4205105009,
+        "statisticsHash": "25f5c68ae606dc1dfbff476145b5feb4f2d3b9ed6816aae56ce796bd390c1625"
+      }
+    },
+    {
+      "firstInteractions": 6,
+      "index": 11,
+      "map": "map6",
+      "reviews": 348,
+      "rounds": 23,
+      "sidecarSha256": "08a5bb16a6dbb459a55a61bca57787fbe5f1ea209aeeb591d02f98ef20208933",
+      "signature": {
+        "aborted": false,
+        "eventHash": "7064bf04b74ce57bf5fccad1bb69a6bbb7e2862ae175198420f3c2a42b8dea75",
+        "replayHash": "e91c4790fc24213035f394a796783ba98a82b38c3117efd06d8d67df62f401de",
+        "seed": 4205105010,
+        "statisticsHash": "7f7513fa5140c4ae0473df62672fe0d3bac74898ce851e7b4e300c4206f52246"
+      }
+    },
+    {
+      "firstInteractions": 2,
+      "index": 12,
+      "map": "map6",
+      "reviews": 217,
+      "rounds": 21,
+      "sidecarSha256": "144e2611ada845d64c7492fddef8431819132cee2f55cc53215172959b381b66",
+      "signature": {
+        "aborted": false,
+        "eventHash": "37dd939c58c12455d8ce575dc63dacd6397635f1ea76a73297d06264eb20365c",
+        "replayHash": "7a899fdd42fc946a76480c9ad6f32d3ba465b4e8a3a4735a072c2380b9575192",
+        "seed": 4205105011,
+        "statisticsHash": "b51e084c0a0cca38a0d64a6111cbab211752a722f349d45c233d0167e7c03893"
+      }
+    },
+    {
+      "firstInteractions": 4,
+      "index": 13,
+      "map": "map6",
+      "reviews": 209,
+      "rounds": 22,
+      "sidecarSha256": "79394d8997c10d288106d508720cd4a92022d51bb08faba3ab3c89cea6b6fcf8",
+      "signature": {
+        "aborted": false,
+        "eventHash": "25dfe39c6033b189aafc487b5592aca91d8764990f152fe3b1fc2a80a106892f",
+        "replayHash": "3a8fbe54d7f56b39d2f055898b8646c57d0a04e7e4ee42c30e6c684c15282965",
+        "seed": 4205105012,
+        "statisticsHash": "879249f8913feb7e764b27cc8d6538962fab7caa0ed84e2e84834575573d9985"
+      }
+    },
+    {
+      "firstInteractions": 7,
+      "index": 14,
+      "map": "map6",
+      "reviews": 778,
+      "rounds": 42,
+      "sidecarSha256": "f070aa17f2ac3ebf5872e4faac1868c0bab439e45c040200d05ff6c8b90faeb3",
+      "signature": {
+        "aborted": false,
+        "eventHash": "0fed7a659a48eae251b95581ec55ca6ef527c7ca1de315378e110fdc481f1908",
+        "replayHash": "05982c36c04e327536295894af27d5357f8043a6a45f86aaa19b177fd2c786c1",
+        "seed": 4205105013,
+        "statisticsHash": "ad212bd586f6511930659da9fe73f6af9ab0e142760134aca470679d8683abf6"
+      }
+    },
+    {
+      "firstInteractions": 4,
+      "index": 15,
+      "map": "map6",
+      "reviews": 241,
+      "rounds": 17,
+      "sidecarSha256": "255142400d6f9f323d0db64b5acc372c03071fd51e1445ec1995f2e3370b0492",
+      "signature": {
+        "aborted": false,
+        "eventHash": "ad40b7e8a4b1d902f05fdcafda20ddad41db0dd64b997211cfab8bfecfaa3643",
+        "replayHash": "1a4241ac05f78d82daee24541d24288157c7b20d6e2caebbae00b6b502b6e6fd",
+        "seed": 4205105014,
+        "statisticsHash": "a2f97759182a6ac50d7447b9e070b3ad02314b39d1d16a051f301f212e84e305"
+      }
+    },
+    {
+      "firstInteractions": 5,
+      "index": 16,
+      "map": "map6",
+      "reviews": 252,
+      "rounds": 14,
+      "sidecarSha256": "bbd1c4987523a30c9af2bd2d2b19f76e747bf8d32ffc0f1ef3e1607e3f00a58f",
+      "signature": {
+        "aborted": false,
+        "eventHash": "acea06d6a74be29fef426d21f6c8db4afcfa5355526d7101e9c0451b45a855ce",
+        "replayHash": "ef1424f550a4bb4f643654c755943d644372e6ff3948a73960828f5182bba5aa",
+        "seed": 4205105015,
+        "statisticsHash": "d456dfd26e29361e0b8518a79ed3a1ea0451320e2cf441ad1cb55e044df6658d"
+      }
+    },
+    {
+      "firstInteractions": 2,
+      "index": 17,
+      "map": "map6",
+      "reviews": 215,
+      "rounds": 22,
+      "sidecarSha256": "214b3ebdd3e53df7f8546d9738097f4b3b864727ab4d59b5a0065f8836fac96d",
+      "signature": {
+        "aborted": false,
+        "eventHash": "93799a1763b91db1b220ba63e4db5418439f1de5e9fe19091d6a1a13c8f8e112",
+        "replayHash": "518bbe92576718c389b602f8b12a3999a8f7ca1e735a1e887be1ed55ccf06ac2",
+        "seed": 4205105016,
+        "statisticsHash": "256d0b4f10d68d2b2af71665f2800152841e2504e986f8650b9a86216b009075"
+      }
+    },
+    {
+      "firstInteractions": 4,
+      "index": 18,
+      "map": "map6",
+      "reviews": 293,
+      "rounds": 21,
+      "sidecarSha256": "c9dea8419bd65905252d23205c57456c90e3816992eacc8e23bffb2e29268be7",
+      "signature": {
+        "aborted": false,
+        "eventHash": "7ab0b664f335a48acf8e732025648ea87907a10860c3eddd8b247cddf17a6be5",
+        "replayHash": "460b7e8792e65b0eed079f5539c468934f37784ee90c4c832ee5b60c306b9595",
+        "seed": 4205105017,
+        "statisticsHash": "b4adcb785e7e34e82d0ed156b1773019fbc52cf6ed7c34094c3785b5fe895bc9"
+      }
+    },
+    {
+      "firstInteractions": 1,
+      "index": 19,
+      "map": "map6",
+      "reviews": 210,
+      "rounds": 29,
+      "sidecarSha256": "08eba258234b6edb72b2361ff27747d058dd68373136b0ec6ef58d5fbfdeab87",
+      "signature": {
+        "aborted": false,
+        "eventHash": "4dbb6fe8a52de8216e3ad30bd7d3136dd8298ab0b8a6f4c6ac114e663e5b020c",
+        "replayHash": "526167fc24c97b5afe7e5701c1fbce85a8c4cfd69d417521f52df6637b45c328",
+        "seed": 4205105018,
+        "statisticsHash": "c29abdc45f4f3856fd33ddad6040af331bbad35b9f36b3e14bf22483e3a4542b"
+      }
+    },
+    {
+      "firstInteractions": 4,
+      "index": 20,
+      "map": "map6",
+      "reviews": 448,
+      "rounds": 30,
+      "sidecarSha256": "806a7f469a97953aa2ceeb108ed4ad7a4c5d7a08746f9b15cfaeb4b1e326230b",
+      "signature": {
+        "aborted": false,
+        "eventHash": "d25d049353ab4767d5419f28e774c9aa5a0052d17ca81e1e53dab4bcc05b6f84",
+        "replayHash": "85aec2632e8a107a4c914c3c68d569aadc15c7998a0f3c5ff675cf304cef1586",
+        "seed": 4205105019,
+        "statisticsHash": "276b22456f598a482c792702bf631d568c9f1b60827d4565a1ef97f9e03b59ad"
+      }
+    }
+  ]
+}

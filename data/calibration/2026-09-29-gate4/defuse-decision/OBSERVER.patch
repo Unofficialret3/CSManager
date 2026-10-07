@@ -1,0 +1,549 @@
+diff --git a/docs/j/gate4-retake/DefuseDecisionCapture.java b/docs/j/gate4-retake/DefuseDecisionCapture.java
+new file mode 100644
+index 0000000..cf9fdc4
+--- /dev/null
++++ b/docs/j/gate4-retake/DefuseDecisionCapture.java
+@@ -0,0 +1,87 @@
++package io.github.unofficialret3.cssim.batch;
++
++import io.github.unofficialret3.cssim.engine.core.*;
++import io.github.unofficialret3.cssim.engine.data.JsonWriter;
++import io.github.unofficialret3.cssim.engine.replay.FullMatchReplay;
++import java.nio.file.*;
++import java.nio.charset.StandardCharsets;
++import java.io.*;
++import java.util.*;
++import java.util.zip.GZIPOutputStream;
++
++/** Isolated observer replays frozen inputs and reads cached action reviews and interactions. */
++public final class DefuseDecisionCapture {
++    /** Command-line helper only. */
++    private DefuseDecisionCapture() { }
++
++    /** Replays a complete original series with single-tick observation, including terminal ticks.
++     * @param args output gzip, original replay JSON, and pool path
++     * @throws Exception if input, output, replay verification or simulation fails
++     */
++    public static void main(String[] args) throws Exception {
++        if (args.length != 3) throw new IllegalArgumentException("OUT REPLAY POOL");
++        String original = Files.readString(Path.of(args[1]));
++        var inputs = MatchInputs.load(args[2], 1);
++        var session = MatchSession.replay(inputs, original);
++        var observed = new LinkedHashMap<PlayerId, Integer>();
++        var interactions = new ArrayList<PlayerId>();
++        int lastMap = -1, lastRound = -1;
++        try (var writer = new BufferedWriter(new OutputStreamWriter(new GZIPOutputStream(
++                Files.newOutputStream(Path.of(args[0]), StandardOpenOption.CREATE_NEW)), StandardCharsets.UTF_8))) {
++            while (!session.engine().isFinished()) {
++                session.advance(0, true);
++                if (session.engine().isFinished()) break;
++                if (session.atReplayPrefixEnd()) throw new IllegalStateException("Incomplete original replay");
++                if (!session.hasRound()) throw new IllegalStateException("Missing running round");
++                var context = session.engine().roundContext();
++                if (context.mapIndex() != lastMap || context.roundIndex() != lastRound) {
++                    lastMap = context.mapIndex(); lastRound = context.roundIndex(); observed.clear(); interactions.clear();
++                    var map = session.inputs().setup().mapPool().get(lastMap).map();
++                    write(writer, Map.of("kind", "round", "mapIndex", lastMap, "roundIndex", lastRound,
++                        "map", map.mapId().value(), "startTick", context.startTick(), "cellSize", map.cellSize()));
++                }
++                session.engine().advanceOneTick();
++                for (var decision : session.engine().defuseDecisions()) {
++                    if (Objects.equals(observed.get(decision.player()), decision.tick())) continue;
++                    observed.put(decision.player(), decision.tick());
++                    var row = new LinkedHashMap<String, Object>();
++                    row.put("kind", "review"); row.put("mapIndex", lastMap); row.put("roundIndex", lastRound);
++                    row.put("tick", decision.tick()); row.put("observedTick", session.engine().state().tickIndex());
++                    row.put("player", decision.player().value()); row.put("side", decision.side().name());
++                    row.put("ordinaryAction", decision.ordinaryAction()); row.put("chosenAction", decision.chosenAction());
++                    row.put("defuseLegal", decision.defuseLegal()); row.put("fuseTicks", decision.fuseTicks());
++                    row.put("defuseTicks", decision.defuseTicks()); row.put("kit", decision.kit());
++                    row.put("feasible", decision.feasible()); row.put("urgent", decision.urgent());
++                    row.put("travelTicks", decision.travelTicks()); row.put("routeStatus", decision.routeStatus());
++                    row.put("category", decision.category()); row.put("windowTicks", decision.reviewWindowTicks());
++                    row.put("trace", decision.trace()); write(writer, row);
++                }
++                for (var start : session.engine().defuseInteractionStarts().entrySet()) {
++                    if (interactions.contains(start.getKey())) continue;
++                    interactions.add(start.getKey());
++                    write(writer, Map.of("kind", "interaction", "mapIndex", lastMap, "roundIndex", lastRound,
++                        "player", start.getKey().value(), "tick", start.getValue()));
++                }
++            }
++            var engine = session.engine();
++            if (engine.isAborted()) throw new IllegalStateException("Observed series aborted");
++            long seed = Long.parseLong(((Map<?, ?>) io.github.unofficialret3.cssim.engine.data.JsonParser.parse(original)).get("seed").toString());
++            String replay = FullMatchReplay.write(engine, session.inputs().setup(), seed, inputs.economy(),
++                inputs.veto(), inputs.weapons(), inputs.roles(), inputs.weights());
++            write(writer, Map.of("kind", "signature", "signature", Map.of("seed", seed,
++                "eventHash", engine.state().eventStream().contentHash(), "statisticsHash", hash(MatchEvidence.statistics(session)),
++                "replayHash", hash(replay), "aborted", false)));
++        }
++    }
++
++    /** Internal immutable-data encoding only. */
++    private static void write(Writer writer, Map<String, Object> row) throws IOException {
++        writer.write(JsonWriter.write(row)); writer.write('\n');
++    }
++
++    /** Internal canonical UTF-8 identity matches frozen producers. */
++    private static String hash(String value) throws Exception {
++        return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
++            .digest(value.getBytes(StandardCharsets.UTF_8)));
++    }
++}
+diff --git a/docs/j/gate4-retake/capture_defuse.py b/docs/j/gate4-retake/capture_defuse.py
+new file mode 100644
+index 0000000..3f9dbd7
+--- /dev/null
++++ b/docs/j/gate4-retake/capture_defuse.py
+@@ -0,0 +1,63 @@
++"""Bounded isolated diagnostic: exact first-twenty baseline replays per map."""
++import gzip,hashlib,json,subprocess,sys
++from pathlib import Path
++from concurrent.futures import ThreadPoolExecutor
++ROOT=Path(__file__).resolve().parents[3]
++ORIGINAL=ROOT.parents[1]
++sys.path.insert(0,str(ORIGINAL))
++from tools.refstats.gate4_match_metrics import measure_series
++from tools.refstats.full_match import verify
++
++def sha(p):
++    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
++
++def main():
++    output=ROOT/'generated/defuse-observer/cohort';output.mkdir(parents=True,exist_ok=True)
++    directories=[ROOT/p for p in ('engine/build/classes/java/main','engine/build/resources/main','batch/build/classes/java/main','batch/build/resources/main','generated/defuse-observer/classes')]
++    files=[p for d in directories for p in sorted(d.rglob('*')) if p.is_file()]
++    files += [Path(__file__),ROOT/'docs/j/gate4-retake/DefuseDecisionCapture.java']
++    files += [p for d in ('engine/src/main','batch/src/main') for p in sorted((ROOT/d).rglob('*.java'))]
++    pins={str(p):sha(p) for p in files};(output/'runtime-manifest.json').write_text(json.dumps(pins,sort_keys=True,indent=2)+'\n')
++    def freeze():
++        if any(sha(p)!=v for p,v in pins.items()):raise ValueError('Isolated diagnostic executable/source drift')
++    jobs=[(m,i) for m in ('map4','map6') for i in range(20)]
++    def run(job):
++        m,i=job;arm=ORIGINAL/f'generated/gate4-c1/training/baseline/{m}-bo1';series=arm/f'cohort/series-{i+1:04d}'
++        original=json.loads((arm/'cohort/signatures.json').read_text())[i]
++        independently=verify(series,include_rounds=True);facts=measure_series(series)
++        if independently['eventHash']!=original['eventHash'] or facts['eventHash']!=original['eventHash'] or sha(series/'replay.json')!=original['replayHash']:raise ValueError('Frozen original identity drift')
++        path=output/f'{m}-{i+1:04d}.jsonl.gz';freeze()
++        if not path.exists():
++            command=['java','-Xmx512m','-cp',':'.join(str(p) for p in directories),'io.github.unofficialret3.cssim.batch.DefuseDecisionCapture',str(path),str(series/'replay.json'),str(ORIGINAL/'data/match-pools/active-v1.json')]
++            with path.with_suffix('.log').open('x') as log:subprocess.run(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,check=True)
++        with gzip.open(path,'rt') as stream:rows=[json.loads(l) for l in stream]
++        signatures=[r['signature'] for r in rows if r['kind']=='signature']
++        if len(signatures)!=1 or any(original[k]!=v for k,v in signatures[0].items()):raise ValueError('Observer changes complete identity')
++        expected={(r['context']['mapIndex'],r['context']['roundIndex']):r for r in independently['verifiedRounds']}
++        headers=[r for r in rows if r['kind']=='round']
++        if len(headers)!=len(expected) or {(r['mapIndex'],r['roundIndex']) for r in headers}!=set(expected):raise ValueError('Missing observed round')
++        seen=set();starts=set()
++        for r in rows:
++            if r['kind'] not in ('review','interaction'):continue
++            key=(r['mapIndex'],r['roundIndex']);context=expected[key]['context'];identity=(*key,r['player'],r['tick'])
++            if r['kind']=='review':
++                if identity in seen or r['side']!='CT':raise ValueError('Duplicate/non-CT action review')
++                seen.add(identity)
++                if r['category'] in ('ORDINARY_DEFUSE','NOT_LEGAL'):
++                    if any(r[x] is not None for x in ('feasible','urgent','travelTicks')) or r['routeStatus']!='NOT_EVALUATED':raise ValueError('Invented deadline')
++                elif r['routeStatus'] in ('DIRECT','AT_BOMB','REFUSED_LOWER_BOUND'):
++                    need=r['travelTicks']+r['defuseTicks']+1
++                    if r['feasible']!=(need<=r['fuseTicks']):raise ValueError('Deadline flag mismatch')
++                    if r['routeStatus']!='REFUSED_LOWER_BOUND' and r['urgent']!=(r['fuseTicks']<=need+r['windowTicks']):raise ValueError('Urgency flag mismatch')
++            else:
++                start=(*key,r['player'])
++                if start in starts:raise ValueError('Duplicate first interaction')
++                starts.add(start)
++            if r['tick']<context['startTick']:raise ValueError('Review predates round')
++        freeze();print('DEFUSE_OBSERVER_EXACT_VERIFIED',m,i+1,original['seed'],flush=True)
++        return dict(map=m,index=i+1,signature=signatures[0],sidecarSha256=sha(path),rounds=len(headers),reviews=len(seen),firstInteractions=len(starts))
++    with ThreadPoolExecutor(max_workers=2) as pool:units=list(pool.map(run,jobs))
++    freeze();(output/'verified-report.json').write_text(json.dumps(dict(diagnosticOnly=True,complete=True,series=40,units=units,runtimeManifestSha256=sha(output/'runtime-manifest.json')),sort_keys=True,indent=2)+'\n')
++    print('DEFUSE_OBSERVER_40_COMPLETE',flush=True)
++
++if __name__=='__main__':main()
+diff --git a/engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/TacticalAi.java b/engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/TacticalAi.java
+index 7579988..d42773f 100644
+--- a/engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/TacticalAi.java
++++ b/engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/TacticalAi.java
+@@ -4,6 +4,7 @@ import io.github.unofficialret3.cssim.engine.core.Attributes;
+ import io.github.unofficialret3.cssim.engine.core.Carried;
+ import io.github.unofficialret3.cssim.engine.core.BombState;
+ import io.github.unofficialret3.cssim.engine.core.Defusing;
++import io.github.unofficialret3.cssim.engine.core.DefuseDecision;
+ import io.github.unofficialret3.cssim.engine.core.Disposition;
+ import io.github.unofficialret3.cssim.engine.core.Disposition.DispositionAxis;
+ import io.github.unofficialret3.cssim.engine.core.Dropped;
+@@ -370,7 +371,7 @@ public final class TacticalAi implements RoundDriver {
+     private static final int STOPPED = -1;
+ 
+     /** Result of the §2.1-C urgent-defuse deadline check. */
+-    private record DefuseDeadline(boolean feasible, boolean urgent, String trace) {
++    private record DefuseDeadline(boolean feasible, boolean urgent, String trace, Integer travelTicks, String routeStatus) {
+     }
+ 
+     private final GridMap map;
+@@ -424,6 +425,10 @@ public final class TacticalAi implements RoundDriver {
+     private final Map<PlayerId, SpatialSnapshot.RoutePlan> routePlans = new LinkedHashMap<>();
+     /** This tick's objective-deadline override trace per player, kept apart from scores. */
+     private final Map<PlayerId, String> objectiveOverrides = new LinkedHashMap<>();
++    /** Latest actual action reviews only; observer cache never feeds selection. */
++    private final Map<PlayerId, DefuseDecision> defuseDecisions = new LinkedHashMap<>();
++    /** Actual interaction starts are cached before same-tick combat can interrupt them. */
++    private final Map<PlayerId, Integer> defuseInteractionStarts = new LinkedHashMap<>();
+     /** Process-wide bounded cache of CT retake anchors: pure static geometry, keyed by
+      *  the atlas's canonical geometry hash and site, immutable values, deterministic
+      *  eviction — a hit or miss never changes a result, only the work done. Guarded by
+@@ -767,6 +772,9 @@ public final class TacticalAi implements RoundDriver {
+                 commit(exec, chooseAction(player, round, bombFetcher, now, exec.action), now);
+             }
+             execute(player, exec, round, now, dueForReview);
++            if (round.bomb().state() instanceof Defusing interaction && interaction.defuserId().equals(player.id())) {
++                defuseInteractionStarts.putIfAbsent(player.id(), now);
++            }
+             player.mover().advanceOneTick();
+         }
+ 
+@@ -818,7 +826,15 @@ public final class TacticalAi implements RoundDriver {
+             commitReposition(player, round, reposition.cell(), now);
+         }
+         traceUtilityDecision(player, beforeRules, candidates, best);
+-        return relabelIfSwitchingSites(player, best);
++        TacticalAction chosen = relabelIfSwitchingSites(player, best);
++        DefuseDecision observed = defuseDecisions.get(player.id());
++        if (observed != null && observed.tick() == now && !observed.chosenAction().equals(actionName(chosen))) {
++            defuseDecisions.put(player.id(), new DefuseDecision(observed.tick(), observed.player(), observed.side(),
++                observed.ordinaryAction(), actionName(chosen), observed.defuseLegal(), observed.fuseTicks(),
++                observed.defuseTicks(), observed.kit(), observed.feasible(), observed.urgent(), observed.travelTicks(),
++                observed.routeStatus(), observed.category(), observed.reviewWindowTicks(), observed.trace()));
++        }
++        return chosen;
+     }
+ 
+     /**
+@@ -856,28 +872,71 @@ public final class TacticalAi implements RoundDriver {
+             List<TacticalAction> legal, TacticalAction ordinary) {
+         objectiveOverrides.remove(player.id());
+         if (ordinary instanceof Defuse) {
++            recordDefuseDecision(player, round, now, ordinary, ordinary, true, null, "ORDINARY_DEFUSE");
+             return ordinary;
+         }
+         TacticalAction defuse = legal.stream().filter(Defuse.class::isInstance).findFirst().orElse(null);
+         if (defuse == null) {
++            recordDefuseDecision(player, round, now, ordinary, ordinary, false, null, "NOT_LEGAL");
+             return ordinary;
+         }
+         DefuseDeadline deadline = defuseDeadline(player, round, now);
+         if (deadline.feasible() && deadline.urgent()) {
+             objectiveOverrides.put(player.id(), "urgent-defuse over " + actionName(ordinary) + ": " + deadline.trace());
++            recordDefuseDecision(player, round, now, ordinary, defuse, true, deadline, "URGENT_OVERRIDE");
+             return defuse;
+         }
+         if (deadline.feasible() && round.bomb().state() instanceof Planted && noEnemyAlive(player, round)) {
+             objectiveOverrides.put(player.id(), "uncontested-defuse over " + actionName(ordinary)
+                     + ": livingEnemies=0 " + deadline.trace());
++            recordDefuseDecision(player, round, now, ordinary, defuse, true, deadline, "UNCONTESTED_OVERRIDE");
+             return defuse;
+         }
+         if (!deadline.feasible()) {
+             objectiveOverrides.put(player.id(), "defuse-deadline-infeasible: " + deadline.trace());
+         }
++        recordDefuseDecision(player, round, now, ordinary, ordinary, true, deadline,
++                deadline.feasible() ? "FEASIBLE_NOT_URGENT" : "INFEASIBLE");
+         return ordinary;
+     }
+ 
++    /** Internal write-only observer cache captures existing facts without another search. */
++    private void recordDefuseDecision(Player player, RoundState round, int now, TacticalAction ordinary,
++            TacticalAction chosen, boolean legal, DefuseDeadline deadline, String category) {
++        if (player.side() != Side.CT) return;
++        int fuse = switch (round.bomb().state()) {
++            case Planted planted -> planted.fuseTicksRemaining();
++            case Defusing defusing -> defusing.fuseTicksRemaining();
++            default -> -1;
++        };
++        if (fuse < 0) return;
++        defuseDecisions.put(player.id(), new DefuseDecision(now, player.id(), player.side(), actionName(ordinary),
++            actionName(chosen), legal, fuse, player.expectedDefuseTicks(round.rules().defuseTicks()),
++            player.loadout().map(gear -> gear.kit()).orElse(null), deadline == null ? null : deadline.feasible(),
++            deadline == null ? null : deadline.urgent(), deadline == null ? null : deadline.travelTicks(),
++            deadline == null ? "NOT_EVALUATED" : deadline.routeStatus(), category,
++            COMMIT_TICKS + DEFUSE_SAFETY_MARGIN_TICKS, deadline == null ? "" : deadline.trace()));
++    }
++
++    /** Returns this player's latest cached post-plant CT action review.
++     * @param id player identity
++     * @return immutable latest actual review, or empty before any applicable review
++     * @throws NullPointerException if id is null
++     */
++    public Optional<DefuseDecision> defuseDecisionFor(PlayerId id) {
++        return Optional.ofNullable(defuseDecisions.get(Objects.requireNonNull(id)));
++    }
++
++    /** Returns this player's actual interaction-start tick, even after a same-tick death.
++     * @param id player identity
++     * @return actual start, or empty when no interaction started in this round
++     * @throws NullPointerException if id is null
++     */
++    public java.util.OptionalInt defuseInteractionStartFor(PlayerId id) {
++        Integer tick = defuseInteractionStarts.get(Objects.requireNonNull(id));
++        return tick == null ? java.util.OptionalInt.empty() : java.util.OptionalInt.of(tick);
++    }
++
+     /** Whether the public living count shows no enemy of {@code player} left — the only
+      *  information the uncontested-defuse trigger reads (no belief or hidden position). */
+     private static boolean noEnemyAlive(Player player, RoundState round) {
+@@ -904,7 +963,7 @@ public final class TacticalAi implements RoundDriver {
+      */
+     private DefuseDeadline defuseDeadline(Player player, RoundState round, int now) {
+         if (!(round.bomb().state() instanceof Planted planted)) {
+-            return new DefuseDeadline(true, false, "not-planted");
++            return new DefuseDeadline(true, false, "not-planted", null, "NOT_EVALUATED");
+         }
+         GridPosition here = map.gridPositionOf(player.mover().position());
+         int fuse = planted.fuseTicksRemaining();
+@@ -919,7 +978,7 @@ public final class TacticalAi implements RoundDriver {
+                 int hereId = atlas.cellId(here);
+                 int bombId = atlas.cellId(planted.position());
+                 if (hereId < 0 || bombId < 0 || !atlas.reachable(hereId, bombId)) {
+-                    return new DefuseDeadline(false, false, "no-route(atlas) route-budget-refused fuse=" + fuse);
++                    return new DefuseDeadline(false, false, "no-route(atlas) route-budget-refused fuse=" + fuse, null, "NO_ROUTE_ATLAS");
+                 }
+                 double unitsPerTick = unitsPerTick(player);
+                 int lowerBound = unitsPerTick > 0
+@@ -927,10 +986,10 @@ public final class TacticalAi implements RoundDriver {
+                         : Integer.MAX_VALUE / 4;
+                 int need = lowerBound + defuse + 1;
+                 return new DefuseDeadline(need <= fuse, true, "route-budget-refused fuse=" + fuse
+-                        + " travel>=" + lowerBound + " defuse=" + defuse);
++                        + " travel>=" + lowerBound + " defuse=" + defuse, lowerBound, "REFUSED_LOWER_BOUND");
+             }
+             if (result.path().isEmpty()) {
+-                return new DefuseDeadline(false, false, "no-route fuse=" + fuse);
++                return new DefuseDeadline(false, false, "no-route fuse=" + fuse, null, "NO_ROUTE");
+             }
+             Execution exec = executions.get(player.id());
+             exec.defusePath = result.path().get();
+@@ -941,7 +1000,7 @@ public final class TacticalAi implements RoundDriver {
+         boolean feasible = need <= fuse;
+         boolean urgent = fuse <= need + COMMIT_TICKS + DEFUSE_SAFETY_MARGIN_TICKS;
+         return new DefuseDeadline(feasible, urgent, "fuse=" + fuse + " travel=" + travel + " defuse=" + defuse
+-                + " window=" + (COMMIT_TICKS + DEFUSE_SAFETY_MARGIN_TICKS));
++                + " window=" + (COMMIT_TICKS + DEFUSE_SAFETY_MARGIN_TICKS), travel, here.equals(planted.position()) ? "AT_BOMB" : "DIRECT");
+     }
+ 
+     /** Diagnostics inspect the existing decision; they never draw an extra obedience roll. */
+diff --git a/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/DefuseDecision.java b/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/DefuseDecision.java
+new file mode 100644
+index 0000000..728e675
+--- /dev/null
++++ b/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/DefuseDecision.java
+@@ -0,0 +1,41 @@
++package io.github.unofficialret3.cssim.engine.core;
++
++import java.util.Objects;
++
++/** Cached actual post-plant CT action review; reads never query routes or consume RNG.
++ * Feasibility/urgency are the engine's flags, not an independent travel oracle. A
++ * refused route uses a labelled lower bound. Ordinary Defuse bypasses the deadline
++ * check, so its flags and travel remain null rather than being recomputed.
++ * @param tick actual action-review tick, before movement/combat
++ * @param player reviewed player
++ * @param side actual side
++ * @param ordinaryAction scored winner before deadline override
++ * @param chosenAction final action after deadline override and site relabel
++ * @param defuseLegal Defuse present in pre-role-filter candidates
++ * @param fuseTicks remaining fuse at review
++ * @param defuseTicks own expected interaction duration
++ * @param kit physical kit ownership, or null without attached loadout
++ * @param feasible engine deadline flag, or null when not evaluated
++ * @param urgent engine urgency flag, or null when not evaluated
++ * @param travelTicks direct estimate or refused-query lower bound, or null if unavailable
++ * @param routeStatus DIRECT, AT_BOMB, REFUSED_LOWER_BOUND, NO_ROUTE, NO_ROUTE_ATLAS or NOT_EVALUATED
++ * @param category ordinary selection, override or non-override classification
++ * @param reviewWindowTicks commitment review window plus safety margin
++ * @param trace exact existing deadline explanation, empty if not evaluated
++ */
++public record DefuseDecision(int tick, PlayerId player, Side side, String ordinaryAction,
++        String chosenAction, boolean defuseLegal, int fuseTicks, int defuseTicks, Boolean kit,
++        Boolean feasible, Boolean urgent, Integer travelTicks, String routeStatus,
++        String category, int reviewWindowTicks, String trace) {
++    /** Validates immutable observer data.
++     * @throws NullPointerException if an identity or required label is null
++     * @throws IllegalArgumentException if a tick/duration is negative
++     */
++    public DefuseDecision {
++        Objects.requireNonNull(player); Objects.requireNonNull(side);
++        Objects.requireNonNull(ordinaryAction); Objects.requireNonNull(chosenAction);
++        Objects.requireNonNull(routeStatus); Objects.requireNonNull(category); Objects.requireNonNull(trace);
++        if (tick < 0 || fuseTicks < 0 || defuseTicks < 0 || reviewWindowTicks < 0
++                || travelTicks != null && travelTicks < 0) throw new IllegalArgumentException("Negative diagnostic time");
++    }
++}
+diff --git a/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/Engine.java b/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/Engine.java
+index 99f6d52..1af73ce 100644
+--- a/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/Engine.java
++++ b/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/Engine.java
+@@ -1425,6 +1425,37 @@ public final class Engine {
+         return List.copyOf(result);
+     }
+ 
++    /** Returns latest cached post-plant CT action reviews, including players killed this tick.
++     * Reads do not rescore, query routes, schedule reviews or consume RNG; timestamps
++     * remain the actual review ticks and can predate the current simulation tick.
++     * @return immutable reviews in round roster order
++     * @throws IllegalStateException if no round-aware assembly exists
++     */
++    public List<DefuseDecision> defuseDecisions() {
++        var assembly = activeAssembly();
++        var result = new ArrayList<DefuseDecision>();
++        for (Player player : assembly.round().players()) {
++            assembly.tactical().defuseDecisionFor(player.id()).ifPresent(result::add);
++        }
++        return List.copyOf(result);
++    }
++
++    /** Returns actual interaction-start ticks cached before combat, in round roster order.
++     * A Defuse action at a distance is not an interaction start. Dead players remain
++     * included so a start interrupted by same-tick combat is not lost.
++     * @return immutable player-to-start-tick mapping for the current round
++     * @throws IllegalStateException if no round-aware assembly exists
++     */
++    public Map<PlayerId, Integer> defuseInteractionStarts() {
++        var assembly = activeAssembly();
++        var result = new java.util.LinkedHashMap<PlayerId, Integer>();
++        for (Player player : assembly.round().players()) {
++            var tick = assembly.tactical().defuseInteractionStartFor(player.id());
++            if (tick.isPresent()) result.put(player.id(), tick.getAsInt());
++        }
++        return java.util.Collections.unmodifiableMap(result);
++    }
++
+     /**
+      * Returns this round-aware match's simulator, once the round has started.
+      *
+diff --git a/engine/src/test/java/io/github/unofficialret3/cssim/engine/ai/SpatialDestinationRealizationTest.java b/engine/src/test/java/io/github/unofficialret3/cssim/engine/ai/SpatialDestinationRealizationTest.java
+index 751a19e..6b1fff7 100644
+--- a/engine/src/test/java/io/github/unofficialret3/cssim/engine/ai/SpatialDestinationRealizationTest.java
++++ b/engine/src/test/java/io/github/unofficialret3/cssim/engine/ai/SpatialDestinationRealizationTest.java
+@@ -529,4 +529,122 @@ class SpatialDestinationRealizationTest {
+         assertEquals(hashes.get(0), hashes.get(1));
+         assertEquals(nextDraws.get(0), nextDraws.get(1));
+     }
++    /** Catches a missing or stale action-review cache instead of trusting spatial reviews. */
++    @Test
++    void defuseDiagnosticRecordsActualReviewAndLeavesReadsPure() {
++        var f = new Fixture(retakeMap(false));
++        var planter = f.add(1, Side.T, 6, 5);
++        var ct = f.add(2, Side.CT, 9, 7);
++        f.start(11, 3, 200, 400, weights(Map.of("Hold", "healthConfidence")));
++        f.plantAndRemovePlanter(planter, 3);
++        int tick = f.sim.currentTick();
++        f.ticks(1);
++        Object decision = diagnostic(f, ct);
++        assertEquals(tick, field(decision, "tick"));
++        assertEquals("Hold", field(decision, "ordinaryAction"));
++        assertEquals("Defuse", field(decision, "chosenAction"));
++        assertEquals("UNCONTESTED_OVERRIDE", field(decision, "category"));
++        assertEquals(true, field(decision, "feasible"));
++        assertEquals(false, field(decision, "urgent"));
++        assertEquals(200, field(decision, "defuseTicks"));
++        assertEquals("DIRECT", field(decision, "routeStatus"));
++        String hash = f.engine.state().eventStream().contentHash();
++        assertSame(decision, diagnostic(f, ct));
++        assertEquals(hash, f.engine.state().eventStream().contentHash());
++    }
++
++    /** Catches conflation of an evaluated impossible deadline with missing observations. */
++    @Test
++    void defuseDiagnosticRetainsAnInfeasibleDecisionWithoutForcingIt() {
++        var f = new Fixture(retakeMap(false));
++        var planter = f.add(1, Side.T, 6, 5);
++        var ct = f.add(2, Side.CT, 9, 7);
++        f.start(11, 3, 200, 150, weights(Map.of("Hold", "healthConfidence")));
++        f.plantAndRemovePlanter(planter, 3);
++        f.ticks(1);
++        Object decision = diagnostic(f, ct);
++        assertEquals("INFEASIBLE", field(decision, "category"));
++        assertEquals(false, field(decision, "feasible"));
++        assertEquals("Hold", field(decision, "chosenAction"));
++    }
++
++    /** Ordinary selection must keep the existing early return and unknown deadline. */
++    @Test
++    void defuseDiagnosticDoesNotInventADeadlineForOrdinaryDefuse() {
++        var f = new Fixture(retakeMap(false));
++        var planter = f.add(1, Side.T, 6, 5);
++        var ct = f.add(2, Side.CT, 9, 7);
++        f.start(11, 3, 200, 400, weights(Map.of("Defuse", "threatAbsence")));
++        f.plantAndRemovePlanter(planter, 3);
++        f.ticks(1);
++        Object decision = diagnostic(f, ct);
++        assertEquals("ORDINARY_DEFUSE", field(decision, "category"));
++        assertEquals("Defuse", field(decision, "ordinaryAction"));
++        assertNull(field(decision, "feasible"));
++        assertNull(field(decision, "travelTicks"));
++        assertEquals("NOT_EVALUATED", field(decision, "routeStatus"));
++    }
++
++    /** A teammate's active interaction is not a missing CT action review. */
++    @Test
++    void defuseDiagnosticRecordsNotLegalWhileATeammateDefuses() {
++        var f = new Fixture(retakeMap(false));
++        var planter = f.add(1, Side.T, 6, 5);
++        var defuser = f.add(2, Side.CT, 6, 5);
++        var ct = f.add(3, Side.CT, 9, 3);
++        f.start(11, 3, 200, 400, weights(Map.of("Hold", "healthConfidence")));
++        f.plantAndRemovePlanter(planter, 3);
++        f.round.startDefuse(defuser.id());
++        f.ticks(1);
++        Object decision = diagnostic(f, ct);
++        assertEquals("NOT_LEGAL", field(decision, "category"));
++        assertEquals(false, field(decision, "defuseLegal"));
++        assertNull(field(decision, "feasible"));
++    }
++
++    /** A real interaction start is distinct from a distant Defuse pursuit. */
++    @Test
++    void defuseDiagnosticCachesActualInteractionStartBeforeBombResolution() {
++        var f = new Fixture(retakeMap(false));
++        var planter = f.add(1, Side.T, 6, 5);
++        var ct = f.add(2, Side.CT, 6, 5);
++        f.start(11, 3, 200, 400, weights(Map.of("Hold", "healthConfidence")));
++        f.plantAndRemovePlanter(planter, 3);
++        int tick = f.sim.currentTick();
++        f.ticks(1);
++        assertInstanceOf(Defusing.class, f.round.bomb().state());
++        var method = assertDoesNotThrow(() -> TacticalAi.class.getMethod("defuseInteractionStartFor", PlayerId.class));
++        var observed = (java.util.OptionalInt) assertDoesNotThrow(() -> method.invoke(f.tactical, ct.id()));
++        assertEquals(tick, observed.orElseThrow());
++    }
++
++    /** A start interrupted by death before the tick advances must remain observable. */
++    @Test
++    void defuseDiagnosticRetainsAStartInterruptedWithinTheSameTick() {
++        var f = new Fixture(retakeMap(false));
++        var planter = f.add(1, Side.T, 6, 5);
++        var ct = f.add(2, Side.CT, 6, 5);
++        f.start(11, 3, 200, 400, weights(Map.of("Hold", "healthConfidence")));
++        f.plantAndRemovePlanter(planter, 3);
++        int tick = f.sim.currentTick();
++        f.tactical.advanceOneTick(f.round);
++        assertInstanceOf(Defusing.class, f.round.bomb().state());
++        f.round.reportDeath(ct.id());
++        assertInstanceOf(Planted.class, f.round.bomb().state());
++        assertEquals(tick, f.tactical.defuseInteractionStartFor(ct.id()).orElseThrow());
++    }
++
++    /** Reflection makes the absent diagnostic fail as an assertion before its API exists. */
++    private static Object diagnostic(Fixture f, Player player) {
++        var method = assertDoesNotThrow(() -> TacticalAi.class.getMethod("defuseDecisionFor", PlayerId.class),
++                "The diagnostic must expose the cached actual action review");
++        Object value = assertDoesNotThrow(() -> method.invoke(f.tactical, player.id()));
++        return ((java.util.Optional<?>) value).orElseThrow();
++    }
++
++    /** Test-only accessor checks literal diagnostic fields without mirroring the selector. */
++    private static Object field(Object decision, String name) {
++        return assertDoesNotThrow(() -> decision.getClass().getMethod(name).invoke(decision));
++    }
++
+ }

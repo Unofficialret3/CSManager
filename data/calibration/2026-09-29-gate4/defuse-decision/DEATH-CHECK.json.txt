@@ -1,0 +1,40 @@
+{
+  "diagnosticOnly": true,
+  "method": "Join selected CT deathTick and player to exact baseline Kill event by seed, victim and tick. Categories are original event weapon categories. No new matches or policy changes.",
+  "maps": {
+    "map4": {
+      "counts": {
+        "killEvents": 189,
+        "killAfterDefuseSelection": 82,
+        "survived": 1
+      },
+      "killWeaponCategories": {
+        "PISTOL": 20,
+        "RIFLE": 162,
+        "SMG": 7
+      },
+      "afterSelectionWeaponCategories": {
+        "PISTOL": 6,
+        "RIFLE": 72,
+        "SMG": 4
+      }
+    },
+    "map6": {
+      "counts": {
+        "killEvents": 237,
+        "killAfterDefuseSelection": 126,
+        "survived": 1
+      },
+      "killWeaponCategories": {
+        "RIFLE": 226,
+        "SMG": 4,
+        "PISTOL": 7
+      },
+      "afterSelectionWeaponCategories": {
+        "RIFLE": 120,
+        "SMG": 2,
+        "PISTOL": 4
+      }
+    }
+  }
+}

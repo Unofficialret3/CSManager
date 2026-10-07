@@ -32,3 +32,13 @@ Map4 has one additional Defuse choice compared with the earlier living-player sn
 `defuse-decision/BASELINE-20.json.txt` retains the joined diagnostic rows and counts. `VERIFICATION.json.txt` records all 40 signatures and sidecar hashes; `RUNTIME-MANIFEST.json.txt` pins the diagnostic runtime. `OBSERVER.patch` retains the isolated source and capture runner. Raw sidecars remain under `.worktrees/gate4-defuse-observer/generated/defuse-observer/cohort/`.
 
 No calibration candidate or Gate 4 signoff follows from this selected sample. A subsequent candidate would need a predeclared comparison on an independent cohort with replay identity and survival/interaction outcomes checked together.
+
+## Combat check and disposition — 2026-10-07
+
+Exact baseline Kill events were joined by seed, victim and death tick to the retained selected CT rows. All 189 Map4 and 237 Map6 deaths are firearm kills (pistol, rifle or SMG). This includes all 82 Map4 and 126 Map6 deaths after Defuse selection: 208/208 firearm kills. No selected living CT reached the six-cell bomb area and no actual defuse interaction began. The retained category counts are in `defuse-decision/DEATH-CHECK.json.txt`.
+
+**Flag: retake attrition; defer behavior changes per user direction.** These selected cases are consistent with defenders being killed before reaching the bomb, rather than failing a defuse interaction. A previous Defuse choice does not prove continuous pursuit or reciprocal firing at death. The 107/111 CTs without a Defuse choice also died, so this finding must not be generalized to every CT having committed to a retake. Route safety and deadline timing remain unproven causes.
+
+The recommended disposition is to leave combat, routes and urgency thresholds unchanged. If this becomes a priority later, first compare full post-plant survival, approach and interaction outcomes on an independent cohort; only investigate coordinated support/cover or earlier objective commitment if that comparison identifies a specific failure. Raising the urgency margin now has no demonstrated benefit and could increase exposure.
+
+This is a deferred flagged weakness, not a fix or Gate 4 signoff. Current captures continue with the frozen producer.

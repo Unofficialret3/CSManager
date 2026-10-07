@@ -1,0 +1,45 @@
+"""Throwaway read-only probe of the previously declared first twenty baseline seeds."""
+import json,gzip,hashlib,sys,math
+from pathlib import Path
+ROOT=Path('/Users/marius/IdeaProjects/CSManager');sys.path.insert(0,str(ROOT));sys.path.insert(0,str(ROOT/'docs/j/gate4-c1'))
+from route_contact_probe import sha256,event_deaths
+from tools.refstats.gate4_match_metrics import measure_series
+output={}
+for map_ in ('map4','map6'):
+ arm=ROOT/f'generated/gate4-c1/training/baseline/{map_}-bo1';signatures=json.loads((arm/'cohort/signatures.json').read_text());ledger=[json.loads(l) for l in (arm/'spatial-signatures.jsonl').read_text().splitlines()];original=json.loads((ROOT/f'data/calibration/2026-09-29-gate4/route-contact/{map_}-baseline-20.json.txt').read_text());selected={(r['seed'],r['mapIndex'],r['roundIndex']):r for r in original['rounds']};rows=[];inputs=[]
+ for i in range(20):
+  sig=signatures[i];sidecar=arm/f'spatial/series-{i+1:04d}.jsonl.gz';series=arm/f'cohort/series-{i+1:04d}';record=ledger[i]
+  assert sig['seed']==record['seed'] and sig['eventHash']==record['eventHash'] and not sig['aborted'] and sha256(sidecar)==record['sidecarSha256']
+  facts=measure_series(series);assert facts['eventHash']==sig['eventHash'];planted={(r['mapIndex'],r['roundIndex']):r for r in facts['rounds'] if r['plantEligible']};events=event_deaths(series/'events.jsonl.gz',planted);tracks={k:dict(initial=[],players={}) for k in planted}
+  with gzip.open(sidecar,'rt') as f:
+   for line in f:
+    r=json.loads(line);k=(r['mapIndex'],r['roundIndex'])
+    if k not in tracks:continue
+    t=tracks[k];event=events[k]
+    if r['kind']=='round':t['cellSize']=r['cellSize'];continue
+    if r['kind']!='player' or r['side']!='CT' or r['tick']<event['plantTick'] or not r['alive']:continue
+    if r['tick']==event['plantTick']:t['initial'].append(r['player'])
+    if r['player'] not in t['initial']:continue
+    p=t['players'].setdefault(r['player'],dict(firstDefuseTick=None,minimumDistanceCells=None,firstAction=r['action'],lastAction=None,actions=[],routeKinds=[]))
+    d=math.hypot(r['x']/t['cellSize']-r['bombX'],r['y']/t['cellSize']-r['bombY']);p['minimumDistanceCells']=min(d,p['minimumDistanceCells']) if p['minimumDistanceCells'] is not None else d
+    if r['action']=='Defuse' and p['firstDefuseTick'] is None:p['firstDefuseTick']=r['tick']
+    p['lastAction']=r['action']
+    if r['action'] not in p['actions']:p['actions'].append(r['action'])
+    if r['routeKind'] and r['routeKind'] not in p['routeKinds']:p['routeKinds'].append(r['routeKind'])
+  for k,t in tracks.items():
+   assert len(t['players'])==len(t['initial']) and len(set(t['initial']))==len(t['initial'])
+   deaths=dict(events[k]['deaths']);row=dict(seed=sig['seed'],mapIndex=k[0],roundIndex=k[1],outcome=planted[k]['outcomeReason'],plantTick=events[k]['plantTick'],ctAtPlant=len(t['initial']),selectedNoSix=(sig['seed'],*k) in selected,players=[])
+   for player,p in t['players'].items():
+    p.update(player=player,deathTick=deaths.get(player),firstDefuseDelaySeconds=(p['firstDefuseTick']-row['plantTick'])/10 if p['firstDefuseTick'] is not None else None)
+    if p['deathTick'] is not None and p['firstDefuseTick'] is not None:assert p['firstDefuseTick']<=p['deathTick']
+    row['players'].append(p)
+   if row['selectedNoSix']:
+    assert all(p['minimumDistanceCells']>6 for p in row['players']) and row['ctAtPlant']==selected[(sig['seed'],)+k]['ctAtPlant']
+   rows.append(row)
+  inputs.append(dict(seed=sig['seed'],eventHash=sig['eventHash'],sidecarSha256=record['sidecarSha256']))
+  print('RETAKE_BASELINE_REVERIFIED',map_,i+1,flush=True)
+ selected_rows=[r for r in rows if r['selectedNoSix']];assert len(selected_rows)==len(selected)
+ def totals(items):
+  players=[p for r in items for p in r['players']];return dict(rounds=len(items),ctAtPlant=len(players),roundsWithDefusePursuit=sum(any(p['firstDefuseTick'] is not None for p in r['players']) for r in items),playersWithDefusePursuit=sum(p['firstDefuseTick'] is not None for p in players),defusePursuersDied=sum(p['firstDefuseTick'] is not None and p['deathTick'] is not None for p in players),postPlantDeaths=sum(p['deathTick'] is not None for p in players),lastActionBeforeDeath={a:sum(p['lastAction']==a and p['deathTick'] is not None for p in players) for a in sorted({p['lastAction'] for p in players})})
+ output[map_]=dict(series=20,inputs=inputs,allPlanted=totals(rows),selectedNoSix=totals(selected_rows),rounds=rows)
+path=ROOT/'generated/gate4-retake-approach-20261007.json';path.write_text(json.dumps(dict(schemaVersion=1,descriptiveOnly=True,probeSha256=sha256(Path(__file__)),maps=output),sort_keys=True,indent=2)+'\n');print('RETAKE_APPROACH_REPORT_COMPLETE',path)

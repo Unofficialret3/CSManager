@@ -34,3 +34,9 @@ a candidate-specific card must check all existing reservations before launch.
 
 Prepared measurements and comparison criteria are complete; calibration itself,
 accepted root-cause interventions and held-out proof remain open.
+
+## Dependency update — 2026-10-07
+
+The [controlled public-importance population](PRESSURE-REPORT.md) is complete. Pooled win effects and win interactions remain unresolved; exploratory secondary Composure survival/trade effects do not choose a calibrated value. Attribute and style population interpretation still awaits complete declared cards. Meanwhile, read-only route/decision/urgent-defuse feasibility joins on existing adverse control cases can proceed without changing frozen source or consuming partial treatment outcomes. This advances mechanism diagnosis; no candidate, constant or policy is promoted.
+
+The [retake approach diagnostic](RETAKE-APPROACH-REPORT.md) independently extends the original 40 baseline trace matches: many no-six CT deaths occur after an observed Defuse pursuit. Neither delayed approach nor a bad safety margin follows from this alone. Action-review records must distinguish ordinary Defuse selection, infeasible/no-route, urgent and uncontested overrides, budget-refusal lower bounds, and interruptions; cached spatial reviews may be stale or absent during pursuit. This is the concrete remaining observer gap before a defuse-margin candidate.

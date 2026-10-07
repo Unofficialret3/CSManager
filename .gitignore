@@ -91,3 +91,6 @@ generated/
 .claude/settings.local.json
 .codex/
 .mcp.json
+
+# Isolated diagnostic worktrees
+.worktrees/

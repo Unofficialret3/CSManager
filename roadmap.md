@@ -2389,3 +2389,5 @@ Metriken ohne erneutes Demo-Parsen. Reale Mirage-Demo geprüft (47 Tabellen,
 F6-/Engine-Änderungen. Bedienung und Grenzen: `tools/refstats/ARCHIVE.md`.
 
 **Through-J Gate 4 closure (2026-10-10, explicit owner scope revision):** Accept the existing baseline with documented Leadership/AWPing exposure, support/utility usefulness and uncalibrated-constant limitations deferred. Attribute/style/pressure populations are complete; no held-out policy superiority or constant calibration is claimed. Retake attrition remains accepted for now. See `data/calibration/2026-09-29-gate4/ACCEPTANCE.md`. Gates 5 and 6 remain separate.
+
+**Through-J Gate 5 performance scope revision (2026-10-10, project owner):** Retire D's obsolete 10,000-full-match / five-minute target; its earlier round-only result remains historical. Final full-match acceptance uses measured BO1/BO3 and bounded manager-workload costs against the existing spatial budgets. Cross-OS technical acceptance is explicitly deferred; local macOS closure is authorized after its actual checks pass. No all-OS or 10,000-full-match result is asserted.

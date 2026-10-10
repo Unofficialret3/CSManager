@@ -5243,3 +5243,9 @@ neutral export and AI use retain their separate §13.5 gates.
 ## 2026-10-10 — Gate 4 accepted baseline with documented limitations
 
 **Decision (project owner):** Explicitly accept the unchanged baseline and close Gate 4 with Leadership/AWPing exposure, support/utility usefulness and uncalibrated constants deferred. Calibration and held-out proof are not established or claimed. Completed attribute/style/pressure studies, rejected candidates and all adverse/null outcomes remain retained in the [closure ledger](data/calibration/2026-09-29-gate4/ACCEPTANCE.md). Retake attrition remains separately owner-deferred; no engine or coefficient changes accompany closure. Gate 5 technical acceptance and Gate 6 human review remain separate.
+
+## 2026-10-10 — Gate 5 local platform and full-match performance scope
+
+**Decision (project owner):** Accept local macOS technical closure, explicitly deferring real Linux/Windows/macOS CI artifact comparison because authenticated repository CI access is unavailable in this session. This is not a cross-platform pass; configured CI and its original comparison requirement remain retained for a later verification run.
+
+**Performance decision (project owner):** Retire the obsolete 10,000-full-matches / five-minute target, previously demonstrated only for single rounds. Close performance acceptance against the existing spatial CPU/tick, peak-footprint, retained-atlas and offline-generation budgets, plus measured complete BO1/BO3 and bounded manager-workload costs. No 10,000-full-match throughput claim is made. Commands, hardware, final identities, lifecycle checks and measured results belong in `docs/j/gate5/`.

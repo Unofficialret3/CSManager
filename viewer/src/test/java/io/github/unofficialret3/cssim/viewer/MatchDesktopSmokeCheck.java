@@ -23,6 +23,20 @@ public final class MatchDesktopSmokeCheck {
         Platform.startup(()->Platform.runLater(()-> {
             try {
                 var stage=new Stage();var app=new MatchApp();app.start(stage);
+                // Read-only pulse timing during automatic simulation, excluding dialogs.
+                var pulseMillis = new ArrayList<Double>();
+                var pulseObserver = new AnimationTimer() {
+                    private long previous;
+                    @Override public void handle(long now) {
+                        if (Window.getWindows().size() != 1 || app.sessionForCheck().engine().isFinished()) {
+                            previous = 0;
+                            return;
+                        }
+                        if (previous != 0) pulseMillis.add((now - previous) / 1_000_000.0);
+                        previous = now;
+                    }
+                };
+                pulseObserver.start();
                 int[] counts={0,0,0,0};boolean[] invalidChecked={false};String[] originalHash={null};boolean[] replayStarted={false};
                 var dialogs=new Timeline(new KeyFrame(Duration.millis(35),e-> {
                     for(var window:List.copyOf(Window.getWindows())) {
@@ -77,6 +91,12 @@ public final class MatchDesktopSmokeCheck {
                         if(!originalHash[0].equals(session.engine().state().eventStream().contentHash()))throw new AssertionError("Desktop replay diverged");
                         ((Button)stage.getScene().lookup("#match-reset")).fire();
                         if(app.sessionForCheck().engine().state().tickIndex()!=0)throw new AssertionError("Reset did not reconstruct seed");
+                        pulseObserver.stop();
+                        pulseMillis.sort(Double::compareTo);
+                        if (pulseMillis.isEmpty()) throw new AssertionError("No real-window pulse samples");
+                        System.out.println("Viewer pulse intervals ms: samples=" + pulseMillis.size()
+                                + " p95=" + pulseMillis.get((int) Math.floor((pulseMillis.size() - 1) * .95))
+                                + " max=" + pulseMillis.getLast());
                         driver.stop();dialogs.stop();app.stop();stage.close();Platform.exit();
                         System.out.println("Full-match desktop: veto/side/buy rejection/tactic/auto/replay/reset passed; event hash "+originalHash[0]);
                     }

@@ -202,7 +202,8 @@ public final class MapEditorSmokeCheck {
                 // toolkit at least one real pulse avoids a benign but noisy teardown
                 // race (NPE from QuantumToolkit) when exiting immediately after startup.
                 later(() -> {
-                    Platform.exit();
+                    // Finish this animation pulse before disposing the toolkit.
+                    Platform.runLater(Platform::exit);
                     System.out.println("Map editor smoke check passed.");
                 });
             } catch (Exception error) {

@@ -158,6 +158,18 @@ class SeriesEngineTest {
         assertEquals(1, e.seriesMapWinners().size());
     }
 
+    @Test void bo5KeepsTheRemainingDeciderAfterTheFourthPick() throws Exception {
+        var e = engine(7, 5, Map.of(A, List.<MapId>of(), B, List.<MapId>of()));
+        runVetoByAcceptingRecommendations(e);
+        assertEquals(5, e.seriesMapOrder().size(), "Four picks must retain the remaining fifth map");
+        assertEquals(5, e.sideChoiceJournal().size(), "The decider needs its own side choice");
+        while (!e.isFinished()) playRound(e);
+        assertFalse(e.isAborted());
+        assertEquals(Optional.of(A), e.seriesWinner());
+        assertEquals(3, e.seriesScore().wins(A));
+        assertEquals(3, e.seriesMapWinners().size());
+    }
+
     @Test void bo3StopsAfterTwoMapWinsWithoutPlayingTheThirdSelectedMap() throws Exception {
         var e = engine(7, 3, Map.of(A, List.<MapId>of(), B, List.<MapId>of()));
         runVetoByAcceptingRecommendations(e);

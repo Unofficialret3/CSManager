@@ -524,7 +524,10 @@ public final class Engine {
         seriesMapSides.put(step.map(), side == Side.T ? new SideAssignment(team, other) : new SideAssignment(other, team));
         sideChoiceJournal.add(new AcceptedSideChoice(step.map(), team, side));
         pendingSideChoiceMap = null; pendingSideChoiceTeam = null;
-        if (vetoScript.get(vetoStepIndex) == VetoAction.REMAINING) vetoStepIndex++;
+        // A picked map is already removed from the pool. Its side choice must not
+        // consume the following REMAINING step (the BO5 fourth-pick boundary).
+        if (vetoScript.get(vetoStepIndex) == VetoAction.REMAINING
+                && vetoRemainingPool.contains(step.map())) vetoStepIndex++;
         phase = Phase.RESOLVED;
         // Eager, not lazy: if this was the last resolving step, initialize map zero right
         // now rather than waiting for the next advanceToNextDecisionPoint() call, so no

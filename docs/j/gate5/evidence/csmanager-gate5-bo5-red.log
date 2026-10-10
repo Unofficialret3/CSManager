@@ -1,0 +1,25 @@
+> Task :engine:compileJava UP-TO-DATE
+> Task :engine:processResources UP-TO-DATE
+> Task :engine:classes UP-TO-DATE
+> Task :engine:compileTestJava
+> Task :engine:processTestResources NO-SOURCE
+> Task :engine:testClasses
+
+> Task :engine:test FAILED
+
+SeriesEngineTest > bo5KeepsTheRemainingDeciderAfterTheFourthPick() FAILED
+    org.opentest4j.AssertionFailedError at SeriesEngineTest.java:164
+
+1 test completed, 1 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':engine:test'.
+> There were failing tests. See the report at: file:///Users/marius/IdeaProjects/CSManager/engine/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1s
+4 actionable tasks: 2 executed, 2 up-to-date

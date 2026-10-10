@@ -1,0 +1,42 @@
+> Task :tools:processResources NO-SOURCE
+> Task :tools:processTestResources NO-SOURCE
+> Task :engine:compileJava UP-TO-DATE
+> Task :engine:processResources UP-TO-DATE
+> Task :engine:classes UP-TO-DATE
+> Task :engine:jar UP-TO-DATE
+> Task :tools:compileJava UP-TO-DATE
+> Task :tools:classes UP-TO-DATE
+> Task :tools:compileTestJava UP-TO-DATE
+> Task :tools:testClasses UP-TO-DATE
+
+> Task :tools:desktopSmokeCheck FAILED
+Okt. 10, 2026 5:31:24 PM com.sun.javafx.application.PlatformImpl startup
+WARNUNG: Unsupported JavaFX configuration: classes were loaded from 'unnamed module @3b764bce'
+java.lang.IllegalStateException: Not on FX application thread; currentThread = JavaFX Application Thread
+	at com.sun.javafx.tk.Toolkit.checkFxUserThread(Toolkit.java:282)
+	at com.sun.javafx.tk.quantum.QuantumToolkit.checkFxUserThread(QuantumToolkit.java:475)
+	at javafx.scene.Scene$ScenePulseListener.synchronizeSceneNodes(Scene.java:2537)
+	at javafx.scene.Scene$ScenePulseListener.pulse(Scene.java:2706)
+	at com.sun.javafx.tk.Toolkit.runPulse(Toolkit.java:380)
+	at com.sun.javafx.tk.Toolkit.firePulse(Toolkit.java:401)
+	at com.sun.javafx.tk.quantum.QuantumToolkit.pulse(QuantumToolkit.java:592)
+	at com.sun.javafx.tk.quantum.QuantumToolkit.pulse(QuantumToolkit.java:572)
+	at com.sun.javafx.tk.quantum.QuantumToolkit.pulseFromQueue(QuantumToolkit.java:565)
+	at com.sun.javafx.tk.quantum.QuantumToolkit.lambda$runToolkit$0(QuantumToolkit.java:346)
+	at com.sun.glass.ui.InvokeLaterDispatcher$Future.run(InvokeLaterDispatcher.java:95)
+Map editor smoke check passed.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':tools:desktopSmokeCheck' (registered in build file 'tools/build.gradle.kts').
+> Process 'command '/Users/marius/Library/Java/JavaVirtualMachines/openjdk-25.0.1/Contents/Home/bin/java'' finished with non-zero exit value 1
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 1s
+6 actionable tasks: 1 executed, 5 up-to-date

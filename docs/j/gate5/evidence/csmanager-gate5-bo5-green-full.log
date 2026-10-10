@@ -1,0 +1,269 @@
+> Task :tools:processResources NO-SOURCE
+> Task :viewer:generateMapIndex UP-TO-DATE
+> Task :batch:processResources UP-TO-DATE
+> Task :tools:processTestResources NO-SOURCE
+> Task :batch:processTestResources NO-SOURCE
+> Task :viewer:processResources UP-TO-DATE
+> Task :viewer:processTestResources NO-SOURCE
+> Task :engine:compileJava
+> Task :engine:processResources UP-TO-DATE
+> Task :engine:classes
+> Task :engine:jar
+> Task :engine:compileTestJava UP-TO-DATE
+> Task :engine:processTestResources NO-SOURCE
+> Task :engine:testClasses UP-TO-DATE
+> Task :tools:compileJava UP-TO-DATE
+> Task :tools:classes UP-TO-DATE
+> Task :batch:compileJava UP-TO-DATE
+> Task :batch:classes UP-TO-DATE
+> Task :batch:jar UP-TO-DATE
+> Task :viewer:compileJava UP-TO-DATE
+> Task :viewer:classes UP-TO-DATE
+> Task :tools:compileTestJava UP-TO-DATE
+> Task :tools:testClasses UP-TO-DATE
+> Task :viewer:compileTestJava UP-TO-DATE
+> Task :viewer:testClasses UP-TO-DATE
+> Task :batch:compileTestJava UP-TO-DATE
+> Task :batch:testClasses UP-TO-DATE
+> Task :tools:test
+> Task :viewer:test
+> Task :engine:test
+> Task :batch:test
+
+> Task :engine:javadoc
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/igl/MidRoundCaller.java:38: Warnung: Keine Hauptbeschreibung
+     * @param chosen             the option to call, if any beat "keep current"
+       ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/igl/MidRoundCaller.java:30: Warnung: kein @param für transition
+    public record CandidateOption(PhaseTransition transition, GameplanDefinition targetDefinition) {
+           ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/igl/MidRoundCaller.java:30: Warnung: kein @param für targetDefinition
+    public record CandidateOption(PhaseTransition transition, GameplanDefinition targetDefinition) {
+           ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplatePredicate.java:69: Warnung: kein @param für children
+    record AnyOf(List<TemplatePredicate> children) implements TemplatePredicate {
+    ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplatePredicate.java:58: Warnung: kein @param für children
+    record AllOf(List<TemplatePredicate> children) implements TemplatePredicate {
+    ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplatePredicate.java:50: Warnung: kein @param für zone
+    record BombPlantedAt(TemplateZoneRef zone) implements TemplatePredicate {
+    ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplatePredicate.java:38: Warnung: kein @param für zone
+    record ResistanceAtMost(TemplateZoneRef zone, List<TemplateZoneRef> alternatives, ResistanceLevel level)
+    ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplatePredicate.java:38: Warnung: kein @param für alternatives
+    record ResistanceAtMost(TemplateZoneRef zone, List<TemplateZoneRef> alternatives, ResistanceLevel level)
+    ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplatePredicate.java:38: Warnung: kein @param für level
+    record ResistanceAtMost(TemplateZoneRef zone, List<TemplateZoneRef> alternatives, ResistanceLevel level)
+    ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplatePredicate.java:30: Warnung: kein @param für zone
+    record EnemyConfidenceAtLeast(TemplateZoneRef zone, double threshold) implements TemplatePredicate {
+    ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplatePredicate.java:30: Warnung: kein @param für threshold
+    record EnemyConfidenceAtLeast(TemplateZoneRef zone, double threshold) implements TemplatePredicate {
+    ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplatePredicate.java:22: Warnung: kein @param für predicate
+    record Literal(CallPredicate predicate) implements TemplatePredicate {
+    ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/AlreadyEngaged.java:11: Warnung: Verwendung von Standardkonstruktor, der keinen Kommentar bereitstellt
+public final class AlreadyEngaged implements RoundCondition {
+             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/BeliefMatchConsideration.java:26: Warnung: Verwendung von Standardkonstruktor, der keinen Kommentar bereitstellt
+public final class BeliefMatchConsideration implements Consideration {
+             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/BombPlantedElsewhere.java:23: Warnung: Verwendung von Standardkonstruktor, der keinen Kommentar bereitstellt
+public final class BombPlantedElsewhere implements RoundCondition {
+             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/BombPlantedInZone.java:17: Warnung: Keine Hauptbeschreibung
+    /** @throws NullPointerException if {@code zone} is null */
+        ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/BombStateSummary.java:9: Warnung: kein Kommentar
+    NOT_PLANTED, PLANTED, DEFUSING, DEFUSED, EXPLODED
+                                    ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/BombStateSummary.java:9: Warnung: kein Kommentar
+    NOT_PLANTED, PLANTED, DEFUSING, DEFUSED, EXPLODED
+                          ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/BombStateSummary.java:9: Warnung: kein Kommentar
+    NOT_PLANTED, PLANTED, DEFUSING, DEFUSED, EXPLODED
+                                             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/BombStateSummary.java:9: Warnung: kein Kommentar
+    NOT_PLANTED, PLANTED, DEFUSING, DEFUSED, EXPLODED
+    ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/BombStateSummary.java:9: Warnung: kein Kommentar
+    NOT_PLANTED, PLANTED, DEFUSING, DEFUSED, EXPLODED
+                 ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/Disposition.java:63: Warnung: kein Kommentar
+        AGGRESSION, INDEPENDENCE, UTILITY_FOCUS;
+        ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/Disposition.java:63: Warnung: kein Kommentar
+        AGGRESSION, INDEPENDENCE, UTILITY_FOCUS;
+                    ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/core/Disposition.java:63: Warnung: kein Kommentar
+        AGGRESSION, INDEPENDENCE, UTILITY_FOCUS;
+                                  ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/DistanceConfidenceConsideration.java:12: Warnung: Verwendung von Standardkonstruktor, der keinen Kommentar bereitstellt
+public final class DistanceConfidenceConsideration implements Consideration {
+             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/EnemyConfidenceInZoneAtLeast.java:45: Warnung: kein @param für view
+    public static double maxDecayedConfidenceInZone(RestrictedRoundView view, ZoneId zone) {
+                         ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/EnemyConfidenceInZoneAtLeast.java:45: Warnung: kein @param für zone
+    public static double maxDecayedConfidenceInZone(RestrictedRoundView view, ZoneId zone) {
+                         ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/EnemyConfidenceInZoneAtLeast.java:45: Warnung: kein @return
+    public static double maxDecayedConfidenceInZone(RestrictedRoundView view, ZoneId zone) {
+                         ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/FuseUrgencyConsideration.java:16: Warnung: Verwendung von Standardkonstruktor, der keinen Kommentar bereitstellt
+public final class FuseUrgencyConsideration implements Consideration {
+             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/HealthConfidenceConsideration.java:12: Warnung: Verwendung von Standardkonstruktor, der keinen Kommentar bereitstellt
+public final class HealthConfidenceConsideration implements Consideration {
+             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/HealthUrgencyConsideration.java:10: Warnung: Verwendung von Standardkonstruktor, der keinen Kommentar bereitstellt
+public final class HealthUrgencyConsideration implements Consideration {
+             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/InformationUrgencyConsideration.java:16: Warnung: Verwendung von Standardkonstruktor, der keinen Kommentar bereitstellt
+public final class InformationUrgencyConsideration implements Consideration {
+             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/igl/MidRoundCaller.java:31: Warnung: kein Kommentar
+        public CandidateOption {
+               ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/igl/MidRoundWeightsLoader.java:20: Warnung: kein @return
+    public static MidRoundWeights loadBundled() {
+                                  ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/OwnSurvivorCount.java:16: Warnung: kein Kommentar
+    public enum Comparison { AT_LEAST, AT_MOST }
+                             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/OwnSurvivorCount.java:16: Warnung: kein Kommentar
+    public enum Comparison { AT_LEAST, AT_MOST }
+                                       ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/PressureConsideration.java:10: Warnung: Verwendung von Standardkonstruktor, der keinen Kommentar bereitstellt
+public final class PressureConsideration implements Consideration {
+             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/RepositionBoredomConsideration.java:11: Warnung: Verwendung von Standardkonstruktor, der keinen Kommentar bereitstellt
+public final class RepositionBoredomConsideration implements Consideration {
+             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/ResistanceLevel.java:5: Warnung: kein Kommentar
+public enum ResistanceLevel { LOW, MEDIUM, HIGH }
+                                           ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/ResistanceLevel.java:5: Warnung: kein Kommentar
+public enum ResistanceLevel { LOW, MEDIUM, HIGH }
+                              ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/ResistanceLevel.java:5: Warnung: kein Kommentar
+public enum ResistanceLevel { LOW, MEDIUM, HIGH }
+                                   ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/igl/SiteCommitmentTracker.java:18: Warnung: kein Kommentar
+    public static final ZoneId A_SITE = new ZoneId("A_SITE");
+                               ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/igl/SiteCommitmentTracker.java:19: Warnung: kein Kommentar
+    public static final ZoneId B_SITE = new ZoneId("B_SITE");
+                               ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TacticArchetype.java:9: Warnung: kein Kommentar
+    DEFAULT, EXECUTE, SPLIT, RUSH, CONTACT_PLAY,
+                                   ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TacticArchetype.java:9: Warnung: kein Kommentar
+    DEFAULT, EXECUTE, SPLIT, RUSH, CONTACT_PLAY,
+    ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TacticArchetype.java:11: Warnung: kein Kommentar
+    MID_CONTROL, RETAKE_ORIENTED, ECO_ADAPTED
+                                  ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TacticArchetype.java:9: Warnung: kein Kommentar
+    DEFAULT, EXECUTE, SPLIT, RUSH, CONTACT_PLAY,
+             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TacticArchetype.java:10: Warnung: kein Kommentar
+    LURK_HEAVY, UTILITY_HEAVY, SLOW_TEMPO, FAST_TEMPO,
+                                           ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TacticArchetype.java:10: Warnung: kein Kommentar
+    LURK_HEAVY, UTILITY_HEAVY, SLOW_TEMPO, FAST_TEMPO,
+    ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TacticArchetype.java:11: Warnung: kein Kommentar
+    MID_CONTROL, RETAKE_ORIENTED, ECO_ADAPTED
+    ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TacticArchetype.java:11: Warnung: kein Kommentar
+    MID_CONTROL, RETAKE_ORIENTED, ECO_ADAPTED
+                 ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TacticArchetype.java:9: Warnung: kein Kommentar
+    DEFAULT, EXECUTE, SPLIT, RUSH, CONTACT_PLAY,
+                             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TacticArchetype.java:10: Warnung: kein Kommentar
+    LURK_HEAVY, UTILITY_HEAVY, SLOW_TEMPO, FAST_TEMPO,
+                               ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TacticArchetype.java:9: Warnung: kein Kommentar
+    DEFAULT, EXECUTE, SPLIT, RUSH, CONTACT_PLAY,
+                      ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TacticArchetype.java:10: Warnung: kein Kommentar
+    LURK_HEAVY, UTILITY_HEAVY, SLOW_TEMPO, FAST_TEMPO,
+                ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/TeamBalanceConsideration.java:15: Warnung: Verwendung von Standardkonstruktor, der keinen Kommentar bereitstellt
+public final class TeamBalanceConsideration implements Consideration {
+             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/TeamCommitmentConsideration.java:19: Warnung: Verwendung von Standardkonstruktor, der keinen Kommentar bereitstellt
+public final class TeamCommitmentConsideration implements Consideration {
+             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/TeammatesCoveringConsideration.java:18: Warnung: Verwendung von Standardkonstruktor, der keinen Kommentar bereitstellt
+public final class TeammatesCoveringConsideration implements Consideration {
+             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplatePredicate.java:59: Warnung: Keine Hauptbeschreibung
+        /** @throws IllegalArgumentException if {@code children} does not contain 2-4 entries */
+            ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplatePredicate.java:70: Warnung: Keine Hauptbeschreibung
+        /** @throws IllegalArgumentException if {@code children} does not contain 2-4 entries */
+            ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplatePredicate.java:51: Warnung: Keine Hauptbeschreibung
+        /** @throws NullPointerException if {@code zone} is null */
+            ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplatePredicate.java:31: Warnung: Keine Hauptbeschreibung
+        /** @throws NullPointerException if {@code zone} is null */
+            ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplatePredicate.java:23: Warnung: Keine Hauptbeschreibung
+        /** @throws NullPointerException if {@code predicate} is null */
+            ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplatePredicate.java:40: Warnung: Keine Hauptbeschreibung
+        /** @throws NullPointerException if any argument, or any element of {@code
+            ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplateUtility.java:17: Warnung: Keine Hauptbeschreibung
+    /** @throws NullPointerException if either argument is null */
+        ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplateZoneRef.java:31: Warnung: Keine Hauptbeschreibung
+        /** @throws IllegalArgumentException if {@code index} is negative */
+            ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplateZoneRef.java:85: Warnung: Keine Hauptbeschreibung
+        /** @throws IllegalArgumentException if {@code zoneId} is blank */
+            ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplateZoneRef.java:98: Warnung: Keine Hauptbeschreibung
+        /** @throws IllegalArgumentException if {@code index} is negative */
+            ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplateZoneRef.java:64: Warnung: Keine Hauptbeschreibung
+        /** @throws NullPointerException if {@code side} is null */
+            ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TemplateZoneRef.java:42: Warnung: Keine Hauptbeschreibung
+        /** @throws IllegalArgumentException if {@code entryIndex} is negative */
+            ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/ThreatAbsenceConsideration.java:19: Warnung: Verwendung von Standardkonstruktor, der keinen Kommentar bereitstellt
+public final class ThreatAbsenceConsideration implements Consideration {
+             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TransitionKind.java:8: Warnung: kein Kommentar
+public enum TransitionKind { PRE_AGREED, CALLER_ISSUED }
+                                         ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TransitionKind.java:8: Warnung: kein Kommentar
+public enum TransitionKind { PRE_AGREED, CALLER_ISSUED }
+                             ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TriState.java:10: Warnung: kein Kommentar
+    TRUE, FALSE, UNKNOWN;
+          ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TriState.java:10: Warnung: kein Kommentar
+    TRUE, FALSE, UNKNOWN;
+    ^
+/Users/marius/IdeaProjects/CSManager/engine/src/main/java/io/github/unofficialret3/cssim/engine/tactics/TriState.java:10: Warnung: kein Kommentar
+    TRUE, FALSE, UNKNOWN;
+                 ^
+76 Warnungen
+
+> Task :batch:startScripts
+> Task :batch:installDist
+
+BUILD SUCCESSFUL in 2m 21s
+21 actionable tasks: 9 executed, 12 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html

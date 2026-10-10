@@ -1,0 +1,19 @@
+> Task :tools:processResources NO-SOURCE
+> Task :tools:processTestResources NO-SOURCE
+> Task :engine:compileJava UP-TO-DATE
+> Task :engine:processResources UP-TO-DATE
+> Task :engine:classes UP-TO-DATE
+> Task :engine:jar UP-TO-DATE
+> Task :tools:compileJava UP-TO-DATE
+> Task :tools:classes UP-TO-DATE
+> Task :tools:compileTestJava
+> Task :tools:testClasses
+
+> Task :tools:desktopSmokeCheck
+Okt. 10, 2026 5:32:14 PM com.sun.javafx.application.PlatformImpl startup
+WARNUNG: Unsupported JavaFX configuration: classes were loaded from 'unnamed module @3b764bce'
+Map editor smoke check passed.
+
+BUILD SUCCESSFUL in 1s
+6 actionable tasks: 2 executed, 4 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html

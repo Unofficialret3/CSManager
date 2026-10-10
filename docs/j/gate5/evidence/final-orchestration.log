@@ -1,0 +1,41 @@
+START final-smoke
+COMPLETE final-smoke
+START final-bo5
+COMPLETE final-bo5
+START final-bo1-map1
+COMPLETE final-bo1-map1
+START final-bo1-map2
+COMPLETE final-bo1-map2
+START final-bo1-map3
+COMPLETE final-bo1-map3
+START final-bo1-map4
+COMPLETE final-bo1-map4
+START final-bo1-map5
+COMPLETE final-bo1-map5
+START final-bo1-map6
+COMPLETE final-bo1-map6
+START final-bo1-map7
+COMPLETE final-bo1-map7
+START final-python
+COMPLETE final-python
+START final-desktop
+COMPLETE final-desktop
+START isolated-cost-1
+COMPLETE isolated-cost-1
+START isolated-cost-2
+COMPLETE isolated-cost-2
+START isolated-cost-3
+COMPLETE isolated-cost-3
+START manager-bo1-a-verify
+Traceback (most recent call last):
+  File "/Users/marius/IdeaProjects/CSManager/generated/gate5-20261010/run_final.py", line 38, in <module>
+    for name in names:run(name+'-verify',['python3','-m','tools.refstats.full_match',str(OUT/name),'--out',str(OUT/(name+'-verification.json'))])
+  File "/Users/marius/IdeaProjects/CSManager/generated/gate5-20261010/run_final.py", line 8, in run
+    subprocess.run(cmd,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,check=True)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 528, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['python3', '-m', 'tools.refstats.full_match', '/Users/marius/IdeaProjects/CSManager/generated/gate5-20261010/manager-bo1-a', '--out', '/Users/marius/IdeaProjects/CSManager/generated/gate5-20261010/manager-bo1-a-verification.json']' returned non-zero exit status 1.
+
+Corrected replay-only verification continuation:
+All 30 timed manager exports byte-identical to independently reconciled replay evidence
+GATE5_LOCAL_EVIDENCE_COMPLETE

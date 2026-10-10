@@ -1,0 +1,38 @@
+> Task :tools:processResources NO-SOURCE
+> Task :tools:processTestResources NO-SOURCE
+> Task :engine:compileJava UP-TO-DATE
+> Task :viewer:generateMapIndex UP-TO-DATE
+> Task :batch:processResources UP-TO-DATE
+> Task :batch:processTestResources NO-SOURCE
+> Task :viewer:processResources UP-TO-DATE
+> Task :engine:processResources UP-TO-DATE
+> Task :engine:classes UP-TO-DATE
+> Task :viewer:processTestResources NO-SOURCE
+> Task :engine:jar UP-TO-DATE
+> Task :batch:compileJava UP-TO-DATE
+> Task :batch:classes UP-TO-DATE
+> Task :batch:jar UP-TO-DATE
+> Task :tools:compileJava UP-TO-DATE
+> Task :tools:classes UP-TO-DATE
+> Task :viewer:compileJava UP-TO-DATE
+> Task :viewer:classes UP-TO-DATE
+> Task :tools:compileTestJava UP-TO-DATE
+> Task :tools:testClasses UP-TO-DATE
+> Task :batch:compileTestJava UP-TO-DATE
+> Task :batch:testClasses UP-TO-DATE
+> Task :engine:compileTestJava UP-TO-DATE
+> Task :viewer:compileTestJava UP-TO-DATE
+> Task :engine:processTestResources NO-SOURCE
+> Task :viewer:testClasses UP-TO-DATE
+> Task :engine:testClasses UP-TO-DATE
+> Task :engine:test UP-TO-DATE
+> Task :batch:test UP-TO-DATE
+> Task :tools:test UP-TO-DATE
+> Task :engine:javadoc UP-TO-DATE
+> Task :batch:javadoc
+> Task :viewer:test
+> Task :viewer:javadoc
+
+BUILD SUCCESSFUL in 4s
+21 actionable tasks: 3 executed, 18 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html

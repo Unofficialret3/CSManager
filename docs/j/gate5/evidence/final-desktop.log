@@ -1,0 +1,70 @@
+> Task :engine:compileJava UP-TO-DATE
+> Task :engine:processResources UP-TO-DATE
+> Task :engine:classes UP-TO-DATE
+> Task :engine:jar UP-TO-DATE
+> Task :batch:compileJava UP-TO-DATE
+> Task :batch:processResources UP-TO-DATE
+> Task :batch:classes UP-TO-DATE
+> Task :batch:jar UP-TO-DATE
+> Task :viewer:compileJava UP-TO-DATE
+> Task :viewer:generateMapIndex UP-TO-DATE
+> Task :viewer:processResources UP-TO-DATE
+> Task :viewer:classes UP-TO-DATE
+
+> Task :viewer:compileTestJava
+Hinweis: /Users/marius/IdeaProjects/CSManager/viewer/src/test/java/io/github/unofficialret3/cssim/viewer/MatchDesktopSmokeCheck.java verwendet nicht geprüfte oder unsichere Vorgänge.
+Hinweis: Wiederholen Sie die Kompilierung mit -Xlint:unchecked, um Details zu erhalten.
+
+> Task :viewer:processTestResources NO-SOURCE
+> Task :viewer:testClasses
+
+> Task :viewer:matchDesktopSmokeCheck
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by com.sun.glass.utils.NativeLibLoader in module javafx.graphics (file:/Users/marius/.gradle/caches/modules-2/files-2.1/org.openjfx/javafx-graphics/25.0.4/d3b6c34e0537444cae2cb60b1cd366c387e56246/javafx-graphics-25.0.4-mac-aarch64.jar)
+WARNING: Use --enable-native-access=javafx.graphics to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Viewer pulse intervals ms: samples=69 p95=316.699959 max=1067.348916
+Full-match desktop: veto/side/buy rejection/tactic/auto/replay/reset passed; event hash f51419d1e738d956c32aa385874ff578695672c7550371bc7c037a38baf79c58
+
+> Task :viewer:desktopSmokeCheck
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by com.sun.glass.utils.NativeLibLoader in module javafx.graphics (file:/Users/marius/.gradle/caches/modules-2/files-2.1/org.openjfx/javafx-graphics/25.0.4/d3b6c34e0537444cae2cb60b1cd366c387e56246/javafx-graphics-25.0.4-mac-aarch64.jar)
+WARNING: Use --enable-native-access=javafx.graphics to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Desktop playback smoke check passed.
+
+> Task :viewer:tacticsDesktopSmokeCheck
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by com.sun.glass.utils.NativeLibLoader in module javafx.graphics (file:/Users/marius/.gradle/caches/modules-2/files-2.1/org.openjfx/javafx-graphics/25.0.4/d3b6c34e0537444cae2cb60b1cd366c387e56246/javafx-graphics-25.0.4-mac-aarch64.jar)
+WARNING: Use --enable-native-access=javafx.graphics to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Viewer tactic selection and automatic reset passed
+
+> Task :viewer:batchDesktopSmokeCheck
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by com.sun.glass.utils.NativeLibLoader in module javafx.graphics (file:/Users/marius/.gradle/caches/modules-2/files-2.1/org.openjfx/javafx-graphics/25.0.4/d3b6c34e0537444cae2cb60b1cd366c387e56246/javafx-graphics-25.0.4-mac-aarch64.jar)
+WARNING: Use --enable-native-access=javafx.graphics to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Batch workbench smoke check passed (2-round batch, 3 × 1-round sweep, cancellation).
+
+> Task :tools:compileJava UP-TO-DATE
+> Task :tools:processResources NO-SOURCE
+> Task :tools:classes UP-TO-DATE
+> Task :tools:compileTestJava UP-TO-DATE
+> Task :tools:processTestResources NO-SOURCE
+> Task :tools:testClasses UP-TO-DATE
+
+> Task :tools:desktopSmokeCheck
+Okt. 10, 2026 5:46:56 PM com.sun.javafx.application.PlatformImpl startup
+WARNUNG: Unsupported JavaFX configuration: classes were loaded from 'unnamed module @3b764bce'
+Map editor smoke check passed.
+
+[Incubating] Problems report is available at: file:///Users/marius/IdeaProjects/CSManager/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 20s
+17 actionable tasks: 6 executed, 11 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.7.1/userguide/configuration_cache_enabling.html

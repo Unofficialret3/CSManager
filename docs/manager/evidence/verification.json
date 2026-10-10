@@ -1,0 +1,203 @@
+{
+  "worldSeed": "42",
+  "rules": {
+    "schemaVersion": 1,
+    "generatorVersion": "world-generation-v1",
+    "teams": 8,
+    "weeks": 4,
+    "bestOf": 3,
+    "initialRating": 1000,
+    "rankingK": 24,
+    "rankingScale": 400
+  },
+  "contentIdentities": {
+    "economyRulesRevision": "simulator-mr12-v2",
+    "economyRulesHash": "134c1076a75ca7657f405e3345e7248e5e5c5e12bf3fdb6bb68f2e01fc2aea81",
+    "vetoRulesRevision": "simulator-mr12-v2",
+    "vetoRulesHash": "4f17e76c9e92399078a1c5a18fd9b9d15ee64d56483ba523ae953231049d1dde",
+    "weaponRevision": "cs2-community-2026-07-20-v1",
+    "roleCatalogRevision": "h4-utility-v1",
+    "aiWeightsRevision": "h4-utility-v1",
+    "finalEventHash": "4e527c060e57336f8e1dff961cbd10c8d0d41460eb5b723737033e44f3e91605",
+    "mapPool": [
+      {
+        "mapId": "Map1",
+        "contentHash": "36e4225ba747510f6f7f6fc6a339c5938b997f9cba8d8c268bef8dbb8c429631"
+      },
+      {
+        "mapId": "Map2",
+        "contentHash": "7b7ece9f0e58f899a706e72e27b418caa1a960593004524b44a9438826341428"
+      },
+      {
+        "mapId": "Map3",
+        "contentHash": "c943b7bd47b5434dc52f9683dba546fd1b1a9a3a5ec1e05d30e787d7ba65e5b2"
+      },
+      {
+        "mapId": "Map4",
+        "contentHash": "8bbd255ecfb7f6ded558bd285cbc57ec26e0f85afab288438cf9fe70679169bc"
+      },
+      {
+        "mapId": "Map5",
+        "contentHash": "e3f780dae155823c22235c4448526c2bbc5906f23a67a941ac2f9826ae27e913"
+      },
+      {
+        "mapId": "Map6",
+        "contentHash": "b2c18c42fe195ad7d29651870753c6a3cb18503291f7d4bcd30c25f33d4809c5"
+      },
+      {
+        "mapId": "Map7",
+        "contentHash": "673bdbed054540abb886b0670effd0484170515da40f530a398988364fc0260e"
+      }
+    ]
+  },
+  "finalRanking": [
+    {
+      "club": "club-02",
+      "rating": 1046
+    },
+    {
+      "club": "club-06",
+      "rating": 1027
+    },
+    {
+      "club": "club-01",
+      "rating": 1013
+    },
+    {
+      "club": "club-08",
+      "rating": 1000
+    },
+    {
+      "club": "club-03",
+      "rating": 979
+    },
+    {
+      "club": "club-04",
+      "rating": 979
+    },
+    {
+      "club": "club-07",
+      "rating": 979
+    },
+    {
+      "club": "club-05",
+      "rating": 977
+    }
+  ],
+  "champions": [
+    "club-06",
+    "club-02",
+    "club-02",
+    "club-01"
+  ],
+  "independentRankingBracketOwnershipVerification": "PASS",
+  "byteIdenticalFiles": 59,
+  "sha256": {
+    "rules.json": "4acb7e696c80e959338db91a6eec3f0b078189ec111fad97c19b8a3596d5e066",
+    "series/season-1-week-1-final/replay.json": "d95888c1d29f73f6cc46bbaa820c8435575b04065a4a232cf84ca7f22dddf2d1",
+    "series/season-1-week-1-final/result.json": "d72a8f76763c968aaa7c99c24561cbe4dbb1349b11394afb7baff6640f607e01",
+    "series/season-1-week-1-qf-1/replay.json": "cf517305fd4b1eccbb7b23f6414171eb307583b50a0db5605ff97c5947ebb881",
+    "series/season-1-week-1-qf-1/result.json": "662397c8f9f8f63dcbc2b3f37363052ba0d6d8bdee3fea0162eee795770a6274",
+    "series/season-1-week-1-qf-2/replay.json": "3998e646f8ab525072baae9a1f0f8168a944d7605193eec0372e193436f63ace",
+    "series/season-1-week-1-qf-2/result.json": "715cfc64dc6b741661f4bc1e72494d705f15237e8481236971ad5fa51cc7efe5",
+    "series/season-1-week-1-qf-3/replay.json": "fbd028e76f3f902ecc9e4f7cf7f41bb750242145996b329b53bbcf4cc9b369d6",
+    "series/season-1-week-1-qf-3/result.json": "4cbc1ef0d7b13e927e9badb9dfb86084ca9dd1a91a63116e8e537c24813d14d9",
+    "series/season-1-week-1-qf-4/replay.json": "73f492571c6d660d4e05b50c76209963a45a61a765ede0986836ea22fc1f517c",
+    "series/season-1-week-1-qf-4/result.json": "181444b3f59d867382a781a3df1922225fe1ae0f919b1f91ad6b9dc408f9082e",
+    "series/season-1-week-1-sf-1/replay.json": "0053346b8f2193a2443d50a28c90d7f20148b7005cb2d5a92e63e507119fc3ea",
+    "series/season-1-week-1-sf-1/result.json": "baf135206d6c333fd9748d21ca17c2bfe198744be3d8c6069bd610fe4fd28a79",
+    "series/season-1-week-1-sf-2/replay.json": "14e5460bfddd11fdfa7d6dcfb71da04067c260caf970a54c7bc8d2085e0a5637",
+    "series/season-1-week-1-sf-2/result.json": "ed3dd9cfb305c082556dd63adbe227e39ca21856886730aaaf7c19bc07ad70b4",
+    "series/season-1-week-2-final/replay.json": "25e3146468568e23d2ffb02f34b7ae42c389730045a2f03b70571855a6eee733",
+    "series/season-1-week-2-final/result.json": "556468f411d617d8f05bd832f5a0c06d63d61787ce0062c0bda50d4eb91000ad",
+    "series/season-1-week-2-qf-1/replay.json": "077f848c118a131562dac4f452248c5e9340b532e53a6f4e11f60cb9b70b5a32",
+    "series/season-1-week-2-qf-1/result.json": "9a3f75a3a16a3c196601ad4aae34f6e56a195b579d48aa4d65b9605e29f9554d",
+    "series/season-1-week-2-qf-2/replay.json": "e1efcaca6999a3cf3917d4df6184b2543afdecd86d3ac936500882f38df195c6",
+    "series/season-1-week-2-qf-2/result.json": "d6820e7a5a2d7ff89962769cbe834042526b6358fc57f08b5448faa34539dc89",
+    "series/season-1-week-2-qf-3/replay.json": "0afa17f9c75ba33d7e31c66acb9b620c9cc30a0c77af928a69cc8e3ecb0adf2b",
+    "series/season-1-week-2-qf-3/result.json": "ce8d306584a91146fb4f139b3bcf2bb445cec9067d9f69b5f5fc14ac9a604238",
+    "series/season-1-week-2-qf-4/replay.json": "a54604ef59bcfd8a54682b1facd756e4e97ca2f54636b9dcdc07b8fd45b02934",
+    "series/season-1-week-2-qf-4/result.json": "9d48d27668806807e6eee404593b50d90ad055cd4931448de9a69a0c2afe8eae",
+    "series/season-1-week-2-sf-1/replay.json": "21511998ddcb72c4213878af5628f3efcef9d15ccf10d19fb045023d5afeb066",
+    "series/season-1-week-2-sf-1/result.json": "4f17709fdf42155ae7b23e6ae4c3e351a353f1648e6d17865f1100d1cd5f2a98",
+    "series/season-1-week-2-sf-2/replay.json": "45a6222c9cb4cf295145b2d1efe9a79f62e2e0ba54c11eacf31a20b6e76c1c9c",
+    "series/season-1-week-2-sf-2/result.json": "3c1d3e6b188fc131117ac532619dada2d34882fa3e9d5aaf41a6e2c37ee253e3",
+    "series/season-1-week-3-final/replay.json": "8c71493c2d9bdecfc3f7940dc8efc394f078f7bd5ccb5acea10b1652b27ef5ab",
+    "series/season-1-week-3-final/result.json": "1212e2c3528c32a5d69590a41a5e0e3dbf85140272fef999f69b80ffd769b10b",
+    "series/season-1-week-3-qf-1/replay.json": "5f8cfebb6c0eef7e6571c84f145b3b68a5a2f28a123906f3e64d11f221b8f89e",
+    "series/season-1-week-3-qf-1/result.json": "3c0d902bbd4a8b976c06b5f0930eaee2c8549f2ec08264e036fda9437cf721d5",
+    "series/season-1-week-3-qf-2/replay.json": "06302f6b1f57f1a0369e04007128ac309cf7d9a8f66d6556ba14772ea9bedb62",
+    "series/season-1-week-3-qf-2/result.json": "070ab8310d55c7b2515ddf291828bc42efe50afffc192d9ac6e84ad6a9f0a0de",
+    "series/season-1-week-3-qf-3/replay.json": "d93ddc2a3558a67facb5485513e5c2ad1085541dc97b78160c078ad328cb561a",
+    "series/season-1-week-3-qf-3/result.json": "591a2d42400ee7b4f9d04ec5b2f4c19227dd0dcccb133c50d9f47395799df38f",
+    "series/season-1-week-3-qf-4/replay.json": "8c18439d0be24e16b95c3d2d969b05e0ce72c4bd7391e15ac6c72588bef4572a",
+    "series/season-1-week-3-qf-4/result.json": "327cc18813ff6486730195df905d95cf2138bd0ca2e8fee929a685229c4b0ec4",
+    "series/season-1-week-3-sf-1/replay.json": "c397e0b246cc254436b99a8112156654fc9da318eb3a59536e0ead774b67dd5b",
+    "series/season-1-week-3-sf-1/result.json": "b5a99e6d9d096850dee190f61ad4f3d1d3134bdbcae3244eead091a128c81aeb",
+    "series/season-1-week-3-sf-2/replay.json": "1e896a5fccbb7795f544c8e18d27d0a5356f487b885e20e5aeaab7dc2e9226da",
+    "series/season-1-week-3-sf-2/result.json": "bd50fced55e2c3029e8a25aea20f9555e4da91e78dbd57ab0fad8cc0b4147653",
+    "series/season-1-week-4-final/replay.json": "c649bedce1e6e207ee26e76a13ac01d91d0fb4ca7460a66ed1e46e067223bf9f",
+    "series/season-1-week-4-final/result.json": "24443990740628300e25ed196ddd67513ff44cd438ac0a5c5f641b514e14fb97",
+    "series/season-1-week-4-qf-1/replay.json": "25ee9cae8d03b3b2924d3bf592d12c5cc0c8a3eeadb5eb63f0c1021175f65e43",
+    "series/season-1-week-4-qf-1/result.json": "d313c86f74712f587407049324dc1b93df75ba40a9f02b58dbf36bf484f58871",
+    "series/season-1-week-4-qf-2/replay.json": "9247f9ac0e46c5761398c67ff2b77098e98c0bcbc5afc5374640e0f3c7b663b9",
+    "series/season-1-week-4-qf-2/result.json": "b2853ee454d6097e451a43f7706d5faa1580e1587ab50c3d411bd3f8c8d1576f",
+    "series/season-1-week-4-qf-3/replay.json": "a45c5fe79538707443cd8fde1f5a1365bae1fd5b88c310d774703f451d279375",
+    "series/season-1-week-4-qf-3/result.json": "e45bc2e85fe5659d92b6e4e2ce1b0b6334894c6200b674544e8392b53568913d",
+    "series/season-1-week-4-qf-4/replay.json": "a33ace94f63b32a6b2692f1a9282a2d2271ce0d3c7c9ef8cf9c77b5f853de1bd",
+    "series/season-1-week-4-qf-4/result.json": "79c132e22432c202eacafd30653b1514839e94e26fade3a944c4ab4e3f100aee",
+    "series/season-1-week-4-sf-1/replay.json": "52d8e3b0b6d666ddc7143c5527d6826962ebdb9e54f09febe2ea88472ffd13f9",
+    "series/season-1-week-4-sf-1/result.json": "c00f05fe25e400ef62d82b613ca226c1c0dfb4cadc74b8af63058c584e1987a6",
+    "series/season-1-week-4-sf-2/replay.json": "0cdd0b2b79e791f0d936ec6e55bdb507c15b67dcbd43e53956eb6f06b7c0bfd8",
+    "series/season-1-week-4-sf-2/result.json": "3c8081e474802ae13bfb9d3396bdac9701aa9011fdb789005495bbf3530f523f",
+    "summary.json": "c7c4ffc2a8f7fcb263b0a9737d913589ce615ed046ad48d2d596ae599906f878",
+    "world.json": "0785b38c000089f9c3de60a6b969f3c786b0f8d316f20f390932f2971f83045a"
+  },
+  "run1Timing": {
+    "java": "25.0.1",
+    "os": "Mac OS X",
+    "arch": "aarch64",
+    "availableProcessors": 10,
+    "contentLoadSeconds": 0.756850625,
+    "simulationSeconds": 106.643591167,
+    "outputSeconds": 0.018983375
+  },
+  "run2Timing": {
+    "java": "25.0.1",
+    "os": "Mac OS X",
+    "arch": "aarch64",
+    "availableProcessors": 10,
+    "contentLoadSeconds": 0.745686125,
+    "simulationSeconds": 105.587564333,
+    "outputSeconds": 0.014006917
+  },
+  "producerCommit": "c1c7cd6",
+  "runs": [
+    "generated/manager-abc-20261010/run-3",
+    "generated/manager-abc-20261010/run-4"
+  ],
+  "testInventory": {
+    "engine": 1028,
+    "batch": 106,
+    "viewer": 23,
+    "tools": 25,
+    "manager": 17,
+    "total": 1199,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "freshlyExecutedModules": [
+      "manager"
+    ]
+  },
+  "recordedReplayCheck": {
+    "fixture": "season-1-week-1-qf-1",
+    "budgets": [
+      17,
+      1000
+    ],
+    "eventHash": "4e527c060e57336f8e1dff961cbd10c8d0d41460eb5b723737033e44f3e91605",
+    "statlines": 10,
+    "status": "PASS"
+  }
+}

@@ -1,0 +1,36 @@
+package io.github.unofficialret3.cssim.manager.world;
+import io.github.unofficialret3.cssim.manager.data.PrototypeRules;
+import io.github.unofficialret3.cssim.engine.core.*;
+import io.github.unofficialret3.cssim.engine.igl.IglProfile;
+import io.github.unofficialret3.cssim.engine.tactics.TacticArchetype;
+import java.util.*;
+/** Reproducible prototype generation, separate from all match RNGs. */
+public final class WorldGenerator {
+    /** Stateless generator. */
+    private WorldGenerator() { }
+    /** Creates eight clubs with forty varied players, reading randomness in fixed slot order.
+     * @param seed world seed
+     * @param rules validated generation rules
+     * @return immutable validated world
+     * @throws NullPointerException if rules is null
+     */
+    public static WorldState generate(long seed,PrototypeRules rules) {
+        Objects.requireNonNull(rules);var rng=new Random(SeedDerivation.derive(seed,rules.generatorVersion(),"world"));
+        var players=new ArrayList<CareerPlayer>();var clubs=new ArrayList<Club>();
+        for(int c=1;c<=rules.teams();c++) {
+            var ids=new ArrayList<CareerPlayerId>();
+            for(int slot=0;slot<5;slot++) {
+                var id=new CareerPlayerId(String.format(Locale.ROOT,"player-%03d",players.size()+1));ids.add(id);
+                int age=18+rng.nextInt(11);double[] skills=new double[10];for(int i=0;i<10;i++)skills[i]=50+rng.nextInt(31);
+                var attributes=new Attributes(skills[0],skills[1],skills[2],skills[3],skills[4],skills[5],skills[6],skills[7],skills[8],skills[9]);
+                var disposition=new Disposition(rng.nextDouble()*2-1,rng.nextDouble()*2-1,rng.nextDouble()*2-1);
+                var tags=new ArrayList<>(List.of(TacticArchetype.values()));
+                for(int i=tags.size()-1;i>0;i--)Collections.swap(tags,i,rng.nextInt(i+1));
+                var profile=new IglProfile(tags,rng.nextDouble()*2-1,rng.nextDouble(),rng.nextDouble());
+                players.add(new CareerPlayer(id,"Player "+(players.size()+1),age,attributes,disposition,new Personality(50,50,50),profile));
+            }
+            clubs.add(new Club(new ClubId(String.format(Locale.ROOT,"club-%02d",c)),"Club "+c,ids,ids.getFirst()));
+        }
+        return new WorldState(clubs,players);
+    }
+}

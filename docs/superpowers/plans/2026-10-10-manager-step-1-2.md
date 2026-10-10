@@ -10,7 +10,7 @@
 
 **Spec:** [roadmap2manager.md §3, Schritt 1 und 2](../../../roadmap2manager.md#3-vorläufige-arbeitsreihenfolge), ergänzt um §1, §2 und §5. [roadmap.md](../../../roadmap.md) bleibt für Engine-Grenzen und Determinismus maßgeblich.
 
-**Status:** Etappen A–C / S1.1–S1.6 am 2026-10-10 umgesetzt, siehe [A–C-Abnahme](../../manager/STEP-1-ABC-ACCEPTANCE.md). BO3 und Rankingdefaults 1000/K24/400 mit Club-ID-Tie-Break wurden für den beauftragten Prototyp verwendet. Etappen D–F / S2.1–S2.6 bleiben offen; ihre Geld-, Kredit-, Trainings- und UI-Regeln bleiben Vorschläge. Dieser Plan ersetzt weder die offenen Fragen der Manager-Roadmap noch Gate 6 der [A–J-Abnahme](../../j/THROUGH-J-COMPLETION.md).
+**Status:** Etappen A–C / S1.1–S1.6 am 2026-10-10 umgesetzt, siehe [A–C-Abnahme](../../manager/STEP-1-ABC-ACCEPTANCE.md). BO3 und Rankingdefaults 1000/K24/400 mit Club-ID-Tie-Break wurden für den beauftragten Prototyp verwendet. Etappen D–F / S2.1–S2.6 sind am 2026-10-10 umgesetzt, siehe [D–F-Abnahme](../../manager/STEP-1-2-ACCEPTANCE.md); ihre Geld-, Kredit-, Trainings- und UI-Regeln bleiben ungeprüfte Vorschläge (keine Balanceabnahme). Dieser Plan ersetzt weder die offenen Fragen der Manager-Roadmap noch Gate 6 der [A–J-Abnahme](../../j/THROUGH-J-COMPLETION.md).
 
 ## 1. Umfang und Erfolgskriterium
 
@@ -263,13 +263,13 @@ Generierungsvorschlag: 40 Spieler, Alter 18–28, alle zehn vorhandenen Matchatt
 
 **Interfaces:** `FinanceService.openWeek(SeasonState state) → SeasonState`; `FinanceService.reallocate(SeasonState state, ClubId club, BudgetAllocation requested) → SeasonState`; `OfficeView` enthält Kasse, drei Zuweisungen, offene Verpflichtungen, verfügbare Mittel und Vorschau.
 
-- [ ] Cent-Buchhaltung testen: 30.000,00 Start minus 5×1.000,00 Gehalt = 25.000,00; einmalige stabile Transaktions-ID je Saison/Woche/Spieler verhindert doppelte Gehaltszahlung.
-- [ ] Reallocation-Regel implementieren: nichtnegative neue Töpfe summieren sich bei solventem Club auf `cash`; keine Geldschöpfung durch Verschieben. Neue Aufteilung erzeugt keine Einnahme-/Ausgabezeile.
-- [ ] Zahlung belastet zuerst den vorgesehenen Topf; falls dieser nicht reicht, verbleibende Zuweisungen proportional abbauen, Restcent in fester Topfreihenfolge Transfers → Gehälter → Operations. Die proportionale Reduktion wird mit Cent-Ganzzahlen berechnet: für jeden Resttopf den Anteil abrunden, verbleibende Cent in dieser Reihenfolge abbauen, ohne einen Topf negativ zu machen. Bei negativer Kasse alle Zuweisungen null, die Differenz als Fehlbetrag zeigen. Gehalt bleibt vollständig gebucht.
-- [ ] Einnahmen in Clubkasse buchen und standardmäßig Operations zuweisen; vorgezogene zukünftige Verpflichtungen nur als Vorschau, nicht erneut vom Kontostand abziehen.
-- [ ] Tests: leerer Gehaltstopf bei insgesamt ausreichender Kasse → Zahlung und Warnung, keine Insolvenz; Gesamtkasse 1.000,00 bei 5.000,00 Gehalt → −4.000,00 und genau eine Schuldensituation. Überlauf und negative Pflichtbeträge abweisen.
-- [ ] Vorschau aus denselben Verbindlichkeiten ableiten wie tatsächliche Buchung; gleiche Zahlen dürfen nicht mit separaten UI-Formeln berechnet werden.
-- [ ] Red/green: `./gradlew :manager:test --tests '*ClubLedgerTest' --tests '*FinanceServiceTest'`; scoped Commit `feat(manager): add club cash budgets and weekly wages`.
+- [x] Cent-Buchhaltung testen: 30.000,00 Start minus 5×1.000,00 Gehalt = 25.000,00; einmalige stabile Transaktions-ID je Saison/Woche/Spieler verhindert doppelte Gehaltszahlung.
+- [x] Reallocation-Regel implementieren: nichtnegative neue Töpfe summieren sich bei solventem Club auf `cash`; keine Geldschöpfung durch Verschieben. Neue Aufteilung erzeugt keine Einnahme-/Ausgabezeile.
+- [x] Zahlung belastet zuerst den vorgesehenen Topf; falls dieser nicht reicht, verbleibende Zuweisungen proportional abbauen, Restcent in fester Topfreihenfolge Transfers → Gehälter → Operations. Die proportionale Reduktion wird mit Cent-Ganzzahlen berechnet: für jeden Resttopf den Anteil abrunden, verbleibende Cent in dieser Reihenfolge abbauen, ohne einen Topf negativ zu machen. Bei negativer Kasse alle Zuweisungen null, die Differenz als Fehlbetrag zeigen. Gehalt bleibt vollständig gebucht.
+- [x] Einnahmen in Clubkasse buchen und standardmäßig Operations zuweisen; vorgezogene zukünftige Verpflichtungen nur als Vorschau, nicht erneut vom Kontostand abziehen.
+- [x] Tests: leerer Gehaltstopf bei insgesamt ausreichender Kasse → Zahlung und Warnung, keine Insolvenz; Gesamtkasse 1.000,00 bei 5.000,00 Gehalt → −4.000,00 und genau eine Schuldensituation. Überlauf und negative Pflichtbeträge abweisen.
+- [x] Vorschau aus denselben Verbindlichkeiten ableiten wie tatsächliche Buchung; gleiche Zahlen dürfen nicht mit separaten UI-Formeln berechnet werden.
+- [x] Red/green: `./gradlew :manager:test --tests '*ClubLedgerTest' --tests '*FinanceServiceTest'`; scoped Commit `feat(manager): add club cash budgets and weekly wages`.
 
 **Abnahme:** Umverteilen verändert die Kasse nicht; Zahlung verändert sie exakt; Unterdeckung wird vor dem nächsten Match erklärt.
 
@@ -279,12 +279,12 @@ Generierungsvorschlag: 40 Spieler, Alter 18–28, alle zehn vorhandenen Matchatt
 
 **Interfaces:** `FinanceService.acceptLoan(SeasonState state, ClubId club, String offerId) → SeasonState`; `SeasonCommand.AcceptLoan`/`DeclineLoan` tragen Command-ID, erwartete Revision und Offer-ID.
 
-- [ ] Tests: bei −4.000,00 und gültigem 10.000,00-Angebot → Kasse 6.000,00, separate Rückzahlungspflicht 10.500,00 in Aufnahme-Woche+4; Kredit ist Finanzierungszufluss, kein Gewinn.
-- [ ] Welt in `DEBT_DECISION` stoppen; Weiter/Turnierstart bei offenem Angebot ablehnen. Angebotenes Darlehen bindet Regelversion und Weltrevision.
-- [ ] Ablehnung durch menschlichen Club → `GAME_OVER`; kein ausreichend großes/zulässiges Angebot → Game Over mit Grund. Doppeltes Akzeptieren darf Auszahlung/Schuld nicht verdoppeln.
-- [ ] Rückzahlung bei Fälligkeit einmal buchen; wird die Kasse negativ, dieselbe Entscheidungskette verwenden. Offene Schulden nach Woche 4 im Abschlussbericht zeigen, auch wenn Fälligkeit erst später liegt.
-- [ ] **Vorschlag für AI-Clubs:** gleiche Gehalts-/Kreditregeln, automatische Annahme eines zulässigen Angebots. Nicht finanzierbare AI-Insolvenz stoppt diesen Prototyplauf mit Weltfehlerbericht; kein kostenloser Ersatzclub/erfundene Auszahlung. Der normale Startpuffer vermeidet diesen Fall im Erstmonat, die größere Welt braucht später eine eigene Insolvenzregel.
-- [ ] Red/green: `./gradlew :manager:test --tests '*LoanDecisionTest'`; scoped Commit `feat(manager): pause insolvent clubs for loan decisions`.
+- [x] Tests: bei −4.000,00 und gültigem 10.000,00-Angebot → Kasse 6.000,00, separate Rückzahlungspflicht 10.500,00 in Aufnahme-Woche+4; Kredit ist Finanzierungszufluss, kein Gewinn.
+- [x] Welt in `DEBT_DECISION` stoppen; Weiter/Turnierstart bei offenem Angebot ablehnen. Angebotenes Darlehen bindet Regelversion und Weltrevision.
+- [x] Ablehnung durch menschlichen Club → `GAME_OVER`; kein ausreichend großes/zulässiges Angebot → Game Over mit Grund. Doppeltes Akzeptieren darf Auszahlung/Schuld nicht verdoppeln.
+- [x] Rückzahlung bei Fälligkeit einmal buchen; wird die Kasse negativ, dieselbe Entscheidungskette verwenden. Offene Schulden nach Woche 4 im Abschlussbericht zeigen, auch wenn Fälligkeit erst später liegt.
+- [x] **Vorschlag für AI-Clubs:** gleiche Gehalts-/Kreditregeln, automatische Annahme eines zulässigen Angebots. Nicht finanzierbare AI-Insolvenz stoppt diesen Prototyplauf mit Weltfehlerbericht; kein kostenloser Ersatzclub/erfundene Auszahlung. Der normale Startpuffer vermeidet diesen Fall im Erstmonat, die größere Welt braucht später eine eigene Insolvenzregel.
+- [x] Red/green: `./gradlew :manager:test --tests '*LoanDecisionTest'`; scoped Commit `feat(manager): pause insolvent clubs for loan decisions`.
 
 **Abnahme:** Negative Kasse bleibt sichtbar, Kredit ist eine echte Verbindlichkeit, Game Over ist terminal und nachvollziehbar.
 
@@ -294,12 +294,12 @@ Generierungsvorschlag: 40 Spieler, Alter 18–28, alle zehn vorhandenen Matchatt
 
 **Interfaces:** `FinanceService.settleTournament(SeasonState state, TournamentId tournament) → SeasonState`; `TournamentReport.from(SeasonState state, TournamentId tournament, ClubId club) → TournamentReport`.
 
-- [ ] Tests: 8 Teilnehmer erhalten 1 Sieger/1 Finalist/2 Halbfinalisten/4 Viertelfinalisten; jede Platzierung passt zum tatsächlichen K.-o.-Pfad.
-- [ ] Abrechnung nur nach sieben abgeschlossenen BOs; offizielle Turnier-ID als einmalige Buchungsidentität verwenden. Finale zweimal abgeschlossen darf keine zweite Auszahlung erzeugen.
-- [ ] Preisgeld und Ranking getrennt halten: Preisgeld folgt Turnierplatzierung, Ranking den einzelnen BO-Ergebnissen. Kein Rankingbonus beim Turnierabschluss.
-- [ ] Report zeigt gespielte Gegner, Serien/Maps, Vorher-/Nachherranking, Preisgeld, Wochengehälter, Kredite/Schulden, Kontostand und beobachtete Spielerstatistiken. Unbewiesene Kausalbehauptungen wie „Training brachte diesen Sieg“ unterlassen.
-- [ ] Nach frühem Ausscheiden kann der Spieler Hintergrundfortschritt verfolgen und am Turnierende den vollständigen Bericht öffnen.
-- [ ] Red/green: `./gradlew :manager:test --tests '*TournamentSettlementTest'`; scoped Commit `feat(manager): settle tournament prizes and season reports`.
+- [x] Tests: 8 Teilnehmer erhalten 1 Sieger/1 Finalist/2 Halbfinalisten/4 Viertelfinalisten; jede Platzierung passt zum tatsächlichen K.-o.-Pfad.
+- [x] Abrechnung nur nach sieben abgeschlossenen BOs; offizielle Turnier-ID als einmalige Buchungsidentität verwenden. Finale zweimal abgeschlossen darf keine zweite Auszahlung erzeugen.
+- [x] Preisgeld und Ranking getrennt halten: Preisgeld folgt Turnierplatzierung, Ranking den einzelnen BO-Ergebnissen. Kein Rankingbonus beim Turnierabschluss.
+- [x] Report zeigt gespielte Gegner, Serien/Maps, Vorher-/Nachherranking, Preisgeld, Wochengehälter, Kredite/Schulden, Kontostand und beobachtete Spielerstatistiken. Unbewiesene Kausalbehauptungen wie „Training brachte diesen Sieg“ unterlassen.
+- [x] Nach frühem Ausscheiden kann der Spieler Hintergrundfortschritt verfolgen und am Turnierende den vollständigen Bericht öffnen.
+- [x] Red/green: `./gradlew :manager:test --tests '*TournamentSettlementTest'`; scoped Commit `feat(manager): settle tournament prizes and season reports`.
 
 **Abnahme:** Summierte Club-Preisgelder entsprechen exakt dem Turnierpreisgeld; Abschlusszustand und Bericht sind wiederholbar.
 
@@ -309,14 +309,14 @@ Generierungsvorschlag: 40 Spieler, Alter 18–28, alle zehn vorhandenen Matchatt
 
 **Interfaces:** `MatchPane(MatchSession session)` zeigt ausschließlich die übergebene Serie; `ManagerController.startFixture(FixtureId fixture, MatchMode mode)` erzeugt genau eine Session. `V/MatchMode.java` enthält `CONTROL`, `WATCH`, `INSTANT`.
 
-- [ ] Bestehende Anzeige/Bedienung aus `MatchApp` soweit nötig in `MatchPane` herauslösen; Standalone-App bleibt Wrapper mit ihrem bisherigen „New match“-Verhalten. Manager-Pane darf keinen neuen Demo-Matchstart oder freie Best-of-/Seedänderung anbieten.
-- [ ] CONTROL stoppt an den vorhandenen Team-A-Barrieren für Veto, Seitenwahl, Buy und Taktik; WATCH akzeptiert IGL/Buy/Veto-Defaults, rendert paced; INSTANT verwendet dieselben Defaults und drainiert schneller.
-- [ ] Test: WATCH und INSTANT bei gleichem PreparedMatch ergeben identisches Ergebnis; CONTROL mit denselben explizit akzeptierten Eingaben ebenso. Absichtliche eigene Eingriffe müssen nicht dasselbe Resultat erzeugen.
-- [ ] Simulation in einem einzigen Hintergrundworker je aktiver Serie; Session wird nur dort mutiert. JavaFX bekommt immutable Renderprojektionen; UI-Lesen erzeugt keine Engine-Aktionen. Keine gleichzeitige Sessionmutation durch UI/Worker.
-- [ ] Pause/Schließen während eines Matches hält die aktive Session und erlaubt Wiederaufnahme. Kein automatischer Sieger und kein Neustart mit anderem Seed; Restart verwirft nur noch nicht übernommene Serie und verwendet denselben Snapshot/Seed.
-- [ ] Replay-Wiederansehen ist Beobachtung einer bereits offiziellen Serie; Abschlusscallback bleibt deaktiviert. Originalabschluss wird nur über `MatchCompletion` verarbeitet.
-- [ ] Regression: Standalone `:viewer:matchDesktopSmokeCheck` und Headless-Parität für die konkrete Manager-Session. Desktopprüfungen mit echter Anzeige gesondert ausführen.
-- [ ] scoped Commit `refactor(viewer): embed supplied match sessions in manager flow`.
+- [x] Bestehende Anzeige/Bedienung aus `MatchApp` soweit nötig in `MatchPane` herauslösen; Standalone-App bleibt Wrapper mit ihrem bisherigen „New match“-Verhalten. Manager-Pane darf keinen neuen Demo-Matchstart oder freie Best-of-/Seedänderung anbieten.
+- [x] CONTROL stoppt an den vorhandenen Team-A-Barrieren für Veto, Seitenwahl, Buy und Taktik; WATCH akzeptiert IGL/Buy/Veto-Defaults, rendert paced; INSTANT verwendet dieselben Defaults und drainiert schneller.
+- [x] Test: WATCH und INSTANT bei gleichem PreparedMatch ergeben identisches Ergebnis; CONTROL mit denselben explizit akzeptierten Eingaben ebenso. Absichtliche eigene Eingriffe müssen nicht dasselbe Resultat erzeugen.
+- [x] Simulation in einem einzigen Hintergrundworker je aktiver Serie; Session wird nur dort mutiert. JavaFX bekommt immutable Renderprojektionen; UI-Lesen erzeugt keine Engine-Aktionen. Keine gleichzeitige Sessionmutation durch UI/Worker.
+- [x] Pause/Schließen während eines Matches hält die aktive Session und erlaubt Wiederaufnahme. Kein automatischer Sieger und kein Neustart mit anderem Seed; Restart verwirft nur noch nicht übernommene Serie und verwendet denselben Snapshot/Seed.
+- [x] Replay-Wiederansehen ist Beobachtung einer bereits offiziellen Serie; Abschlusscallback bleibt deaktiviert. Originalabschluss wird nur über `MatchCompletion` verarbeitet.
+- [x] Regression: Standalone `:viewer:matchDesktopSmokeCheck` und Headless-Parität für die konkrete Manager-Session. Desktopprüfungen mit echter Anzeige gesondert ausführen.
+- [x] scoped Commit `refactor(viewer): embed supplied match sessions in manager flow`.
 
 **Abnahme:** Keine versteckten Demo-Roster; die drei Modi verwenden dieselbe Engine und denselben offiziellen Abschlussweg. UI bleibt während Instant responsiv, Fortschritt und Pause sind sichtbar.
 
@@ -326,14 +326,14 @@ Generierungsvorschlag: 40 Spieler, Alter 18–28, alle zehn vorhandenen Matchatt
 
 **Interfaces:** `ManagerController` besitzt Welt-/SeasonState und ruft Commands auf; die Panes besitzen keine Ranking-/Finanzregeln. `TrainingPlan(int week, List<TrainingAllocation> allocations)` wird bei Wochenfreigabe fixiert; Kategorien ATTRIBUTE, DISPOSITION, MAP_KNOWLEDGE, TACTICS, RECOVERY.
 
-- [ ] Neue Saison: Weltseed, Clubauswahl, Startkarte und deutlicher Dev-Modus-Schalter. Seed/Regeln nach Beginn nicht still ändern.
-- [ ] Office: Kasse, Transfers/Gehälter/Operations, gültige Umschichtung, kommende Zahlungen, negative Kasse, aktive Kredite und Darlehensdialog. Weiter ist während offener Schuldensituation gesperrt.
-- [ ] Kader: fünf eigene Spieler mit genauen vorhandenen Attributen; IGL/aktive Slot-Reihenfolge sind vor einem Match einstellbar und werden im Snapshot fixiert. Gegneransicht nur öffentliche Namen/Ergebnisse; keine versteckten Skills aus dem Debugger in Managerpanels anzeigen.
-- [ ] Trainingsplan: **Vorschlag** fünf Slots je Woche, frei auf Kategorien verteilt; Summe 0–5, keine unbekannte Map. Zunächst Planung und Historie, mit klarer Anzeige „Entwicklungswirkung folgt in Schritt 3“. Wenn bereits messbare Trainingswirkung gewünscht ist, zuerst Umfang auf Schritt 3 erweitern und dessen Mechanik entwerfen.
-- [ ] Kalender/Ranking/Baum: aktuelle Woche, nächste Begegnung, offizielle Rangliste und fixierte Major-Setzung. Weiter startet/verarbeitet eine Begegnung beziehungsweise den nächsten Entscheidungspunkt; menschlicher Club kann nach Ausscheiden bis zum Bericht fortfahren.
-- [ ] Tests: Invalid Command verändert nichts; Doppelklick startet keine zweite Session; Editieren während laufender Serie wird für den aktuellen Snapshot abgewiesen; Bericht einmal quittieren; terminale Saison/Game Over akzeptieren kein Weiter.
-- [ ] Dev-Geld nur bei explizitem Dev-Modus, als markierte Ledgertransaktion; Normalmodus weist denselben Command ab. UI-Einstieg `./gradlew :viewer:managerRun` neu registrieren.
-- [ ] Red/green: `./gradlew :manager:test --tests '*TrainingPlanTest' :viewer:test --tests '*ManagerControllerTest'`; scoped Commit `feat(viewer): add playable month and club office`.
+- [x] Neue Saison: Weltseed, Clubauswahl, Startkarte und deutlicher Dev-Modus-Schalter. Seed/Regeln nach Beginn nicht still ändern.
+- [x] Office: Kasse, Transfers/Gehälter/Operations, gültige Umschichtung, kommende Zahlungen, negative Kasse, aktive Kredite und Darlehensdialog. Weiter ist während offener Schuldensituation gesperrt.
+- [x] Kader: fünf eigene Spieler mit genauen vorhandenen Attributen; IGL/aktive Slot-Reihenfolge sind vor einem Match einstellbar und werden im Snapshot fixiert. Gegneransicht nur öffentliche Namen/Ergebnisse; keine versteckten Skills aus dem Debugger in Managerpanels anzeigen.
+- [x] Trainingsplan: **Vorschlag** fünf Slots je Woche, frei auf Kategorien verteilt; Summe 0–5, keine unbekannte Map. Zunächst Planung und Historie, mit klarer Anzeige „Entwicklungswirkung folgt in Schritt 3“. Wenn bereits messbare Trainingswirkung gewünscht ist, zuerst Umfang auf Schritt 3 erweitern und dessen Mechanik entwerfen.
+- [x] Kalender/Ranking/Baum: aktuelle Woche, nächste Begegnung, offizielle Rangliste und fixierte Major-Setzung. Weiter startet/verarbeitet eine Begegnung beziehungsweise den nächsten Entscheidungspunkt; menschlicher Club kann nach Ausscheiden bis zum Bericht fortfahren.
+- [x] Tests: Invalid Command verändert nichts; Doppelklick startet keine zweite Session; Editieren während laufender Serie wird für den aktuellen Snapshot abgewiesen; Bericht einmal quittieren; terminale Saison/Game Over akzeptieren kein Weiter.
+- [x] Dev-Geld nur bei explizitem Dev-Modus, als markierte Ledgertransaktion; Normalmodus weist denselben Command ab. UI-Einstieg `./gradlew :viewer:managerRun` neu registrieren.
+- [x] Red/green: `./gradlew :manager:test --tests '*TrainingPlanTest' :viewer:test --tests '*ManagerControllerTest'`; scoped Commit `feat(viewer): add playable month and club office`.
 
 **Abnahme:** Der Spieler erreicht Office → Vorbereitung → Match → Ranking/Turnierbericht → nächste Woche ohne externe Dateiänderungen. Dev-Zahlungen verfälschen nicht unbemerkt normale Wirtschaftsberichte.
 
@@ -341,15 +341,15 @@ Generierungsvorschlag: 40 Spieler, Alter 18–28, alle zehn vorhandenen Matchatt
 
 **Files:** Create `MT/season/PlayableSeasonIntegrationTest.java`, `VT/ManagerDesktopSmokeCheck.java`, `docs/manager/STEP-1-2-ACCEPTANCE.md`; extend `SeasonRunner`, `manager/README.md`, `docs/README.md`, `roadmap2manager.md` mit tatsächlichen Ergebnissen.
 
-- [ ] Headless vollständigen Monat durch denselben Coordinator laufen lassen: 28 Serien, 4 Titelträger, 4 Preisgeldabrechnungen, 4 Gehaltswochen, 28 Rankingereignisse; jeder Club bekommt korrekte Platzierung/Finanzbewegung.
-- [ ] Buchhaltungsinvarianten prüfen: Endcash = Startcash + Preisgeld + Kreditauszahlungen + markierte Dev-Zuflüsse − Gehälter − Kreditrückzahlungen; offene Schulden separat; Budgetzuweisungen erzeugen keine Kassenbewegung.
-- [ ] Wenige feste Seeds für echte End-to-End-Prüfung und günstige Coordinator-Tests mit synthetischen Resultaten für viele Randbedingungen verwenden. Synthetische Resultate sind Testdoubles, kein Produktionsmodell für Matchausgänge.
-- [ ] Drei gezielte Startkarten prüfen: sicherer Monat, Gehaltsdefizit mit rettendem Kredit, nicht finanzierbares Defizit/Game Over. Keine Behauptung langfristiger Wirtschaftsstabilität aus einem Monat.
-- [ ] Desktopcheck: eigener Club, Budgetverschiebung, Gehaltstopf-Warnung, Watch/Control/Instant, frühes Ausscheiden, Major-Baum, Nachbericht, Darlehen und Game Over. UI während Instant bedienen und Sessionabschluss genau einmal beobachten.
-- [ ] Eine frische reale 28-BO3-Saison messen: Hardware, Java, Seed, Content/Regelhashes, kalter Contentload, Serien-/Wochen-/Monatswalltime, Prozessspeicher, Artefaktumfang. Weltlogikzeit vom Engine-Matchaufwand trennen; Uhrmessungen ausschließlich außerhalb `engine`.
-- [ ] Replayausgabe einer abgeschlossenen Manager-Serie mit damaligem Snapshot rekonstruieren; nach späterer Weltänderung bleibt alter Replay unverändert oder wird bei fehlendem Content explizit abgewiesen.
-- [ ] Endprüfung `./gradlew :manager:test :viewer:test :batch:test :engine:test :manager:javadoc :viewer:javadoc`; anschließend `:viewer:managerDesktopSmokeCheck` und bestehenden Match-Desktopcheck auf echter Anzeige. Neue Desktopaufgabe muss in S2.6 registriert werden.
-- [ ] Im Abnahmebericht jede Anforderung mit Test/Artefakt belegen; ungetestete Plattformen, Trainingswirkung, UI-Schwächen und offene Gate-6-Abnahme separat festhalten. scoped Commit `test(manager): verify playable month and finance lifecycle`.
+- [x] Headless vollständigen Monat durch denselben Coordinator laufen lassen: 28 Serien, 4 Titelträger, 4 Preisgeldabrechnungen, 4 Gehaltswochen, 28 Rankingereignisse; jeder Club bekommt korrekte Platzierung/Finanzbewegung.
+- [x] Buchhaltungsinvarianten prüfen: Endcash = Startcash + Preisgeld + Kreditauszahlungen + markierte Dev-Zuflüsse − Gehälter − Kreditrückzahlungen; offene Schulden separat; Budgetzuweisungen erzeugen keine Kassenbewegung.
+- [x] Wenige feste Seeds für echte End-to-End-Prüfung und günstige Coordinator-Tests mit synthetischen Resultaten für viele Randbedingungen verwenden. Synthetische Resultate sind Testdoubles, kein Produktionsmodell für Matchausgänge.
+- [x] Drei gezielte Startkarten prüfen: sicherer Monat, Gehaltsdefizit mit rettendem Kredit, nicht finanzierbares Defizit/Game Over. Keine Behauptung langfristiger Wirtschaftsstabilität aus einem Monat.
+- [x] Desktopcheck: eigener Club, Budgetverschiebung, Gehaltstopf-Warnung, Watch/Control/Instant, frühes Ausscheiden, Major-Baum, Nachbericht, Darlehen und Game Over. UI während Instant bedienen und Sessionabschluss genau einmal beobachten.
+- [x] Eine frische reale 28-BO3-Saison messen: Hardware, Java, Seed, Content/Regelhashes, kalter Contentload, Serien-/Wochen-/Monatswalltime, Prozessspeicher, Artefaktumfang. Weltlogikzeit vom Engine-Matchaufwand trennen; Uhrmessungen ausschließlich außerhalb `engine`.
+- [x] Replayausgabe einer abgeschlossenen Manager-Serie mit damaligem Snapshot rekonstruieren; nach späterer Weltänderung bleibt alter Replay unverändert oder wird bei fehlendem Content explizit abgewiesen.
+- [x] Endprüfung `./gradlew :manager:test :viewer:test :batch:test :engine:test :manager:javadoc :viewer:javadoc`; anschließend `:viewer:managerDesktopSmokeCheck` und bestehenden Match-Desktopcheck auf echter Anzeige. Neue Desktopaufgabe muss in S2.6 registriert werden.
+- [x] Im Abnahmebericht jede Anforderung mit Test/Artefakt belegen; ungetestete Plattformen, Trainingswirkung, UI-Schwächen und offene Gate-6-Abnahme separat festhalten. scoped Commit `test(manager): verify playable month and finance lifecycle`.
 
 **Schritt-2-DoD:** Ein kompletter Monat ist bedienbar; Finanzen, Kreditentscheidung, Game Over, Major-Setzung, Ranking und Nachberichte stimmen. Alle drei Matchmodi und alte Replays verwenden unveränderte Engine-Regeln. Die frühe Trainingsplanung ist sichtbar, ihre noch fehlende Entwicklungswirkung wird ausdrücklich benannt.
 

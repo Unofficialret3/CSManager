@@ -2387,3 +2387,5 @@ Vorgängertick immer enthalten. `extract_demos --from-archive` speist bestehende
 Metriken ohne erneutes Demo-Parsen. Reale Mirage-Demo geprüft (47 Tabellen,
 22 vollständige Runden). D6-Gates/Fit-Abnahme bleiben unverändert offen; keine
 F6-/Engine-Änderungen. Bedienung und Grenzen: `tools/refstats/ARCHIVE.md`.
+
+**Through-J Gate 4 closure (2026-10-10, explicit owner scope revision):** Accept the existing baseline with documented Leadership/AWPing exposure, support/utility usefulness and uncalibrated-constant limitations deferred. Attribute/style/pressure populations are complete; no held-out policy superiority or constant calibration is claimed. Retake attrition remains accepted for now. See `data/calibration/2026-09-29-gate4/ACCEPTANCE.md`. Gates 5 and 6 remain separate.

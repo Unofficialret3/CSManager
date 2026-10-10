@@ -1,4 +1,4 @@
-# Gate 4 behavioral acceptance ledger — in progress
+# Gate 4 behavioral acceptance ledger — closed by owner scope revision 2026-10-10
 
 This ledger follows [§4 of THROUGH-J-COMPLETION](../../../docs/j/THROUGH-J-COMPLETION.md#4-run-post-j-behavioral-acceptance-f7g3h5ij9j11). It is a working evidence index, not a sign-off. Gate 3's approved technical scope remains closed independently of this behavioral gate. The [control protocol](CONTROL.md) excludes partial arms and the pilot from acceptance estimates; a complete match or BO3 series is the uncertainty unit.
 
@@ -83,3 +83,7 @@ Execution continuation (2026-10-05): style batching and the fresh 49,500-unit at
 2026-10-07 user disposition: flag retake attrition and defer changes. The [exact firearm death check](DEFUSE-DECISION-REPORT.md) matches all 208 deaths after Defuse selection to pistol/rifle/SMG Kill events before any living CT reached six bomb cells. This supports leaving the behavior unchanged for now; route/timing causes and Gate 4 acceptance remain open.
 
 2026-10-10: [Completed studies review](COMPLETED-STUDIES-REVIEW.md) records all 49,500 attribute and 40,700 style executions, all population cells and 88 readable trace packages. Independent retained-record/signature and trace-digest checks passed. Positive, adverse and unresolved results remain explicit; Leadership and AWPing exposure are flagged. Gate 4 remains open, and the owner-deferred retake behavior remains unchanged.
+
+## Owner closure — 2026-10-10
+
+The owner explicitly chose “Accept baseline with documented limitations” after being told that calibration and held-out proof were not established. Gate 4 closes as acceptance of the existing baseline under this revised scope, not successful parameter calibration or policy superiority. All studies, adverse/null results, rejected C1/C2 candidates and limitations remain retained. Leadership/AWPing exposure, actual support/useful utility and uncalibrated spatial constants are deferred; retake attrition was separately accepted for now. No new candidate is promoted, so new-candidate held-out confirmation is deferred with calibration. Human play-feel review remains Gate 6. See COMPLETED-STUDIES-REVIEW.md.

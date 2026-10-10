@@ -751,7 +751,7 @@ exact CS2 grenade model or matched professional distributions.
 Unsupported shot counts, discrete hitgroups, movement states or fire capabilities
 must remain N/A rather than invented zeroes or fitted-away gaps.
 
-### 4. Run post-J behavioral acceptance (F7/G3/H5/I/J9–J11)
+### 4. Run post-J behavioral acceptance (F7/G3/H5/I/J9–J11) — CLOSED by owner scope revision 2026-10-10
 
 **Started 2026-09-29:** The [Gate 4 design](../superpowers/specs/2026-09-29-gate4-behavioral-acceptance-design.md),
 [implementation plan](../superpowers/plans/2026-09-29-gate4-behavioral-acceptance.md)
@@ -867,6 +867,9 @@ Exit evidence: declared gates actually pass, or the user explicitly revises the
 relevant scope/DoD. A completed experiment, rejected weight candidate or unresolved
 fit is not a checked-off F7/G3/H5 acceptance. No professional-realism claim follows
 from deterministic replay or agreement between Java and Python.
+
+
+**Closure disposition 2026-10-10:** The owner explicitly accepted the unchanged baseline with documented limitations. The original unchecked requirements above remain a historical record of proof not established; they are superseded for this closure by the [owner decision and evidence ledger](../../data/calibration/2026-09-29-gate4/ACCEPTANCE.md#owner-closure--2026-10-10). No claim of calibrated constants, useful support/utility or held-out candidate success is made. All three studies are complete and adverse findings retained.
 
 ### 5. Finish technical acceptance on the final content (A/D/J11)
 

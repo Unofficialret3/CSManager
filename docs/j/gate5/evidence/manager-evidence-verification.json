@@ -1,0 +1,2120 @@
+{
+  "generated/gate5-20261010/manager-bo1-a/series-0001": {
+    "verification": {
+      "eventHash": "10b0266e2b41a3ad28b62f6cb44d183f91fbff7aaf7f8234b17992df8be0c553",
+      "events": 23193,
+      "completedRounds": 29,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          50.8,
+          29.8,
+          61.1,
+          61.1,
+          61.1,
+          32.0,
+          62.3,
+          23.6,
+          61.1,
+          32.2,
+          119.4,
+          54.9,
+          60.1,
+          40.4,
+          85.0,
+          57.5,
+          61.1,
+          61.2,
+          60.1,
+          61.1,
+          38.9,
+          23.0,
+          53.2,
+          32.9,
+          117.7,
+          61.1,
+          50.1,
+          115.0,
+          115.0
+        ],
+        "sideWins": {
+          "CT": 15,
+          "T": 14
+        },
+        "outcomes": {
+          "BOMB_DEFUSED": 7,
+          "BOMB_EXPLODED": 14,
+          "ELIMINATION": 6,
+          "TIME_EXPIRED": 2
+        },
+        "purchases": 649,
+        "purchaseSpend": 889250,
+        "utilityThrows": 21,
+        "plants": 21,
+        "overtimeRounds": 5,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "36d0bb8b8a9b00e2ac645185f1c8302c92288942b8a5b3dc3f94eca280d455ff",
+      "result.json": "7616228a37776f42707cd58f253f36dc5dd15eb3dacec99470af93469c1ea6a4",
+      "economy.csv": "c1f2da4b9f7cfca22cc053bc6c3adc7459718ecde30cfc062485efb794c23b69",
+      "replay.json": "119fd48b09ecf8848b589400c10dde13c5263d0ca4bd7c8dcdd28d2419f6eb04",
+      "encounters.csv": "4a7dd2ab8f18d193354cbc2ffb7007483e418191979122ca93525fef8a0b1f45",
+      "players.csv": "84a21072b0e83cff4c81498b2c3e30c312c24b2b34d6d9bb7f7ca216f3ea6121",
+      "summary.txt": "3d88784c2c1a919b7e84c5229b35856c4185d66dd57dad57f5fbc3f1631b8285"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-a/series-0002": {
+    "verification": {
+      "eventHash": "44f23fb08c7fd5352d6c5be267c76f0ab3f11e92024c4301c751dbf98f905a82",
+      "events": 19832,
+      "completedRounds": 23,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          118.7,
+          115.0,
+          115.0,
+          33.3,
+          40.1,
+          61.1,
+          32.1,
+          31.7,
+          62.3,
+          117.0,
+          115.0,
+          119.6,
+          39.0,
+          32.2,
+          60.1,
+          62.2,
+          61.1,
+          61.1,
+          35.2,
+          23.0,
+          61.1,
+          47.7,
+          120.9
+        ],
+        "sideWins": {
+          "T": 11,
+          "CT": 12
+        },
+        "outcomes": {
+          "BOMB_EXPLODED": 11,
+          "TIME_EXPIRED": 3,
+          "ELIMINATION": 4,
+          "BOMB_DEFUSED": 5
+        },
+        "purchases": 455,
+        "purchaseSpend": 645800,
+        "utilityThrows": 9,
+        "plants": 16,
+        "overtimeRounds": 0,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "b9edf7ec2fc244cef42ad5392ea1a8ff245f62ecbb4add9d326ebc0c789d8d9d",
+      "result.json": "44184f024281d595bfecaefd6c166a35dd5e670da46f31dafe6c215b51e0fc0e",
+      "economy.csv": "8aa736cd9dcc51992540111205497e350ad2bf5bf204a1e3f9a48812a4a7d132",
+      "replay.json": "96ef0241a0e8ee79244b19757e9d5316bdb35c3e0ae4a1dcad1897a34e1bc52a",
+      "encounters.csv": "44fb4ab43ac67e56828fcb3ecdbd9a35ba083b5d6d1840e2e869fcb8f5091221",
+      "players.csv": "80994dd492dcf01b82844836fdc8139832ff6cced14d93128801a20aae2633a2",
+      "summary.txt": "cc451a3de12091fdcad74209c4a10f26be161ce9c6fdbf574b3542c6f1f39fbc"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-a/series-0003": {
+    "verification": {
+      "eventHash": "da4dec0d6c39c7f3dc3a1b5c334b91039c4c00ce2f41ea28937d961048fc2c23",
+      "events": 14124,
+      "completedRounds": 19,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          23.0,
+          60.1,
+          60.1,
+          115.0,
+          61.1,
+          62.5,
+          94.6,
+          44.3,
+          117.5,
+          44.6,
+          92.6,
+          17.7,
+          51.7,
+          45.3,
+          23.3,
+          61.1,
+          26.2,
+          30.1,
+          37.4
+        ],
+        "sideWins": {
+          "CT": 11,
+          "T": 8
+        },
+        "outcomes": {
+          "ELIMINATION": 7,
+          "BOMB_EXPLODED": 7,
+          "TIME_EXPIRED": 1,
+          "BOMB_DEFUSED": 4
+        },
+        "purchases": 366,
+        "purchaseSpend": 533950,
+        "utilityThrows": 7,
+        "plants": 11,
+        "overtimeRounds": 0,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "2c7d27f5e3525f2026f7104b46805d3fbefb5dfca2516aa5645748fc1830a2a9",
+      "result.json": "531e20cd41d799b68128f871e6bcee5a9968cb507f7a88a676de39fbe5a20de3",
+      "economy.csv": "4d49d6384c23aaee2bdec2257820a3e1b28855393d63e47f9a2f00299e023999",
+      "replay.json": "bee9de80cde11d241f1200f70bd7868fad2ece576f56664b5263a08fbf4b5890",
+      "encounters.csv": "5f004f0110b1a4924b7fc7f831d410e468d9c02843233c0e528ce14d90b0cf3c",
+      "players.csv": "750ab6475e023316988f280f8643d8a23e511c99327f1e2d9dd1027b53757843",
+      "summary.txt": "1669949b52cd5f53d8ee8e268fddfc7657bcd64fe49bdc7044d9662e5aa84270"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-a/series-0004": {
+    "verification": {
+      "eventHash": "9e1fd804e5de136468341bb579f0165c1b149a7a2d409176c4c4ed499aa12424",
+      "events": 18272,
+      "completedRounds": 23,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          60.1,
+          23.1,
+          61.8,
+          61.1,
+          61.1,
+          60.1,
+          61.1,
+          61.1,
+          96.2,
+          115.0,
+          19.7,
+          103.1,
+          60.1,
+          54.5,
+          46.6,
+          60.1,
+          61.1,
+          20.3,
+          61.1,
+          61.1,
+          101.5,
+          32.3,
+          44.4
+        ],
+        "sideWins": {
+          "T": 12,
+          "CT": 11
+        },
+        "outcomes": {
+          "BOMB_EXPLODED": 12,
+          "ELIMINATION": 5,
+          "TIME_EXPIRED": 1,
+          "BOMB_DEFUSED": 5
+        },
+        "purchases": 443,
+        "purchaseSpend": 651600,
+        "utilityThrows": 5,
+        "plants": 17,
+        "overtimeRounds": 0,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "630c06963632edcfbd7fa0542e45233a0248ff4b7f335c94edde1746dbb1c986",
+      "result.json": "da6ee7473deab10ee460eb4c4e2884d05236096cef18948a12100e162fa79af1",
+      "economy.csv": "2b1779d34482f60c09fa48115550450cbf1497b32c3fcb3b070d4ecd8734af4b",
+      "replay.json": "9fcf341748599337147c4b3ecf16a124026e29109cce44c851d7d65000806c42",
+      "encounters.csv": "8548a7dca62a3f67d54a00261125da5016779b159949e3fa0b6760b41c2b7a84",
+      "players.csv": "ef78e8ae378c9e094dc887cd13c58d6039fb04274c15b723b2afd2974814caba",
+      "summary.txt": "f5e2c179242ec14cabdde8bacb0aee12434abb99b0eb43f608a404ae9a96dbbb"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-a/series-0005": {
+    "verification": {
+      "eventHash": "b418070c173b84bd6e514a8022bb69f1f138aef5c60900cfba3a2fe20e77bf1d",
+      "events": 19295,
+      "completedRounds": 23,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          18.7,
+          45.6,
+          62.4,
+          46.7,
+          61.1,
+          33.4,
+          36.4,
+          93.8,
+          40.6,
+          99.0,
+          61.1,
+          118.8,
+          61.1,
+          61.1,
+          115.0,
+          61.1,
+          30.7,
+          118.6,
+          33.1,
+          61.1,
+          44.7,
+          49.1,
+          119.2
+        ],
+        "sideWins": {
+          "CT": 12,
+          "T": 11
+        },
+        "outcomes": {
+          "ELIMINATION": 4,
+          "BOMB_DEFUSED": 8,
+          "BOMB_EXPLODED": 10,
+          "TIME_EXPIRED": 1
+        },
+        "purchases": 473,
+        "purchaseSpend": 661950,
+        "utilityThrows": 11,
+        "plants": 18,
+        "overtimeRounds": 0,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "9c04fef56d1b3a8dada10181216dc7fa60cc8bdf39dfed8b5efc8a2304c2b4cc",
+      "result.json": "70a14fed023eb0aea85a186c85421640acea55315aca1c276e26fe4d0fae19f1",
+      "economy.csv": "8278aba9b2e7c2ed40e889e9840107b4745270a8a1132b33de1bf8877a31e50b",
+      "replay.json": "34b7f1dd5d1bd778f113ce9255bfd24892a6564813cc4156e0f1bff8390b964b",
+      "encounters.csv": "926df7698281f6e5cd159196e9f77f3cc78952285763aaab205a08f007aa2550",
+      "players.csv": "21dce96e737307019ddf153e81777075468920855736d0593de2e20922e2560e",
+      "summary.txt": "9dc7377e9fdd83abb9d389520b558d8ad21bd9fe093baa8591357bc38e9f5089"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-a/series-0006": {
+    "verification": {
+      "eventHash": "42b964cb3bc435bb0759a55584cee8066b741300f6a481aed899b28acd186da6",
+      "events": 21846,
+      "completedRounds": 28,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          23.1,
+          86.9,
+          47.0,
+          61.1,
+          60.3,
+          62.3,
+          61.1,
+          58.6,
+          44.4,
+          62.3,
+          33.6,
+          61.8,
+          61.1,
+          60.2,
+          32.1,
+          62.4,
+          51.4,
+          40.1,
+          18.8,
+          51.0,
+          97.0,
+          62.4,
+          62.4,
+          132.5,
+          62.3,
+          61.1,
+          60.1,
+          58.4
+        ],
+        "sideWins": {
+          "CT": 13,
+          "T": 15
+        },
+        "outcomes": {
+          "ELIMINATION": 6,
+          "BOMB_DEFUSED": 8,
+          "BOMB_EXPLODED": 14
+        },
+        "purchases": 657,
+        "purchaseSpend": 868500,
+        "utilityThrows": 13,
+        "plants": 22,
+        "overtimeRounds": 4,
+        "negativeResets": 12,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "c81fb137ed6855fa9268c759554d6d26a6cedb15e89ab8321862d24edf5d30e0",
+      "result.json": "7f26edf6468555a824d7ec5440532df090f9f90b930d633400fa1ff266adeb88",
+      "economy.csv": "557d4776403c18dc7a3ebad06b5f6e01ca77779e469c9267737e55d29129ebf9",
+      "replay.json": "81b122288f59b3e6f9f30e603fc1b5566054f70dd75fad55935cbab6b9ed1c54",
+      "encounters.csv": "2bd0f9e49371158a4c64befd1801a7e8e1f745021b05072be671385d7b070b4c",
+      "players.csv": "93e072dae9db060e930a222a4862dbe741e1445d9a432ef40cf0b28f135ab551",
+      "summary.txt": "c9534cd8d22bc6f49833fdd841a377cc0c6cd248b6f7837e23fc173e80711cc8"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-a/series-0007": {
+    "verification": {
+      "eventHash": "b836bf5579e256f0d4a6854c124fe9de22fa4b9d08de3cfa090ff934180d022c",
+      "events": 15151,
+      "completedRounds": 19,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          49.2,
+          111.4,
+          19.3,
+          38.0,
+          61.1,
+          61.1,
+          61.1,
+          48.7,
+          61.1,
+          23.1,
+          23.1,
+          59.7,
+          115.0,
+          61.1,
+          61.7,
+          61.8,
+          60.1,
+          115.0,
+          61.1
+        ],
+        "sideWins": {
+          "CT": 10,
+          "T": 9
+        },
+        "outcomes": {
+          "BOMB_DEFUSED": 4,
+          "ELIMINATION": 4,
+          "BOMB_EXPLODED": 9,
+          "TIME_EXPIRED": 2
+        },
+        "purchases": 366,
+        "purchaseSpend": 533150,
+        "utilityThrows": 6,
+        "plants": 13,
+        "overtimeRounds": 0,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "cce584bdb0642342b94f27e96b11ad178f7d4c01f67184ec73b58b510a00f0d3",
+      "result.json": "10c466d2d50b27dc4df82ceadc674c66deaa11cc26185f2a299f16a6ce3d82c7",
+      "economy.csv": "d650da48a94399e50ad92ffba4cc5865a706f62b436ae79239161fb22259e6cc",
+      "replay.json": "a6215aab926e2c74f87909114a3a69686fdc63f12d5fed05492c4f06bfaacf55",
+      "encounters.csv": "e393fa05b09639fe5bab89f3bf9f585e7122564be35fcfc80f2ee0428159baa7",
+      "players.csv": "fe8781ef6b04d77637762c518935af6b8f19f7cfee2481dd234ae45244965715",
+      "summary.txt": "6f0be3e02e4875e02129125642f2c44b41655806156b51f8c9b0f162c75fc7fd"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-a/series-0008": {
+    "verification": {
+      "eventHash": "d419022b47c792662a03c6a52be009198ec0d95ea6c253865aa5e6f14cb8c2d3",
+      "events": 16268,
+      "completedRounds": 22,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          61.8,
+          36.7,
+          49.3,
+          31.8,
+          61.8,
+          60.1,
+          61.8,
+          61.8,
+          61.1,
+          33.1,
+          62.3,
+          59.7,
+          61.1,
+          116.6,
+          61.1,
+          47.5,
+          60.3,
+          23.1,
+          36.5,
+          86.9,
+          19.1,
+          49.5
+        ],
+        "sideWins": {
+          "T": 11,
+          "CT": 11
+        },
+        "outcomes": {
+          "BOMB_EXPLODED": 11,
+          "BOMB_DEFUSED": 8,
+          "ELIMINATION": 3
+        },
+        "purchases": 424,
+        "purchaseSpend": 644250,
+        "utilityThrows": 6,
+        "plants": 19,
+        "overtimeRounds": 0,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "db89b72ce1b9681a0ac1d5f9b35ee61cc88ff1965820c636cf62b1ca0dd27c07",
+      "result.json": "c7be54fdd700eee462360ed699a9bae192a8934481823d5bf12a3ea90d15dde2",
+      "economy.csv": "c6f2627ea68e53e527699e642ab6d50942e59f61dba216231423491944564efd",
+      "replay.json": "7940054bcb58ded58b05e66a81eb2e8a36901aa3a7202fa52fdaaeb85116c7b2",
+      "encounters.csv": "da8d59f24042ed057a6108cc8b4c65a5db16a5234e6db8ab6ff1d4f7c13e88fc",
+      "players.csv": "a4b41984e94b5cdf287c0ddcd9df8b0ef8c0f896a4e59d6292afb000ae940ec1",
+      "summary.txt": "3e37359ac25fc23c5decca45e4b774c75dc270118754b7a66b13e3f8e08481f6"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-a/series-0009": {
+    "verification": {
+      "eventHash": "d7b3f5930922f56ce7bf6356166bf6b60802573b0f54c586c1be74dc422d74e5",
+      "events": 18302,
+      "completedRounds": 24,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          33.5,
+          61.1,
+          98.9,
+          60.1,
+          20.0,
+          30.5,
+          61.1,
+          61.1,
+          58.6,
+          98.1,
+          118.7,
+          23.1,
+          53.5,
+          60.1,
+          38.9,
+          31.5,
+          30.3,
+          61.1,
+          149.4,
+          53.2,
+          36.3,
+          62.3,
+          37.0,
+          23.2
+        ],
+        "sideWins": {
+          "CT": 15,
+          "T": 9
+        },
+        "outcomes": {
+          "ELIMINATION": 5,
+          "BOMB_EXPLODED": 9,
+          "BOMB_DEFUSED": 10
+        },
+        "purchases": 500,
+        "purchaseSpend": 703400,
+        "utilityThrows": 7,
+        "plants": 19,
+        "overtimeRounds": 0,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "0a747dd1f8f419680aab9f62207340268bf2ee4c888769d2649923863972382d",
+      "result.json": "57d195347185b2f861157d4f26aa30b020bac3df682797c6bbb367eb879aa8a7",
+      "economy.csv": "f5d0c92cebde6faf621ebc74b914f5650c46bbbfd7497190577945778855d2de",
+      "replay.json": "1282104f0701d218c65d16ce092196b8de1bed25420f5d18cad8a456ce02e3d8",
+      "encounters.csv": "27c8e7685e91fab37775719cf7b3e04629ceea89d8d44f4d98fe34535900aaeb",
+      "players.csv": "7042f6597c8d1b440963ac8ed5fdc3d484fb684992bdd2eed77aef1867ecfe8a",
+      "summary.txt": "b2262abfa83f2b9854c14fadc5f3432ad7f8f3d9ad312c9d79544d5e2464ae79"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-a/series-0010": {
+    "verification": {
+      "eventHash": "afe2870d3bdb1e1db3ae75e716ef973709bd995990a99b6443c44c392304e5a2",
+      "events": 25966,
+      "completedRounds": 30,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          36.5,
+          33.3,
+          61.1,
+          46.5,
+          61.1,
+          60.2,
+          61.7,
+          60.1,
+          118.2,
+          32.8,
+          47.1,
+          33.2,
+          115.0,
+          23.2,
+          62.3,
+          61.1,
+          60.3,
+          115.0,
+          34.0,
+          122.3,
+          119.3,
+          117.1,
+          57.0,
+          115.0,
+          60.1,
+          41.0,
+          23.1,
+          62.2,
+          115.0,
+          61.1
+        ],
+        "sideWins": {
+          "CT": 15,
+          "T": 15
+        },
+        "outcomes": {
+          "BOMB_DEFUSED": 7,
+          "ELIMINATION": 4,
+          "BOMB_EXPLODED": 15,
+          "TIME_EXPIRED": 4
+        },
+        "purchases": 725,
+        "purchaseSpend": 962500,
+        "utilityThrows": 14,
+        "plants": 22,
+        "overtimeRounds": 6,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "a8faf5c99bc7dc1e259ef483eec27560c74268d891ea188d346c10a922e2fbac",
+      "result.json": "0211ada2d3515621cbec2a573dd99ac62c4366a9e3bc66cb401936c210e6a4d9",
+      "economy.csv": "e45ea6d477206ab92c6b078c97f6a9c0112f91a8741576af37db7a40d6ebb943",
+      "replay.json": "0dd9399bac4265509bc78b2e1d27bf979e8f38980542410cec1906256d7bbe03",
+      "encounters.csv": "fe582b45bfa10b47b16252840ce551bd6198e06cb8029772cfb94c36028c9c85",
+      "players.csv": "5a58ca952bd7c1ed13481dd0b6f0772389e434b56b55031f1e620e350dc2f399",
+      "summary.txt": "45460758b174e7045b3d7bff4b2b722533822b5d4df38edb71f98246b125a3d8"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-b/series-0001": {
+    "verification": {
+      "eventHash": "ff48699fe337d535deb07eb53cfa8cca6ce8500bb5f74d40ac8fb6b6600cfa16",
+      "events": 16469,
+      "completedRounds": 22,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          47.6,
+          37.3,
+          22.8,
+          41.7,
+          62.3,
+          61.1,
+          61.1,
+          61.1,
+          57.8,
+          60.3,
+          56.1,
+          61.8,
+          35.6,
+          61.1,
+          61.8,
+          121.9,
+          61.8,
+          22.3,
+          60.1,
+          36.2,
+          60.2,
+          61.1
+        ],
+        "sideWins": {
+          "CT": 9,
+          "T": 13
+        },
+        "outcomes": {
+          "BOMB_DEFUSED": 7,
+          "ELIMINATION": 2,
+          "BOMB_EXPLODED": 13
+        },
+        "purchases": 438,
+        "purchaseSpend": 652400,
+        "utilityThrows": 12,
+        "plants": 20,
+        "overtimeRounds": 0,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "12a042847ff251204bcfa60a72157a1fe053b588bf61b479344bf82c8985ced7",
+      "result.json": "ae94f70a29cbc7e23c614bf2b9eb7cb605cdc640e1c8667940d4fd93587d47f8",
+      "economy.csv": "32aa880c70db4b36355e654c84c66a4ae01ee2730cab61d520c6556e7255919c",
+      "replay.json": "70d3c9a3a4896a6852d0e8f6bb81ab69a1dd64839552a31cde1b6153874bf284",
+      "encounters.csv": "8f842e0ceb474a1eb0220d881a742e29262e9fb8ba89d108adb9851d69fcabcf",
+      "players.csv": "a1f13b9970705d72d4127a122b8f33179022be0f999a7cbe031d2d04d3cb3f7e",
+      "summary.txt": "0aedd53acf949999f28100976b4741ce51f8ffaaacefcce1a25e6e07fd51599e"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-b/series-0002": {
+    "verification": {
+      "eventHash": "70567621e0bfee2e76b10cc6f140f803ff1f395deeb655ce720f5da123db894d",
+      "events": 23497,
+      "completedRounds": 24,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          33.5,
+          61.7,
+          40.7,
+          61.1,
+          61.1,
+          62.4,
+          117.6,
+          61.8,
+          117.7,
+          52.3,
+          116.0,
+          36.2,
+          116.5,
+          115.0,
+          117.2,
+          95.8,
+          114.8,
+          61.1,
+          60.1,
+          61.1,
+          115.0,
+          62.4,
+          60.1,
+          76.4
+        ],
+        "sideWins": {
+          "CT": 9,
+          "T": 15
+        },
+        "outcomes": {
+          "ELIMINATION": 2,
+          "BOMB_EXPLODED": 15,
+          "BOMB_DEFUSED": 5,
+          "TIME_EXPIRED": 2
+        },
+        "purchases": 488,
+        "purchaseSpend": 685600,
+        "utilityThrows": 9,
+        "plants": 20,
+        "overtimeRounds": 0,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "7c6e6a7ec3f4c318509a43c591e532c51f0bc22ed247092804dd1c2437470f84",
+      "result.json": "fbcda3256a36467c5b221b71749f6729cb5621e1dabc50c20d012ccf6509ec55",
+      "economy.csv": "85ecd76b4191ee274e904dac6a92276132d2ee405aaa8f2f59b7860bae985237",
+      "replay.json": "fea9297abc7f140abac6c2be73bb42bd272cba1b9828e89956cde8fea1710551",
+      "encounters.csv": "eac1e9a9940cc1160508398bce2f8219feedb9e433092cebb3c3eaf809bbb1e5",
+      "players.csv": "8f8a8ebb1973c49c48958c553ee4fdbb53a40f9804c0557bb6c6235cc9178ff5",
+      "summary.txt": "fa1a00b8d823de4a4660752130a80373c53cca6fcf9ac00a942a6228030f5062"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-b/series-0003": {
+    "verification": {
+      "eventHash": "ee02ab55dc8e92c56a908ed1392b8469d0e529ba63eed8d45c283999f2bd7f77",
+      "events": 17954,
+      "completedRounds": 24,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          115.8,
+          60.1,
+          35.2,
+          93.3,
+          61.1,
+          61.1,
+          62.5,
+          61.1,
+          35.4,
+          49.4,
+          36.0,
+          49.7,
+          36.8,
+          117.4,
+          93.5,
+          61.1,
+          62.3,
+          17.8,
+          23.1,
+          30.5,
+          37.0,
+          23.9,
+          60.8,
+          49.3
+        ],
+        "sideWins": {
+          "CT": 15,
+          "T": 9
+        },
+        "outcomes": {
+          "BOMB_DEFUSED": 12,
+          "BOMB_EXPLODED": 8,
+          "ELIMINATION": 4
+        },
+        "purchases": 482,
+        "purchaseSpend": 716100,
+        "utilityThrows": 4,
+        "plants": 20,
+        "overtimeRounds": 0,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "e4cac75f960a6deddf4963739a55504e0c6f741258fb5ea841992fd0d5776693",
+      "result.json": "212e57c4856e05d855db4108318e9ddb55a22200f56de276e84e0d47b9225839",
+      "economy.csv": "dd9825a7d27f671c026d19be6b33ab671f5559049e4bfe1692c482cc64527b8f",
+      "replay.json": "1f8898f2959b0d0d2ce50c42af1789d1c0bfecbb5a39e87ae131577342c72d40",
+      "encounters.csv": "38d74eae2f3f073755e3f2d40fd4355fc839d3cb049b53c6bc7e15be66ddd5e7",
+      "players.csv": "562da58e12e9b7e86e665760d2005e6d2d7f8c6feb1b308476e282b3df80ff0b",
+      "summary.txt": "9313770991ef51aa676c139cc12ede3b4b1d71f4398234c264025b86ce1e31c3"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-b/series-0004": {
+    "verification": {
+      "eventHash": "4e72f9bbbd66b490b22a7dbfca9e84bb5ded9fdb51f6a71d328ca75730f6faad",
+      "events": 24405,
+      "completedRounds": 28,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          62.4,
+          61.1,
+          117.2,
+          118.5,
+          62.3,
+          19.8,
+          60.1,
+          61.1,
+          101.3,
+          45.4,
+          88.7,
+          18.0,
+          44.5,
+          62.3,
+          118.1,
+          35.3,
+          102.3,
+          61.1,
+          61.1,
+          61.1,
+          115.0,
+          61.8,
+          60.1,
+          56.3,
+          60.1,
+          64.8,
+          61.1,
+          18.3
+        ],
+        "sideWins": {
+          "T": 17,
+          "CT": 11
+        },
+        "outcomes": {
+          "BOMB_EXPLODED": 17,
+          "ELIMINATION": 5,
+          "BOMB_DEFUSED": 5,
+          "TIME_EXPIRED": 1
+        },
+        "purchases": 637,
+        "purchaseSpend": 881350,
+        "utilityThrows": 7,
+        "plants": 22,
+        "overtimeRounds": 4,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "42c7c453734720c3b04c561f05e1c291b13fcc4c1f831b75c062626412cdc460",
+      "result.json": "75422178cf5eeedc13c36cb914ae1978aaccf05c2b578feecde1c123d885545d",
+      "economy.csv": "b5602b6caed785136b936c95e992fc9341e945ecff59fad36e183b248a6ad92c",
+      "replay.json": "e708416a4c9fab96e79b69834b6b2d131a9fd2ebae7444d6ec6bead4f4d2e63e",
+      "encounters.csv": "1c095d835a4e58aaad1ae1c8f32aaf04f11b795943345c0b3b3e834b436a5dad",
+      "players.csv": "dd1c92d3c49597bdf9f32b3e4fb2525f605300aa6cb5503fc60201babc5f46e6",
+      "summary.txt": "8193b508a87c179b9d515f70bd029499d82adaebb6afb762f30ea960da255209"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-b/series-0005": {
+    "verification": {
+      "eventHash": "6902ad8c44ed88ab9f3cb4e844ad89d1995a540ccf25ab8351731cef7e85963f",
+      "events": 16886,
+      "completedRounds": 22,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          33.5,
+          60.2,
+          115.0,
+          60.1,
+          61.1,
+          33.5,
+          61.8,
+          60.2,
+          62.3,
+          54.3,
+          33.2,
+          44.4,
+          38.1,
+          60.3,
+          59.6,
+          60.2,
+          62.3,
+          62.2,
+          60.2,
+          62.4,
+          60.1,
+          60.1
+        ],
+        "sideWins": {
+          "CT": 9,
+          "T": 13
+        },
+        "outcomes": {
+          "ELIMINATION": 4,
+          "BOMB_EXPLODED": 13,
+          "TIME_EXPIRED": 1,
+          "BOMB_DEFUSED": 4
+        },
+        "purchases": 433,
+        "purchaseSpend": 615500,
+        "utilityThrows": 1,
+        "plants": 17,
+        "overtimeRounds": 0,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "f51aec215f460483a2b0f8b5630b5319617c051bc2515e63a28c984a8dd7ff64",
+      "result.json": "38c610b55a46ebffea3d59c363dfe2d0e7911dbbadf73ef7a48ea0f494ad9725",
+      "economy.csv": "28c8e5983fc7a56c4d3d92c305738aa5d5e5c6ccff605f379844f8f20f91044d",
+      "replay.json": "414ca92b17e859b060c7c5d4659dd806849dc3156ab7f63e43f01b18f84ce03e",
+      "encounters.csv": "fb4a4a51ed1e322597b8fbc9b3524523c9f41e773a9fa7cbcd8a219e8c1d185d",
+      "players.csv": "d8dca40df8496c290e36ebcde7eaeac21ab9b95968d71b596779ff22ebcdd108",
+      "summary.txt": "352cf5a4176c036ef70c3d1c82f857d98bc1a97ff07e770ffa71d39676cb460b"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-b/series-0006": {
+    "verification": {
+      "eventHash": "e9578e6b2d38338c272c64871e684ce8e8d03e445f2525bbb11b51bd9a1bb1a3",
+      "events": 16323,
+      "completedRounds": 22,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          61.1,
+          35.9,
+          118.4,
+          62.3,
+          44.1,
+          20.5,
+          19.8,
+          61.8,
+          60.1,
+          18.7,
+          51.7,
+          23.1,
+          61.8,
+          115.0,
+          61.1,
+          60.9,
+          61.8,
+          61.1,
+          57.0,
+          60.1,
+          41.6,
+          61.1
+        ],
+        "sideWins": {
+          "T": 11,
+          "CT": 11
+        },
+        "outcomes": {
+          "BOMB_EXPLODED": 11,
+          "BOMB_DEFUSED": 6,
+          "ELIMINATION": 4,
+          "TIME_EXPIRED": 1
+        },
+        "purchases": 434,
+        "purchaseSpend": 606750,
+        "utilityThrows": 9,
+        "plants": 17,
+        "overtimeRounds": 0,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "66cb5ca39cb22832fee05313c6a91de871fc41c022c57362396a9cd197fd3adf",
+      "result.json": "9d1dc80cb4c09bd1a84b8eb38c42ea78e68ef9e07a9a88a0810b86917b42fea4",
+      "economy.csv": "e5eea35a3dac7151c5741ff8f63248c13a517c1d3eb2be5e8a14ae91bed1a666",
+      "replay.json": "68fbd16adb737110c747f2dc02d0363e5f40435c0f36e6e47a48e0dcfec39e35",
+      "encounters.csv": "12ce66dbd737b54d2069f11bf7a80d9a54ea13cc452124ad90476477cc3cdec2",
+      "players.csv": "733b12224df747c270f0a58368cdb7b232dbb5c7f6193b0bbcdd178d99aecf61",
+      "summary.txt": "2b735a132c8c011645c54dfcb3a6b9997c23195826a8eac36127ede5b4cb8606"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-b/series-0007": {
+    "verification": {
+      "eventHash": "bb33c98488030ec2714a0830bfa82fa4d4fa1e4aed9eea692a11fbfb39ec724b",
+      "events": 17246,
+      "completedRounds": 21,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          60.0,
+          118.7,
+          115.0,
+          117.6,
+          33.7,
+          61.8,
+          61.1,
+          23.2,
+          61.1,
+          115.0,
+          35.3,
+          23.0,
+          20.2,
+          61.1,
+          62.2,
+          50.4,
+          60.2,
+          61.1,
+          61.1,
+          64.8,
+          60.1
+        ],
+        "sideWins": {
+          "CT": 10,
+          "T": 11
+        },
+        "outcomes": {
+          "BOMB_DEFUSED": 4,
+          "BOMB_EXPLODED": 11,
+          "TIME_EXPIRED": 2,
+          "ELIMINATION": 4
+        },
+        "purchases": 385,
+        "purchaseSpend": 545550,
+        "utilityThrows": 8,
+        "plants": 15,
+        "overtimeRounds": 0,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "64b85e28f56c63113a9bcac5ec2f10e8c501074158b65ef4d691c2006cd6d4f7",
+      "result.json": "63b5806df7451206c7fbb95d34406b1d5daa89d2b41b6b2d812c1c241f79ade4",
+      "economy.csv": "b68f4198679dbe0253acce672de62dc36576c3f6f858513d33c250679cc9fcd3",
+      "replay.json": "c601f065401b16d4580578857ecaca1210155d73f45ca250c114b118ba314bdb",
+      "encounters.csv": "6671e2c4cfb4f65a0e672534be5626784f1675072be137e12a1d2ec502f3ba7d",
+      "players.csv": "0692ab83d0b13fa76af456b352570efa771978b3064250947c5f2d297579fa20",
+      "summary.txt": "ad9be830b05dded869aee9593a67ae582577c6f87510e6685a5f74d78c893be2"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-b/series-0008": {
+    "verification": {
+      "eventHash": "a286acf2d063e4b584d5e36b95ed807de0628bb437116c3757f5fba5b9e71594",
+      "events": 15607,
+      "completedRounds": 19,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          61.1,
+          36.9,
+          45.7,
+          62.4,
+          118.8,
+          39.4,
+          23.1,
+          60.1,
+          49.4,
+          115.0,
+          23.0,
+          54.5,
+          61.8,
+          61.1,
+          115.0,
+          61.1,
+          31.2,
+          61.8,
+          119.3
+        ],
+        "sideWins": {
+          "T": 9,
+          "CT": 10
+        },
+        "outcomes": {
+          "BOMB_EXPLODED": 9,
+          "BOMB_DEFUSED": 6,
+          "ELIMINATION": 2,
+          "TIME_EXPIRED": 2
+        },
+        "purchases": 391,
+        "purchaseSpend": 517800,
+        "utilityThrows": 4,
+        "plants": 15,
+        "overtimeRounds": 0,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "93a375b79fd6ec44be2240214746364200c2a7a40b661022d72a54cd0784044a",
+      "result.json": "2bbf7a52906a49b2bc0dd911ffe30b63fab6e72e501dff57a92bf57264572db4",
+      "economy.csv": "8cbacdb4c9de948b2829939fa731a7f83702eb5d82620da25dac973ccaac157d",
+      "replay.json": "6bbdd3dbe5636534f415c08ee53a688cc40a9e745633ce50b2a2e529d3d85a93",
+      "encounters.csv": "52cb1bc7f8227def411a64737d8a351987e6d3d35e5cd142a3ceec8df0e0d9ac",
+      "players.csv": "b973233fd8ad6f3f7eb329e9603b3bf102642d675bab06b7520c12568460ecfa",
+      "summary.txt": "e6dec2fb3dbf4d433a317840c3ef929d79c5b83de29e22d4b12673b0b4e3817d"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-b/series-0009": {
+    "verification": {
+      "eventHash": "7c4cd71fcec9f112e16ce6a049de4ec3f6126bca30c234b493f770bf5523d40f",
+      "events": 19078,
+      "completedRounds": 24,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          42.6,
+          59.2,
+          60.1,
+          61.7,
+          30.4,
+          115.0,
+          62.2,
+          33.9,
+          60.1,
+          60.2,
+          47.8,
+          61.1,
+          61.1,
+          133.6,
+          29.1,
+          23.0,
+          23.0,
+          61.1,
+          61.1,
+          123.3,
+          60.8,
+          62.5,
+          60.2,
+          61.1
+        ],
+        "sideWins": {
+          "CT": 11,
+          "T": 13
+        },
+        "outcomes": {
+          "BOMB_DEFUSED": 8,
+          "BOMB_EXPLODED": 13,
+          "TIME_EXPIRED": 1,
+          "ELIMINATION": 2
+        },
+        "purchases": 493,
+        "purchaseSpend": 682000,
+        "utilityThrows": 6,
+        "plants": 21,
+        "overtimeRounds": 0,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "b8631b9cfaa3d764b57cec103976f503f0ccb03976dfe20f3429dd7c7c7c748e",
+      "result.json": "0dff2bd4c2d82098d0ce983d87c803e5cb9457bc039a1c0212a053d856fbcbb2",
+      "economy.csv": "1c6db01ceb4fe0481a366b33b129cb583687b9f2e679290345d24b867f61f6d2",
+      "replay.json": "9bf823fddeb5d21e214567c36ee7e094033059868c6c74f8d8957394eaa9c632",
+      "encounters.csv": "0079c4f0e34e422a68eb84c79eb7c8863a741d848de779383e1061593bab9bbe",
+      "players.csv": "3262a05882dea8884c2421b626e9e823f8ad53aeea65ff173aa5503d87aa47f7",
+      "summary.txt": "89ec256c63e8fc4936b05aef69c9cff1ac7f1fe082ed351c9aa3caae3a9711e0"
+    }
+  },
+  "generated/gate5-20261010/manager-bo1-b/series-0010": {
+    "verification": {
+      "eventHash": "8ff37791b348ae7f139dd36e4f8e96875dca2ecd761e3b67638f2c4a43e5ed0b",
+      "events": 18623,
+      "completedRounds": 24,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          115.0,
+          117.7,
+          22.9,
+          36.3,
+          60.5,
+          32.6,
+          60.1,
+          37.9,
+          62.3,
+          32.2,
+          31.6,
+          117.7,
+          35.4,
+          43.6,
+          49.4,
+          31.5,
+          51.0,
+          64.8,
+          44.4,
+          61.8,
+          115.0,
+          61.8,
+          61.8,
+          61.1
+        ],
+        "sideWins": {
+          "CT": 15,
+          "T": 9
+        },
+        "outcomes": {
+          "TIME_EXPIRED": 2,
+          "BOMB_EXPLODED": 8,
+          "ELIMINATION": 4,
+          "BOMB_DEFUSED": 10
+        },
+        "purchases": 501,
+        "purchaseSpend": 712300,
+        "utilityThrows": 9,
+        "plants": 18,
+        "overtimeRounds": 0,
+        "negativeResets": 10,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "e049000203b1ddbec6c54e3b20fbe3855b615279a96963bb9f921a0b83314fe0",
+      "result.json": "30a856497c9785bd1fe4153eff5a51689d78670f0fc5d079a1cbf9cc24d1fbea",
+      "economy.csv": "f3657e72f5a7b297de239e2f9ce4e56c4e5075cc399e7976773aad5d45d30062",
+      "replay.json": "1b717b518500896acd2f7e808c4af2a2b6e059271a643afcb8f2d439c9d1a874",
+      "encounters.csv": "55b474659a2eda5dda49a4903bb6683e1333338fc2bd170ada0c1379f42e0c99",
+      "players.csv": "2b131ee1470d79883033b6e642a180239e911edd0cd8f51eef35be7a7cc82bf8",
+      "summary.txt": "3a0242f317d3be87fa0ac5d204eb07b5c890c1c4896169ca800e1b3ff9886b3e"
+    }
+  },
+  "generated/gate5-20261010/manager-bo3-a/series-0001": {
+    "verification": {
+      "eventHash": "d006120e9a4df178b95da5b475ef45385cd334d7a17865463ade50aa0d2f0abe",
+      "events": 38487,
+      "completedRounds": 42,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          23.0,
+          60.1,
+          53.9,
+          116.8,
+          60.6,
+          116.8,
+          61.8,
+          61.1,
+          119.0,
+          32.0,
+          61.1,
+          61.1,
+          61.8,
+          48.3,
+          61.1,
+          60.1,
+          115.0,
+          118.3,
+          61.8,
+          42.6,
+          60.1,
+          75.4,
+          115.0,
+          123.2,
+          66.4,
+          18.4,
+          115.0,
+          45.9,
+          115.0,
+          17.7,
+          116.5,
+          66.5,
+          18.0,
+          122.8,
+          36.4,
+          18.2,
+          66.5,
+          66.5,
+          123.0,
+          66.5,
+          115.0,
+          66.5
+        ],
+        "sideWins": {
+          "CT": 19,
+          "T": 23
+        },
+        "outcomes": {
+          "ELIMINATION": 7,
+          "BOMB_EXPLODED": 23,
+          "BOMB_DEFUSED": 7,
+          "TIME_EXPIRED": 5
+        },
+        "purchases": 808,
+        "purchaseSpend": 1173000,
+        "utilityThrows": 11,
+        "plants": 30,
+        "overtimeRounds": 0,
+        "negativeResets": 29,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "352aa97b85da4cca8af86ef38b037afc86bac1d130c126d0c1f35969259ae70b",
+      "result.json": "c7f3c3c3c1fa2ca6224f258bebd14e3df685eef75ae1324037df3745904eae84",
+      "economy.csv": "2c258519583e36b99e1afaee6687fa892d6fb5627be0513d9eba7fefbda3d778",
+      "replay.json": "49ce3213c8dc126f99da621e50de49b3521a98c09f17bf1aea046cb1a53d8018",
+      "encounters.csv": "15d8b1916b285844aee5bbcbd255e6fdb006e779ea31e8a074de944ec8291698",
+      "players.csv": "323057cd4bb71513635059526015c22dc29dd5709597e60b7e0fa08ff7517f0a",
+      "summary.txt": "ee10c5e4f0b128d68800a69ad8d08e1659ba2521d5028eb3e06063ad86080f89"
+    }
+  },
+  "generated/gate5-20261010/manager-bo3-a/series-0002": {
+    "verification": {
+      "eventHash": "8968abb16b7af6bda0a96a9bde3566bb151c16a915e9929e8cd3cc4cda8b8b39",
+      "events": 48045,
+      "completedRounds": 58,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          61.1,
+          61.8,
+          61.8,
+          115.0,
+          77.2,
+          30.5,
+          58.8,
+          23.1,
+          61.8,
+          60.1,
+          61.1,
+          61.1,
+          20.1,
+          18.0,
+          60.2,
+          61.1,
+          50.6,
+          61.8,
+          23.4,
+          62.3,
+          62.2,
+          61.1,
+          53.9,
+          65.2,
+          50.3,
+          49.4,
+          115.1,
+          61.1,
+          31.3,
+          60.8,
+          65.8,
+          123.1,
+          66.5,
+          115.0,
+          17.7,
+          66.4,
+          66.5,
+          65.8,
+          65.0,
+          64.1,
+          64.2,
+          62.9,
+          115.0,
+          66.4,
+          66.5,
+          115.0,
+          46.5,
+          45.1,
+          71.5,
+          66.5,
+          17.9,
+          114.9,
+          58.5,
+          66.5,
+          115.0,
+          49.4,
+          65.1,
+          17.3
+        ],
+        "sideWins": {
+          "T": 24,
+          "CT": 34
+        },
+        "outcomes": {
+          "BOMB_EXPLODED": 24,
+          "TIME_EXPIRED": 5,
+          "ELIMINATION": 9,
+          "BOMB_DEFUSED": 20
+        },
+        "purchases": 1336,
+        "purchaseSpend": 1821600,
+        "utilityThrows": 15,
+        "plants": 44,
+        "overtimeRounds": 10,
+        "negativeResets": 30,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "4564fdf1c824bc15e65746d4787a977954b584a48ac951d8e88ff080c1482087",
+      "result.json": "b73469b838f09631fcf2d792cc90b4c6e15dede939c12fcf3c29c246883f85ef",
+      "economy.csv": "081b554833d2508deb789250259664d0ee84e7e4be391b84c83f41903e6dbca4",
+      "replay.json": "e71ea7c4f7117c05519d3989728233e112e840a2d0d7f459a278d5b517f8206c",
+      "encounters.csv": "d3710d65ffdfd105ae1ad4041401c7b7e37532475f047ba21b8f9986749c6411",
+      "players.csv": "836ac7a88f4bc8bbd80b81051127b5250216574a7c51494fce463a8cab5457b8",
+      "summary.txt": "09aa9cb865e7166c87feac051bc1ab8e3976ac89751d70bd4056df01cf212d72"
+    }
+  },
+  "generated/gate5-20261010/manager-bo3-a/series-0003": {
+    "verification": {
+      "eventHash": "1ca426ddd7fff87e83f3009892779429e1331f7697ad5e1e924028461e56f68c",
+      "events": 53300,
+      "completedRounds": 64,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          129.7,
+          116.4,
+          61.1,
+          55.5,
+          61.1,
+          33.1,
+          23.2,
+          61.1,
+          46.1,
+          49.5,
+          61.1,
+          60.1,
+          58.9,
+          30.7,
+          53.0,
+          33.4,
+          102.6,
+          62.5,
+          55.0,
+          31.4,
+          66.5,
+          66.5,
+          68.9,
+          59.9,
+          66.5,
+          66.5,
+          117.9,
+          17.8,
+          56.8,
+          66.5,
+          66.5,
+          64.1,
+          115.0,
+          18.1,
+          66.5,
+          122.4,
+          66.5,
+          59.9,
+          61.7,
+          34.1,
+          44.5,
+          120.0,
+          54.2,
+          63.6,
+          66.7,
+          61.6,
+          62.2,
+          119.2,
+          115.0,
+          44.5,
+          38.6,
+          61.2,
+          101.2,
+          72.6,
+          63.6,
+          37.7,
+          60.2,
+          62.2,
+          61.2,
+          38.2,
+          63.6,
+          45.1,
+          57.5,
+          41.9
+        ],
+        "sideWins": {
+          "T": 27,
+          "CT": 37
+        },
+        "outcomes": {
+          "BOMB_EXPLODED": 27,
+          "BOMB_DEFUSED": 26,
+          "ELIMINATION": 9,
+          "TIME_EXPIRED": 2
+        },
+        "purchases": 1347,
+        "purchaseSpend": 1943850,
+        "utilityThrows": 9,
+        "plants": 53,
+        "overtimeRounds": 0,
+        "negativeResets": 50,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "dad52500231607ac9b9c9d6017bcccd11f573268de41e4c4ba98a2c04d069630",
+      "result.json": "b1028af5b23d0dd2bba11e1ba9f48c9b48bef23538ee96452d50237a4365197f",
+      "economy.csv": "59958283f1a7eb4baa445f250f8ff17acc974e3b1949167d6fbca9e8a53a0ba7",
+      "replay.json": "7e856f15c772066212849e5ab881a00bc4ae2857a03b115d2b796609cb76a810",
+      "encounters.csv": "7e1f4aaa231674e088d36d18fbc8f71f08b3bccae1de436d235db1f6f77937e1",
+      "players.csv": "7b7df599ceb17a988ee9a1cbefdd9951c92908d2b17d6ae44eb8d24cd9df0df7",
+      "summary.txt": "c87eee49a27c1a7e2b7336814fe826d9a5e0259177b5797c68ef3379b8f3a458"
+    }
+  },
+  "generated/gate5-20261010/manager-bo3-a/series-0004": {
+    "verification": {
+      "eventHash": "4783cd175b260102f899166b6bdce346b426022fdeb3f74d014bc94d457c594d",
+      "events": 32573,
+      "completedRounds": 40,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          60.1,
+          60.3,
+          30.3,
+          35.5,
+          61.1,
+          115.0,
+          118.4,
+          33.7,
+          60.2,
+          60.1,
+          117.8,
+          61.1,
+          36.2,
+          62.3,
+          20.0,
+          55.7,
+          80.0,
+          60.1,
+          115.0,
+          57.9,
+          66.5,
+          66.5,
+          66.4,
+          18.4,
+          64.6,
+          59.9,
+          41.5,
+          18.0,
+          52.5,
+          92.6,
+          66.5,
+          65.2,
+          66.5,
+          66.5,
+          66.5,
+          17.4,
+          68.6,
+          66.5,
+          66.5,
+          67.7
+        ],
+        "sideWins": {
+          "T": 23,
+          "CT": 17
+        },
+        "outcomes": {
+          "BOMB_EXPLODED": 23,
+          "BOMB_DEFUSED": 8,
+          "TIME_EXPIRED": 2,
+          "ELIMINATION": 7
+        },
+        "purchases": 787,
+        "purchaseSpend": 1116300,
+        "utilityThrows": 10,
+        "plants": 31,
+        "overtimeRounds": 0,
+        "negativeResets": 30,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "30fbdd3f9e71ae8f272bdbb0cebfcc061cb9dfe2a2bae42aeef5207d20938974",
+      "result.json": "3f9a4a47559b47f5cdb6d3f9f2ef93a78c02701b65f777a56bc3d2414e713c32",
+      "economy.csv": "6bdee30dc1ada408b749a63c7f8fbf0c81ed76a3d49ac981c34ade0055940008",
+      "replay.json": "c2a1a5cdebe9268da2d2456b40a68bd40637c42f530c66321ca20fed4fbf70c1",
+      "encounters.csv": "a1cc81f65d0d16070a2e579e16751ea97d95a63a68b71e8372918ff06ddeda7a",
+      "players.csv": "5351154a49293704546cfdf48837f32f49c1a353c046cc7ea4c9bacd06ee529a",
+      "summary.txt": "57855ebd88d167ea820faabe2ed4782845532f17ac5a0b335cc5e61cbe6dd8dd"
+    }
+  },
+  "generated/gate5-20261010/manager-bo3-a/series-0005": {
+    "verification": {
+      "eventHash": "4d03d8ec35d68f354c5b586860bc554cb6f9ff0afc993d8457a637722f1e798f",
+      "events": 36644,
+      "completedRounds": 45,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          33.3,
+          51.0,
+          115.0,
+          60.1,
+          33.4,
+          51.3,
+          46.9,
+          23.1,
+          61.1,
+          18.0,
+          23.1,
+          118.6,
+          50.7,
+          61.1,
+          33.2,
+          32.9,
+          113.2,
+          60.1,
+          115.0,
+          60.1,
+          57.4,
+          101.1,
+          62.3,
+          115.0,
+          66.5,
+          18.1,
+          66.5,
+          66.1,
+          122.1,
+          59.9,
+          62.7,
+          44.9,
+          45.4,
+          45.6,
+          66.5,
+          123.1,
+          45.9,
+          17.9,
+          66.5,
+          45.9,
+          66.4,
+          64.9,
+          62.7,
+          106.6,
+          40.7
+        ],
+        "sideWins": {
+          "CT": 29,
+          "T": 16
+        },
+        "outcomes": {
+          "ELIMINATION": 11,
+          "BOMB_DEFUSED": 15,
+          "TIME_EXPIRED": 3,
+          "BOMB_EXPLODED": 16
+        },
+        "purchases": 919,
+        "purchaseSpend": 1316000,
+        "utilityThrows": 9,
+        "plants": 31,
+        "overtimeRounds": 0,
+        "negativeResets": 30,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "88a890f8fb718728e6d280df004bba2f2b239436ec6d7231af0fb50b59bb9377",
+      "result.json": "567fd0019671a4459159f49f4aaec35d72c2a444cf965c1718f8655e210db9d4",
+      "economy.csv": "c65a307b05cf7d078954766c0084fc5c7ce5dbb305d5aa617347a44456f212fd",
+      "replay.json": "7b6d818479b0a9bf0073460679c4169ca65bd96ae68a2206a8bfa2a77c759c0a",
+      "encounters.csv": "a1d89142d13b85e2cedf28d2086f9ac0e7b56959e0375e548837e72c70224bb5",
+      "players.csv": "02e739cfc8aa4924b66189118ed00054c54b4d503fb4082aaef79742adce1a28",
+      "summary.txt": "93e312c53bad97f14bc80d7e46a4fa6c1cb8794c4679d717e100e0ddbbd2b2d2"
+    }
+  },
+  "generated/gate5-20261010/manager-bo3-b/series-0001": {
+    "verification": {
+      "eventHash": "15e6b184aaa61f9d041e1b18543f6386496e9e3a4fa00fde9eabf750adb3d66e",
+      "events": 57347,
+      "completedRounds": 66,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          18.8,
+          60.1,
+          37.7,
+          60.1,
+          61.1,
+          119.7,
+          60.1,
+          61.1,
+          61.1,
+          23.0,
+          115.0,
+          117.4,
+          115.0,
+          61.1,
+          60.2,
+          61.1,
+          61.8,
+          115.0,
+          62.4,
+          50.5,
+          33.2,
+          115.0,
+          50.6,
+          18.4,
+          123.1,
+          64.1,
+          59.9,
+          66.4,
+          63.8,
+          58.0,
+          124.5,
+          124.5,
+          59.9,
+          59.9,
+          115.0,
+          66.5,
+          64.1,
+          115.0,
+          66.5,
+          64.1,
+          66.4,
+          59.9,
+          18.0,
+          119.6,
+          115.0,
+          115.7,
+          36.3,
+          63.6,
+          61.8,
+          59.5,
+          31.0,
+          52.2,
+          62.2,
+          48.8,
+          33.3,
+          66.6,
+          14.2,
+          89.7,
+          36.8,
+          59.9,
+          117.5,
+          62.3,
+          39.4,
+          40.5,
+          58.1,
+          36.0
+        ],
+        "sideWins": {
+          "CT": 39,
+          "T": 27
+        },
+        "outcomes": {
+          "ELIMINATION": 6,
+          "BOMB_EXPLODED": 27,
+          "BOMB_DEFUSED": 27,
+          "TIME_EXPIRED": 6
+        },
+        "purchases": 1319,
+        "purchaseSpend": 1943300,
+        "utilityThrows": 26,
+        "plants": 54,
+        "overtimeRounds": 0,
+        "negativeResets": 50,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "e9c9ccbc7e9276d5c887d36bd179dd137fbd658e16310eaa9d6b998fef63e673",
+      "result.json": "857e933337eecbb17d21eb67ef011a742156f242e2a84481bf3275345a2d6971",
+      "economy.csv": "9084a015230f25de60098eac636b9f5ffff06185e7bd86b5feaadfdd478d503b",
+      "replay.json": "7f76e768b5b8d142985033361ea4660252b61618ebf277b031dded083e727d54",
+      "encounters.csv": "37a2f9a71fd2dab8f021103befba055809bba542ea2c35740460871bbdc3f904",
+      "players.csv": "f474ca4da3628f588d6a03a07ec5ad7d4c11a44b02ace32bf236773f4fb41ff2",
+      "summary.txt": "2e198352a9665aad5682e716d19e212c3f174797f7bc2509a1de524610d3e5f5"
+    }
+  },
+  "generated/gate5-20261010/manager-bo3-b/series-0002": {
+    "verification": {
+      "eventHash": "e83a179ecca7ef9d96cce8184ce1f367dea369ab9afbdc3042fa723e95ddb430",
+      "events": 33819,
+      "completedRounds": 44,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          23.1,
+          23.1,
+          19.5,
+          61.1,
+          62.3,
+          61.8,
+          115.0,
+          61.1,
+          61.1,
+          61.1,
+          60.1,
+          86.5,
+          23.1,
+          44.3,
+          115.0,
+          61.1,
+          61.1,
+          115.0,
+          44.5,
+          31.0,
+          66.5,
+          17.9,
+          44.6,
+          57.5,
+          31.1,
+          56.0,
+          18.0,
+          115.0,
+          66.5,
+          66.5,
+          66.5,
+          59.9,
+          65.8,
+          66.5,
+          66.5,
+          60.0,
+          40.2,
+          66.5,
+          46.2,
+          17.5,
+          17.8,
+          65.4,
+          123.6,
+          59.9
+        ],
+        "sideWins": {
+          "CT": 24,
+          "T": 20
+        },
+        "outcomes": {
+          "ELIMINATION": 11,
+          "BOMB_EXPLODED": 20,
+          "TIME_EXPIRED": 4,
+          "BOMB_DEFUSED": 9
+        },
+        "purchases": 861,
+        "purchaseSpend": 1251000,
+        "utilityThrows": 19,
+        "plants": 29,
+        "overtimeRounds": 0,
+        "negativeResets": 30,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "184325518b3056391a10c035fe9fd36db8b6586cdd75ad013c8b22a16160cff9",
+      "result.json": "fe868d3ba57b7f8cb10aeb60e3e56b77f6eb3672ee0c73ef0bf3ebaabbc2094b",
+      "economy.csv": "537d520e6948d772b814d94b71acfc4d4436a3edb11e4547258ee60e6d3aedaa",
+      "replay.json": "1ef8914788dd32cbff4773fa14d5bf877da8cd04a3bc44c1fdac5250699dbb86",
+      "encounters.csv": "bffe47007bb0a1ca41ba88d39b6be2844060c56c45a2d52a60ac705b51a719dd",
+      "players.csv": "59234d10374badfc0f94bed997855f190456865f56527262009fee87146e8de3",
+      "summary.txt": "6a57a049d41d41c04549170bf907235bc848e3405e643a502e9d8b09aecb33ec"
+    }
+  },
+  "generated/gate5-20261010/manager-bo3-b/series-0003": {
+    "verification": {
+      "eventHash": "ec49bac401b1c66214e46691817b7337286c0b2009442fec21d407def1e6b966",
+      "events": 33813,
+      "completedRounds": 44,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          61.1,
+          51.9,
+          46.7,
+          61.1,
+          61.1,
+          74.3,
+          23.1,
+          61.1,
+          121.0,
+          53.0,
+          60.1,
+          61.1,
+          60.1,
+          60.1,
+          44.3,
+          61.1,
+          32.1,
+          61.1,
+          23.1,
+          33.3,
+          33.0,
+          56.8,
+          72.8,
+          45.9,
+          57.0,
+          115.0,
+          17.9,
+          59.9,
+          18.0,
+          66.5,
+          66.5,
+          65.7,
+          121.7,
+          66.5,
+          58.5,
+          60.4,
+          17.9,
+          17.7,
+          124.6,
+          45.9,
+          54.2,
+          49.3,
+          66.5,
+          60.1
+        ],
+        "sideWins": {
+          "T": 19,
+          "CT": 25
+        },
+        "outcomes": {
+          "BOMB_EXPLODED": 19,
+          "BOMB_DEFUSED": 13,
+          "ELIMINATION": 11,
+          "TIME_EXPIRED": 1
+        },
+        "purchases": 896,
+        "purchaseSpend": 1273350,
+        "utilityThrows": 14,
+        "plants": 32,
+        "overtimeRounds": 0,
+        "negativeResets": 30,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "a397157f654817902f06849585eb99deee91c82ed94b2bac8b34e3fb243cb4ed",
+      "result.json": "31af9c06aa511c029a4ec40fe31a95d72e3ad4f38a9aca9197672317ee2e84f8",
+      "economy.csv": "6f7aebb84d02c78dab3af1ef1f4c2a025c3d80a320cb9ffc0d0d7c9bf19d5725",
+      "replay.json": "9dee478d4404112150646e2fdaabd5648f99996aff231bcf56777b9efdb06e1c",
+      "encounters.csv": "2f750e0a1f026a99646728452e1549126af7bdf89e4469b6433fee9faf45557d",
+      "players.csv": "073e6759559deaf97fec0250d2a897a50342dbc3b624a1724375342abc5d3fc0",
+      "summary.txt": "8e0daa42f01dfb4f053e729f08a70e4cc921d2ce87fe08bb048954abf07e932e"
+    }
+  },
+  "generated/gate5-20261010/manager-bo3-b/series-0004": {
+    "verification": {
+      "eventHash": "506a8febc60c8795395d422384a200d6f1387c5477a9ef2fa225d9c06ef9e3b3",
+      "events": 47602,
+      "completedRounds": 58,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          60.1,
+          62.5,
+          23.2,
+          19.8,
+          61.1,
+          61.1,
+          39.3,
+          115.0,
+          20.1,
+          44.3,
+          23.1,
+          115.0,
+          56.1,
+          48.8,
+          44.4,
+          79.8,
+          61.1,
+          40.1,
+          123.3,
+          23.0,
+          60.1,
+          57.0,
+          115.0,
+          58.6,
+          105.7,
+          30.0,
+          119.9,
+          61.8,
+          46.3,
+          110.2,
+          23.1,
+          64.7,
+          44.5,
+          110.9,
+          57.6,
+          46.5,
+          17.8,
+          64.7,
+          64.5,
+          115.0,
+          64.4,
+          59.9,
+          19.2,
+          64.1,
+          66.5,
+          56.6,
+          66.4,
+          123.6,
+          17.8,
+          115.0,
+          18.1,
+          66.5,
+          122.7,
+          18.1,
+          124.3,
+          18.2,
+          66.5,
+          66.5
+        ],
+        "sideWins": {
+          "T": 20,
+          "CT": 38
+        },
+        "outcomes": {
+          "BOMB_EXPLODED": 20,
+          "ELIMINATION": 18,
+          "TIME_EXPIRED": 5,
+          "BOMB_DEFUSED": 15
+        },
+        "purchases": 1372,
+        "purchaseSpend": 1853200,
+        "utilityThrows": 26,
+        "plants": 35,
+        "overtimeRounds": 12,
+        "negativeResets": 28,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "e182e37cc8e3cd4d0e7155005dd8221d29c634dc8984eb1f02f7cbd258ec3a3f",
+      "result.json": "51801239b22d36dbcf2d17445241bc5e8d74697e7a75a3c768667f14a2325b0f",
+      "economy.csv": "0b5e180a187e9ab46d63e69c09563772bde79502df1cc09e029109f9de7ab909",
+      "replay.json": "60cf82e0c8111010ea30422abf645e29feb51535bf120c7f7d8649e95bd9a17a",
+      "encounters.csv": "5550f3bf6124447ada334673b3534892e0ef14197a8d16ec4c4736776bdd8351",
+      "players.csv": "813723871fe6402d40fbc17d22f0db63f2d9b345962659885e5f495c20f04cc5",
+      "summary.txt": "64dc28c699e26071232efd7f9e27b24c5375193d0610733daeeb940b91e39375"
+    }
+  },
+  "generated/gate5-20261010/manager-bo3-b/series-0005": {
+    "verification": {
+      "eventHash": "b82e24143fc143127c0b960511ddef4f990f5fda37525b1f0e2c158d1387542d",
+      "events": 41664,
+      "completedRounds": 52,
+      "aborted": false,
+      "diagnostics": {
+        "roundLengths": [
+          52.3,
+          61.8,
+          118.1,
+          61.8,
+          60.2,
+          115.0,
+          61.1,
+          23.1,
+          33.1,
+          62.3,
+          119.1,
+          115.0,
+          117.9,
+          61.1,
+          18.3,
+          61.1,
+          18.5,
+          61.1,
+          18.9,
+          116.3,
+          33.3,
+          23.1,
+          61.1,
+          19.7,
+          19.7,
+          96.5,
+          48.9,
+          60.1,
+          66.5,
+          59.9,
+          66.4,
+          66.5,
+          115.0,
+          18.1,
+          17.9,
+          17.8,
+          115.0,
+          17.9,
+          66.4,
+          18.5,
+          115.0,
+          64.7,
+          45.9,
+          66.5,
+          66.5,
+          63.3,
+          18.1,
+          66.5,
+          67.1,
+          65.7,
+          115.0,
+          66.5
+        ],
+        "sideWins": {
+          "CT": 28,
+          "T": 24
+        },
+        "outcomes": {
+          "BOMB_DEFUSED": 8,
+          "BOMB_EXPLODED": 24,
+          "TIME_EXPIRED": 6,
+          "ELIMINATION": 14
+        },
+        "purchases": 1085,
+        "purchaseSpend": 1511150,
+        "utilityThrows": 18,
+        "plants": 32,
+        "overtimeRounds": 4,
+        "negativeResets": 28,
+        "cappedAwards": 0
+      }
+    },
+    "originalExportsSha256": {
+      "rounds.csv": "8a38d3839b006923488e5a6b2f1f2a1f4855201a9157f8f38b390cd1fbfcb02c",
+      "result.json": "8ca543c6dfcd056ef1475c4ee727179cf83abed413acc339c9cadc5d5f9efb20",
+      "economy.csv": "06eb5cd54798210a980bee841f76d333ae030f90cef5dfd9aa24a41a98809ca8",
+      "replay.json": "f3f0e5e0ef3e1539690cdaf9ed144ea7e02a227fb90150b2183f2234140dd714",
+      "encounters.csv": "4607644758c8e1ea6e1094365bea5ab42201d09dc4b844a929bdd16f6a68e7b4",
+      "players.csv": "096093bca0331320ec13c779b6aef795783e94e8656606fb3fe82c33b11e4e46",
+      "summary.txt": "3a1e19e1806ce7fc153f276864e55f1d667c56b882451b80531cef7c42429e25"
+    }
+  }
+}

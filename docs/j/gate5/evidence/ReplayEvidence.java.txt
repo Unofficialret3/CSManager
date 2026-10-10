@@ -1,0 +1,37 @@
+package io.github.unofficialret3.cssim.batch;
+
+import io.github.unofficialret3.cssim.engine.data.JsonParser;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+
+/** Throwaway neutral evidence capture for exact completed manager CLI replays. */
+public final class ReplayEvidence {
+    /** Static evidence entry point only. */
+    private ReplayEvidence() { }
+    /** Replays original recorded inputs, then emits neutral raw events and statistics.
+     * @param args original CLI series directory and fresh evidence output directory
+     * @throws Exception if the original replay, simulation or evidence export is invalid
+     */
+    public static void main(String[] args) throws Exception {
+        if (args.length != 2) throw new IllegalArgumentException("ORIGINAL OUT");
+        Path original = Path.of(args[0]);
+        Path out = Path.of(args[1]);
+        String text = Files.readString(original.resolve("replay.json"));
+        Map<?, ?> root = (Map<?, ?>) JsonParser.parse(text);
+        Map<?, ?> setup = (Map<?, ?>) root.get("setup");
+        Map<?, ?> format = (Map<?, ?>) setup.get("format");
+        int bestOf = ((Number) format.get("bestOf")).intValue();
+        var inputs = MatchInputs.load("data/match-pools/active-v1.json", bestOf);
+        var session = MatchSession.replay(inputs, text);
+        while (!session.engine().isFinished()) {
+            session.advance(2000, true);
+            if (session.atReplayPrefixEnd()) throw new IllegalStateException("Incomplete original replay");
+        }
+        if (session.engine().isAborted()) throw new IllegalStateException("Aborted replay");
+        MatchExport.write(out, session);
+        Files.copy(original.resolve("replay.json"), out.resolve("replay.json"));
+        MatchEvidence.write(out, session);
+        System.out.println(session.engine().state().eventStream().contentHash());
+    }
+}

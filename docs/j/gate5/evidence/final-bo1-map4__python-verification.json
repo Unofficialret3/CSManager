@@ -1,0 +1,59 @@
+{
+  "series-0001": {
+    "aborted": false,
+    "completedRounds": 30,
+    "diagnostics": {
+      "cappedAwards": 0,
+      "negativeResets": 10,
+      "outcomes": {
+        "BOMB_DEFUSED": 4,
+        "BOMB_EXPLODED": 7,
+        "ELIMINATION": 18,
+        "TIME_EXPIRED": 1
+      },
+      "overtimeRounds": 6,
+      "plants": 11,
+      "purchaseSpend": 917600,
+      "purchases": 686,
+      "roundLengths": [
+        22.2,
+        20.4,
+        14.4,
+        16.5,
+        80.2,
+        61.7,
+        20.6,
+        115.0,
+        58.7,
+        16.6,
+        13.1,
+        42.1,
+        46.2,
+        63.6,
+        14.4,
+        79.1,
+        58.7,
+        61.7,
+        58.8,
+        20.6,
+        97.3,
+        16.6,
+        16.5,
+        18.0,
+        16.4,
+        21.9,
+        66.5,
+        41.9,
+        19.3,
+        60.8
+      ],
+      "sideWins": {
+        "CT": 19,
+        "T": 11
+      },
+      "utilityThrows": 16
+    },
+    "eventHash": "d23e0e254d4c908364d5570320573f2fbdcf7c4dad76a84b75020aceb456c947",
+    "events": 18463
+  }
+}

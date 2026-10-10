@@ -1,0 +1,36 @@
+{
+  "date": "2026-10-10",
+  "hardware": "Apple M4, 10 CPU cores, 16 GiB RAM; macOS 15.7.3 (24G419)",
+  "smoke": {
+    "series": 20,
+    "bestOf": 3,
+    "seed": 4240000000
+  },
+  "lifecycle": {
+    "BO5": 2,
+    "firstSeed": 4240010000,
+    "BO1": 7,
+    "firstSeedBO1": 4240011000
+  },
+  "performance": {
+    "budget": "Existing gate2: CPU/tick <=1.35 each pooled baseline fixture; peak footprint <=400.9 MiB; offline generation <=120s; retained atlas <=32MiB",
+    "warm": "Three isolated SpatialAcceptance JVMs; each all seven BO1 plus one BO3; one warmup and 3 repeats per fixture",
+    "manager": {
+      "BO1": 20,
+      "BO3": 10,
+      "workers": 2,
+      "seeds": [
+        4240020000,
+        4240021000,
+        4240030000,
+        4240031000
+      ],
+      "exports": "full retained CLI output included in measurements"
+    },
+    "exclusions": "Earlier overlapping/sandbox-restricted full-match-cost run retained, excluded from budget verdict"
+  },
+  "ownerRevisions": [
+    "macOS technical closure; actual cross-OS CI deferred",
+    "Retire obsolete 10000 full matches / 5 minute claim; report real full-match costs against existing spatial budgets"
+  ]
+}

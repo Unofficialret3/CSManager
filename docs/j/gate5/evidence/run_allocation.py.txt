@@ -1,0 +1,25 @@
+"""Separate sampled-allocation profile, excluded from latency budgets."""
+from pathlib import Path
+import time,subprocess,json,collections
+out=Path('generated/gate5-20261010')
+while True:
+    text=(out/'final-orchestration.log').read_text()
+    if 'GATE5_LOCAL_EVIDENCE_COMPLETE' in text:break
+    if 'Traceback' in text:raise RuntimeError('Final orchestration failed')
+    time.sleep(5)
+with (out/'allocation-profile.log').open('w') as f:
+    subprocess.run(['java','-Xms512m','-Xmx2g','-XX:+UseSerialGC','-XX:StartFlightRecording=filename='+str(out/'allocation.jfr')+',settings=profile,dumponexit=true','-cp','batch/build/install/batch/lib/*','io.github.unofficialret3.cssim.batch.SpatialAcceptance',str(out/'allocation-profile'),'1'],stdout=f,stderr=subprocess.STDOUT,check=True)
+with (out/'allocation-samples.json').open('w') as f:
+    subprocess.run(['jfr','print','--json','--events','jdk.ObjectAllocationSample',str(out/'allocation.jfr')],stdout=f,check=True)
+d=json.loads((out/'allocation-samples.json').read_text());classes=collections.Counter();frames=collections.Counter();samples=0
+for event in d['recording']['events']:
+    v=event['values'];weight=v['weight'];samples+=1
+    classes[v['objectClass']['name']]+=weight
+    fs=(v.get('stackTrace') or {}).get('frames',[])
+    name='outside project'
+    for frame in fs:
+        m=frame['method'];cls=m['type']['name']
+        if 'cssim' in cls:name=cls+'.'+m['name'];break
+    frames[name]+=weight
+(out/'allocation-summary.json').write_text(json.dumps({'sampleCount':samples,'weightedSampleBytes':sum(classes.values()),'estimatedNotExact':True,'scope':'Cold loading and all eight warmup/measured full-match fixtures; separate JFR run excluded from latency budget','topClasses':classes.most_common(12),'topProjectFrames':frames.most_common(15)},indent=2)+'\n')
+print('GATE5_ALLOCATION_PROFILE_COMPLETE',flush=True)

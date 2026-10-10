@@ -1,0 +1,40 @@
+"""Gate 5 evidence orchestration; no simulation policy changes."""
+from pathlib import Path
+import subprocess,time,json,hashlib,concurrent.futures
+ROOT=Path.cwd();OUT=ROOT/'generated/gate5-20261010'
+def run(name,cmd):
+    print('START',name,flush=True)
+    with (OUT/(name+'.log')).open('w') as log:
+        subprocess.run(cmd,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,check=True)
+    print('COMPLETE',name,flush=True)
+while True:
+    log=Path('/tmp/csmanager-gate5-bo5-green-full.log').read_text()
+    if 'BUILD FAILED' in log:raise RuntimeError('Final build failed')
+    if 'BUILD SUCCESSFUL' in log:break
+    time.sleep(5)
+run('final-smoke',['python3','-m','tools.refstats.run_match_acceptance',str(OUT/'final-smoke'),'--count','20','--seed','4240000000','--pool','data/match-pools/active-v1.json','--best-of','3'])
+run('final-bo5',['python3','-m','tools.refstats.run_match_acceptance',str(OUT/'final-bo5'),'--count','2','--seed','4240010000','--pool','data/match-pools/active-v1.json','--best-of','5'])
+for i in range(7):
+    run('final-bo1-map'+str(i+1),['python3','-m','tools.refstats.run_match_acceptance',str(OUT/('final-bo1-map'+str(i+1))),'--count','1','--seed',str(4240011000+i),'--pool','data/match-pools/active-v1.json','--best-of','1','--force-map','Map'+str(i+1)])
+run('final-python',['python3','-m','unittest','discover','-s','tools/refstats','-t','.','-v'])
+run('final-desktop',['./gradlew',':viewer:matchDesktopSmokeCheck',':viewer:desktopSmokeCheck',':viewer:tacticsDesktopSmokeCheck',':viewer:batchDesktopSmokeCheck',':tools:desktopSmokeCheck','--no-parallel'])
+cp=str(ROOT/'batch/build/install/batch/lib/*')
+for i in range(3):
+    name='isolated-cost-'+str(i+1)
+    print('START',name,flush=True)
+    with (OUT/(name+'.log')).open('w') as log,(OUT/(name+'-time.log')).open('w') as timing:
+        subprocess.run(['/usr/bin/time','-l','java','-Xms512m','-Xmx2g','-XX:+UseSerialGC','-cp',cp,'io.github.unofficialret3.cssim.batch.SpatialAcceptance',str(OUT/name),'3'],stdout=log,stderr=timing,check=True)
+    print('COMPLETE',name,flush=True)
+jobs=[('manager-bo1-a',1,10,4240020000),('manager-bo1-b',1,10,4240021000),('manager-bo3-a',3,5,4240030000),('manager-bo3-b',3,5,4240031000)]
+def manager(job):
+    name,best,n,seed=job
+    with (OUT/(name+'.log')).open('w') as log,(OUT/(name+'-time.log')).open('w') as timing:
+        subprocess.run(['/usr/bin/time','-l','java','-Xmx768m','-cp',cp,'io.github.unofficialret3.cssim.batch.Main','match','--config','data/match-pools/active-v1.json','--best-of',str(best),'--n',str(n),'--seed',str(seed),'--out',str(OUT/name)],stdout=log,stderr=timing,check=True)
+    return name
+start=time.perf_counter()
+with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+    names=list(pool.map(manager,jobs))
+(OUT/'manager-timing.json').write_text(json.dumps({'BO1':20,'BO3':10,'workers':2,'wallSeconds':time.perf_counter()-start,'jobs':jobs,'outputIncluded':True},indent=2)+'\n')
+for name in names:run(name+'-verify',['python3','-m','tools.refstats.full_match',str(OUT/name),'--out',str(OUT/(name+'-verification.json'))])
+run('offline-atlas',['java','-cp',str(ROOT/'tools/build/classes/java/main')+':'+str(ROOT/'engine/build/classes/java/main'),'io.github.unofficialret3.cssim.tools.mapeditor.RegenerateSpatialAtlasCli','data/maps',str(OUT/'regenerated-atlases')])
+print('GATE5_LOCAL_EVIDENCE_COMPLETE',flush=True)

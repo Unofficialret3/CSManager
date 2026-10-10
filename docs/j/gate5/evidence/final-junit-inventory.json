@@ -1,0 +1,3094 @@
+[
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.igl.IglProfileTest",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "patienceDefaultsToNeutralOnTheThreeArgConstructor()",
+      "rejectsOutOfRangeAdaptability()",
+      "acceptsAPartialRanking()",
+      "patienceOutOfRangeThrows()",
+      "neutralHasMidRangePatience()",
+      "defensivelyCopiesTheOrderList()",
+      "rejectsOutOfRangeRiskTolerance()",
+      "rejectsADuplicateTagInThePreferenceOrder()",
+      "rejectsANullTagPreferenceOrder()",
+      "neutralHasNoPreferencesAndZeroLeanRates()",
+      "fourArgConstructorSetsPatienceExplicitly()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.SpatialAtlasRepositoryTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "resolveIsCachedByGeometryIdentityRegardlessOfMapIdAlias()",
+      "retainedBytesCapEvictsLeastRecentlyUsedAtlas()",
+      "validSuppliedArtifactIsUsedRatherThanRecomputed()",
+      "invalidSuppliedArtifactIsRejectedNotSilentlyRecomputed()",
+      "missingCustomMapArtifactReconstructsIdenticallyAndDeterministically()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.KnowledgeBasedFacingTest",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "releasingRoundCachesRecomputesIdenticalCandidates()",
+      "aPlayerShotFromOutsideItsConeEventuallyTurnsToReturnFire()",
+      "proceduralCandidatesIncludeTheVisibleSideOfACorner()",
+      "smokedCandidateBlockedByLiveButNotStaticGeometry()",
+      "stationaryPlayerUsesGeometryBeforeMovementFallback()",
+      "facingKeepsWorkingWithLiveSmokeAndMolotovPresent()",
+      "activeFireNeverChangesFacingPreference()",
+      "fullyBlindPlayerEarnsNoObservationCredit()",
+      "turnsTowardAnAcquiredTargetGraduallyNotInstantly()",
+      "hiddenEnemyPositionCannotAffectGeometryAndBeliefChoice()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.AcceptedInputTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsNullSideOrDecision()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.Map1To7AnalysisRegressionTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "[1] Map1",
+      "[2] Map2",
+      "[3] Map3",
+      "[4] Map4",
+      "[5] Map5",
+      "[6] Map6",
+      "[7] Map7"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.GameplanPhaseExecutorTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "aCallerIssuedTransitionDoesNotFireOnWeakEvidenceRegardlessOfIglLiveness()",
+      "aPreAgreedTransitionFiresAfterMinimumPhaseDurationAndDeliversACallLater()",
+      "withNoPlansAdvanceOneTickJustDelegatesToTheWrappedDriver()",
+      "delegatesFacingDegreesAndAttentionZoneToTheWrappedDriver()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.PersonalIglCostInRoundSimulatorTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "aDesignatedIglTakesMeasurablyLongerToReactThanAnIdenticalNonDesignatedTeammate()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.UtilityPlannerRequestedZoneTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "theRequestedZoneBonusCannotManufactureValueFromZeroOpportunity()",
+      "theRequestedZoneBonusIsExactlyMultiplicativeNotAdditive()",
+      "aRequestedZoneCanFlipWhichOfTwoEquallyRealThreatsGetsThrownAt()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.GridMapLoaderTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "openFloorCellIsWalkableAndDoesNotBlockSight()",
+      "parsesBasicFields()",
+      "coverCellIsWalkableAndBlocksSight()",
+      "wallCellIsNotWalkableBlocksSightAndHasNoZone()",
+      "wrongRowLengthThrows()",
+      "unknownLegendCharacterThrows()",
+      "cellAtOutOfBoundsThrows()",
+      "wrongRowCountThrows()",
+      "loadsTheRealArenaZeroOneFromDataDirectory()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.FacingAttentionTest",
+    "tests": 24,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "oneCoarseBeliefIsSplitOverPlausibleRoutesWithoutDuplicatingEvidence()",
+      "ownTeamHazardKnowledgeIsOneSnapshotSharedByTheDriverPhaseAndFacing()",
+      "aFullyBlindPlayerGainsNoSmokeKnowledge()",
+      "anUnseenSmokeChangesNoCandidateScore()",
+      "enemySmokeInViewIsObservedButStillBlocksRealSightWhateverIsKnown()",
+      "weakEvidenceDoesNotInterruptDwellForAStationaryObserver()",
+      "attentionAnchorPersistsAcrossMovementWhileGeometricallyValid()",
+      "movingPlayerAimsAlongItsActualRouteNotTheCoarseZoneProjection()",
+      "anUnseenSmokeOnTheChosenApproachCannotChangeTheDecision()",
+      "anUnseenEnemySmokeCannotChangeFacing()",
+      "anchorIdsAreStableAtlasCellIdsIncludingAtlasApproaches()",
+      "strongSingleRouteEvidenceInterruptsDwellForAStationaryObserver()",
+      "strongMultiRouteEvidenceInterruptsDwellForAStationaryObserver()",
+      "cornerApproachPreAimsTheRoutesNextCorner()",
+      "anchorIsDroppedOnceMovementHidesIt()",
+      "readingAttentionDiagnosticsNeverChangesFacing()",
+      "aRetainedAnchorSurvivesACellChangeWithinTheSwitchMargin()",
+      "anUnseenEnemyMolotovCannotChangeFacing()",
+      "aStrongReportRedirectsAMovingObserverPromptly()",
+      "retreatingPlayerKeepsFacingTheReportedThreat()",
+      "observedEnemySmokeKnowledgeExpiresAfterItsDeclaredRetention()",
+      "ownTeamSmokeIsKnownAtOnceAndEnemySmokeOnlyOnceObserved()",
+      "observationCreditUsesLiveBlockersWhileSmokePreferenceUsesOnlyKnowledge()",
+      "twoTeammatesNeverBothAbandonTheReportedApproach()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.MidRoundCallerScenarioTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "repeatedEvaluationDoesNotOscillateBetweenTwoCloseOptions()",
+      "aFragAtOneSiteAndSoundsAtTheOtherLeadsToASplitOnTheQuieterSite()",
+      "aNearTieBetweenTwoOptionsKeepsCurrentRatherThanCallingEither()",
+      "lowAdaptabilityKeepsThePreviouslyLeadingOptionAcrossReevaluations()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.economy.EconomyLedgerTest",
+    "tests": 17,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "armorUpgradeReadsEarlierDraftAndSurvivorDepletion()",
+      "plantedLossAndDefusePersonalAwardsAreIndependent()",
+      "rewardArithmeticCannotOverflowBeforeClamping()",
+      "timeoutExcludesOnlyLivingTAndStillAdvancesTeamLossTier()",
+      "sideGiftAndCarryLimitViolationsAreRejected()",
+      "cannotInventCarryOrReopenAContext()",
+      "aLateFailureRollsBackBothTeamsAndCannotReuseABuyPhase()",
+      "killOverridePrecedenceAndCapAreAuditable()",
+      "teamGiftUsesPayerFundsAndCanonicalTeamOrder()",
+      "malformedFactsAndDuplicateDeathsDoNotSettle()",
+      "ruleLoaderRejectsAmbiguityAndHashesActualContent()",
+      "teamkillFloorAndPosthumousFireAreNotNormalFirearmKills()",
+      "correctedBonusIsVersionedWithoutRewritingHistoricalRules()",
+      "deadPlayersLoseGearAndResetsChangeDefaultsNotIdentity()",
+      "survivingWeaponsAndUnusedUtilityCarryWithoutAFreeRefill()",
+      "lossLadderAndWinRecoveryUsePreAwardTier()",
+      "normalHalftimeUsesFrozenStartGrantAndNewMapsCannotBeRevisited()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.SpatialAtlasJsonTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsUnknownSchemaVersion()",
+      "rejectsDuplicateCellId()",
+      "rejectsStaleGeometryHash()",
+      "rejectsMissingRequiredField()",
+      "rejectsWrongPayloadChecksum()",
+      "rejectsOutOfRangeComponentReference()",
+      "encodeThenDecodeRoundTripsToAnEquivalentAtlas()",
+      "rejectsNonfiniteClearance()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.EffectiveDisciplineTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "zeroPullMeansZeroDisobedienceRegardlessOfDiscipline()",
+      "effectiveDisciplineIsUnreducedAtZeroPressure()",
+      "disobedienceChanceDecreasesAsDisciplineRises()",
+      "effectiveDisciplineFallsUnderPressure()",
+      "maxPullAtMaxDisciplineStaysAboveTheFloorNeverAtZero()",
+      "maxPullAtZeroDisciplineIsNearCertainDisobedience()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.TacticalAiGameplanCallMutationTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "applyGameplanUtilityCallSetsAndClearsAnEntry()",
+      "applyGameplanZoneCallCanRebindAnAlreadyBoundPlayerAgain()",
+      "constructorBehaviorIsUnchangedForAGameplanBoundPlayer()",
+      "applyGameplanZoneCallRebindsAnUnboundPlayerAtRuntime()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.SpatialDestinationRealizationTest",
+    "tests": 16,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "aRealMapRoundRespectsTheRouteBudgetAndDiscoveryBoundsDeterministically()",
+      "theDeadlineOverrideDrawsNoRandomness()",
+      "tBombDefenseWatchesThePlantedCellFromUsefulRange()",
+      "aRuleThatFiltersOutDefuseCannotVetoTheUrgentDefuse()",
+      "repositionStaysOneCandidateWithARealAlternativeCell()",
+      "spatialCandidateCountDoesNotChangeActionNoiseConsumption()",
+      "unchangedStateKeepsTheCommitmentAcrossOrdinaryReviews()",
+      "theUncontestedDefuseIsGatedByFeasibilityAndDrawsNoRandomness()",
+      "anImpossibleDefuseDeadlineIsReportedNotForced()",
+      "anUncontestedCtDefusesAtOnceInsteadOfHoldingUntilTheDeadline()",
+      "retakeHoldCompletesAFeasibleDefuseBeforeTheDeadline()",
+      "aReceivedGoalElsewhereCannotVetoTheUrgentDefuse()",
+      "holdRealizesMapControlPositioningInANonSiteZone()",
+      "anUncontestedCtDoesNotContestATeammatesDefuse()",
+      "readingSpatialDiagnosticsNeverRescoresOrDraws()",
+      "holdWalksPastTheZoneEdgeAndSettlesOnItsSelectedCell()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.data.JsonWriterTest",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsAnUnsupportedValueType()",
+      "rejectsANonStringMapKey()",
+      "rejectsNonFiniteDoubles()",
+      "writesAndReparsesNegativeZeroLosslessly()",
+      "writesAndReparsesNumbersLosslessly()",
+      "writesAndReparsesBooleansAndNullLosslessly()",
+      "writesAndReparsesLargeNumbersInScientificNotationLosslessly()",
+      "writesAnEmptyMapAndEmptyListCorrectly()",
+      "writesAndReparsesAStringLosslessly()",
+      "writesAndReparsesANestedStructureLosslessly()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.BombTest",
+    "tests": 14,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "defusingCompletesAfterExactlyDefuseTicks()",
+      "cancelDefuseReturnsToPlantedWithoutLosingFuseProgress()",
+      "cancelPlantWhenNotPlantingThrows()",
+      "cancelDefuseWhenNotDefusingThrows()",
+      "cancelPlantReturnsToCarriedByThePlanter()",
+      "startDefuseWhenNotPlantedThrows()",
+      "dropAndPickupCycle()",
+      "plantedExplodesAfterExactlyFuseTicks()",
+      "startsCarried()",
+      "startPlantByNonCarrierThrows()",
+      "dropWhenNotCarriedThrows()",
+      "defuseCompletingExactlyWhenFuseWouldExpireStillCountsAsDefused()",
+      "pickupWhenNotDroppedThrows()",
+      "plantingCompletesAfterExactlyPlantTicks()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.combat.DuelModelTest",
+    "tests": 43,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "effectiveAimForSniperReadsAwpingNotRifling()",
+      "effectiveAimForRifleAtFullRiflingIsUnscaled()",
+      "tDamageAgainstAWoundedOpponentNeedsFewerShots()",
+      "missChanceIncreasesWithMovement()",
+      "higherAwpingWinsMoreOftenOnSnipersEvenWithEqualAim()",
+      "tReactAtMaxFlashPenaltyDoublesReactionTime()",
+      "tReactAtMaxSkillAppliesFullSixtyPercentReduction()",
+      "sniperCategoryAddsScopeInTimeOnTopOfEverythingElse()",
+      "tReactForADesignatedIglVanishesTheGameSenseCostAtZeroGameSense()",
+      "effectiveAimForPistolIgnoresRiflingAndAwping()",
+      "movementPenaltyTreatsJustStoppedTheSameAsStanding()",
+      "tDamageWithZeroAimUsesOnlyTheHeadshotChanceFloor()",
+      "higherAimWinsMoreOftenAllElseEqualOnRifles()",
+      "partialDamageDealtIsZeroWhenCutoffIsBeforeTheAttackersFirstShot()",
+      "sigmaAtZeroConsistencyIsBaseFloorPlusFullScale()",
+      "tReactForADesignatedIglImprovesWithHigherLeadershipButNeverReachesTheNonDesignatedBaseline()",
+      "tReactAtZeroExpectationAndZeroSkillIsExactlyBaseReact()",
+      "tReactScalesLinearlyWithPartialFlashPenalty()",
+      "partialDamageDealtCountsExactlyOneShotJustAfterTheFirstShotTime()",
+      "winnerHealthRemainingIsFullHealthOnAnOverwhelmingCleanWin()",
+      "tDamageWithFullEffectiveAimHasAHigherHeadshotChanceAndKillsFaster()",
+      "aKillerWhoCannotSeeTheTraderCannotWinOrWoundThem()",
+      "higherRiflingWinsMoreOftenOnRiflesEvenWithEqualAim()",
+      "tReactAtFullExpectationAndZeroSkillIsExactlyMinReact()",
+      "resolveIsDeterministicForTheSameSeedAndInputs()",
+      "effectiveAimForSmgReadsRiflingJustLikeRifle()",
+      "sigmaAtMaxConsistencyIsExactlyTheBaseFloor()",
+      "missChanceAtFullEffectiveAimIsReducedByTheSkillFactor()",
+      "higherExpectationWinsMoreOftenAllElseEqual()",
+      "tReactForANonDesignatedCombatantIsUnaffectedRegardlessOfLeadership()",
+      "winnerHealthRemainingIsSometimesReducedInAnEvenFight()",
+      "armoredOpponentIncreasesTimeToKillViaArmorPenetration()",
+      "tReactForADesignatedIglAtZeroLeadershipIsSlowerThanAnIdenticalNonDesignatedCombatant()",
+      "unilateralContactCannotReturnDamageAndConsumesTheSameTwoDraws()",
+      "identicalCombatantsWinRoughlyHalfTheTimeOverManyTrials()",
+      "everyResolvedDuelHasAStrictlyLivingWinnerEvenWhenWounded()",
+      "missChanceAtZeroAimCloseRangeStandingIsExactlyTheBase()",
+      "tAimAtFullExpectationAndSkillAppliesBothMaxReductions()",
+      "partialDamageDealtIsCappedOneShotShortOfTheAttackersOwnKillingBlow()",
+      "partialDamageDealtCapAdjustsForAnAlreadyWoundedDefender()",
+      "tAimAtZeroExpectationZeroAimStandingCloseRangeIsExactlyBaseFlickTime()",
+      "tReactAtZeroFlashPenaltyMatchesTheUnflashedBaseline()",
+      "effectiveAimForRifleAtZeroRiflingIsFloorScaled()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.perception.PerceptionTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "recordDeathOnlyUpdatesTheGivenTeammates()",
+      "deadPlayersDoNotReceivePerceptionOrEmitSoundsAndCallouts()",
+      "recordSoundOnlyReachesListenersWithinRadius()",
+      "zoneOfReturnsNullOutsideAnyZone()",
+      "recordSightSkipsOnlyTheDirectionWhereTheTargetIsUnzoned()",
+      "recordSightUpdatesBothSidesWithFullConfidence()",
+      "recordSoundDoesNothingWhenTheSourceIsUnzoned()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.TacticalAiUtilityObjectiveIsolationTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "aSmokeUtilityObjectiveNeverBiasesAFlashSearch()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.utility.MolotovFireTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "burnsCenterCellOnceIgnited()",
+      "rejectsNegativeInputs()",
+      "thrownAtComputesFlightTimeAndStillIgnitesOnceLanded()",
+      "doesNotBurnWhileStillFlyingOrIgniting()",
+      "doesNotBurnOutsideRadiusEvenWhileActive()",
+      "stopsBurningOnceTheActiveWindowExpires()",
+      "extraCostIsZeroWhenNotBurningAndThePlaceholderConstantWhenBurning()",
+      "damagePerTickRampsFromMinToMaxThenPlateaus()",
+      "justActivatedIsTrueOnlyOnTheExactIgnitionTick()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.InjectZoneCandidateRuleTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsUnsupportedActionAtConstructionUse()",
+      "noOpWithNoZoneAssigned()",
+      "doesNotDuplicateWhenTheZoneIsAlreadyOffered()",
+      "injectsTheAssignedZoneWhenMissing()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.AlreadyEngagedTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "falseWithNoSimulatorAttached()",
+      "trueOnceATargetIsAcquired()",
+      "falseBeforeAnyoneIsSpotted()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.GameplanBehaviorComparisonTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "theMidPushPlanSpendsMeasurablyMoreEarlyTimeInMidUnderRealAiWeightsToo()",
+      "theMidPushPlanSpendsMeasurablyMoreEarlyTimeInMidThanTheDefaultPlan()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.replay.RoundContentSpatialIdentityTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "hashIsUnaffectedByDerivedZonesWhenNoneAreInstalled()",
+      "hashIsStableAcrossRepeatedComputationOfTheSameSetup()",
+      "hashChangesWhenDerivedZoneCoordinateChangesWithAuthoredContentUnchanged()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.AnyOfTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "trueWhenAtLeastOneChildIsTrue()",
+      "falseOnlyWhenEveryChildIsFalse()",
+      "trueWhenAnyOfThreeChildrenIsTrueRegardlessOfPosition()",
+      "rejectsOutOfRangeChildCount()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.RoundPressureContextTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "overtimeUsesLocalBlockScoreAndResetsDespiteLargeCumulativeTotals()",
+      "openingNeutralAndLateCloseScoresRaiseImportanceSymmetrically()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.PreferActionRuleTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "noBonusForAWrongAction()",
+      "bonusScalesLinearlyWithEffectiveDisciplineRegardlessOfTargetZone()",
+      "negativeBonusDiscouragesAndStillScalesTowardZeroAtLowDiscipline()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.SmokeInRoundSimulatorTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "throwSmokeEmitsUtilityThrownImmediately()",
+      "throwSmokeAddsARealOccluderThatBlocksAfterItsFlightAndBloomTime()",
+      "throwingASmokeDoesNotDisturbEventHashDeterminism()",
+      "utilityActiveHasNullZoneOnAnUnzonedMap()",
+      "aSmokeAlreadyInTheBlockerListBlocksSightThenExpiresOnSchedule()",
+      "smokeBecomingActiveEmitsUtilityActiveExactlyOnce()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.igl.RoundStartRecommenderTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "bothSidesPresentReturnBothRecommendationsDeterministically()",
+      "anOpponentTendencyPassedThroughSideInputReachesTheRecommendation()",
+      "neitherSidePresentReturnsAnEmptyMap()",
+      "tIsRecommendedBeforeCtGivenTheSameSharedRng()",
+      "anAbsentSideConsumesNoRngDraws()",
+      "onlyOneSidePresentReturnsOnlyThatSidesRecommendation()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.CombatImpactObservationTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "visibilityIsReadBeforeDeathAndUsesFacingAndLiveTeammates()",
+      "blindVictimCannotSeeShooterAtImpact()",
+      "consecutiveHitsObserveArmorBeforeEachConsumptionAndMatchDamage()",
+      "latestTickClearsWithoutMutatingAnEarlierReturnedSnapshot()",
+      "observationDoesNotChangeEventsOrDownstreamRng()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.CoordinatedUtilityTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "equippedAiConsumesPhysicalSmokeExactlyOnce()",
+      "anUnusableRequestReachesItsDeadlineWithoutInventingReadiness()",
+      "bundledScoringCanDeferAFeasibleCallAndStillReachTheDeadline()",
+      "actualAiThrowAndBloomReleaseTheProductionPhase()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.ElapsedRoundTicksAtLeastTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsNegativeTicks()",
+      "trueOnceThresholdReached()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.igl.TeamPlanEvaluatorTest",
+    "tests": 22,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "isDeterministicForTheSameSeed()",
+      "rejectsEmptyCandidates()",
+      "reasonsIncludePreferredStyleWhenSelectedHasMaxStyleAffinity()",
+      "aStrongOpponentASiteLeanProducesAPositiveValueForAnASiteAnchoringCandidate()",
+      "recommendDoesNotMutateItsInputLists()",
+      "aCandidateWithNoSiteTargetingSlotsGetsZeroRegardlessOfTendency()",
+      "reasonsExcludeRiskAlignedWhenSelectedDoesNotHaveMinimumRiskMismatch()",
+      "rejectsATendencyThatObservesTheSideBeingScored()",
+      "reasonsIncludeNoiseInfluencedSelectionWhenNoiseFlipsTheOutcome()",
+      "reasonsIncludeLowLeadershipBelowFiftyOnly()",
+      "theSameOpponentLeanProducesANegativeValueForABSiteAnchoringCandidate()",
+      "candidateScoresAreSortedBestFirst()",
+      "rejectsASideMismatchedCandidate()",
+      "reasonsIncludeRiskAlignedWhenSelectedHasMinimumRiskMismatch()",
+      "lowerSupportProducesASmallerMagnitudeThanHigherSupport()",
+      "realCommittedCtFixturesScoreCorrectlyAgainstARealisticTendency()",
+      "assignmentBindsCandidatesPositionallyToOrderedPlayers()",
+      "rejectsATendencyFromADifferentMap()",
+      "reasonsNeverIncludeNoiseInfluencedSelectionAtFullLeadership()",
+      "anEmptyOpponentTendencyLeavesEstimatedTacticalValueAtZero()",
+      "higherLeadershipPicksTheDesignatedIglsOwnTruePreferenceMoreReliably()",
+      "differentStylePreferencesSelectDifferentPlansAtFullLeadership()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.RoundLifecycleTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "submitWithoutSideThrowsForARoundScopedDecisionPoint()",
+      "duplicateSubmissionForTheSameSideIsRejected()",
+      "sideScopedSubmitOnALegacyEngineThrows()",
+      "legacyEngineBehaviorIsCompletelyUnaffected()",
+      "committingTheBarrierAssemblesTheRoundUsingTheEnginesOwnRng()",
+      "aSingleSubmissionBuffersWithoutCommittingOrConsumingRng()",
+      "barrierCommitsInStableTeamOrderRegardlessOfSubmissionOrder()",
+      "roundAwareEngineYieldsRoundStartAfterMatchStart()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.RoutePolicyTest",
+    "tests": 23,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "aChangedThreatReferenceReplansTheSameDestinationOnce()",
+      "everyMovementEntryPointPlansThroughTheRoutePolicy()",
+      "anUnreachableTargetIsNoRouteAndABudgetRefusalIsKeptDistinct()",
+      "defuseApproachUsesTheSaferCorridorOnlyWhenTheFuseAllowsIt()",
+      "routeCostReadsOnlyOwnTeamEntriesOfTheSharedHazardSnapshot()",
+      "ownTeamSmokeChangesTheRouteWhileAnIdenticalEnemySmokeDoesNot()",
+      "aSingleRemainingQueryYieldsTheDirectRoute()",
+      "aSingleCorridorMapKeepsTheDirectRoute()",
+      "holdMovementFollowsTheRiskAwareCorridorAndRecordsItsPlan()",
+      "prefersTheLongerCoveredCorridorOverTheShorterExposedOne()",
+      "aFollowedRouteIsRetainedAcrossOrdinaryReviewsWithoutNewQueries()",
+      "aStuckReviewIsCoalescedUntilTheNextOrdinaryReview()",
+      "riskTermsAreFiniteNonnegativeAndBoundedOnEveryActiveMap()",
+      "riskAwareRoutesNeverCutDiagonalCorners()",
+      "equalPermittedInformationWithChangedHiddenEnemiesAndUnseenHazardsGivesIdenticalRoutes()",
+      "routePolicyDrawsNoRandomness()",
+      "aRefusedDeadlineQueryIsNeverReportedAsInfeasible()",
+      "anOwnTeamSmokeMakesACorridorCostlierThanTheIdenticalClearOne()",
+      "readingRouteDiagnosticsNeverChangesTheMatch()",
+      "anAlreadySearchedDirectPathIsReusedAndNoThreatMeansDirect()",
+      "theCorridorSelectionRuleChecksEveryBoundInFixedOrder()",
+      "routePolicyRefusesObservedEnemySmokeKnowledge()",
+      "aDeadlineTheSaferCorridorWouldMissSelectsTheDirectRoute()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.MapAnalysisJsonTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "loadingAfterTheMapFileChangesFailsLoudly(Path)",
+      "sha256IsStableForIdenticalContent(Path)",
+      "writeThenLoadRoundTripsTheAnalysis(Path)",
+      "loadingAStaleAnalyzerVersionFailsLoudly(Path)"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.TemplateJsonTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "decodesAZoneRefPredicate()",
+      "decodesACallerIssuedTransitionToAnUnknownPhaseId()",
+      "decodesASimpleSinglePhaseTemplate()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.RotationPathComputerTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rotationPathConnectsTheTwoSitesWithoutEnteringEither()",
+      "noCtEntriesOnEitherSiteYieldsAnEmptyPath()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.EngineSubmitGameplanChoiceTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "aSubmittedGameplanChoiceMeasurablyChangesTheChoosingSidesBehavior()",
+      "journalRecordsExactlyTheSubmittedDecisions()",
+      "allAcknowledgeRoundsAreReproducible()",
+      "aGameplanChoiceNamingAPlayerFromTheOtherSideThrowsAndLeavesTheBarrierResubmittable()",
+      "aCtSubmittedGameplanChoiceAlsoMeasurablyChangesItsOwnBehavior()",
+      "aPartialGameplanChoiceGivesUnnamedPlayersNoObjectiveInsteadOfTheDiscardedOriginal()",
+      "anAcknowledgingSideInheritsTheRoundSetupsPreSeededGameplanZoneObjectives()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.GridMapDerivedZoneTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "reRegisteringDerivedZoneIdIsRejected()",
+      "walkableCellsInZoneReturnsImmutableListForAuthoredZones()",
+      "derivedZoneResolvesWalkableCellsWithoutTouchingAuthoredCells()",
+      "collisionDetectionCatchesNonWalkableCellsWithMatchingZoneId()",
+      "derivedZoneIdCollidingWithAnAuthoredZoneIsRejected()",
+      "zoneCenterWorksForADerivedZone()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.TemplatePoolAssemblerTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "assemblesAtLeastOneTAndOneCtPlanForEveryRealMap()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.GameplanDefinitionTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsAnythingOtherThanFiveSlots()",
+      "utilityObjectiveRejectsNullFields()",
+      "rejectsBlankIdRevisionOrDisplayName()",
+      "copiesTagsAndSlotsDefensivelyAndImmutably()",
+      "slotRejectsNullFields()",
+      "acceptsExactlyFiveSlots()",
+      "rejectsContradictoryTempoTags()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.StandardRoundGameplanWiringTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "theCompatibilityConstructorDefaultsGameplanZoneObjectivesToEmpty()",
+      "aRoundSetupsGameplanZoneObjectivesReachTacticalAiThroughStandardRound()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.SpatialShortlistRegretTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "boundedShortlistsStayWithinTheDeclaredRegretOnMap1ToMap7()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.data.JsonParserTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "preservesOrderAndDecodesValidValues()",
+      "rejectsInvalidJsonRatherThanSilentlyCoercingIt()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.TriStateTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "andIsFalseIfEitherOperandIsFalse()",
+      "orIsTrueIfEitherOperandIsTrue()",
+      "orIsUnknownIfEitherOperandIsUnknownAndNeitherIsTrue()",
+      "orIsFalseOnlyIfBothOperandsAreFalse()",
+      "andIsTrueOnlyIfBothOperandsAreTrue()",
+      "andIsUnknownIfEitherOperandIsUnknownAndNeitherIsFalse()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.replay.ReplayWriterTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "repeatedWritesOfTheSameLogicalReplayAreByteIdentical()",
+      "pathOverloadWritesTheSameContentToDisk(Path)",
+      "seedAbove2Pow53RoundTripsExactlyThroughWriterAndLoader()",
+      "writesValidJsonWithAllExpectedTopLevelFields()",
+      "journalEntriesEncodeBothDecisionTypes()",
+      "playersArrayHasTenEntriesInOriginalOrder()",
+      "roleAssignmentForAPlayerNotInPlayersListIsNotSilentlyDropped()",
+      "zoneObjectivesAndRoleAssignmentsAreEmittedSortedByPlayerIdRegardlessOfMapInsertionOrder()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.economy.BuyPlannerTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "fullBuyReachesRifleArmorAndUtilityAndStaysSideLegal()",
+      "depletedArmorIsToppedUpWithinFullBuyAndGrenadeCarryLimitsAreRespected()",
+      "awperUnaffordableAloneReceivesASinglePayerTeamGift()",
+      "pistolRoundIsEcoWithinPerPlayerBudgetAndLedgerLegal()",
+      "savedRifleCarriesForwardAsSaveModeWithNoPurchases()",
+      "designatedAwperSelfFundsTheBestAffordableSniper()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.RoundSimulatorTest",
+    "tests": 14,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "facingAwayCannotReturnFireOrInventASighting()",
+      "aDeadDesignatedIglStillGetsRelayedSightingsDelivered()",
+      "expectationReflectsRecordedBeliefInsteadOfAFlatPlaceholder()",
+      "directContactRecordsAMutualSightBelief()",
+      "aClusterOfTeammatesCanProduceMultipleKillsInOneRound()",
+      "adjacentPlayersFightAndTheRoundEndsByElimination()",
+      "aDeadNonIglTeammateNeverGetsAnythingDelivered()",
+      "aSightingIsRelayedByCommsToATeammateWhoNeverSawItDirectly()",
+      "queuedCalloutDoesNotReachARecipientWhoDiedDuringTheDelay()",
+      "timeExpiresWhenAWallPreventsAnyContact()",
+      "queuedSightingCannotRestoreAConfirmedDeadEnemy()",
+      "immobilizedPlanterCannotFireAndDisengagesFromAnActiveTarget()",
+      "lookingAwayDoesNotQualifyForATrade()",
+      "eliminationClearsDeadEnemyBeliefsForEveryObserver()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.EngineTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "advanceOneTickIncrementsTickIndexByOneEachExternalCall()",
+      "sameSeedProducesSameRngSequence()",
+      "advanceOneTickEmitsOneTickEventPerCallInOrder()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.GameplanZoneObjectiveTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "anUnboundPlayerStillGetsBothHardcodedSites()",
+      "aBoundPlayersCandidateListAlwaysIncludesTheHardcodedSitesAlongsideTheObjective()",
+      "anUnboundPlayerStoppedInMidIsNotEligibleToRepositionThere()",
+      "aPlayerWithNoF6RoleGetsASyntheticGameplanCallRole()",
+      "higherDisciplineComplianceRateExceedsLowerDisciplineForTheSamePlayer()",
+      "anExistingF6RolesOwnZoneMechanicRulesAreRebindNotDuplicated()",
+      "aBoundPlayerStoppedAtTheirNonSiteObjectiveZoneIsEligibleToReposition()",
+      "nonPositiveIndependenceMeansTheBoundPlayerAlwaysFollowsTheCall()",
+      "highIndependenceLowDisciplineDisobeysMeasurablyMoreOftenThanZeroIndependence()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.UtilityReadinessTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsNullThrowerOrStage()",
+      "constructsWithValidInputs()",
+      "rejectsNegativeTick()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.PhysicalEquipmentTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "kitsChangeActualCompletionAndRetainTheRealDefuser()",
+      "distinctOwnedWeaponsDriveActualDamageEventsAndFiringIntervals()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.ControllerTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "viewAwareOverloadDefaultsToTheSingleArgumentMethod()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.CallTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsNegativeRevision()",
+      "acceptsAValidCall()",
+      "rejectsExpiryTickNotAfterDeliveryTick()",
+      "rejectsEmptyRecipients()",
+      "rejectsBlankTargetPhaseId()",
+      "rejectsDeliveryTickNotAfterIssueTick()",
+      "rejectsDuplicateRecipients()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.GameplanCatalogTest",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "filtersByMapAndSide(Path)",
+      "emptyDirectoryReturnsEmptyList(Path)",
+      "malformedButMatchingFileThrows(Path)",
+      "realDataDirectoryReturnsExpectedFixtures()",
+      "wrongMapFileIsSkippedNotErrored(Path)",
+      "rejectsNullArguments(Path)",
+      "nonObjectAndFieldlessJsonFilesAreSkippedNotErrored(Path)",
+      "directoryWithOnlyNonMatchingFilesReturnsEmptyList(Path)",
+      "nonexistentDirectoryThrowsUncheckedIOException()",
+      "resultsAreSortedByIdNotByFilenameOrDirectoryOrder(Path)"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.ApproachLaneComputerTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "twoOpeningsProduceTwoLanesWeightedByTArrival()",
+      "anUnreachableOpeningIsExcluded()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.igl.SiteCommitmentObserverTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsNullEventStream()",
+      "returnsEmptyForACompletelyEmptyStream()",
+      "returnsEmptyWhenNoPlantOccurred()",
+      "returnsThePlantedSiteWhenABombPlantedEventIsPresent()",
+      "returnsBSiteWhenThatIsWhatWasPlanted()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.UtilityPlannerTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "smokeMustBlockAThreatLineAndAccountsForAdvancingTeammates()",
+      "flashPenalizesFacingTeammatesAndWeakEvidence()",
+      "emptyKnowledgeHasZeroResourceValueForBothKinds()",
+      "wallsAndLiveSmokeBlockExpectedFlashEffect()",
+      "repeatedThrowsCostInventoryAndReservationsExpire()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.EconomicRoundEngineTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "boughtGrenadeIsConsumedOnceAndCarryComesFromActualSurvivors()",
+      "emptyBuysGiveNoFreeGrenadesAndAcceptedInputsReexecuteExactly()",
+      "actualDefuseActorReceivesThePersonalRewardAndTsReceive600Each()",
+      "buyBarrierRejectsInvalidInputsWithoutTouchingEngineStateOrRng()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.TemplateEligibilityComputerTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "heavyMidNeedsAControlPoint()",
+      "splitNeedsTwoEntriesHeavyNeedsBothSitesCovered()",
+      "everyResultCarriesANonBlankReason()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.TeammatesNearbyTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "teammatesInAnotherZoneDontCount()",
+      "falseWithNoTeammatesNearby()",
+      "trueWhenEnoughTeammatesShareTheCurrentZone()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.DispositionBiasTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "utilityFocusBoostsThrowingUtilityTowardTheTeamSetupPole()",
+      "aNonPositiveBaseWeightIsNeverTurnedOnByBias()",
+      "independenceBoostsSoloActionsAndDampensTrade()",
+      "aggressionBoostsPushAndDampensHoldAndFallback()",
+      "neutralDispositionReproducesTheBaseWeightExactly()",
+      "cellsOutsideTheCuratedSetAreNeverBiased()",
+      "utilityFocusDampensSupportActionsTowardTheOwnFragsPole()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.AllOfTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "trueOnlyWhenEveryChildIsTrue()",
+      "unknownPropagatesWhenNoChildIsFalse()",
+      "trueOnlyWhenAllThreeChildrenAreTrue()",
+      "rejectsOutOfRangeChildCount()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.GameplanPhaseExecutorMidRoundTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "midRoundCallerIssuesACallWhenEvidenceStronglyFavorsOneOption()",
+      "aDeadIglStillIssuesACallFromTeammateReportsOnly()",
+      "aDesignatedIglWithNoIglProfileSuppliedDefaultsToNeutralAndStillCompiles()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.MapAnalysisTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "contactPointRejectsNegativeTicks()",
+      "siteEntryRejectsEmptyCells()",
+      "mapAnalysisRejectsNegativeAnalyzerVersion()",
+      "siteEntryRejectsStagingPointOutsideCells()",
+      "travelTimeFieldAtValidatesBounds()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.GameplanLoaderTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsMolotovUtilityObjectives()",
+      "rejectsAnUnknownRole()",
+      "rejectsWrongSlotCount()",
+      "rejectsAZoneThatExistsButIsNotReachableFromSpawn()",
+      "rejectsAMapIdThatDoesNotMatchTheLoadedMap()",
+      "rejectsAZoneWithNoWalkableCells()",
+      "loadsAValidPlan()",
+      "rejectsAnUnknownTag()",
+      "rejectsUnknownTopLevelFields()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.CombatTimelineTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "losingATargetPaysNewAimAndDoesNotResetWeaponCooldown()",
+      "supportCanJoinBeforeAnyoneDiesAndDefenderKeepsOneTarget()",
+      "firstContactTakesTimeAndDamageArrivesInSeparateQuanta()",
+      "acquisitionAndFireOrderingDoNotDependOnRosterListOrder()",
+      "woundedRetreatPreservesHealthAndCancelsPendingAttacks()",
+      "newOccluderCancelsDirectFireAndReappearancePaysAcquisitionAgain()",
+      "aShortPeekCanReachCoverWithoutAnyDamageOrDeath()",
+      "lethalFireCancelsTheOtherAttackAndProducesOneSurvivorDeterministically()",
+      "exactFireTimeTiesUsePlayerIdAndCancelTheLosingShot()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.ConditionalRuleTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "anchorsForbidRuleStopsApplyingOnceTheBombIsPlantedAtTheOtherSite()",
+      "negateFlipsHoldsForTeammatesNearby()",
+      "conditionalRuleIsACompleteNoOpWhenTheConditionIsFalse()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.perception.SoundPropagationTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "doesNotHearAListenerBeyondTheRadius()",
+      "aWallBlocksSoundEvenWithinEuclideanRadius()",
+      "stillHearsAroundAnOpenPath()",
+      "hearsAListenerWithinTheRadius()",
+      "preservesListenerOrderAndFiltersIndependently()",
+      "aSourceAtTheMapEdgeWithALargeRadiusDoesNotThrow()",
+      "anEnormousRadiusStillReachesTheWholeMapWithoutOverflowing()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.EnemyConfidenceInZoneAtLeastTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "unknownNeverFalseWhenConfidenceIsBelowThreshold()",
+      "trueWhenFreshConfidenceMeetsThreshold()",
+      "unknownNeverFalseWhenNoBeliefExistsForTheZone()",
+      "rejectsOutOfRangeThreshold()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.MapAnalyzerTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "analyzeIsDeterministicAcrossRepeatedRuns()",
+      "analyzeProducesAConsistentAnalysis()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.replay.ReplayLoaderTest",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsAnUnresolvableWeaponId()",
+      "rejectsAMismatchedRoleCatalogRevision()",
+      "rejectsAnUnresolvableRoleName()",
+      "rejectsAMismatchedAiWeightsRevision()",
+      "roleAssignmentsRoundTripCorrectly()",
+      "rejectsAnUnknownDecisionType()",
+      "rejectsAnUnsupportedSchemaVersion()",
+      "rejectsAMismatchedMapId()",
+      "roundTripsRoundSetupSeedAndJournal()",
+      "rejectsAMismatchedWeaponRevision()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.perception.CommsTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsInvalidPendingComm()",
+      "sometimesDropsAtZeroCombinedCommunication()",
+      "aDeadNonIglTeammateStillNeverReceivesARelay()",
+      "deliveredConfidenceIsDiscountedByBothSidesAtOnce()",
+      "neverRelaysToTheSenderThemselves()",
+      "queuesADeliveryAFewTicksInTheFuture()",
+      "aDeadDesignatedIglStillReceivesARelay()",
+      "neverDropsAtMaxCombinedCommunication()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.PreferBelievedEnemyZoneRuleTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "noBonusForAnUnrelatedAction()",
+      "bonusScalesWithBothBeliefStrengthAndDiscipline()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.TemplateInstantiatorTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "resolveControlPointThrowsWhenAbsent()",
+      "instantiateStandaloneBuildsAValidPlan()",
+      "instantiatingAnIneligibleTemplateThrows()",
+      "resolveHandlesEveryRefKind()",
+      "buildDerivedZoneMapRegistersEveryEntryAndItsStagingPoint()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.igl.SiteCommitmentObservationPipelineTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "aMidSequenceChangeIsRecoveredFromWhenObservationsComeThroughTheRealDerivationStep()",
+      "aConsistentOpponentConvergesTheEstimateTowardTheCommittedSite()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.PlayerTest",
+    "tests": 20,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "applyFlashMakesFullyBlindForTheFullBlindWindow()",
+      "flashPenaltyIsMaximalThroughoutTheFullBlindWindow()",
+      "takeDamageRejectsNonPositiveAmounts()",
+      "killSetsHealthToZeroRegardlessOfCurrentHealth()",
+      "takeDamageOnAnAlreadyDeadPlayerThrows()",
+      "theSixArgConstructorCarriesAnExplicitDesignation()",
+      "applyFlashRejectsNegativeInputs()",
+      "notFlashedByDefault()",
+      "takeDamageKillsAtExactlyZeroHealth()",
+      "takeDamageReducesHealthWithoutKillingIfSurvivable()",
+      "takeDamageClampsHealthAtZeroEvenWhenOverkill()",
+      "aWeakerLaterFlashNeverShortensAnExistingWindow()",
+      "notDesignatedIglByDefaultViaTheFourArgConstructor()",
+      "aStrongerLaterFlashExtendsTheWindow()",
+      "startsAliveAtFullHealth()",
+      "updateFireExposureResetsAsSoonAsTheyLeaveFire()",
+      "updateFireExposureIncrementsWhileInFire()",
+      "notDesignatedIglByDefaultViaTheFiveArgConstructor()",
+      "flashPenaltyDecaysLinearlyAcrossTheFadeWindowThenHitsZero()",
+      "fireExposureStartsAtZero()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.RoleIntegrationTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "lurkerRoleNeverThrowsUtilityWhileNotYetEngagedEvenUnderFavorableWeights()",
+      "anchorRoleKeepsAZeroPullPlayerOnItsSiteEvenWhenTeamBalanceFavorsTheOther()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.BundledTemplatesLoadTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "[1] t-push",
+      "[2] t-split",
+      "[3] t-default",
+      "[4] ct-heavy",
+      "[5] ct-heavy-mid",
+      "[6] ct-explore",
+      "[7] ct-retake",
+      "perSiteFlagsMatchTheTacticSetDecision()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.TeammateReadyTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsOutOfRangeSlotIndex()",
+      "trueWhenBoundPlayerIsAliveAndInTheSlotsZone()",
+      "falseWhenBoundPlayerIsAliveButElsewhere()",
+      "falseWhenBoundPlayerIsDead()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.GrenadeEffectIntegrationTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "changingOffLineDirectionalCoverDoesNotChangeDamageOrArmor()",
+      "overlappingSmokesBlockUntilTheLastCloudExpires()",
+      "flashRequiresFacingAndStaticOrDynamicLineOfSight()",
+      "weakerOverlappingFlashCannotShortenExistingEffectiveExposure()",
+      "flashDistanceControlsActualEventAndEffectiveBlindWindow()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.BombPlantedInZoneTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "falseWhenPlantedElsewhere()",
+      "restrictedRoundViewDefaultsPlantedSiteToEmptyForBackwardCompatibility()",
+      "falseWhenNotPlantedAtAll()",
+      "trueWhenPlantedInTheCheckedZone()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.GameplanPhaseExecutorExitCriteriaTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "hiddenEnemyStateThatIsNeverObservedCannotChangeATransitionDecision()",
+      "aTwoPhaseCycleTransitionsAtMostOncePerMinimumPhaseDurationWindow()",
+      "aFailedCoordinationWaitCannotDeadlockAnExecute()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.PreferZoneRuleTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "noBonusForTheOtherZoneOrTheWrongAction()",
+      "bonusScalesLinearlyWithEffectiveDiscipline()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.AttributesTest",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "theNineArgConstructorSetsLeadershipExplicitly()",
+      "rejectsCommunicationAboveRange()",
+      "rejectsAboveRange()",
+      "averageIsFiftyOnEveryAxisIncludingLeadership()",
+      "theSevenArgConstructorStillDefaultsDisciplineAndLeadershipToFifty()",
+      "rejectsBelowRange()",
+      "acceptsBoundaryValues()",
+      "theEightArgConstructorDefaultsLeadershipToFifty()",
+      "acceptsFractionsAndRejectsNonFiniteValues()",
+      "averageIsFiftyEverywhere()",
+      "rejectsOutOfRangeLeadership()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.utility.FlashBangTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "pointBlankGetsTheFullMaxExposure()",
+      "atHalfEffectiveRangeExposureIsHalfMax()",
+      "beyondMaxEffectiveRangeExposureIsStillZeroNotNegative()",
+      "negativeDistanceThrows()",
+      "atMaxEffectiveRangeExposureIsZero()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.GameplanAssignmentTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsAPlayerCountThatDoesNotMatchSlotCount()",
+      "resolvesUtilityObjectivesOnlyForSlotsThatHaveOne()",
+      "rejectsDuplicatePlayersAcrossSlots()",
+      "resolvesZoneObjectivesByPlayer()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.TravelTimeComputerTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "spawnCellsHaveZeroTravelTimeAndDistanceGrowsAwayFromSpawn()",
+      "emptySpawnZoneThrows()",
+      "unreachableCellIsInfinite()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.replay.FullMatchManifestTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsSplitTeamsAndChangingPlayerSkills()",
+      "defensivelyCopiesCallerListsAndChecksOverflow()",
+      "manifestRoundTripsAndIgnoresLookupInsertionOrder()",
+      "rejectsDuplicateMapsAndInsufficientPool()",
+      "rejectsMalformedManifestRatherThanDefaulting()",
+      "sideSwapPreservesRosterAndRejectsUnknownTeam()",
+      "rejectsSameRevisionContentChangesAndMissingContent()",
+      "rejectsOverlappingDuplicateAndMisorderedRosters()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.combat.WeaponCatalogLoaderTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "reportsMissingFiles(Path)",
+      "defensivelyCopiesDataAndFailsForUnknownIds()",
+      "acceptsAnnotationMetadataAndKeepsWeaponOrder()",
+      "rejectsInvalidSchemaAndDuplicateIds()",
+      "loadsRealCatalogInSourceOrderWithDistinctHeadshotAndRangeData()",
+      "rejectsOutOfRangeAndWrongTypeNumbers()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.RestrictedRoundViewTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsOutOfRangeGameSense()",
+      "constructsWithValidInputs()",
+      "rejectsNegativeRoundTick()",
+      "defensivelyCopiesEnemyBeliefs()",
+      "deadTeammateHasNoZone()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.SpatialAtlasComputerTest",
+    "tests": 13,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "sightBlockingWalkableCellIsCoveredWithSightBlockingFlagSet()",
+      "clearanceIsZeroAdjacentToWallsAndIncreasesTowardOpenCenter()",
+      "plainCorridorCellHasExactlyTwoEscapeBranches()",
+      "deadEndAlcoveCellHasExactlyOneEscapeBranch()",
+      "wallCellHasNoCellIdAndOutOfBoundsHasNoCellId()",
+      "junctionCellHasFourEscapeBranches()",
+      "twoDisconnectedIslandsGetDistinctComponentsWithMinIdRoots()",
+      "coverCellSetsBothSightBlockingAndCoverFlags()",
+      "geometryHashIsStableAcrossPoolAliasRemapOfIdenticalCells()",
+      "approachesAreBoundedToTheFixedSectorCount()",
+      "approachAnchorsAreActuallyVisibleFromTheObserverCell()",
+      "fullyEnclosedSingleCellIsIsolatedWithZeroNeighborsAndZeroEscapeBranches()",
+      "unzonedWalkableCellIsCoveredButNotFlaggedZoned()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.MoverTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "routeReadsAreBoundedImmutableAndFollowActualWaypointProgress()",
+      "cascadesThroughMultipleWaypointsInOneTickAndStopsExactlyAtTheFinalOne()",
+      "reachesADiagonalWaypointExactly()",
+      "skipsRedundantStartWaypointAndReachesNextWaypointExactly()",
+      "movesPartiallyTowardWaypointWhenSpeedIsInsufficient()",
+      "advanceOneTickAfterPathCompleteIsANoOp()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.UtilityObservationTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "flashDetonationIsRecordedEvenWhenNobodyIsBlinded()",
+      "directVisibleSpendingDoesNotRevealTheHiddenLandingTarget()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.StandardRoundIglDesignationWiringTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "theDesignatedIglSpecReachesTheAssembledPlayer()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.DeadIglMidRoundCallTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "movingAnEnemyNobodyCanSeeDoesNotChangeTheDeadIglsCall()",
+      "aDeadIglCallsFromDeliveredTeammateReportsOnly()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.DecisionPointTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "firstDecisionPointIsMatchStart()",
+      "submittingMatchStartFinishesTheDecisionPointProtocol()",
+      "dummyControllerDrivesTheFullRoadmapLoopToCompletion()",
+      "submitWithoutPendingDecisionPointThrows()",
+      "advanceToNextDecisionPointAfterFinishedThrows()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.DenseContactFieldJsonTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "writeThenLoadRoundTripsEveryContactPointField(Path)",
+      "writeThenLoadRoundTripsAnEmptyContactPointList(Path)"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.DeterminismTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "differentEventCountsProduceDifferentEventHash()",
+      "sameSeedTwiceProducesSameEventHash()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.replay.FullMatchReplayTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "missingMapContentIsRejected()",
+      "bo3ReplaysToAnIdenticalOutcomeWhicheverOneActuallyHappened()",
+      "tamperedVetoChoiceIsRejectedByTheEnginesOwnValidation()",
+      "rejectsChangedPressurePolicyAndPreJ09Schema()",
+      "mismatchedEconomyRulesIsRejectedBeforeAnyEngineStateExists()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.GameplanTemplateTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "utilityMustHaveAZoneRefTarget()",
+      "slotGroupSizesMustSumToFive()",
+      "validTemplateConstructs()",
+      "entryRefRejectsNegativeIndex()",
+      "spawnRefCarriesASide()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.ForbidRuleTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "lowIndependenceMostlyDisobeysTheNoTradeRuleWhenInverted()",
+      "withoutInvertHighIndependenceWouldBeTheTemptedPoleInstead()",
+      "highIndependenceNeverDisobeysTheNoTradeRuleWhenInverted()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.SpatialSnapshotTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "attentionCopiesItsDetailsRejectsOversizeAndRendersInText()",
+      "candidateCopiesItsScoreAndEvidenceCollectionsAndRejectsOversizeDetails()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.igl.MidRoundCallerTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "strongEvidenceAtOneSiteBeatsNoEvidenceAtTheOther()",
+      "nothingBeatsKeepCurrentEarlyInThePhaseWithLowEvidenceEitherWay()",
+      "emptyCandidatesReturnsNoDecision()",
+      "aCallEventuallyBecomesForcedAsTicksInPhaseGrowsEvenWithNoEvidence()",
+      "lowAdaptabilityFavorsThePreviouslyLeadingOption()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.combat.FiniteArmorTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "expectedHeadAndBodyArmorAreDistinctAndBounded()",
+      "unarmoredExpectedDamageIsExactlyTheExistingModel()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.RoundSetupTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "playerSetupFiveArgConstructorDefaultsToNotDesignatedIgl()",
+      "playerSetupSixArgConstructorCarriesAnExplicitDesignation()",
+      "rejectsNullConstructorArguments()",
+      "rejectsAnythingOtherThanFiveTAndFiveCt()",
+      "copiesPlayersAndRoleAssignmentsDefensivelyAndImmutably()",
+      "acceptsExactlyFiveTAndFiveCt()",
+      "playerSetupRejectsNullFields()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.ControlMapTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "everyRoomIsReachableFromTSpawn()",
+      "spawnsHaveEnoughRoomAndSitesAreWalkable()",
+      "isExactlyPointSymmetric()",
+      "loadsWithExpectedDimensions()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.PathfinderNeighborsTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "neighborsExcludeACornerCutThroughTwoWalls()",
+      "neighborsIncludeOrthogonalAndOpenDiagonalWithExpectedCosts()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.SiteEntryComputerTest",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "holdPositionIsOutOfSightOfEverySiteCellNotJustTheStagingPoint()",
+      "backwardPathRoutesAroundTheSiteInsteadOfFallingBackWhenTheShortcutCrossesIt()",
+      "backwardPathStopsBeforeEnteringEitherSiteZone()",
+      "stagingPointIsTheLowestTravelTimeCellInTheEntry()",
+      "holdPositionStaysOnItsOwnCorridorWhenASiblingEntryIsNearby()",
+      "holdPositionFallsBackToStagingPointWhenTheWholeBackwardPathStaysVisible()",
+      "singleWideOpeningProducesOneEntry()",
+      "twoDisjointCorridorsProduceTwoEntries()",
+      "holdPositionIsTheLastPathCellWhenTheBufferRunsPastTheEndOfThePath()",
+      "holdPositionIsFiveTicksPastTheLastCellOnTheBackwardPathThatStillSeesTheStagingPoint()",
+      "aBackDoorUnreachableFromOneSideProducesNoEntryForThatSide()",
+      "tAndCtEntriesAtASharedOpeningGetDifferentHoldPositions()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.GameplanPhaseExecutorUtilityReadinessTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "aPreviousThrowAtTheSameTickCannotSatisfyANewRequest()",
+      "timeCannotInventAThrowAndAirborneSmokeSurvivesThrowerDeath()",
+      "readinessFreezesOnDeath()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.replay.ReplayRoundTripTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "aPersistedAndReloadedReplayReproducesTheIdenticalEventHash(Path)"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.RoundTickOwnershipTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "runningEngineTicksExactlyOncePerExternalCallWithNoDoubleTicking()",
+      "liveRunAndJournalReplayProduceTheSameEventHash()",
+      "driverFactoryReceivesTheAssemblyAndEngineBeforeTheRoundStarts()",
+      "engineDrivesTheRoundToCompletionAndBecomesFinished()",
+      "advanceOneTickIsForbiddenWhileAwaitingRoundDecisions()",
+      "advanceOneTickIsANoOpOnceAnAlreadyFinishedRoundAwareEngine()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.SpatialDiscoveryTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "preservesCommitmentAndCriticalIdsFirst()",
+      "discoveryReturnsReachableSiteMembersOrderedByDistance()",
+      "inspectsAtMost128EntriesAndReturnsAtMost32Candidates()",
+      "exhaustingInspectedBudgetOnIllegalSupportAnchorsYieldsShortlistEmptyFallback()",
+      "unreachableObjectiveYieldsExplicitFallbackReason()",
+      "rejectsQueryRequestingMoreMandatoryIdsThanCapacity()",
+      "exactExhaustiveScanAgreesWithDiscoveryOnFullyReachableSite()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.MolotovInRoundSimulatorTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "fireCanKillAndEmitsFireKill()",
+      "throwingAMolotovDoesNotDisturbEventHashDeterminism()",
+      "standingInFireTakesRampedDamageEachTick()",
+      "throwingAndBurningConsumesNoRngDraws()",
+      "aPlayerOutOfRangeTakesNoFireDamage()",
+      "ignitionEmitsUtilityActiveExactlyOnce()",
+      "throwMolotovEmitsUtilityThrownImmediately()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.RegulationLifecycleEngineTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "tiedOvertimeBlockStartsAFreshBlockWithoutAnExtraSideSwap()",
+      "regulationEndsEarlyOnceATeamClinchesAndScoreSurvivesTheHalftimeSwap()",
+      "perpetuallyTiedOvertimeAbortsExplicitlyInsteadOfFabricatingAWinner()",
+      "regulationTieEntersOvertimeAndSideConditionedTendencyNeverCrossesTeams()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.SpatialEvaluatorTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "aTeammateAnchorProducesATradeableNonStackedSecondPosition()",
+      "scoringIsDeterministicAndStablyOrdered()",
+      "fullyReservedZoneStaysReachableAndDisconnectedIslandsAreNeverCandidates()",
+      "routeBudgetRefusesTheFifthQuery()",
+      "holdPrefersACoveredCellWatchingTheThreatApproachOverTheNearestEdgeAndExposedCells()",
+      "discoveryStaysWithinTheDeclaredBoundsAndRetainsCommitmentAndCriticalTargets()",
+      "fallbackWeighsTravelAndEscapeOverTheBestStaticHold()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.RoundTelemetryTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "damageEventsAccountForExactlyTheHealthRemoved()",
+      "ongoingFightsPersistWoundsAndAttributeDamageBeforeLaterKills()",
+      "emitsCompletedPlantWithPlayerAndSite()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.ComposureTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "consistencyChangesInterceptAndComposureChangesOnlySlope()",
+      "composureValidationAndLegacyDefaultsAreExplicit()",
+      "zeroPressureIsBitIdenticalAcrossComposureAndNeutralMatchesLegacyFormula()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.RoleCatalogLoaderTest",
+    "tests": 27,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "loadsTheRealCatalogsAWPerRole()",
+      "loadsAnInjectZoneCandidateOnlyRoleWithoutError()",
+      "clearWasRemovedAndIsNoLongerInTheCatalog()",
+      "loadsTheRealCatalogsLurkerRole()",
+      "loadsTheRealCatalogsAnchorRoleWithItsForbidRuleConditionallyGated()",
+      "loadsTheRealCatalogsEntryRole()",
+      "rejectsUnknownTopLevelField()",
+      "rejectsUnknownRuleType()",
+      "rejectsUnknownCondition()",
+      "loadsAConditionalRuleWithAlreadyEngaged()",
+      "loadsTheRealCatalogsRotationRole()",
+      "rejectsNonBooleanInvert()",
+      "loadsAConditionallyGatedPreferBelievedEnemyZoneRule()",
+      "rejectsUnknownAxis()",
+      "rejectsNonBooleanNegate()",
+      "loadsAPreferZoneOnlyRoleWithoutError()",
+      "unknownRoleThrows()",
+      "loadsAConditionalRuleWithTeammatesNearby()",
+      "loadsTheRealCatalogsSupportRole()",
+      "loadsTheRealCatalogsMapControlRoleWithInjection()",
+      "rejectsUnsupportedSchemaVersion()",
+      "loadsAForbidOnlyRoleWithoutError()",
+      "rejectsUnknownFieldInsideAnInjectZoneCandidateRule()",
+      "rejectsUnknownAction()",
+      "rejectsUnknownFieldInsideAnIfObject()",
+      "loadsAPreferActionOnlyRoleWithoutError()",
+      "rejectsUnknownFieldInsideARule()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.ConsiderationsTest",
+    "tests": 15,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "teamBalancePrefersTheLessCommittedSite()",
+      "fuseUrgencyIsZeroWithNoBombPlanted()",
+      "distanceConfidenceFavorsTheCloserZoneAndIsNeutralOtherwise()",
+      "healthConfidenceFallsAsHealthDrops()",
+      "pressureIsZeroWithANumericAdvantage()",
+      "beliefMatchReadsTheStrongestMatchingBeliefAndOnlyThatZone()",
+      "fuseUrgencyRisesAsTheFuseRunsLow()",
+      "teammatesCoveringRisesWithMoreTeammatesAtTheSite()",
+      "pressureRisesWhenOutnumbered()",
+      "threatAbsenceDropsWhenABeliefPlacesAnEnemyRightHere()",
+      "informationUrgencyIsHighWithNoBeliefsAndDropsOnceAccountedFor()",
+      "pressureIsZeroAtEvenNumbers()",
+      "teamCommitmentRisesWithMoreNearbyTeammates()",
+      "repositionBoredomIsAFixedNeutralScore()",
+      "healthUrgencyIsTheInverseOfHealthConfidence()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.UtilityEvidenceTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "absentStaleAndWrongZoneUtilityNeverProvesAnEmptySite()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.igl.SiteCommitmentTrackerTest",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "fullAdaptabilityJumpsStraightToTheLatestObservation()",
+      "zeroAdaptabilityNeverMovesTheEstimateButStillAdvancesHistory()",
+      "rejectsOutOfRangeAdaptability()",
+      "rejectsANonSiteZone()",
+      "rejectsInvalidTendencyConstruction()",
+      "gapsBetweenObservedRoundsCarryNoInformation()",
+      "higherAdaptabilityRecoversFasterAfterARealChange()",
+      "rejectsARoundIndexThatDoesNotStrictlyIncrease()",
+      "initialTendencyStartsAtNeutralPriorWithNoHistory()",
+      "opportunitiesCapsAtTheEvidenceWindow()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.SpatialObjectivesTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "unknownZoneThrows()",
+      "firstReachableReturnsMinusOneWhenObjectiveUnreachableFromComponent()",
+      "contentHashChangesWhenDerivedZoneCoordinateChanges()",
+      "distanceCellsIsInfiniteAcrossDisconnectedComponents()",
+      "firstReachableGivesAStableComponentAwareFallback()",
+      "distanceCellsMatchesStraightCorridorDistance()",
+      "effectiveZonesIncludeBothAuthoredAndDerivedZones()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.ContactPointComputerTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "blockedLineOfSightProducesNoContactPoint()",
+      "visibleStagingPointsProduceAContactPointAtTheLaterArrival()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.perception.BeliefStateTest",
+    "tests": 20,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "hasNoBeliefAboutAnEnemyUntilOneIsRecorded()",
+      "stillUnaccountedNeverGoesNegative()",
+      "aFreshBeliefIsIndependentPerEnemy()",
+      "decayedConfidenceHalvesAfterOneHalfLife()",
+      "allBeliefsIsDefensivelyCopied()",
+      "aFreshFullConfidenceBeliefRemovesNearlyOneFromThePool()",
+      "expectationApproachesTheFloorAsABeliefGrowsOldEnough()",
+      "lowerConfidenceProducesLowerExpectationThanFullConfidence()",
+      "expectationIsTheFloorWithNoBeliefAtAll()",
+      "aWeakOrStaleBeliefOnlyPartiallyAccountsForAnEnemy()",
+      "allBeliefsReturnsEveryTrackedLiveBeliefInInsertionOrderExcludingConfirmedDeaths()",
+      "decayedConfidenceRejectsNullBelief()",
+      "rejectsNullArguments()",
+      "higherGameSenseDecaysFaster()",
+      "confirmedDeathCannotBeResurrectedByAReport()",
+      "stillUnaccountedIsTheFullRosterWithNoBeliefsAtAll()",
+      "expectationScalesWithConfidenceWhileFresh()",
+      "updateReplacesTheOldBeliefOutright()",
+      "expectationIsTheFloorWhenTheBeliefIsForADifferentZone()",
+      "decayedConfidenceIsUnchangedBeforeAnyTimeHasElapsed()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.SeriesEngineTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "bo3StopsAfterTwoMapWinsWithoutPlayingTheThirdSelectedMap()",
+      "bo5KeepsTheRemainingDeciderAfterTheFourthPick()",
+      "explicitOverrideIsJournaledSeparatelyFromAnAcceptedRecommendation()",
+      "freshEconomyAndTendencyOpenEachNewMap()",
+      "seriesRejectsAPoolSmallerThanVetoPoolSize()",
+      "bo1PlaysExactlyOneMapAfterSixBans()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.OwnSurvivorCountTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "atLeastComparesCorrectly()",
+      "rejectsNegativeThreshold()",
+      "atMostComparesCorrectly()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.BuyPlannerEngineTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "recommendationsAreCachedOncePerBarrierAndCoverBothTeams()",
+      "acceptedRecommendationRealEquipsPlayersWithNoInventedUtility()",
+      "explicitOverrideIsJournaledSeparatelyFromAnAcceptedRecommendation()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.DenseContactFieldComputerTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "aCandidatePairedWithItselfProducesAContactPoint()",
+      "aLineOfSightBlockedPairIsExcluded()",
+      "onlyEveryThirdCellIsUsedAsACandidateAndOutputIsSortedDeterministically()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.Map1To7SpatialAtlasTest",
+    "tests": 19,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "allSevenMapsFitWellWithinThe32MiBActiveBudget()",
+      "[1] Map1",
+      "[2] Map2",
+      "[3] Map3",
+      "[4] Map4",
+      "[5] Map5",
+      "[6] Map6",
+      "[7] Map7",
+      "[1] Map1",
+      "[2] Map2",
+      "[3] Map3",
+      "[4] Map4",
+      "[5] Map5",
+      "[6] Map6",
+      "[7] Map7",
+      "allSevenMapsGenerateWellWithinThe120SecondBudget()",
+      "[1] Map1",
+      "[2] Map4",
+      "[3] Map7"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.GridMapTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "zoneNeighborsFindsZonesSharingAnEdge()",
+      "zoneNeighborsRejectsNullZoneId()",
+      "rejectsNullZoneId()",
+      "walkableCellsInZoneExcludesUnwalkableCellsInThatZone()",
+      "walkableCellsInZoneIsEmptyForAZoneNotOnTheMap()",
+      "zoneNeighborsIsEmptyForAZoneNotOnTheMapOrWithNoBorder()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.VetoPlannerTest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "pickChoosesTheMostPreferredRemainingMap()",
+      "banRemovesTheLeastPreferredRemainingMap()",
+      "emptyPreferenceFallsBackToStableMapIdOrderEntirely()",
+      "remainingActionIsNotAPlannedRecommendation()",
+      "emptyRemainingPoolIsRejected()",
+      "unrankedMapsSortLastByStableMapIdOrder()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.BombStateIsTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "matchesExactStateOnly()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.FlashInRoundSimulatorTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "throwFlashDoesNotBlindAVictimBehindAWall()",
+      "throwingAFlashDoesNotDisturbEventHashDeterminism()",
+      "throwingAFlashConsumesNoRngDraws()",
+      "aFullyBlindPlayerCannotSeeAnyoneEvenWithClearLosAndFov()",
+      "detonationBehindAWallDoesNotBlindTheVictimOnTheOtherSide()",
+      "throwFlashEmitsUtilityThrownImmediately()",
+      "throwFlashBlindsAVictimWhoHadItInView()",
+      "detonationEmitsPlayerBlindedOnlyForTheExposedVictim()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.RepeatedRoundEngineTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "safetyLimitAbortsWithoutFabricatingWinner()",
+      "learnsOnlyActualPlantsOncePerCompletedRound()",
+      "elapsedPredicatesAndEvidenceUseDifferentClocks()",
+      "aLaterRoundWithoutPlantCannotReobserveTheFirstRoundsPlant()",
+      "journalReexecutionAndBulkAdvancePreserveEvents()",
+      "twoRealRoundsShareOwnerButResetActorsAndPhaseClocks()",
+      "reversedArrivalAndRejectedStaleInputsLeaveSameRunAndRng()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.LineOfSightTest",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "incrementalRaycastMatchesTheMaterializedLineIncludingBlockerCallOrder()",
+      "bresenhamLineIsExactForHorizontalVerticalAndDiagonalCases()",
+      "arena01BlocksLineOfSightAcrossTheRampMidWallDivider()",
+      "bresenhamLineStartsAndEndsAtExactlyFromAndTo()",
+      "wallDirectlyOnTheLineBlocksVisibility()",
+      "dynamicOccluderBlocksVisibilityEvenWithNoStaticGeometryInTheWay()",
+      "cornerCuttingBlocksDiagonalSightThroughTwoWalls()",
+      "endpointsDoNotBlockTheirOwnVisibilityEvenWhenTheyAreCover()",
+      "staticSightBlockerDelegatesToCellBlocksSight()",
+      "clearLineIsVisible()",
+      "arena01HasClearLineOfSightWithinAnOpenLane()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.ForbidElsewhereRuleTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "highAggressionHighDisciplineMostlyObeysButNotAlways()",
+      "noAggressionMeansAlwaysCompliant()",
+      "highAggressionLowDisciplineDisobeysMostOfTheTime()",
+      "higherDisciplineDisobeysLessOftenThanLowerDisciplineForTheSamePlayer()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.combat.TradeTest",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "postFightKillerExpectationAtMaxGameSenseIsFloorPlusBonus()",
+      "emptyTraderListLeavesTheKillerUntouched()",
+      "aStrongerKillerSurvivesMoreOftenThanAnEvenlyMatchedOne()",
+      "tooFarIsIneligibleRegardlessOfLos()",
+      "nearbyWithClearLosIsEligible()",
+      "withHealthPreservesFlashPenalty()",
+      "blockedLosIsIneligibleEvenWithinRange()",
+      "withExpectationPreservesFlashPenalty()",
+      "postFightKillerExpectationNeverReachesTheTradersFullOne()",
+      "postFightKillerExpectationAtZeroGameSenseIsExactlyTheFloor()",
+      "overwhelminglyStrongerTraderKillsTheKiller()",
+      "chainingAgainstTwoTradersKillsTheKillerMoreOftenThanASingleTraderWould()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.TemplateInstantiatorDefaultTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "mergesEveryEligibleFollowUpAndPrefixesItsPhaseIds()",
+      "dropsGathersDanglingTransitionsForIneligibleFollowUps()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.RoundDecisionViewTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsNullSide()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.combat.CombatantTest",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "flashPenaltyAboveOneThrows()",
+      "canonicalConstructorCarriesAnExplicitDesignatedIglFlag()",
+      "canonicalConstructorCarriesAnExplicitFlashPenalty()",
+      "sevenArgConvenienceConstructorDefaultsToNoFlashPenalty()",
+      "expectationAboveOneThrows()",
+      "sixArgConvenienceConstructorDefaultsToNotDesignatedIgl()",
+      "expectationBelowZeroThrows()",
+      "negativeDistanceThrows()",
+      "sevenArgConvenienceConstructorDefaultsToNotDesignatedIgl()",
+      "flashPenaltyBelowZeroThrows()",
+      "nullAttributesThrows()",
+      "sixArgConvenienceConstructorDefaultsToNoFlashPenalty()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.ai.TacticalAiTest",
+    "tests": 26,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "zoneDestinationsSeparateTeammatesWithoutChangingTheirAssignedZone()",
+      "unreachableFreeZoneCellsDoNotBlockTheOccupiedReachableEntrance()",
+      "fullyOccupiedZoneStillAllowsAnApproach()",
+      "aPlayerWhoDiesWithUnusedUtilityCausesNoCrash()",
+      "tradeWinsWithAFreshDeathInfoBelief()",
+      "rotateRelabelsOnlyWhenTheWinningSiteActuallyChanges()",
+      "holdReachesAndSettlesAtASite()",
+      "defuseWinsWhenTheSiteReadsClearButLosesWhenAThreatBeliefExists()",
+      "plantingPreparationStagesUntilAReceivedSiteCallReleasesIt()",
+      "fallbackWinsWhenCriticallyHurt()",
+      "independenceBiasesTradeVsPushOnTheFirstDecision()",
+      "anEvenMatchupNeverThrowsSmokeJustForPressure()",
+      "utilityIsNeverThrownTwiceInOneRound()",
+      "pushPrefersTheLessCommittedSiteOverASimpleDefaultAssignment()",
+      "groupingAloneDoesNotJustifyAnImmediateFlash()",
+      "plantSucceedsOnceTheCarrierReachesASite()",
+      "aKnownThreatCanJustifyAFlashBeforeReachingTheSite()",
+      "plantingPreparationFollowsTheReceivedSiteRatherThanPlantingAtANearerSite()",
+      "hiddenEnemyPositionsCannotChangeAThrowGivenTheSameKnowledge()",
+      "immobilizedPlayerIsSkippedEntirelyEvenUnderAStrongTrigger()",
+      "aLonelyOutnumberedAnchorThrowsSmokeToBuyTime()",
+      "pickupBombPrefersATeammateWithBetterCommitment()",
+      "realScoreNoiseUsesMatchImportanceWithoutAddingARandomDraw()",
+      "zeroPressureActualAiProducesIdenticalEventsAndRemainingRngAcrossComposure()",
+      "throwingDoesNotStallTheNextDecisionForThirtyTicks()",
+      "peekWinsWithNoInformationAndReturnsToTheSite()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.analysis.ControlPointComputerTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "withinOneClusterAFullTieGoesToTheLexicallySmallerZoneName()",
+      "acrossClustersTheLargerClusterWinsEvenIfDiscoveredLater()",
+      "aZoneOnThreeOfFourRoutesIsNotAControlPoint()",
+      "aZoneOnNearShortestPathIsTheControlPoint()",
+      "withinOneClusterAnEqualFractionFallsBackToMoreCellsEvenIfDiscoveredLater()",
+      "acrossClustersAnExactSizeTieGoesToTheFirstDiscoveredCluster()",
+      "aRouteThatDoesNotExistCannotBeSatisfiedSoThereIsNoControlPoint()",
+      "aHubOnEveryRouteIsTheControlPoint()",
+      "withinOneClusterTheHigherQualifyingFractionBeatsMoreRawCells()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.RoundStateTest",
+    "tests": 15,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "allCtDeadBeforePlantTWinsByElimination()",
+      "reportDeathCancelsDefuseWithoutDroppingThePlantedBombWhenDefuserDies()",
+      "bombExplodesWhenFuseRunsOutTWins()",
+      "plantFailsForCtSide()",
+      "defuseFailsForTSide()",
+      "reportDeathDropsBombWhenCarrierDies()",
+      "applyDamageReducesHealthWithoutKillingIfSurvivable()",
+      "bombDefusedByCtWinsForCt()",
+      "allTDeadBeforePlantCtWinsByElimination()",
+      "timeExpiresWithNoBombPlantedCtWins()",
+      "plantFailsWhenNotOnBombSite()",
+      "defuseFailsWhenNotAtTheBomb()",
+      "reportDeathCancelsPlantAndDropsBombWhenPlanterDies()",
+      "deadPlayerCannotPlant()",
+      "applyDamageKillsAndDropsTheBombAtZeroHealthJustLikeReportDeath()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.PlaceholderAiTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "deadPlayerIsSkippedAndNeverMoves()",
+      "facingDefaultsToZeroAndUpdatesOnlyWhenMoving()",
+      "commandsCycleGoAGoBHoldInRosterOrderDeterministically()",
+      "holdPlayerNeverMoves()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.GameplanPlanTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsMoreThanMaxPhases()",
+      "acceptsAValidSinglePhasePlan()",
+      "rejectsAPhaseWhoseDefinitionSideDoesNotMatch()",
+      "acceptsAValidMultiPhasePlanWithATransition()",
+      "rejectsUnknownStartPhaseId()",
+      "phasesMayCycleBackToAnEarlierPhase()",
+      "rejectsAPhaseWhoseDefinitionMapDoesNotMatch()",
+      "rejectsDuplicatePhaseIds()",
+      "rejectsATransitionToAnUnknownPhase()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.SightConeTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "handlesWrappedFacingAndDownwardMapY()",
+      "includesEdgesButRejectsSidesAndRear()",
+      "distinguishesTargetsWithinTheSameCell()",
+      "rejectsInvalidAnglesAndPositions()",
+      "composesWithStaticAndDynamicOcclusion()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.EstimatedResistanceAtMostTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "neverLowFromSilenceAlone()",
+      "highWhenOwnConfidenceIsStrong()",
+      "rejectsEmptyAlternativeZones()",
+      "lowOnlyWithPositiveEvidenceElsewhereAndWeakOwnConfidence()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.map.PathfinderTest",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "anActiveMolotovFireIsARealPathHazard()",
+      "rejectsNegativeOrNaNHazardCostsButKeepsInfinityAsImpassable()",
+      "pathDetoursAroundCornerCutWall()",
+      "arena01HasAWalkablePathFromTSpawnToASite()",
+      "noPathWhenGoalIsFullyWalledOff()",
+      "cornerCuttingPreventsDiagonalThroughTwoWalls()",
+      "unwalkableStartReturnsEmpty()",
+      "straightDiagonalPathInOpenGrid()",
+      "startEqualsGoalReturnsSingleCellPath()",
+      "detoursAroundAHighCostHazardCell()",
+      "unwalkableGoalReturnsEmpty()",
+      "withNoHazardsMatchesThePlainOverload()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.utility.SmokeCloudTest",
+    "tests": 15,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsNegativeFlightTicks()",
+      "thrownAtComputesFlightTimeFromDistanceAndStillBlocksOnceLanded()",
+      "rejectsNegativeBloomTicks()",
+      "justActivatedIsTrueOnlyOnTheExactTickItBecomesActive()",
+      "stopsBlockingOnceTheActiveWindowExpires()",
+      "rejectsNonPositiveRadius()",
+      "doesNotBlockCellOutsideRadiusEvenWhileActive()",
+      "doesNotBlockWhileStillFlying()",
+      "justActivatedIsFalseWhileStillFlyingOrBlooming()",
+      "blocksCellWithinRadiusOnceActive()",
+      "rejectsNegativeActiveTicks()",
+      "thrownAtAThrowersOwnFeetStillTakesAtLeastOneFlightTick()",
+      "doesNotBlockWhileBlooming()",
+      "stillBlocksOnTheLastActiveTick()",
+      "blocksCenterCellOnceFullyBloomed()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.GameplanChoiceTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsNullZoneObjectives()",
+      "copiesZoneObjectivesDefensively()",
+      "acceptsAnEmptyMap()",
+      "rejectsNullKeyOrValueInZoneObjectives()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.core.StandardRoundTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "assemblesTenPlayersFiveASideWithTheFirstTCarryingTheBomb()",
+      "assembledRoundRunsRealTicksThroughTheAttachedDriverAndSimulator()",
+      "rejectsNullSetup()"
+    ]
+  },
+  {
+    "module": "engine",
+    "class": "io.github.unofficialret3.cssim.engine.tactics.Map1To7TemplateInstantiationTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "tDefaultMergesCleanlyOnEveryMap()",
+      "[1] Map1",
+      "[2] Map2",
+      "[3] Map3",
+      "[4] Map4",
+      "[5] Map5",
+      "[6] Map6",
+      "[7] Map7"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.SpatialDiagnosticsTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "toggledRepeatedSnapshotAndTextReadsPreserveWholeMatchAndRng()",
+      "everyTickDiagnosticReadsPreserveAFrozenActiveMapBo1()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.SpatialAcceptanceTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "eachBo1SelectsItsNamedActiveMap()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.InputsAndCliTest",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsMissingOrMalformedRosterSkills()",
+      "parseRosterReadsIglNameAndProfile()",
+      "parseRosterDefaultsIglNameAndProfileWhenAbsent()",
+      "rejectsUnknownIglName()",
+      "writesAllReportsAndHandlesCliErrors(Path)",
+      "parseRosterDefaultsLeadershipToFiftyWhenAbsent()",
+      "parseRosterReadsExplicitLeadership()",
+      "composureRosterSchemaIsExplicitAndLegacyDefaultsToNeutral()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.MatchInputsTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "loaderRejectsDisconnectedRequiredSites()",
+      "bundledPoolIsExplicitlyDiagnosticAndContainsWorkingTactics()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.EncounterAuditTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsExistingOutputAndInvalidSeedsBeforeWriting(Path)",
+      "observationsAreDeterministicAndDoNotChangeTheSimulation(Path)"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.Gate4SpatialCaptureTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "cliCapturesForcedActiveBo1(Path)",
+      "captureLeavesEventsAndReplayIdenticalToUnobservedActiveSeries()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.SequenceRunnerTest",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rejectsAnObservedSideOtherThanT()",
+      "rejectsRoundCountBelowOne()",
+      "tendencyOnlyChangesOnRoundsWithAnObservedSite()",
+      "realAccumulatedLearningProducesARealPositiveScoreForTheRealLeaningFixture()",
+      "rejectsAMismatchedMap()",
+      "rejectsAnObservingSideWithNoDesignatedIgl()",
+      "overlappingSeedRangesReplayIdenticalRoundsAndDoubleCountTheSameObservation()",
+      "runsTheRequestedNumberOfRoundsInOrder()",
+      "resumingASequenceContinuesRoundIndexingWithoutThrowing()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.MatchCliTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "installedModeRunsAndReplaysTheSameFullSeries(Path)",
+      "forceMapOverridesTheEmptyPreferenceVetoTieBreak(Path)",
+      "invalidMatchOptionsDoNotFallThroughToRoundMode(Path)"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.CalibrationInputsTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "validatesRoleInputsAndLoadsEightSkills()",
+      "fingerprintsCanonicalWeightContent()",
+      "disciplineRequiresAndReachesTheRoleMechanic()",
+      "preservesAllOtherAttributesAndRoleInputs()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.SkillTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "allOtherSweepsPreserveComposure()",
+      "leadershipReplacesOnlyLeadership()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.PostPlantReactionAcceptanceTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "ctsOnTheSiteAtPlantReactWithin45TicksAndDefusesOutnumberExplosions()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.FacingKillBearingAcceptanceTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "recordsVictimFacingAgainstKillerBearingOnActiveMaps()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.ScenarioTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "toRoundSetupCarriesDispositionsRolesWeaponAndWeightsThrough()",
+      "toRoundSetupOmitsRoleAssignmentsForBlankRoles()",
+      "toRoundSetupOrdersPlayersOneThroughTenAscending()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.MatchInputsSpatialAtlasTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "corruptedPackagedArtifactFailsPoolLoadInsteadOfSilentlyReconstructing(Path)",
+      "loadingARealPoolResolvesAndCachesEachMapsPackagedSpatialAtlas(Path)"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.ControlMapTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "bundledControlMapIsAcceptedByScenarioValidation()",
+      "tenRoundsCompleteCleanlyOnTheControlMap()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.PreJIntegrationTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "utilityWaitRequiresARealDeadlineFallbackInTheContentCodec()",
+      "configuredParallelRoundsMatchSerialAndChangedWeightsInvalidateReplay()",
+      "recommendationsAndOverridesSurviveDiskCodecReplayAndSubmissionOrder()",
+      "designationRecommendationsAndPhasesReachTheProductionEngine()",
+      "unknownEvidenceZonesAreRejectedBeforeAnyRoundStarts()",
+      "automaticBatchAcceptanceMatchesEngine()",
+      "unknownChoiceIsAtomicAndPlanContentChangesFingerprint()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.MatchSessionTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "overridesAndPrefixResumeReplayAtAnyPace()",
+      "allPacingModesAndResetHaveIdenticalEventsAndJournals()",
+      "humanBarriersStopEverySpeedAndInvalidBuyIsAtomic()",
+      "truncatedCompleteReplayAndExtraJournalsAreRejected()",
+      "seriesExportIncludesActualEncountersAndReconciledBalance(Path)"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.FacingBackTurnDiagnosticsTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "splitsBackTurnKillsByRouteDirectionAndChecksExactAxisFacings()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.EventExportTest",
+    "tests": 13,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "anUnfinishedRoundCannotBeExported(Path)",
+      "writesEveryTableWithItsHeaderAndOneRowPerRoundAndPlayerRound(Path)",
+      "unmodelledColumnsStayEmptyAndModelledFalsehoodsStayFalse(Path)",
+      "preservesCrossTableOrderAndDefuseTime(Path)",
+      "unsupportedFireRejectsTheRoundBeforeWritingFacts(Path)",
+      "exportingDoesNotChangeTheReportTheParallelBatchProduces(Path)",
+      "damagePrecisionDoesNotRoundAnAssistIntoExistence(Path)",
+      "utilityExportsRawFactsInOriginalEventOrder(Path)",
+      "exportRejectsCombinationsThatWouldCollideRoundIds()",
+      "invalidInputsDoNotTruncateExistingExport(Path)",
+      "reportCannotOverwriteNeutralTables(Path)",
+      "killRowsMatchTheReportsKillCounts(Path)",
+      "shotsTableIsHeaderOnlyBecauseTheEngineEmitsNoShotEvents(Path)"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.RoundLogFormatterTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "formatsTickAsIndexAndSeconds()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.MatchAcceptanceTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "postBuyLoadoutEvidenceCoversEveryPlayedRoundWithoutChangingEvents(Path)",
+      "rejectedInputsAndReversedArrivalPreserveWholeSeriesAndRng()",
+      "activeBo1CanForceOneDeclaredMap(Path)",
+      "zeroRoundSafetyAbortStillExportsHonestEvidence(Path)"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.MatchInputsTemplatesPoolTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "aPoolEntryWithTacticsSourceTemplatesLoadsAndValidates(Path)",
+      "tacticsSourceAndExplicitTacticsTogetherIsRejected(Path)"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.MatchStatisticsTest",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "aTeammatesRevengeKillWithinTheWindowMarksTheEarlierDeathTraded()",
+      "assistBelowThresholdDoesNotCount()",
+      "enemyKillsDeathsAndFriendlyFireAreCountedSeparately()",
+      "aRevengeKillOutsideTheWindowDoesNotCountAsATrade()",
+      "ratingMatchesTheHandComputedFormulaFromTheFrozenRules()",
+      "aLostClutchAttemptIsNotAWin()",
+      "loneSurvivorAgainstLivingOpponentsRegistersAClutchAttemptAndWin()",
+      "fireDamageIsTrackedSeparatelyFromFirearmDamageAndExcludedFromAdr()",
+      "multiKillHistogramCountsEnemyKillsOnlyInOneRound()",
+      "economyReductionSeparatesSpendFromAwardsAndKeepsTheLastBalance()",
+      "assistRequiresTheDamageThresholdFromADifferentTeammate()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.ComparisonTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "cliExportsPairedCsv(Path)",
+      "teamLabelsDoNotChangeSideTactics()",
+      "identicalVariantsAndSchedulingPreservePairs()",
+      "countsGainsAndLossesAndRejectsMisalignment()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.RouteExposureAcceptanceTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "activeMapRoutesHonourThePolicyContractAndReduceExposureAgainstTheirDirectCounterfactual()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.StatisticsTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "handlesNoKillsAndUsesCompletedPlantEvents()",
+      "wilsonBoundsRemainUsefulAtZeroAndAllWins()",
+      "mapsTeamIdentityWhenSidesAreSwapped()",
+      "computesDamageAssistsKastAndOpeningFromEvents()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.ScenarioGameplanRecommendationTest",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "toRoundSetupWithRngDesignatesTeamBCorrectlyOnCtSide()",
+      "toRoundSetupWithRngDoesNothingWhenNoIglIsDesignated()",
+      "toRoundSetupWithoutRngIsUnaffectedByDesignationOrCandidatePlans()",
+      "toRoundSetupWithRngAppliesTheEvaluatorsRecommendation()",
+      "varyingPreservesIglNameAndProfile()"
+    ]
+  },
+  {
+    "module": "batch",
+    "class": "io.github.unofficialret3.cssim.batch.BatchRunnerTest",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "supportsFractionalSweeps()",
+      "serialAndParallelAreIdenticalForTenRounds()",
+      "sweepChangesOnlyOneSkillAndReusesSeeds()",
+      "rejectsInvalidBatchAndSweepRequests()"
+    ]
+  },
+  {
+    "module": "tools",
+    "class": "io.github.unofficialret3.cssim.tools.mapeditor.AnalysisOverlayLayoutTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "entryOutlinesCarryASiteAndIndexForConsistentColoring()",
+      "eligibilityRowsPassThroughUnchanged()",
+      "heatCellsCoverEveryFiniteTravelTimeCellNormalizedToUnitRange()"
+    ]
+  },
+  {
+    "module": "tools",
+    "class": "io.github.unofficialret3.cssim.tools.mapeditor.MapDocumentTest",
+    "tests": 14,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "paintCellRejectsAnUnknownSymbol()",
+      "resizeIsOneUndoStep()",
+      "undoWithNothingToRevertReturnsFalse()",
+      "addZoneTypeAndRemoveZoneTypeFollowTheSameRules()",
+      "paintCellRejectsOutOfBoundsCoordinates()",
+      "addCellTypeAssignsAnUnusedSymbolAndItBecomesPaintable()",
+      "removeCellTypeSucceedsOnceUnused()",
+      "undoRevertsAStrokeAndRedoReappliesIt()",
+      "resizeKeepsExistingContentAnchoredTopLeftAndFillsNewArea()",
+      "newDocumentIsAllOpenAndUnzonedWithTheB1DefaultPalette()",
+      "newPaintAfterUndoClearsTheRedoStack()",
+      "removeCellTypeRejectsATypeStillPaintedOnTheGrid()",
+      "fillCellRectClampsToTheGridAndPaintsEveryCellInside()",
+      "paintCellChangesOneCharacter()"
+    ]
+  },
+  {
+    "module": "tools",
+    "class": "io.github.unofficialret3.cssim.tools.mapeditor.RegenerateAnalysisCliTest",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "regeneratesAStampedAnalysisFileForEveryMapJsonInTheDirectory(Path)"
+    ]
+  },
+  {
+    "module": "tools",
+    "class": "io.github.unofficialret3.cssim.tools.mapeditor.MapDocumentIoTest",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "toJsonOutputAlwaysLoadsThroughTheRealGridMapLoader()",
+      "parseRejectsAnUnknownLegendCharacterOnTheGrid()",
+      "saveThenLoadRoundTripsThroughARealFile(Path)",
+      "parseThenToJsonRoundTripsAFreshDocumentByteForByte()",
+      "loadOfAMissingFileThrowsUncheckedIOException()",
+      "parseRejectsAMismatchedRowLength()",
+      "realArena01FileRoundTripsThroughTheEditorUnchanged()"
+    ]
+  },
+  {
+    "module": "viewer",
+    "class": "io.github.unofficialret3.cssim.viewer.LiveRoundTest",
+    "tests": 18,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "beliefsArePopulatedDuringARealRoundAndZoneCentersAreOnTheMap()",
+      "nextSessionTendencyIsEmptyWhenCtHasNoDesignatedIgl()",
+      "resumeCanOverrideWithADifferentCandidateThanTheRecommendation()",
+      "configuredSuggestionsAndPhaseGraphsMatchBatchWhenAccepted()",
+      "nonLabRoundWithADesignatedIglAndCandidatesExposesAPendingRecommendation()",
+      "liveRoundsMatchBatchWithNonDefaultDispositionsRolesAndWeights()",
+      "nextSessionTendencyIsEmptyForALabSession()",
+      "labRoundNeverHasAPendingRoundStartDecision()",
+      "resumeWithTheRecommendedChoiceReachesAPlayableRound()",
+      "existingConstructorOverloadsStillProduceASessionWithNoCarriedTendency()",
+      "combatLabsDemonstrateWoundedEscapeAndHelpingALivingTeammate()",
+      "nonLabRoundWithNoDesignatedIglHasNoPendingRoundStartDecision()",
+      "nextSessionTendencyStartsFreshAndFoldsARealObservation()",
+      "nextSessionTendencyLeavesTheTendencyUnchangedWhenTheRoundProducedNoObservation()",
+      "aSessionCarriedTendencyReachesARealRecommendationWithANonzeroTacticalValue()",
+      "liveRoundReachesEngineFinishedNotJustRoundOver()",
+      "chainingTwoLiveRoundsWithACarriedTendencyNeverThrows()",
+      "liveRoundsMatchBatchAndKeepCompleteRosters()"
+    ]
+  },
+  {
+    "module": "viewer",
+    "class": "io.github.unofficialret3.cssim.viewer.ArenaDemoTest",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "tenPlayersKeepMovingDeterministicallyOnWalkableCells()",
+      "visibilityTracksEngineRaycastsAsPlayersMove()",
+      "gazeAndFieldOfViewAreIndependentOfMovement()"
+    ]
+  },
+  {
+    "module": "viewer",
+    "class": "io.github.unofficialret3.cssim.viewer.MatchAppSpatialOverlayTest",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "methods": [
+      "rendersHonestlyBeforeAndDuringARoundWithoutThrowing()",
+      "togglingTheOverlayOnDoesNotChangeReplayOrRng()"
+    ]
+  }
+]

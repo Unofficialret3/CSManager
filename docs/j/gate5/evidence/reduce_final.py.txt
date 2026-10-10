@@ -1,0 +1,42 @@
+"""Read-only final acceptance comparisons; refuse missing/failed evidence."""
+from pathlib import Path
+import json,hashlib,re,statistics as st
+out=Path('generated/gate5-20261010')
+assert 'GATE5_LOCAL_EVIDENCE_COMPLETE' in (out/'final-orchestration.log').read_text()
+pins=json.loads((out/'final-source-content.json').read_text())['sha256']
+assert all(hashlib.sha256(Path(p).read_bytes()).hexdigest()==h for p,h in pins.items())
+baseCpu=[239.8,247.2,204.4,233.7,189.6,183.9,181.1,226.9]
+baseWall=[231.3,242.5,201.8,227.3,188.3,183.7,180.7,226.6]
+rows=[];footprints=[];rss=[];cold=[]
+for i in range(1,4):
+    directory=out/('isolated-cost-'+str(i));rows+=json.loads((directory/'measurements.json').read_text());cold.append(json.loads((directory/'protocol.json').read_text()))
+    text=(out/('isolated-cost-'+str(i)+'-time.log')).read_text()
+    footprints.append(int(re.search(r'(\d+)\s+peak memory footprint',text).group(1))/1048576)
+    rss.append(int(re.search(r'(\d+)\s+maximum resident set size',text).group(1))/1048576)
+assert len(rows)==72 and all(r['completed'] for r in rows)
+fixtures=[]
+for i in range(8):
+    name='Map'+str(i+1)+'-BO1' if i<7 else 'active-BO3';r=[x for x in rows if x['fixture']==name]
+    assert len(r)==9 and len({x['eventHash'] for x in r})==1
+    cpuTick=st.median(x['cpuNanos']/x['ticks']/1000 for x in r);wallTick=st.median(x['wallNanos']/x['ticks']/1000 for x in r)
+    fixtures.append({'fixture':name,'cpuSeconds':st.median(x['cpuNanos']/1e9 for x in r),'wallSeconds':st.median(x['wallNanos']/1e9 for x in r),'cpuTickRatio':cpuTick/baseCpu[i],'wallTickRatio':wallTick/baseWall[i],'rounds':r[0]['rounds'],'ticks':r[0]['ticks'],'eventHash':r[0]['eventHash']})
+assert max(f['cpuTickRatio'] for f in fixtures)<=1.35
+assert max(f['wallTickRatio'] for f in fixtures)<=1.35
+assert st.median(footprints)<=400.9
+atlas=[]
+for i in range(1,8):
+    name='Map'+str(i)+'.spatial.json';new=out/'regenerated-atlases'/name;old=Path('data/maps/analysis/spatial')/name
+    assert new.read_bytes()==old.read_bytes()
+    d=json.loads(new.read_text());atlas.append({'map':'Map'+str(i),'artifactSha256':hashlib.sha256(new.read_bytes()).hexdigest(),'schemaVersion':d['schemaVersion'],'analyzerVersion':d['analyzerVersion'],'geometryHash':d['geometryHash'],'movementModel':d['movementModel'],'losModel':d['losModel']})
+text=(out/'offline-atlas.log').read_text();activeBytes=sum(int(re.search(r' (\d+) retained bytes upper bound',l).group(1)) for l in text.splitlines() if re.search(r'/Map[1-7]\.spatial.json',l));generationMs=int(re.search(r'Total generation time: (\d+) ms',text).group(1))
+assert activeBytes<=32*1048576 and generationMs<=120000
+before=json.loads((out/'active-smoke-20/signatures.json').read_text());after=json.loads((out/'final-smoke/cohort/signatures.json').read_text());assert before==after
+manager=json.loads((out/'manager-timing.json').read_text());manager['seriesPerHour']=30/manager['wallSeconds']*3600
+managerTimes=[]
+for name,_,_,_ in manager['jobs']:
+    txt=(out/(name+'-time.log')).read_text();m=re.search(r'([\d.]+) real\s+([\d.]+) user\s+([\d.]+) sys',txt)
+    managerTimes.append({'job':name,'wallSeconds':float(m[1]),'cpuSeconds':float(m[2])+float(m[3]),'footprintMiB':int(re.search(r'(\d+)\s+peak memory footprint',txt).group(1))/1048576})
+manager['processes']=managerTimes;manager['summedProcessCpuSeconds']=sum(x['cpuSeconds'] for x in managerTimes)
+report={'localPass':True,'ownerRevisedScope':True,'crossOsDeferred':True,'obsolete10000MatchClaimRetired':True,'fixtures':fixtures,'peakFootprintMiB':footprints,'medianFootprintMiB':st.median(footprints),'footprintLimitMiB':400.9,'maxRssMiBReportedOnly':rss,'heapPoolPeakMiB':max(x['heapPoolPeakBytes'] for x in rows)/1048576,'coldLoadCpuSeconds':[x['coldLoadCpuNanos']/1e9 for x in cold],'coldLoadWallSeconds':[x['coldLoadWallNanos']/1e9 for x in cold],'activeAtlasBytes':activeBytes,'offlineGenerationMsAllMaps':generationMs,'atlases':atlas,'manager':manager,'baseline':'Historical pooled reference rounded CPU/wall tick values retained in docs/j/spatial-2-1/task-6-allocation/perf/comparison.txt; original budgets unchanged','finalProducerPinsUnchanged':True,'bo3IdentitiesUnchangedByBo5Fix':20}
+(out/'FINAL-COMPARISON.json').write_text(json.dumps(report,indent=2)+'\n')
+print(json.dumps({k:v for k,v in report.items() if k not in ['atlases','fixtures']},indent=2))

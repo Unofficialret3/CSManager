@@ -1,0 +1,33 @@
+{
+  "BO1": 20,
+  "BO3": 10,
+  "workers": 2,
+  "wallSeconds": 50.87957733400003,
+  "jobs": [
+    [
+      "manager-bo1-a",
+      1,
+      10,
+      4240020000
+    ],
+    [
+      "manager-bo1-b",
+      1,
+      10,
+      4240021000
+    ],
+    [
+      "manager-bo3-a",
+      3,
+      5,
+      4240030000
+    ],
+    [
+      "manager-bo3-b",
+      3,
+      5,
+      4240031000
+    ]
+  ],
+  "outputIncluded": true
+}

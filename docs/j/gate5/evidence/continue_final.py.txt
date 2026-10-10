@@ -1,0 +1,23 @@
+from pathlib import Path
+import subprocess,json,concurrent.futures,hashlib
+from tools.refstats.full_match import verify
+out=Path('generated/gate5-20261010')
+jobs=json.loads((out/'manager-timing.json').read_text())['jobs']
+def capture(a):
+ b=out/'manager-evidence'/a.parent.name/a.name
+ subprocess.run(['java','-Xmx768m','-cp',str(out/'classes')+':batch/build/install/batch/lib/*','io.github.unofficialret3.cssim.batch.ReplayEvidence',str(a),str(b)],check=True,stdout=subprocess.DEVNULL)
+ result=verify(b)
+ pins={}
+ for f in a.iterdir():
+  if f.is_file():
+   assert f.read_bytes()==(b/f.name).read_bytes(),str(f)
+   pins[f.name]=hashlib.sha256(f.read_bytes()).hexdigest()
+ return str(a),dict(verification=result,originalExportsSha256=pins)
+paths=[p for name,*_ in jobs for p in sorted((out/name).glob('series-*'))]
+with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool: results=dict(pool.map(capture,paths))
+assert len(results)==30
+(out/'manager-evidence-verification.json').write_text(json.dumps(results,indent=2)+'\n')
+print('All 30 timed manager exports byte-identical to independently reconciled replay evidence',flush=True)
+with (out/'offline-atlas.log').open('w') as f:
+ subprocess.run(['java','-cp','tools/build/classes/java/main:engine/build/classes/java/main','io.github.unofficialret3.cssim.tools.mapeditor.RegenerateSpatialAtlasCli','data/maps',str(out/'regenerated-atlases')],stdout=f,stderr=subprocess.STDOUT,check=True)
+print('GATE5_LOCAL_EVIDENCE_COMPLETE',flush=True)

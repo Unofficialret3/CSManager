@@ -871,30 +871,28 @@ from deterministic replay or agreement between Java and Python.
 
 **Closure disposition 2026-10-10:** The owner explicitly accepted the unchanged baseline with documented limitations. The original unchecked requirements above remain a historical record of proof not established; they are superseded for this closure by the [owner decision and evidence ledger](../../data/calibration/2026-09-29-gate4/ACCEPTANCE.md#owner-closure--2026-10-10). No claim of calibrated constants, useful support/utility or held-out candidate success is made. All three studies are complete and adverse findings retained.
 
-### 5. Finish technical acceptance on the final content (A/D/J11)
+### 5. Finish technical acceptance on the final content (A/D/J11) — CLOSED locally, owner-revised scope
 
-- [ ] Observe real Linux, Windows and macOS CI artifacts and the downstream comparison
-  job. It is configured; only local macOS has been observed so far. All three actual
-  OS results must agree; synthetic comparator tests do not substitute.
-- [ ] Run a fresh 20-series smoke on the reviewed **active** pool, followed by the
+- [x] Owner scope revision: local macOS acceptance; actual Linux/Windows CI and downstream cross-OS agreement explicitly deferred. They have not been observed.
+- [x] Run a fresh 20-series smoke on the reviewed **active** pool, followed by the
   separately declared lifecycle/performance cohort. Freeze executable/content hashes;
   require no unexplained crashes, hangs, illegal purchases or silent aborts.
-- [ ] Reconcile event/input hashes across serial, parallel independent-series, paced,
+- [x] Reconcile event/input hashes across serial, parallel independent-series, paced,
   automatic, override and replay modes; reconcile stats, score and signed economy in
   the independent Python reducer. Preserve failures and aborted results explicitly.
-- [ ] Exercise BO1/BO3/BO5, veto/side overrides, buys/tactics, survivor carry, new-map
+- [x] Exercise BO1/BO3/BO5, veto/side overrides, buys/tactics, survivor carry, new-map
   resets, halftime, OT and prefix/resume on the final content. Controlled OT fixtures
   remain necessary even when naturally occurring OT is sparse.
-- [ ] Run final Java/Python/Javadocs and actual desktop checks; explain optional skips
+- [x] Run final Java/Python/Javadocs and actual desktop checks; explain optional skips
   and legacy warnings. Record source/build/inputs, commands and exact results.
-- [ ] Re-measure D's performance claim with the full-match unit. The historical
+- [x] Re-measure D's performance claim with the full-match unit. The historical
   “10,000 rounds in under five minutes” result is not a 10,000-match benchmark. Record
   a real match benchmark or explicitly resolve the roadmap's round/match scope first.
-- [ ] `revaluatingPathfindingFacing`: include final atlas/schema/analyzer/rules identity
+- [x] `revaluatingPathfindingFacing`: include final atlas/schema/analyzer/rules identity
   in reproducibility evidence. Exercise stale/malformed/missing artifacts, deterministic
-  fallback, cold/warm caches and diagnostics enabled/disabled. Confirm cross-platform
-  choices and replay hashes with immutable shared indexes and isolated per-match state.
-- [ ] `revaluatingPathfindingFacing`: benchmark complete BO1/BO3 simulation and a declared
+  fallback, cold/warm caches and diagnostics enabled/disabled. Confirm local
+  choices and replay hashes (actual cross-platform verification owner-deferred) with immutable shared indexes and isolated per-match state.
+- [x] `revaluatingPathfindingFacing`: benchmark complete BO1/BO3 simulation and a declared
   manager-style batch workload on the target MacBook. Report cold generation/loading
   separately, warm CPU-seconds per match, wall throughput at bounded concurrency, peak
   memory/allocation and viewer tick responsiveness. Include representative long/OT cases
@@ -902,6 +900,8 @@ from deterministic replay or agreement between Java and Python.
   gate 2's declared budget, record hardware/build/workers/output mode, and resolve any
   unacceptable overhead before sign-off. Do not claim background affordability from
   cell-count arithmetic, round-only timings or advertised core count.
+
+**Closure evidence (2026-10-10):** [Final local report](gate5/REPORT.md) records actual checks, immutable producer/content identities, complete lifecycle cohorts, independent reconciliation, measured costs and unchanged spatial budgets. The obsolete 10,000-full-match target is retired by owner decision. Cross-OS verification remains deferred, and measured viewer pulse gaps remain a limitation for Gate 6 human review.
 
 ### 6. Human review and final sign-off (F/H/I/J)
 

@@ -5249,3 +5249,5 @@ neutral export and AI use retain their separate §13.5 gates.
 **Decision (project owner):** Accept local macOS technical closure, explicitly deferring real Linux/Windows/macOS CI artifact comparison because authenticated repository CI access is unavailable in this session. This is not a cross-platform pass; configured CI and its original comparison requirement remain retained for a later verification run.
 
 **Performance decision (project owner):** Retire the obsolete 10,000-full-matches / five-minute target, previously demonstrated only for single rounds. Close performance acceptance against the existing spatial CPU/tick, peak-footprint, retained-atlas and offline-generation budgets, plus measured complete BO1/BO3 and bounded manager-workload costs. No 10,000-full-match throughput claim is made. Commands, hardware, final identities, lifecycle checks and measured results belong in `docs/j/gate5/`.
+
+**Final evidence:** Local checks and unchanged spatial budgets passed; closure evidence and remaining viewer responsiveness limits are recorded in [Gate 5 report](docs/j/gate5/REPORT.md). No cross-OS or obsolete throughput result is claimed.

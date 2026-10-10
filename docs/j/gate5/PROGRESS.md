@@ -12,6 +12,8 @@ Base: Gate 4 closure 0f20b05, merged into local main. Gate 5 branch: gate5/final
 - Final source/content/executable pins: generated/gate5-20261010/final-source-content.json.
 - Final orchestrator: generated/gate5-20261010/run_final.py. Completion marker required before acceptance.
 
-Gate 5 is in progress. No cross-platform or 10,000-full-match result is claimed.
+Gate 5 is closed locally under the owner-revised scope. No cross-platform or 10,000-full-match result is claimed.
 
-Final lifecycle cohorts now pass: 20 BO3, two BO5 and one forced BO1 per active map, each serial/parallel/replay identical and independently reconciled. All 20 BO3 signatures remain equal to the pre-BO5-fix cohort. Final Python: 120 tests OK, one optional pandas-dependent CSV skip. Final five real-window checks pass. Pulse observations include startup/manual/replay gaps outside decision dialogs; they are not a workload-specific latency guarantee. Isolated performance collection remains underway.
+Final lifecycle cohorts now pass: 20 BO3, two BO5 and one forced BO1 per active map, each serial/parallel/replay identical and independently reconciled. All 20 BO3 signatures remain equal to the pre-BO5-fix cohort. Final Python: 120 tests OK, one optional pandas-dependent CSV skip. Final five real-window checks pass. Pulse observations include startup/manual/replay gaps outside decision dialogs; they are not a workload-specific latency guarantee. Isolated performance comparisons pass; final report and portable evidence are archived.
+
+Final closure: [REPORT.md](REPORT.md). All 30 timed manager outputs independently reconciled through their exact recorded replays; every original export is byte-identical. The CLI/raw-evidence verification mismatch and its corrected continuation are preserved. All original CPU/wall/footprint/atlas-generation budgets pass. Separate sampled allocation profile preserves eight fixture event hashes. Actual cross-OS verification remains deferred; Gate 6 human review remains open.

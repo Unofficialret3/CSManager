@@ -1,0 +1,158 @@
+package io.github.unofficialret3.cssim.manager.finance;
+import io.github.unofficialret3.cssim.manager.tournament.TournamentState;
+import io.github.unofficialret3.cssim.manager.world.*;
+import java.util.*;
+/** Pure money transitions over {@link FinanceState}; calendar sequencing stays in the season coordinator. */
+public final class FinanceService {
+    /** Stateless boundary. */
+    private FinanceService() { }
+    /** Creates opening ledgers and wage agreements for every club.
+     * @param world validated world
+     * @param rules money rules
+     * @param devMode whether developer grants are allowed
+     * @return opening state without any booking
+     * @throws NullPointerException if input is null
+     */
+    public static FinanceState initial(WorldState world,FinanceRules rules,boolean devMode) {
+        var ledgers=new ArrayList<ClubLedger>();var salaries=new ArrayList<SalaryAgreement>();
+        for(var club:world.clubs()) { ledgers.add(ClubLedger.open(club.id(),rules.startCash(),rules.openingAllocation()));for(var player:club.activeRoster())salaries.add(new SalaryAgreement(player,club.id(),rules.weeklyWage())); }
+        return new FinanceState(ledgers,salaries,List.of(),Optional.empty(),Optional.empty(),devMode);
+    }
+    /** Lists everything a club owes when the given week opens: due repayments, then wages.
+     * Booking and the Office preview both use this single source.
+     * @param state current money state
+     * @param week week to open
+     * @param club paying club
+     * @param rules money rules
+     * @return entries in booking order
+     */
+    public static List<LedgerEntry> obligations(FinanceState state,int week,ClubId club,FinanceRules rules) {
+        var list=new ArrayList<LedgerEntry>();
+        for(var loan:state.loans())if(loan.club().equals(club)&&!loan.repaid()&&loan.dueWeek()==week)list.add(new LedgerEntry("repay-"+loan.id(),week,LedgerEntry.Kind.LOAN_REPAYMENT,-loan.repayment(),"Loan repayment "+loan.id()));
+        for(var agreement:state.salaries())if(agreement.club().equals(club))list.add(new LedgerEntry("wage-w"+week+"-"+agreement.player().value(),week,LedgerEntry.Kind.WAGE,-agreement.weeklyCents(),"Weekly wage "+agreement.player().value()));
+        return list;
+    }
+    /** Books all obligations of a week once, auto-resolves AI debt and pauses on human debt.
+     * Repeating the call for the same week changes nothing.
+     * @param state current money state
+     * @param week week being opened
+     * @param human human club, if any
+     * @param rules money rules
+     * @return state with wages booked and, if the human club is below zero, an open debt or game over
+     * @throws IllegalStateException if an AI club cannot be financed; no money is invented
+     */
+    public static FinanceState openWeek(FinanceState state,int week,Optional<ClubId> human,FinanceRules rules) {
+        if(state.debt().isPresent()||state.gameOver().isPresent())return state;
+        var current=state;
+        for(var club:state.ledgers().stream().map(ClubLedger::club).toList()) {
+            var due=obligations(current,week,club,rules);var ledger=current.ledger(club);
+            for(var entry:due)ledger=ledger.post(entry);
+            var loans=new ArrayList<Loan>();for(var loan:current.loans())loans.add(loan.club().equals(club)&&!loan.repaid()&&loan.dueWeek()==week?loan.markRepaid():loan);
+            current=new FinanceState(current.ledgers(),current.salaries(),loans,current.debt(),current.gameOver(),current.devMode()).withLedger(ledger);
+        }
+        for(var club:current.ledgers().stream().map(ClubLedger::club).toList()) {
+            if(human.filter(club::equals).isPresent()||current.ledger(club).cash()>=0)continue;
+            var offer=offerFor(current,week,club,rules).orElseThrow(()->new IllegalStateException("AI club cannot be financed: "+club.value()));
+            current=book(current,club,offer,week);
+        }
+        if(human.isPresent()&&current.ledger(human.get()).cash()<0) {
+            var club=human.get();long shortfall=-current.ledger(club).cash();var offer=offerFor(current,week,club,rules);
+            current=offer.isPresent()?new FinanceState(current.ledgers(),current.salaries(),current.loans(),Optional.of(new DebtDecision(club,shortfall,offer)),Optional.empty(),current.devMode())
+                :new FinanceState(current.ledgers(),current.salaries(),current.loans(),Optional.empty(),Optional.of("No eligible loan offer for "+club.value()+" with shortfall "+shortfall+" cents"),current.devMode());
+        }
+        return current;
+    }
+    /** Computes the single admissible bank offer for an indebted club.
+     * @param state current money state
+     * @param week week of the offer
+     * @param club indebted club
+     * @param rules money rules
+     * @return offer if the cap holds and the disbursement brings cash to at least zero
+     */
+    public static Optional<DebtDecision.Offer> offerFor(FinanceState state,int week,ClubId club,FinanceRules rules) {
+        long outstanding=state.outstanding(club);
+        if(Math.addExact(outstanding,rules.loanPayout())>rules.loanMaxOutstanding()||Math.addExact(state.ledger(club).cash(),rules.loanPayout())<0)return Optional.empty();
+        long n=state.loans().stream().filter(l->l.club().equals(club)).count()+1;
+        return Optional.of(new DebtDecision.Offer("loan-w"+week+"-"+club.value()+"-"+n,rules.loanPayout(),rules.loanRepayment(),week+rules.loanTermWeeks()));
+    }
+    /** Books an accepted offer: payout entry plus a separate repayment obligation. */
+    private static FinanceState book(FinanceState state,ClubId club,DebtDecision.Offer offer,int week) {
+        var ledger=state.ledger(club).post(new LedgerEntry("loan-payout-"+offer.id(),week,LedgerEntry.Kind.LOAN_PAYOUT,offer.payout(),"Loan "+offer.id()));
+        var loans=new ArrayList<>(state.loans());loans.add(new Loan(offer.id(),club,offer.payout(),offer.repayment(),week,offer.dueWeek(),false));
+        return new FinanceState(state.ledgers(),state.salaries(),loans,Optional.empty(),state.gameOver(),state.devMode()).withLedger(ledger);
+    }
+    /** Accepts the pending offer exactly once.
+     * @param state current money state
+     * @param club indebted club
+     * @param offerId offer identity shown to the player
+     * @param week current week
+     * @return state with disbursement, separate repayment duty and the pause lifted
+     * @throws IllegalArgumentException if no matching debt decision is open
+     */
+    public static FinanceState acceptLoan(FinanceState state,ClubId club,String offerId,int week) {
+        var offer=pending(state,club,offerId);return book(state,club,offer,week);
+    }
+    /** Declines the pending offer, which ends the human club's career.
+     * @param state current money state
+     * @param club indebted club
+     * @param offerId offer identity
+     * @return terminal state with a reason
+     * @throws IllegalArgumentException if no matching debt decision is open
+     */
+    public static FinanceState declineLoan(FinanceState state,ClubId club,String offerId) {
+        pending(state,club,offerId);
+        return new FinanceState(state.ledgers(),state.salaries(),state.loans(),Optional.empty(),Optional.of("Loan declined by "+club.value()+" with shortfall "+state.debt().orElseThrow().shortfall()+" cents"),state.devMode());
+    }
+    /** Requires the exact open decision. */
+    private static DebtDecision.Offer pending(FinanceState state,ClubId club,String offerId) {
+        var debt=state.debt().orElseThrow(()->new IllegalArgumentException("No open debt decision"));
+        var offer=debt.offer().orElseThrow(()->new IllegalArgumentException("No loan offer"));
+        if(!debt.club().equals(club)||!offer.id().equals(offerId))throw new IllegalArgumentException("Offer does not match the open decision");return offer;
+    }
+    /** Moves planning money between pots without any cash movement.
+     * @param state current money state
+     * @param club club to change
+     * @param requested non-negative split summing exactly to its cash
+     * @return new state
+     * @throws IllegalArgumentException if the club is unknown, in debt or the sum is wrong
+     */
+    public static FinanceState reallocate(FinanceState state,ClubId club,BudgetAllocation requested) { return state.withLedger(state.ledger(club).reallocate(requested)); }
+    /** Books prize money for a finished tournament once; repeating it changes nothing.
+     * @param state current money state
+     * @param tournament finished bracket
+     * @param rules money rules
+     * @return state with prizes credited to club cash
+     * @throws IllegalStateException if the tournament is unfinished
+     */
+    public static FinanceState settleTournament(FinanceState state,TournamentState tournament,FinanceRules rules) {
+        var current=state;
+        for(var entry:tournament.placements().entrySet()) {
+            long prize=prize(tournament.major(),entry.getValue(),rules);if(prize==0)continue;
+            var club=entry.getKey();
+            current=current.withLedger(current.ledger(club).post(new LedgerEntry("prize-"+tournament.id().value()+"-"+club.value(),tournament.week(),LedgerEntry.Kind.PRIZE,prize,"Prize "+tournament.id().value()+" "+entry.getValue())));
+        }
+        return current;
+    }
+    /** Prize for a placement; eliminated quarterfinalists receive nothing.
+     * @param major whether the Major table applies
+     * @param placement final standing
+     * @param rules money rules
+     * @return cents
+     */
+    public static long prize(boolean major,TournamentState.Placement placement,FinanceRules rules) {
+        return switch(placement) { case WINNER->major?rules.majorWinner():rules.regularWinner();case FINALIST->major?rules.majorFinalist():rules.regularFinalist();case SEMIFINALIST->major?rules.majorSemifinalist():rules.regularSemifinalist();case QUARTERFINALIST->0; };
+    }
+    /** Books marked developer money; refused outside developer mode.
+     * @param state current money state
+     * @param week current week
+     * @param club receiving club
+     * @param cents positive amount
+     * @param id unique booking id
+     * @return new state
+     * @throws IllegalArgumentException if developer mode is off or the amount is not positive
+     */
+    public static FinanceState devGrant(FinanceState state,int week,ClubId club,long cents,String id) {
+        if(!state.devMode())throw new IllegalArgumentException("Developer mode is off");
+        return state.withLedger(state.ledger(club).post(new LedgerEntry(id,week,LedgerEntry.Kind.DEV_GRANT,cents,"Developer grant")));
+    }
+}

@@ -35,6 +35,27 @@ public record TournamentState(TournamentId id,int week,boolean major,List<ClubId
      * @return whether the final has a winner
      */
     public boolean isFinished() { return champion().isPresent(); }
+    /** Final standing of one participant, derived solely from the knockout path. */
+    public enum Placement {
+        /** Won the final. */ WINNER,
+        /** Lost the final. */ FINALIST,
+        /** Lost a semifinal. */ SEMIFINALIST,
+        /** Lost a quarterfinal. */ QUARTERFINALIST
+    }
+    /** Derives every participant's placement from the completed bracket.
+     * @return placements in seeding order
+     * @throws IllegalStateException if the tournament is not finished
+     */
+    public Map<ClubId,Placement> placements() {
+        if(!isFinished())throw new IllegalStateException("Tournament not finished");
+        var result=new LinkedHashMap<ClubId,Placement>();
+        for(var club:seeding) {
+            int last=-1;for(int i=0;i<fixtures.size();i++)if(fixtures.get(i).clubA().equals(Optional.of(club))||fixtures.get(i).clubB().equals(Optional.of(club)))last=i;
+            var winner=fixtures.get(last).winner();
+            result.put(club,last==6?(winner.equals(Optional.of(club))?Placement.WINNER:Placement.FINALIST):last>=4?Placement.SEMIFINALIST:Placement.QUARTERFINALIST);
+        }
+        return result;
+    }
     /** Commits a winner and fills exactly the corresponding next-round slot.
      * @param fixture official series
      * @param winner participating winner

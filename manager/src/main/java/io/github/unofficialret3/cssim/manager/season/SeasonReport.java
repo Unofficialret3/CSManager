@@ -25,7 +25,15 @@ public record SeasonReport(SeasonState state) {
             "rankingHistory",state.ranking().history().stream().map(r->object("fixture",r.fixture().value(),"winner",r.winner().value(),"loser",r.loser().value(),"delta",r.delta())).toList(),
             "tournaments",state.tournaments().stream().map(t->object("id",t.id().value(),"week",t.week(),"major",t.major(),"seeding",t.seeding().stream().map(ClubId::value).toList(),"champion",t.champion().orElseThrow().value(),
                 "fixtures",t.fixtures().stream().map(f->object("id",f.id().value(),"seed",Long.toString(f.seed()),"clubA",f.clubA().orElseThrow().value(),"clubB",f.clubB().orElseThrow().value(),"winner",f.winner().orElseThrow().value())).toList())).toList(),
-            "series",state.results().stream().map(this::resultObject).toList()));
+            "series",state.results().stream().map(this::resultObject).toList(),"finance",financeObject()));
+    }
+    /** Cent ledgers, loans and open debt; every list keeps its booking order. */
+    private Object financeObject() {
+        var f=state.finance();
+        return object("devMode",f.devMode(),"gameOver",f.gameOver().orElse(null),
+            "clubs",f.ledgers().stream().map(l->object("club",l.club().value(),"cash",l.cash(),"allocation",List.of(l.allocation().transfers(),l.allocation().salaries(),l.allocation().operations()),
+                "entries",l.entries().stream().map(e->object("id",e.id(),"week",e.week(),"kind",e.kind().name(),"amount",e.amount())).toList())).toList(),
+            "loans",f.loans().stream().map(l->object("id",l.id(),"club",l.club().value(),"payout",l.payout(),"repayment",l.repayment(),"takenWeek",l.takenWeek(),"dueWeek",l.dueWeek(),"repaid",l.repaid())).toList());
     }
     /** Stable generated world content; roster and skill order is explicit. */
     private Object worldObject() {

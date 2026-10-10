@@ -1,6 +1,7 @@
 package io.github.unofficialret3.cssim.manager.season;
 import io.github.unofficialret3.cssim.manager.match.*;
 import io.github.unofficialret3.cssim.manager.tournament.*;
+import io.github.unofficialret3.cssim.manager.finance.*;
 import java.util.*;
 /** Single authoritative transition boundary for official month state. */
 public final class SeasonCoordinator {
@@ -27,13 +28,32 @@ public final class SeasonCoordinator {
                 if(!List.of(fixture.clubA().orElseThrow(),fixture.clubB().orElseThrow()).containsAll(List.of(p.clubA(),p.clubB())))throw new IllegalArgumentException("Wrong fixture clubs");
                 if(state.controlledClub().filter(c->c.equals(p.clubB())).isPresent())throw new IllegalArgumentException("Controlled club must be A");
                 validateSnapshot(state,p);
-                yield state.replace(state.week(),SeasonPhase.MATCH_RUNNING,state.tournaments(),state.ranking(),Optional.of(p),state.results(),journal);
+                yield state.replace(state.week(),SeasonPhase.MATCH_RUNNING,state.tournaments(),state.ranking(),Optional.of(p),state.results(),journal,state.finance());
             }
             case SeasonCommand.FinishMatch finish -> completeWithJournal(state,state.activeMatch().orElseThrow(()->new IllegalArgumentException("No active match")),finish.result(),journal);
             case SeasonCommand.NextWeek ignored -> {
                 if(state.phase()!=SeasonPhase.TOURNAMENT_REPORT||!state.currentTournament().isFinished()||state.week()>=4)throw new IllegalArgumentException("Cannot start another week");
                 int week=state.week()+1;var tournaments=new ArrayList<>(state.tournaments());tournaments.add(week==4?TournamentPlanner.major(state.ranking(),state.world(),state.seed()):TournamentPlanner.regular(week,state.world(),state.seed()));
-                yield state.replace(week,SeasonPhase.MATCH_PENDING,tournaments,state.ranking(),Optional.empty(),state.results(),journal);
+                var finance=FinanceService.openWeek(state.finance(),week,state.controlledClub(),state.rules().finance());
+                yield state.replace(week,SeasonState.phaseAfterOpen(finance),tournaments,state.ranking(),Optional.empty(),state.results(),journal,finance);
+            }
+            case SeasonCommand.Reallocate move -> {
+                if(state.phase()!=SeasonPhase.MATCH_PENDING&&state.phase()!=SeasonPhase.TOURNAMENT_REPORT||!state.controlledClub().equals(Optional.of(move.club())))throw new IllegalArgumentException("Budget cannot be changed now");
+                yield state.replace(state.week(),state.phase(),state.tournaments(),state.ranking(),Optional.empty(),state.results(),journal,FinanceService.reallocate(state.finance(),move.club(),move.allocation()));
+            }
+            case SeasonCommand.AcceptLoan accept -> {
+                if(state.phase()!=SeasonPhase.DEBT_DECISION)throw new IllegalArgumentException("No debt decision open");
+                var finance=FinanceService.acceptLoan(state.finance(),state.finance().debt().orElseThrow().club(),accept.offerId(),state.week());
+                yield state.replace(state.week(),SeasonState.phaseAfterOpen(finance),state.tournaments(),state.ranking(),Optional.empty(),state.results(),journal,finance);
+            }
+            case SeasonCommand.DeclineLoan decline -> {
+                if(state.phase()!=SeasonPhase.DEBT_DECISION)throw new IllegalArgumentException("No debt decision open");
+                var finance=FinanceService.declineLoan(state.finance(),state.finance().debt().orElseThrow().club(),decline.offerId());
+                yield state.replace(state.week(),SeasonState.phaseAfterOpen(finance),state.tournaments(),state.ranking(),Optional.empty(),state.results(),journal,finance);
+            }
+            case SeasonCommand.DevGrant grant -> {
+                if(state.phase()!=SeasonPhase.MATCH_PENDING&&state.phase()!=SeasonPhase.TOURNAMENT_REPORT)throw new IllegalArgumentException("Developer money cannot be granted now");
+                yield state.replace(state.week(),state.phase(),state.tournaments(),state.ranking(),Optional.empty(),state.results(),journal,FinanceService.devGrant(state.finance(),state.week(),grant.club(),grant.cents(),"dev-"+grant.id()));
             }
         };
     }
@@ -77,6 +97,7 @@ public final class SeasonCoordinator {
         var tournament=state.currentTournament().recordWinner(result.fixtureId(),result.winner());var tournaments=new ArrayList<>(state.tournaments());tournaments.set(tournaments.size()-1,tournament);
         var results=new ArrayList<>(state.results());results.add(result);
         var phase=tournament.isFinished()?(state.week()==4?SeasonPhase.SEASON_FINISHED:SeasonPhase.TOURNAMENT_REPORT):SeasonPhase.MATCH_PENDING;
-        return state.replace(state.week(),phase,tournaments,ranking,Optional.empty(),results,journal);
+        var finance=tournament.isFinished()?FinanceService.settleTournament(state.finance(),tournament,state.rules().finance()):state.finance();
+        return state.replace(state.week(),phase,tournaments,ranking,Optional.empty(),results,journal,finance);
     }
 }

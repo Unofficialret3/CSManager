@@ -1,0 +1,13 @@
+{
+  "arm": "ROLE_SUPPORT-BO3",
+  "markdownSha256": "3ad922b8b7048627eff2eeea58fd73a00d982b57d70c26bca771e1669a7eab94",
+  "sidecarSha256": "20ba46c27d52b89a8f7912bf03931d6dd7ad526cc667623b40d6b2a9bb23450f",
+  "signature": {
+    "aborted": false,
+    "eventHash": "b92b1fc00fd3591dd433885fbd2c66999d3a5fdd9b2e9696d58b09f6fb87591c",
+    "replayHash": "9d98774aaaa1ee0a3c9453544e9b0bd39aba159f6390c7742bbc42eb75319791",
+    "seed": 4220010000,
+    "statisticsHash": "477fd341a19b1602fe19c2bd80a82f157a1ec28f44cfdc59d4a46d8b380d511c"
+  },
+  "unknownRoleSamples": 776
+}

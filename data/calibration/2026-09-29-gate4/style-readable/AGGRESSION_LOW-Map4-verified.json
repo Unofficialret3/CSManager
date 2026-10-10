@@ -1,0 +1,13 @@
+{
+  "arm": "AGGRESSION_LOW-Map4",
+  "markdownSha256": "626c77722f94a7035aa7eaa1f9f6fc9fcfa7985aba568d27e95c335ddf6bac08",
+  "sidecarSha256": "f11ed3779189684aff471277d55ae0926fb7cc47bf1b934e7efd16b41db50460",
+  "signature": {
+    "aborted": false,
+    "eventHash": "f1eb1945541395887621cf8689eeea369f32eb8de5ccbfbe95b6c948c926b7f3",
+    "replayHash": "b8cbc21aa9d930150a50d0d650f9e87bd08dad7f3b9d1657a67a32c560a8ed45",
+    "seed": 4220003000,
+    "statisticsHash": "9013d7f580b9e8ddb30ffd1fd9babfb73f8cb87e6ef6cb721e683896755e927a"
+  },
+  "unknownRoleSamples": 770
+}

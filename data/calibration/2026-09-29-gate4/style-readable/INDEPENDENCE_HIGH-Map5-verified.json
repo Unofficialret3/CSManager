@@ -1,0 +1,13 @@
+{
+  "arm": "INDEPENDENCE_HIGH-Map5",
+  "markdownSha256": "b461dec7b20c8e56e22f99976ec20095648a84ba268f744dcc47709a3704fd1b",
+  "sidecarSha256": "be15bbd634f6d201c2037be4882f23bb58b61924fef5407178d94b7d352016a4",
+  "signature": {
+    "aborted": false,
+    "eventHash": "c3c263f6624496dd47eda9092805eb88f41a203b0391cf84f34182e06069eae8",
+    "replayHash": "06299d0fa5f436e93e774ecef054bd33520c966b8853fe85fa9114115f0875cd",
+    "seed": 4220004000,
+    "statisticsHash": "bb18ea2fd876c5ef13142eb3d050e38cd2fc33ab008f72a541aee9a077f44a49"
+  },
+  "unknownRoleSamples": 1720
+}

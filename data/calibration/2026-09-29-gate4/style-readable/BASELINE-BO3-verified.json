@@ -1,0 +1,13 @@
+{
+  "arm": "BASELINE-BO3",
+  "markdownSha256": "64e75db7351ea46f6c64b0a902b170668051fdbf4af684f787f9291ede0326b8",
+  "sidecarSha256": "85cf0017a82a146b698cdc41d376cbc24f6428601a12ef221621e9ce1c2e62fb",
+  "signature": {
+    "aborted": false,
+    "eventHash": "df53378e844ded1acb6ff9e5845c78b0ed97556f0ef238a98e6a4a69049cf5dc",
+    "replayHash": "62eb9823c16b3a737a4873c1360341057420bca405ed4abdd6615bce3cc16ded",
+    "seed": 4220010000,
+    "statisticsHash": "56b23d9c8e784d2c90dcaa13a812f8037fea80bb0bc6f12885a45333f05d1b58"
+  },
+  "unknownRoleSamples": 970
+}

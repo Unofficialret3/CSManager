@@ -1,0 +1,13 @@
+{
+  "arm": "UTILITY_FOCUS_LOW-Map7",
+  "markdownSha256": "2020a5c9d2215ec9334aec7fc236ee1dd1e9bac865f69a17ee502ec1759f0a23",
+  "sidecarSha256": "fc3d5091150e76cb306573a80cf211775ed3979c58279b5a9258a46f19755b0a",
+  "signature": {
+    "aborted": false,
+    "eventHash": "76a533cbb68ffe850f0c23e96011edbcc628a1161b2bcfea4bb97dc70054d559",
+    "replayHash": "1b13bb0b364bbd67d61507328f187a18a606494209ec37c1b7ff7a3956a5f017",
+    "seed": 4220006000,
+    "statisticsHash": "3fcbc458b9d8e7349e9ea0df52d9e22702afafaac7a4105bd5d43b2a959b0f9a"
+  },
+  "unknownRoleSamples": 1830
+}

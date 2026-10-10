@@ -1,0 +1,13 @@
+{
+  "arm": "BASELINE-Map6",
+  "markdownSha256": "0208acc877c1411f142a0539fcecbf44c41d35b995e3272d05eab3e3eb8f9488",
+  "sidecarSha256": "99921b48c399924cfcc7a354a2823885872bf880525c669092651e5d01e2302e",
+  "signature": {
+    "aborted": false,
+    "eventHash": "3a397bb557e365ec8750e7785817ef6af8a9064daa5c497560d3ff9b29de7729",
+    "replayHash": "e447d48fa66d5adb9d70546b9f3dbbf0c1b865199e2ee2874d2bd097f85426bd",
+    "seed": 4220005000,
+    "statisticsHash": "34e15fa450feb0a98e77dba385e131f587ee7c5bce129cba797f31023d10065e"
+  },
+  "unknownRoleSamples": 1770
+}

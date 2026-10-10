@@ -1,0 +1,13 @@
+{
+  "arm": "INDEPENDENCE_LOW-BO3",
+  "markdownSha256": "a46994fde5cee202f18d7e74416d954c127bfef71b0c15ca8085ad8e3fac5b6b",
+  "sidecarSha256": "a7c8e87bad42d1d67e535158fbe876ccabd9052628fe6fb37dc21e88cd21900f",
+  "signature": {
+    "aborted": false,
+    "eventHash": "6cec0967fb1c33f5465ed0c97d78108355dc8b7153112783ea52cffafc47ddee",
+    "replayHash": "c94c27c24ee3316de0d1b1b9396af4f36689486502572264e2311ab0ee5226d0",
+    "seed": 4220010000,
+    "statisticsHash": "f32bb388e5481a6498cde464307de96b4808a41a708cb980df278983a60a52d8"
+  },
+  "unknownRoleSamples": 970
+}

@@ -1,0 +1,13 @@
+{
+  "arm": "UTILITY_FOCUS_HIGH-BO3",
+  "markdownSha256": "59aa151349b8fb3f7928688573db0d85b2fbe37da25a85c4bd06297a536be486",
+  "sidecarSha256": "1611bc0f3df6951749b486ebef9d7d1cad3834bc488a6f3d4012a23a44504943",
+  "signature": {
+    "aborted": false,
+    "eventHash": "df53378e844ded1acb6ff9e5845c78b0ed97556f0ef238a98e6a4a69049cf5dc",
+    "replayHash": "1c4b7e424d78c9c718fe485af0cf6ae4dd6079600881245107e0220475df78d5",
+    "seed": 4220010000,
+    "statisticsHash": "56b23d9c8e784d2c90dcaa13a812f8037fea80bb0bc6f12885a45333f05d1b58"
+  },
+  "unknownRoleSamples": 970
+}

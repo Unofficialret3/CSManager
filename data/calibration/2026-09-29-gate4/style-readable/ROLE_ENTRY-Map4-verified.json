@@ -1,0 +1,13 @@
+{
+  "arm": "ROLE_ENTRY-Map4",
+  "markdownSha256": "844b655633bea9191a11916f39afb9070ce420fde5469f1002468d3abf6dde31",
+  "sidecarSha256": "763e0b5b8a61b017bb3d89c578457e5c2c8f48686becdd6e12b1797b020e4573",
+  "signature": {
+    "aborted": false,
+    "eventHash": "103cadc88161d74752cc4cc70079f60fbb0cea6862f29e163f7070b9da5618a1",
+    "replayHash": "c42deb3493bbb94de4e2142584f4585d9c9337564111518b28d1aff0c90f4a3b",
+    "seed": 4220003000,
+    "statisticsHash": "dcb434e11b2121005ee3d20629e24a1871fd435a51de253f255e345097d494fb"
+  },
+  "unknownRoleSamples": 520
+}

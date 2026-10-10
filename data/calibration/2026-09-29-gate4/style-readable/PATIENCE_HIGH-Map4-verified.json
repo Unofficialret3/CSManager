@@ -1,0 +1,13 @@
+{
+  "arm": "PATIENCE_HIGH-Map4",
+  "markdownSha256": "492cf474bb24e54aef2e5e5ce024f2b03b888a757bf9c6c4555b9ce590804fe7",
+  "sidecarSha256": "3cb32aa908dca565a9906d23ce0f1fd5c257e5fdcecef1f3b2501f2712aa359f",
+  "signature": {
+    "aborted": false,
+    "eventHash": "ffd61e4ae2d4c1c7391edec5aad70f8d5ec1c9cede32c2ca84cfeb929367c7e7",
+    "replayHash": "34e55f4d7f859dbc9dffea5864031d6372f6813f7c8775f84c4d3910056f1461",
+    "seed": 4220003000,
+    "statisticsHash": "07b2cf21bec2ab30b3cca7d31bfe81c3acc6753905e1d5520f472b07e1cf5bda"
+  },
+  "unknownRoleSamples": 860
+}

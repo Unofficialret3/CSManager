@@ -6,6 +6,10 @@ import org.junit.jupiter.api.Test;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 class MatchCompletionTest {
+    @Test void officialResultCannotBeConstructedThroughPublicApi() {
+        assertEquals(0,CompletedSeries.class.getConstructors().length,"Only the validated adapter may construct an official result");
+    }
+
     @Test void officialCompletionIsAtomicIdempotentAndRejectsConflicts() throws Exception {
         var state=SeasonState.initial(23,PrototypeRulesJson.bundled(),Optional.empty());var f=state.nextFixture().orElseThrow();
         var p=ManagerMatchAdapter.prepare(state.world(),f,state.controlledClub(),ManagerMatchAdapterTest.shortInputs(),state.revision());

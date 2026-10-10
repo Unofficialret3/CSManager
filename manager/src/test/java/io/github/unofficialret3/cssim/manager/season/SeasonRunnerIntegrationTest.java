@@ -14,7 +14,13 @@ class SeasonRunnerIntegrationTest {
     @Test void twoIndependentMonthsProduceIdenticalCanonicalArtifacts(@TempDir Path temp) throws Exception {
         var rules=PrototypeRulesJson.bundled();var a=SeasonRunner.run(33,rules,shortInputs());var b=SeasonRunner.run(33,rules,shortInputs());
         assertEquals(28,a.state().results().size());assertEquals(SeasonPhase.SEASON_FINISHED,a.state().phase());
-        assertEquals(a.canonicalJson(),b.canonicalJson());assertEquals(28,a.state().ranking().history().size());
+        assertEquals(a.canonicalJson(),b.canonicalJson());
+        var json=(java.util.Map<?,?>)io.github.unofficialret3.cssim.engine.data.JsonParser.parse(a.canonicalJson());
+        var firstResult=(java.util.Map<?,?>)((java.util.List<?>)json.get("series")).getFirst();
+        var firstPlayers=(java.util.List<?>)firstResult.get("players");
+        var firstCareer=(String)((java.util.Map<?,?>)firstPlayers.getFirst()).get("careerId");
+        var expectedA=a.state().world().clubs().stream().filter(c->c.activeRoster().stream().anyMatch(id->id.value().equals(firstCareer))).findFirst().orElseThrow().id().value();
+        assertEquals(expectedA,firstResult.get("teamAClub"));assertNotNull(firstResult.get("teamBClub"));assertEquals(28,a.state().ranking().history().size());
         var first=temp.resolve("first");var second=temp.resolve("second");a.write(first);b.write(second);
         assertEquals(Files.readString(first.resolve("summary.json")),Files.readString(second.resolve("summary.json")));
         assertTrue(Files.exists(first.resolve("series/season-1-week-1-qf-1/replay.json")));

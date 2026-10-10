@@ -3,17 +3,18 @@ import io.github.unofficialret3.cssim.manager.world.*;
 import io.github.unofficialret3.cssim.manager.tournament.FixtureId;
 import io.github.unofficialret3.cssim.batch.MatchStatistics;
 import java.util.*;
-/** Immutable terminal engine outcome; incomplete and aborted series never produce one.
- * @param fixtureId official fixture
- * @param snapshotHash identity of the frozen input
- * @param winner career club winner
- * @param scoreA team A map wins
- * @param scoreB team B map wins
- * @param players all ten career-associated player statlines
- * @param eventHash full engine event hash
- * @param replayJson accepted decision journal and frozen replay setup
+/** Official terminal series result. Only the validated package-local adapter constructs
+ * this value; callers cannot fabricate an official result through the public API.
  */
-public record CompletedSeries(FixtureId fixtureId,String snapshotHash,ClubId winner,int scoreA,int scoreB,List<PlayerResult> players,String eventHash,String replayJson) {
+public final class CompletedSeries {
+    private final FixtureId fixtureId;
+    private final String snapshotHash;
+    private final ClubId winner;
+    private final int scoreA;
+    private final int scoreB;
+    private final List<PlayerResult> players;
+    private final String eventHash;
+    private final String replayJson;
     /** One complete engine statline associated with its career identity.
      * @param careerId persistent player identity
      * @param stats engine-derived per-series statistics
@@ -24,12 +25,60 @@ public record CompletedSeries(FixtureId fixtureId,String snapshotHash,ClubId win
          */
         public PlayerResult { Objects.requireNonNull(careerId);Objects.requireNonNull(stats); }
     }
-    /** Validates terminal result shape.
-     * @throws NullPointerException if input is null
-     * @throws IllegalArgumentException if scores, hashes or players are invalid
-     */
-    public CompletedSeries {
+    /** Restricted to the adapter package after terminal engine/seed/content validation. */
+    CompletedSeries(FixtureId fixtureId,String snapshotHash,ClubId winner,int scoreA,int scoreB,List<PlayerResult> players,String eventHash,String replayJson) {
         Objects.requireNonNull(fixtureId);Objects.requireNonNull(winner);Objects.requireNonNull(snapshotHash);Objects.requireNonNull(eventHash);Objects.requireNonNull(replayJson);players=List.copyOf(players);
         if(scoreA<0||scoreB<0||scoreA==scoreB||players.size()!=10||players.stream().map(PlayerResult::careerId).distinct().count()!=10||!snapshotHash.matches("[a-f0-9]{64}")||!eventHash.matches("[a-f0-9]{64}")||replayJson.isBlank())throw new IllegalArgumentException("Invalid completed series");
+        this.fixtureId=fixtureId;
+        this.snapshotHash=snapshotHash;
+        this.winner=winner;
+        this.scoreA=scoreA;
+        this.scoreB=scoreB;
+        this.players=players;
+        this.eventHash=eventHash;
+        this.replayJson=replayJson;
     }
+    /** Returns the official fixture.
+     * @return official fixture
+     */
+    public FixtureId fixtureId() { return fixtureId; }
+    /** Returns the frozen input digest.
+     * @return frozen input digest
+     */
+    public String snapshotHash() { return snapshotHash; }
+    /** Returns the career winner.
+     * @return career winner
+     */
+    public ClubId winner() { return winner; }
+    /** Returns the engine team A map wins.
+     * @return engine team A map wins
+     */
+    public int scoreA() { return scoreA; }
+    /** Returns the engine team B map wins.
+     * @return engine team B map wins
+     */
+    public int scoreB() { return scoreB; }
+    /** Returns the career-associated statlines.
+     * @return career-associated statlines
+     */
+    public List<PlayerResult> players() { return players; }
+    /** Returns the full event-stream digest.
+     * @return full event-stream digest
+     */
+    public String eventHash() { return eventHash; }
+    /** Returns the accepted input journal and frozen setup.
+     * @return accepted input journal and frozen setup
+     */
+    public String replayJson() { return replayJson; }
+    /** Compares immutable evidence and outcome, supporting exact duplicate detection.
+     * @param other candidate result
+     * @return whether every outcome/evidence field agrees
+     */
+    @Override public boolean equals(Object other) {
+        return other instanceof CompletedSeries r && fixtureId.equals(r.fixtureId)&&snapshotHash.equals(r.snapshotHash)&&winner.equals(r.winner)&&scoreA==r.scoreA&&scoreB==r.scoreB&&players.equals(r.players)&&eventHash.equals(r.eventHash)&&replayJson.equals(r.replayJson);
+    }
+    /** Hashes immutable result evidence.
+     * @return value hash
+     */
+    @Override public int hashCode() { return Objects.hash(fixtureId,snapshotHash,winner,scoreA,scoreB,players,eventHash,replayJson); }
 }

@@ -25,7 +25,7 @@ public record SeasonReport(SeasonState state) {
             "rankingHistory",state.ranking().history().stream().map(r->object("fixture",r.fixture().value(),"winner",r.winner().value(),"loser",r.loser().value(),"delta",r.delta())).toList(),
             "tournaments",state.tournaments().stream().map(t->object("id",t.id().value(),"week",t.week(),"major",t.major(),"seeding",t.seeding().stream().map(ClubId::value).toList(),"champion",t.champion().orElseThrow().value(),
                 "fixtures",t.fixtures().stream().map(f->object("id",f.id().value(),"seed",Long.toString(f.seed()),"clubA",f.clubA().orElseThrow().value(),"clubB",f.clubB().orElseThrow().value(),"winner",f.winner().orElseThrow().value())).toList())).toList(),
-            "series",state.results().stream().map(SeasonReport::resultObject).toList()));
+            "series",state.results().stream().map(this::resultObject).toList()));
     }
     /** Stable generated world content; roster and skill order is explicit. */
     private Object worldObject() {
@@ -39,8 +39,9 @@ public record SeasonReport(SeasonState state) {
         return object("aim",a.aim(),"rifling",a.rifling(),"awping",a.awping(),"reaction",a.reaction(),"gameSense",a.gameSense(),"consistency",a.consistency(),"communication",a.communication(),"discipline",a.discipline(),"leadership",a.leadership(),"composure",a.composure());
     }
     /** Serializes every observed statline and its career association. */
-    private static Object resultObject(CompletedSeries r) {
-        return object("fixture",r.fixtureId().value(),"snapshotHash",r.snapshotHash(),"winner",r.winner().value(),"scoreA",r.scoreA(),"scoreB",r.scoreB(),"eventHash",r.eventHash(),"replay", "series/"+r.fixtureId().value()+"/replay.json",
+    private Object resultObject(CompletedSeries r) {
+        var start=state.commands().stream().filter(c->c instanceof SeasonCommand.BeginMatch b&&b.match().fixtureId().equals(r.fixtureId())).map(c->((SeasonCommand.BeginMatch)c).match()).findFirst().orElseThrow();
+        return object("teamAClub",start.clubA().value(),"teamBClub",start.clubB().value(),"fixture",r.fixtureId().value(),"snapshotHash",r.snapshotHash(),"winner",r.winner().value(),"scoreA",r.scoreA(),"scoreB",r.scoreB(),"eventHash",r.eventHash(),"replay", "series/"+r.fixtureId().value()+"/replay.json",
             "players",r.players().stream().map(p->{var s=p.stats();var histogram=new LinkedHashMap<String,Object>();s.multiKillHistogram().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e->histogram.put(Integer.toString(e.getKey()),e.getValue()));
                 return object("careerId",p.careerId().value(),"localId",s.id().value(),"localTeam",s.team().value(),"rounds",s.roundsPlayed(),"enemyKills",s.enemyKills(),"teamKills",s.teamKills(),"deaths",s.deaths(),"assists",s.assists(),"firearmDamage",s.enemyFirearmDamage(),"survivedRounds",s.survivedRounds(),"tradedDeaths",s.tradedDeaths(),"multiKills",histogram,"clutchAttempts",s.clutchAttempts(),"clutchWins",s.clutchWins(),"projectRating",s.rating().orElse(null));}).toList());
     }

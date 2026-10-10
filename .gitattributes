@@ -1,0 +1,13 @@
+# Several checks hash committed files byte-for-byte (spatial atlas map stamps,
+# refstats manifests), so every checkout must yield identical bytes on every OS.
+* text=auto eol=lf
+
+*.bat text eol=crlf
+
+# Committed with CRLF; keep the exact bytes rather than renormalizing.
+data/calibration/2026-09-16-utility/curves.csv -text
+data/calibration/2026-09-22-pre-j/curves.csv -text
+
+*.gz binary
+*.jar binary
+*.jfr binary

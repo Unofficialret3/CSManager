@@ -1,9 +1,11 @@
 package io.github.unofficialret3.cssim.manager.season;
 import io.github.unofficialret3.cssim.manager.match.*;
 import io.github.unofficialret3.cssim.manager.finance.BudgetAllocation;
-import io.github.unofficialret3.cssim.manager.world.ClubId;
+import io.github.unofficialret3.cssim.manager.world.*;
+import io.github.unofficialret3.cssim.manager.training.TrainingPlan;
+import java.util.List;
 /** Explicit revision-checked manager input. */
-public sealed interface SeasonCommand permits SeasonCommand.BeginMatch,SeasonCommand.FinishMatch,SeasonCommand.NextWeek,SeasonCommand.Reallocate,SeasonCommand.AcceptLoan,SeasonCommand.DeclineLoan,SeasonCommand.DevGrant {
+public sealed interface SeasonCommand permits SeasonCommand.BeginMatch,SeasonCommand.FinishMatch,SeasonCommand.NextWeek,SeasonCommand.Reallocate,SeasonCommand.AcceptLoan,SeasonCommand.DeclineLoan,SeasonCommand.DevGrant,SeasonCommand.SetTraining,SeasonCommand.SetLineup {
     /** Stable input identity for duplicate detection.
      * @return command identity
      */
@@ -55,4 +57,18 @@ public sealed interface SeasonCommand permits SeasonCommand.BeginMatch,SeasonCom
      * @param cents positive amount
      */
     record DevGrant(String id,long revision,ClubId club,long cents) implements SeasonCommand { }
+    /** Fixes the human club's training plan of the current week before its first series.
+     * @param id command identity
+     * @param revision expected world revision
+     * @param plan weekly plan
+     */
+    record SetTraining(String id,long revision,TrainingPlan plan) implements SeasonCommand { }
+    /** Sets the human club's slot order and caller before the next series snapshot.
+     * @param id command identity
+     * @param revision expected world revision
+     * @param club club to change
+     * @param order the same five players in the desired slot order
+     * @param igl caller, one of the five
+     */
+    record SetLineup(String id,long revision,ClubId club,List<CareerPlayerId> order,CareerPlayerId igl) implements SeasonCommand { }
 }

@@ -62,6 +62,7 @@ tasks.processResources {
 dependencies {
     implementation(project(":engine"))
     implementation(project(":batch"))
+    implementation(project(":manager"))
 }
 
 javafx {
@@ -119,4 +120,25 @@ tasks.register<JavaExec>("matchDesktopSmokeCheck") {
 
 tasks.named<JavaExec>("matchDesktopSmokeCheck") {
     if (project.hasProperty("matchSnapshot")) args(project.property("matchSnapshot").toString())
+}
+
+// Preliminary playable month (Etappe E); real window, so it is not part of headless CI.
+tasks.register<JavaExec>("managerRun") {
+    dependsOn(tasks.classes)
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("io.github.unofficialret3.cssim.viewer.ManagerApp")
+    if (project.hasProperty("matchPool")) systemProperty("cssim.matchPool", project.property("matchPool").toString())
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    fixJavaFxModulePath()
+}
+
+// Opt-in real-window acceptance of the manager flow (S2.6); needs a desktop session.
+tasks.register<JavaExec>("managerDesktopSmokeCheck") {
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("io.github.unofficialret3.cssim.viewer.ManagerDesktopSmokeCheck")
+    systemProperty("cssim.matchPool", "diagnostic")
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    if (project.hasProperty("managerSnapshot")) args(project.property("managerSnapshot").toString())
+    fixJavaFxModulePath()
 }

@@ -15,6 +15,16 @@ public record WorldState(List<Club> clubs,List<CareerPlayer> players) {
         var roster=clubs.stream().flatMap(c->c.activeRoster().stream()).toList();
         if(roster.stream().distinct().count()!=40||!roster.containsAll(players.stream().map(CareerPlayer::id).toList()))throw new IllegalArgumentException("Every player must belong to exactly one club");
     }
+    /** Replaces one club's roster order and caller while keeping its player set.
+     * @param replacement club with the same identity and the same five players
+     * @return new world
+     * @throws IllegalArgumentException if the club is unknown or its player set changes
+     */
+    public WorldState withClub(Club replacement) {
+        var old=club(replacement.id());
+        if(!new HashSet<>(old.activeRoster()).equals(new HashSet<>(replacement.activeRoster())))throw new IllegalArgumentException("Lineup must keep the same players");
+        return new WorldState(clubs.stream().map(c->c.id().equals(replacement.id())?replacement:c).toList(),players);
+    }
     /** Resolves a club.
      * @param id career club ID
      * @return club data

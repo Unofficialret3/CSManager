@@ -1,0 +1,48 @@
+package io.github.unofficialret3.cssim.manager.view;
+import io.github.unofficialret3.cssim.engine.core.*;
+import io.github.unofficialret3.cssim.manager.season.SeasonState;
+import io.github.unofficialret3.cssim.manager.world.*;
+import java.util.*;
+/** Roster projections: exact data only for the human club, names only for everybody else.
+ * @param club viewed club
+ * @param name club name
+ * @param players players in slot order
+ */
+public record RosterView(ClubId club,String name,List<Line> players) {
+    /** One player row; hidden skill data is {@code null} in public views.
+     * @param slot zero-based slot in the match order
+     * @param id career identity
+     * @param name display name
+     * @param age age in years, only in own views
+     * @param attributes exact attributes, only in own views
+     * @param disposition exact disposition, only in own views
+     * @param igl whether this player is the designated caller
+     */
+    public record Line(int slot,CareerPlayerId id,String name,Integer age,Attributes attributes,Disposition disposition,boolean igl) { }
+    /** Copies the rows.
+     * @throws NullPointerException if input is null
+     */
+    public RosterView { players=List.copyOf(players);Objects.requireNonNull(club);Objects.requireNonNull(name); }
+    /** Shows the human club with exact attributes.
+     * @param state official season
+     * @param club the human club
+     * @return full own roster
+     * @throws IllegalArgumentException if the club is not the controlled club
+     */
+    public static RosterView own(SeasonState state,ClubId club) {
+        if(!state.controlledClub().equals(Optional.of(club)))throw new IllegalArgumentException("Exact data is only shown for the own club");
+        var c=state.world().club(club);var lines=new ArrayList<Line>();
+        for(int i=0;i<5;i++) { var p=state.world().player(c.activeRoster().get(i));lines.add(new Line(i,p.id(),p.name(),p.age(),p.attributes(),p.disposition(),p.id().equals(c.designatedIgl()))); }
+        return new RosterView(club,c.name(),lines);
+    }
+    /** Shows any club with names only.
+     * @param state official season
+     * @param club viewed club
+     * @return public roster without hidden skills
+     */
+    public static RosterView publicView(SeasonState state,ClubId club) {
+        var c=state.world().club(club);var lines=new ArrayList<Line>();
+        for(int i=0;i<5;i++) { var p=state.world().player(c.activeRoster().get(i));lines.add(new Line(i,p.id(),p.name(),null,null,null,false)); }
+        return new RosterView(club,c.name(),lines);
+    }
+}

@@ -2,6 +2,7 @@ package io.github.unofficialret3.cssim.manager.season;
 import io.github.unofficialret3.cssim.manager.match.*;
 import io.github.unofficialret3.cssim.manager.tournament.*;
 import io.github.unofficialret3.cssim.manager.finance.*;
+import io.github.unofficialret3.cssim.manager.world.Club;
 import java.util.*;
 /** Single authoritative transition boundary for official month state. */
 public final class SeasonCoordinator {
@@ -50,6 +51,16 @@ public final class SeasonCoordinator {
                 if(state.phase()!=SeasonPhase.DEBT_DECISION)throw new IllegalArgumentException("No debt decision open");
                 var finance=FinanceService.declineLoan(state.finance(),state.finance().debt().orElseThrow().club(),decline.offerId());
                 yield state.replace(state.week(),SeasonState.phaseAfterOpen(finance),state.tournaments(),state.ranking(),Optional.empty(),state.results(),journal,finance);
+            }
+            case SeasonCommand.SetTraining set -> {
+                if(state.controlledClub().isEmpty()||state.phase()!=SeasonPhase.MATCH_PENDING||state.currentTournament().fixtures().stream().anyMatch(f->f.winner().isPresent())||set.plan().week()!=state.week())throw new IllegalArgumentException("Training can only be planned for this week before its first series");
+                var plans=new ArrayList<>(state.trainingPlans());plans.removeIf(p->p.week()==set.plan().week());plans.add(set.plan());
+                yield state.replaceHuman(state.world(),plans,journal);
+            }
+            case SeasonCommand.SetLineup lineup -> {
+                if(state.phase()!=SeasonPhase.MATCH_PENDING&&state.phase()!=SeasonPhase.TOURNAMENT_REPORT||!state.controlledClub().equals(Optional.of(lineup.club())))throw new IllegalArgumentException("Lineup cannot be changed now");
+                var old=state.world().club(lineup.club());
+                yield state.replaceHuman(state.world().withClub(new Club(old.id(),old.name(),lineup.order(),lineup.igl())),state.trainingPlans(),journal);
             }
             case SeasonCommand.DevGrant grant -> {
                 if(state.phase()!=SeasonPhase.MATCH_PENDING&&state.phase()!=SeasonPhase.TOURNAMENT_REPORT)throw new IllegalArgumentException("Developer money cannot be granted now");

@@ -1,0 +1,156 @@
+package io.github.unofficialret3.cssim.viewer;
+
+import io.github.unofficialret3.cssim.batch.MatchInputs;
+import io.github.unofficialret3.cssim.manager.data.*;
+import io.github.unofficialret3.cssim.manager.season.*;
+import io.github.unofficialret3.cssim.manager.world.*;
+import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.geometry.Insets;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.stage.Stage;
+import java.util.*;
+
+/** Preliminary playable month: Office → preparation → match → ranking/report → next week.
+ * All rules live in the manager module; this class only wires panes, the match window and background progress. */
+public final class ManagerApp extends Application implements ManagerHost {
+    private Stage stage;
+    private ManagerController controller;
+    private OfficePane office;
+    private SeasonPane season;
+    private RosterPane roster;
+    private TrainingPane training;
+    private TournamentReportPane report;
+    private final Label status=new Label(),error=new Label();
+    private final Button next=new Button("Continue");
+    private MatchPane matchPane;
+    private Stage matchStage;
+    private boolean working;
+
+    /** Creates the JavaFX manager application. */
+    public ManagerApp() { }
+    /** Shows the new-season dialog (seed, club, developer-mode switch) and then the manager window.
+     * @param primaryStage application window
+     * @throws Exception if rules or engine content cannot be loaded
+     */
+    @Override public void start(Stage primaryStage) throws Exception {
+        stage=primaryStage;var rules=PrototypeRulesJson.bundled();
+        var seed=new TextField("42");seed.setId("new-seed");var clubs=new ComboBox<ClubId>();clubs.setId("new-club");var dev=new CheckBox("DEVELOPER MODE: allow marked cheat money");dev.setId("new-dev");
+        Runnable reload=()-> { try { var world=SeasonState.initial(Long.parseLong(seed.getText().trim()),rules,Optional.empty()).world();
+            clubs.setConverter(new javafx.util.StringConverter<>() { @Override public String toString(ClubId c) { return c==null?"":world.club(c).name(); } @Override public ClubId fromString(String s) { throw new UnsupportedOperationException(); } });
+            clubs.getItems().setAll(world.clubs().stream().map(Club::id).toList());clubs.setValue(clubs.getItems().get(0)); } catch(RuntimeException ignored) { clubs.getItems().clear(); } };
+        seed.setOnAction(e->reload.run());seed.focusedProperty().addListener((o,a,focused)->{if(!focused)reload.run();});reload.run();
+        var dialog=new Dialog<ButtonType>();dialog.setTitle("New season");dialog.getDialogPane().setId("new-season-dialog");
+        dialog.getDialogPane().setContent(new VBox(10,new Label("World seed and rules are fixed once the season begins."),new HBox(8,new Label("Seed"),seed),new HBox(8,new Label("Club"),clubs),dev));
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK,ButtonType.CANCEL);
+        var answer=dialog.showAndWait();if(answer.isEmpty()||answer.get()!=ButtonType.OK||clubs.getValue()==null){Platform.exit();return;}reload.run();
+        begin(primaryStage,Long.parseLong(seed.getText().trim()),clubs.getValue(),dev.isSelected(),MatchInputs.load(System.getProperty("cssim.matchPool",""),rules.bestOf()));
+    }
+    /** Opens the manager window on a fresh season; package-local so the desktop check can skip the dialog.
+     * @param primaryStage window
+     * @param seed world seed
+     * @param club human club
+     * @param dev whether developer money is allowed
+     * @param content engine content
+     * @throws Exception if the rules cannot be loaded
+     */
+    void begin(Stage primaryStage,long seed,ClubId club,boolean dev,MatchInputs content) throws Exception { begin(primaryStage,PrototypeRulesJson.bundled(),seed,club,dev,content); }
+    /** Opens the manager window on a fresh season with explicit rules, for acceptance checks of special start cards.
+     * @param primaryStage window
+     * @param rules frozen rule card
+     * @param seed world seed
+     * @param club human club
+     * @param dev whether developer money is allowed
+     * @param content engine content
+     */
+    void begin(Stage primaryStage,PrototypeRules rules,long seed,ClubId club,boolean dev,MatchInputs content) {
+        stage=primaryStage;
+        controller=new ManagerController(SeasonState.initial(seed,rules,Optional.of(club),dev),content);
+        stage.setTitle("CS Manager — Season"+(dev?" [DEVELOPER MODE]":""));
+        office=new OfficePane(this);season=new SeasonPane(this);roster=new RosterPane(this);training=new TrainingPane(this);report=new TournamentReportPane(this);
+        var tabs=new TabPane(tab("Office",office),tab("Season",season),tab("Roster",roster),tab("Training",training),tab("Report",report));tabs.setId("manager-tabs");
+        status.setId("manager-status");error.setId("manager-error");error.setStyle("-fx-text-fill: #f3ae82;");next.setId("manager-next");next.setOnAction(e->run(this::advance));
+        var top=new HBox(12,next,status);top.setPadding(new Insets(10));var root=new BorderPane(tabs,top,null,new VBox(error),null);
+        root.setStyle("-fx-base: #202b38; -fx-background: #141c26; -fx-control-inner-background: #18222e; -fx-text-fill: #e7edf5; -fx-font-size: 12px;");
+        stage.setScene(new Scene(root,1100,760));stage.setOnCloseRequest(e->{if(matchPane!=null)matchPane.halt();});changed();stage.show();
+    }
+    /** Wraps a pane in a non-closable tab. */
+    private static Tab tab(String title,javafx.scene.Node content) { var t=new Tab(title,content);t.setClosable(false);return t; }
+    /** Stops any live playback when the application exits. */
+    @Override public void stop() { if(matchPane!=null)matchPane.halt(); }
+    /** Launches the manager directly.
+     * @param args JavaFX application arguments
+     */
+    public static void main(String[] args) { launch(args); }
+
+    /** Returns the owner of official state.
+     * @return controller
+     */
+    @Override public ManagerController controller() { return controller; }
+    /** Re-renders all panes and the continue button. */
+    @Override public void changed() {
+        office.refresh();season.refresh();roster.refresh();training.refresh();report.refresh();
+        var s=controller.state();status.setText("Week "+s.week()+"/"+s.rules().weeks()+" — "+s.phase());
+        next.setText(switch(s.phase()) {
+            case MATCH_PENDING -> controller.humanPlaysNext()?"Prepare next match":"Play other matches";
+            case MATCH_RUNNING -> "Resume match";
+            case TOURNAMENT_REPORT -> "Open report";
+            case DEBT_DECISION -> "Decide on loan (Office)";
+            case GAME_OVER -> "Game over";
+            case SEASON_FINISHED -> "Season finished";
+        });
+        next.setDisable(working||switch(s.phase()) { case DEBT_DECISION,GAME_OVER,SEASON_FINISHED -> true;default -> false; });
+    }
+    /** Runs an action, showing a failure instead of leaving anything half applied.
+     * @param action action to run
+     */
+    @Override public void run(Action action) {
+        if(working){error.setText("Please wait until the background simulation has finished.");return;}
+        try { action.run();error.setText(""); } catch(Exception failure) { error.setText(String.valueOf(failure.getMessage())); }
+        if(controller!=null)changed();
+    }
+    /** The single "Continue": always moves to the next visible decision point and never skips one. */
+    private void advance() {
+        var s=controller.state();
+        switch(s.phase()) {
+            case MATCH_PENDING -> {
+                if(controller.humanPlaysNext())chooseMode();
+                else { working=true;changed();
+                    new Thread(()-> {
+                        Throwable failure=null;try { controller.playBackground(); } catch(Throwable t) { failure=t; }
+                        var failed=failure;Platform.runLater(()->{working=false;error.setText(failed==null?"":String.valueOf(failed.getMessage()));changed();});
+                    },"background-series").start(); }
+            }
+            case MATCH_RUNNING -> openMatch(controller.active().orElseThrow(()->new IllegalStateException("The live series was lost")));
+            case TOURNAMENT_REPORT -> ((TabPane)((BorderPane)stage.getScene().getRoot()).getCenter()).getSelectionModel().select(4);
+            default -> { }
+        }
+    }
+    /** Lets the player pick how the next series of their club is consumed. */
+    private void chooseMode() {
+        var dialog=new Dialog<MatchMode>();dialog.setTitle("Next match");dialog.initOwner(stage);dialog.getDialogPane().setId("mode-dialog");
+        dialog.getDialogPane().setContent(new Label("Control: you decide veto, side, buy and tactics.\nWatch: recommendations are accepted, paced view.\nInstant: recommendations are accepted, fast background run."));
+        var types=new LinkedHashMap<ButtonType,MatchMode>();
+        for(var m:MatchMode.values()) { var t=new ButtonType(m.name().charAt(0)+m.name().substring(1).toLowerCase(Locale.ROOT),ButtonBar.ButtonData.OK_DONE);types.put(t,m);dialog.getDialogPane().getButtonTypes().add(t); }
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CANCEL);
+        for(var en:types.entrySet())((Button)dialog.getDialogPane().lookupButton(en.getKey())).setId("mode-"+en.getValue().name().toLowerCase(Locale.ROOT));
+        dialog.setResultConverter(t->types.get(t));
+        dialog.showAndWait().ifPresent(mode->run(()->openMatch(controller.startFixture(controller.state().nextFixture().orElseThrow().id(),mode))));
+    }
+    /** Opens (or reopens) the match window for the live series; closing it keeps the series. */
+    private void openMatch(ManagerController.ActiveSeries series) {
+        if(matchPane!=null&&matchPane.busy())throw new IllegalStateException("The previous background run is still stopping");
+        var pane=new MatchPane(series.session(),series.mode(),finished->run(()->{controller.complete();error.setText("Series finished — official result recorded once.");}));
+        var restart=new Button("Restart series (same seed and snapshot)");restart.setId("match-restart");
+        restart.setOnAction(e->run(()->{if(pane.busy())throw new IllegalStateException("Wait for the background run to stop");var fresh=controller.restartActive();pane.replaceSession(fresh.session());}));
+        var window=new Stage();window.setTitle("Match");var layout=new BorderPane(pane);layout.setTop(new HBox(8,restart));window.setScene(new Scene(layout,1160,880));
+        window.setOnCloseRequest(e->pane.halt());if(matchStage!=null)matchStage.close();matchStage=window;matchPane=pane;window.show();
+        if(series.mode()!=MatchMode.CONTROL)pane.autoStart();
+    }
+    /** Read-only seams for the real desktop check, not player UI.
+     * @return live match pane, if any
+     */
+    MatchPane matchPaneForCheck() { return matchPane; }
+}

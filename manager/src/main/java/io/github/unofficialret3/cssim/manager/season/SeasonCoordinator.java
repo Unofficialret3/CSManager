@@ -155,7 +155,13 @@ public final class SeasonCoordinator {
         var tournament=state.currentTournament().recordWinner(result.fixtureId(),result.winner());var tournaments=new ArrayList<>(state.tournaments());tournaments.set(tournaments.size()-1,tournament);
         var results=new ArrayList<>(state.results());results.add(result);
         var phase=tournament.isFinished()?(state.week()==4?SeasonPhase.SEASON_FINISHED:SeasonPhase.TOURNAMENT_REPORT):SeasonPhase.MATCH_PENDING;
-        var finance=tournament.isFinished()?FinanceService.settleTournament(state.finance(),tournament,state.rules().finance()):state.finance();
-        return state.replace(state.week(),phase,tournaments,ranking,Optional.empty(),results,journal,finance);
+        if(!tournament.isFinished())return state.replace(state.week(),phase,tournaments,ranking,Optional.empty(),results,journal,state.finance());
+        var finance=FinanceService.settleTournament(state.finance(),tournament,state.rules().finance());
+        var fixtures=tournament.fixtures().stream().map(Fixture::id).toList();
+        var weeklyResults=results.stream().filter(r->fixtures.contains(r.fixtureId())).toList();
+        var weeklyOrders=state.trainingOrders().stream().filter(o->o.absoluteWeek()==state.week()).toList();
+        var development=DevelopmentService.closeWeek(state.world(),state.trainingWorld().orElseThrow(),state.development(),weeklyOrders,weeklyResults,
+                state.week(),state.seed(),state.developmentRules(),state.trainingCoaches());
+        return state.settle(phase,tournaments,ranking,results,journal,finance,development);
     }
 }

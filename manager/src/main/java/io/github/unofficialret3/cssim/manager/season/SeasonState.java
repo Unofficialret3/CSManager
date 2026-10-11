@@ -124,6 +124,11 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
     SeasonState replace(int newWeek,SeasonPhase newPhase,List<TournamentState> newTournaments,RankingTable newRanking,Optional<PreparedMatch> newActive,List<CompletedSeries> newResults,List<SeasonCommand> newCommands,FinanceState newFinance) {
         return new SeasonState(world,seed,rules,controlledClub,newWeek,newPhase,Math.incrementExact(revision),newTournaments,newRanking,newActive,newResults,newCommands,newFinance,trainingPlans,development,developmentRules,mapIds,trainingOrders,newWeek==week?trainingWorld:Optional.empty(),newWeek==week?trainingCoaches:List.of(),newWeek==week&&trainingFrozen);
     }
+    /** Internal final-result boundary publishes validated sport, finances and development in one revision. */
+    SeasonState settle(SeasonPhase newPhase,List<TournamentState> newTournaments,RankingTable newRanking,List<CompletedSeries> newResults,List<SeasonCommand> newCommands,FinanceState newFinance,DevelopmentUpdate update) {
+        return new SeasonState(update.world(),seed,rules,controlledClub,week,newPhase,Math.incrementExact(revision),newTournaments,newRanking,Optional.empty(),newResults,newCommands,newFinance,trainingPlans,
+                update.development(),developmentRules,mapIds,trainingOrders,trainingWorld,trainingCoaches,trainingFrozen);
+    }
     /** Replaces world or training history in one revisioned step, keeping every other field. */
     SeasonState replaceHuman(WorldState newWorld,List<TrainingPlan> newPlans,List<SeasonCommand> newCommands) {
         return new SeasonState(newWorld,seed,rules,controlledClub,week,phase,Math.incrementExact(revision),tournaments,ranking,activeMatch,results,newCommands,finance,newPlans,development,developmentRules,mapIds,trainingOrders,trainingWorld,trainingCoaches,trainingFrozen);

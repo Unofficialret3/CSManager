@@ -1,6 +1,7 @@
 package io.github.unofficialret3.cssim.manager.season;
 import io.github.unofficialret3.cssim.manager.data.*;
 import io.github.unofficialret3.cssim.manager.match.*;
+import io.github.unofficialret3.cssim.manager.development.*;
 import io.github.unofficialret3.cssim.batch.*;
 import java.nio.file.*;
 import java.io.IOException;
@@ -17,7 +18,7 @@ public final class SeasonRunner {
      * @return complete canonical report
      * @throws NullPointerException if input is null
      * @throws IllegalArgumentException if format disagrees with prototype rules
-     * @throws IllegalStateException if any series aborts; no official result is manufactured
+     * @throws IllegalStateException if bundled development rules are unavailable or any series aborts; no official result is manufactured
      */
     public static SeasonReport run(long seed,PrototypeRules rules,MatchInputs content) { return run(seed,rules,content,ignored->{ }); }
     /** Wall-clock diagnostics of one run, measured here in the manager and never inside the engine or the canonical output. */
@@ -37,7 +38,7 @@ public final class SeasonRunner {
      * @return completed report
      * @throws NullPointerException if input is null
      * @throws IllegalArgumentException if format disagrees with prototype rules
-     * @throws IllegalStateException if an engine series aborts or exceeds its execution guard
+     * @throws IllegalStateException if bundled development rules are unavailable, or an engine series aborts or exceeds its execution guard
      */
     public static SeasonReport run(long seed,PrototypeRules rules,MatchInputs content,Consumer<CompletedSeries> progress) { return run(seed,rules,content,progress,new Timing()); }
     /** Runs a month and records engine versus world-logic wall time.
@@ -49,12 +50,15 @@ public final class SeasonRunner {
      * @return completed report
      * @throws NullPointerException if input is null
      * @throws IllegalArgumentException if format disagrees with prototype rules
-     * @throws IllegalStateException if an engine series aborts or exceeds its execution guard
+     * @throws IllegalStateException if bundled development rules are unavailable, or an engine series aborts or exceeds its execution guard
      */
     public static SeasonReport run(long seed,PrototypeRules rules,MatchInputs content,Consumer<CompletedSeries> progress,Timing timing) {
         Objects.requireNonNull(progress);Objects.requireNonNull(timing);Objects.requireNonNull(content);Objects.requireNonNull(rules);
         if(content.setup().format().bestOf()!=rules.bestOf())throw new IllegalArgumentException("Content format differs from rules");
-        var state=SeasonState.initial(seed,rules,Optional.empty());
+        DevelopmentRules developmentRules;
+        try {developmentRules=DevelopmentRulesJson.bundled();}catch(IOException failure){throw new IllegalStateException("Cannot read bundled development rules",failure);}
+        var maps=content.setup().mapPool().stream().map(m->m.map().mapId().value()).toList();
+        var state=SeasonState.initial(seed,rules,Optional.empty(),false,developmentRules,maps);
         while(state.phase()!=SeasonPhase.SEASON_FINISHED) {
             long iterationStart=System.nanoTime();
             if(state.phase()==SeasonPhase.TOURNAMENT_REPORT) { state=SeasonCoordinator.apply(state,new SeasonCommand.NextWeek("week-"+(state.week()+1),state.revision()));timing.worldLogicNanos+=System.nanoTime()-iterationStart;continue; }

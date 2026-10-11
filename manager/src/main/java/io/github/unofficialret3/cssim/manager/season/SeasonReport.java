@@ -2,6 +2,8 @@ package io.github.unofficialret3.cssim.manager.season;
 import io.github.unofficialret3.cssim.manager.data.*;
 import io.github.unofficialret3.cssim.manager.world.*;
 import io.github.unofficialret3.cssim.manager.match.*;
+import io.github.unofficialret3.cssim.manager.development.*;
+import io.github.unofficialret3.cssim.manager.training.*;
 import io.github.unofficialret3.cssim.engine.data.*;
 import io.github.unofficialret3.cssim.engine.core.Attributes;
 import java.util.*;
@@ -13,10 +15,10 @@ import java.io.IOException;
 public record SeasonReport(SeasonState state) {
     /** Requires a fully finished four-week month.
      * @throws NullPointerException if state is null
-     * @throws IllegalArgumentException if month is not finished
+     * @throws IllegalArgumentException if month lacks its finished phase, 28 results or four completed development weeks
      */
-    public SeasonReport { Objects.requireNonNull(state);if(state.phase()!=SeasonPhase.SEASON_FINISHED||state.results().size()!=28)throw new IllegalArgumentException("Month not complete"); }
-    /** Produces reproducible rules, world, brackets, ranking and outcome evidence.
+    public SeasonReport { Objects.requireNonNull(state);if(state.phase()!=SeasonPhase.SEASON_FINISHED||state.results().size()!=28||!state.development().completedWeeks().equals(List.of(1,2,3,4)))throw new IllegalArgumentException("Month not complete"); }
+    /** Produces reproducible rules, world, brackets, ranking, outcomes and complete internal development evidence.
      * @return canonical JSON without wall-clock measurements
      */
     public String canonicalJson() {
@@ -25,7 +27,32 @@ public record SeasonReport(SeasonState state) {
             "rankingHistory",state.ranking().history().stream().map(r->object("fixture",r.fixture().value(),"winner",r.winner().value(),"loser",r.loser().value(),"delta",r.delta())).toList(),
             "tournaments",state.tournaments().stream().map(t->object("id",t.id().value(),"week",t.week(),"major",t.major(),"seeding",t.seeding().stream().map(ClubId::value).toList(),"champion",t.champion().orElseThrow().value(),
                 "fixtures",t.fixtures().stream().map(f->object("id",f.id().value(),"seed",Long.toString(f.seed()),"clubA",f.clubA().orElseThrow().value(),"clubB",f.clubB().orElseThrow().value(),"winner",f.winner().orElseThrow().value())).toList())).toList(),
-            "series",state.results().stream().map(this::resultObject).toList(),"finance",financeObject()));
+            "series",state.results().stream().map(this::resultObject).toList(),"finance",financeObject(),"development",developmentObject()));
+    }
+    /** Internal evidence export retains exact career targets; UI projections must apply their own club visibility policy. */
+    private Object developmentObject() {
+        var d=state.development();
+        return object("schemaVersion",d.schemaVersion(),"rulesHash",d.rulesHash(),"worldSeed",Long.toString(d.worldSeed()),"mapIds",d.mapIds(),
+                "rules",JsonParser.parse(DevelopmentRulesJson.write(state.developmentRules())),"players",d.players().stream().map(SeasonReport::playerDevelopmentObject).toList(),
+                "reports",d.reports().stream().map(r->object("absoluteWeek",r.absoluteWeek(),"worldSeed",Long.toString(r.worldSeed()),"ruleVersion",r.ruleVersion(),"rulesHash",r.rulesHash(),"inputDigest",r.inputDigest(),
+                    "orders",r.orders().stream().map(SeasonReport::orderObject).toList(),"coaches",r.coaches().stream().map(c->object("club",c.club().value(),"quality",c.quality(),"specialty",c.specialty().map(Enum::name).orElse(null),"specialtyQuality",c.specialtyQuality())).toList(),
+                    "players",r.players().stream().map(p->object("player",p.player().value(),"before",careerPlayerObject(p.before()),"after",careerPlayerObject(p.after()),
+                        "developmentBefore",playerDevelopmentObject(p.developmentBefore()),"developmentAfter",playerDevelopmentObject(p.developmentAfter()),"order",orderObject(p.order()),
+                        "attributes",p.attributes().stream().map(a->object("attribute",a.attribute().name(),"before",a.before(),"training",a.training(),"practice",a.practice(),"decline",a.decline(),"after",a.after())).toList(),
+                        "seriesPlayed",p.seriesPlayed(),"wins",p.wins(),"losses",p.losses(),"attributeZeroProgress",p.attributeZeroProgress(),"dispositionZeroProgress",p.dispositionZeroProgress())).toList())).toList());
+    }
+    /** Internal serialization preserves age references and finite unrounded manager values. */
+    private static Object playerDevelopmentObject(PlayerDevelopment p) {
+        return object("id",p.id().value(),"startAge",p.startAge(),"startWeek",p.startWeek(),"targets",p.targets(),"mapKnowledge",p.mapKnowledge(),"load",p.load(),"morale",p.morale());
+    }
+    /** Internal typed targets are explicit rather than relying on record display text. */
+    private static Object orderObject(WeeklyTrainingOrder order) {
+        return object("club",order.club().value(),"absoluteWeek",order.absoluteWeek(),"allocation",object("week",order.allocation().week(),"allocations",order.allocation().allocations().stream().map(a->object("category",a.category().name(),"slots",a.slots())).toList()),
+            "targets",order.targets().stream().map(t->switch(t) {
+                case TrainingTarget.AttributeTarget a -> object("player",a.player().value(),"category","ATTRIBUTE","attribute",a.attribute().name());
+                case TrainingTarget.DispositionTarget d -> object("player",d.player().value(),"category","DISPOSITION","axis",d.axis().name(),"target",d.target());
+                case TrainingTarget.MapTarget m -> object("player",m.player().value(),"category","MAP_KNOWLEDGE","mapId",m.mapId());
+            }).toList());
     }
     /** Cent ledgers, loans and open debt; every list keeps its booking order. */
     private Object financeObject() {
@@ -38,9 +65,13 @@ public record SeasonReport(SeasonState state) {
     /** Stable generated world content; roster and skill order is explicit. */
     private Object worldObject() {
         return object("clubs",state.world().clubs().stream().map(c->object("id",c.id().value(),"name",c.name(),"roster",c.activeRoster().stream().map(CareerPlayerId::value).toList(),"igl",c.designatedIgl().value())).toList(),
-            "players",state.world().players().stream().map(p->object("id",p.id().value(),"name",p.name(),"age",p.age(),"attributes",attributes(p.attributes()),
+            "players",state.world().players().stream().map(SeasonReport::careerPlayerObject).toList());
+    }
+    /** Internal shared career serialization keeps journal snapshots as complete as final-world evidence. */
+    private static Object careerPlayerObject(CareerPlayer p) {
+        return object("id",p.id().value(),"name",p.name(),"age",p.age(),"attributes",attributes(p.attributes()),
                 "disposition",List.of(p.disposition().aggression(),p.disposition().independence(),p.disposition().utilityFocus()),"personality",List.of(p.personality().determination(),p.personality().professionalism(),p.personality().ambition()),
-                "iglProfile",object("tags",p.iglProfile().tagPreferenceOrder().stream().map(Enum::name).toList(),"risk",p.iglProfile().riskTolerance(),"adaptability",p.iglProfile().adaptability(),"patience",p.iglProfile().patience()))).toList());
+                "iglProfile",object("tags",p.iglProfile().tagPreferenceOrder().stream().map(Enum::name).toList(),"risk",p.iglProfile().riskTolerance(),"adaptability",p.iglProfile().adaptability(),"patience",p.iglProfile().patience()));
     }
     /** Named skill fields avoid future ambiguity about record component order. */
     private static Object attributes(Attributes a) {

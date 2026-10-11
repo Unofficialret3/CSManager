@@ -1,4 +1,4 @@
-# Headless manager prototype — Etappen A–F
+# Headless manager prototype — development and training (Step 3A)
 
 The `manager` module owns career identities, an eight-club world, the four-week calendar,
 knockout tournaments, official team ranking and (since Etappe D) club money. It depends on
@@ -24,8 +24,15 @@ from `data/manager/prototype-v1.json` (rule schema version 2), not a balance dec
 - Prize money (regular 8.000/4.000/2×2.000 €, Major 16.000/8.000/2×4.000 €) is booked exactly
   once when a tournament's final is recorded, keyed by tournament and club. It never touches
   the ranking, which changes only per finished BO series.
-- `SetTraining` fixes at most five training slots for the current week before its first series.
-  Training is **planning and history only**: it changes no player until Step 3.
+- `SetTrainingOrder` allocates up to five club-wide slots and concrete per-player attribute,
+  disposition and loaded-map targets before the week's first series. Recovery and unused
+  slots reduce load. Legacy `SetTraining` resolves explicit defaults. TACTICS cannot be
+  booked because it has no development effect.
+- The final official result of each tournament atomically settles all 40 players' development,
+  including week four. History retains raw training/practice gains, age decline, explicit
+  zeros, map knowledge, load and morale. Training uses the frozen week-start inputs;
+  changes affect future snapshots, preserving old results and replays. Map knowledge's
+  engine effect is pending Step 3B; load and morale affect training only.
 - `SetLineup` reorders the human club's five players and caller before the next series snapshot.
 - `DevGrant` is rejected unless the season was created in developer mode; accepted grants are
   marked `DEV_GRANT` ledger entries.
@@ -55,7 +62,7 @@ is the module directory:
 ```
 
 Existing output directories are rejected before simulation. Optional `--rules FILE`
-loads a strict version-1 manager rule card; `--config FILE` uses an explicit engine pool.
+loads a strict schema-version-2 manager rule card; `--config FILE` uses an explicit engine pool.
 `--config diagnostic` selects the historical diagnostic pool. The BO format in the
 rule card controls content loading. No independent manager match-outcome model is used.
 
@@ -63,7 +70,8 @@ The current prototype card starts clubs at rating 1000 and uses Elo expectation 
 400, K=24, integer zero-sum deltas and lexical club-ID tie-breaks. Generation version
 `world-generation-v1` reads age, ten attribute values, three disposition values,
 caller-tag shuffle, risk/adaptability/patience in fixed player-slot order. Personality
-is neutral at 50 until career-development mechanics are introduced. These distributions
+starts neutral at 50; controlled development harness profiles explicitly override it.
+These distributions
 are prototype content, not a calibrated fictional scene.
 
 Output contains `summary.json`, `world.json`, `rules.json`, separate `timing.json`,
@@ -77,8 +85,8 @@ content must fail replay loading; this is not a self-contained savegame format.
 One match-local `manager_a`/`manager_b` pair represents two explicitly mapped career
 clubs. Local player IDs retain template slot ownership; career IDs remain separate.
 For human control, the adapter places the participating human club at Team A. This
-headless CLI auto-accepts all engine recommendations. UI, wages, budgets, loans,
-training and development are later Etappen D–F and are not implemented here.
+headless CLI auto-accepts all engine recommendations. The existing UI, wages, budgets,
+loans and weekly development share the same official coordinator transitions.
 
 An aborted series stops the run without publishing a month report, winner, ranking or
 bracket advancement for that series. A fresh run repeats the same fixture seeds; it
@@ -93,3 +101,23 @@ sign-off or cross-platform acceptance.
 Manager integration tests use the existing engine with shortened regulation/OT halves
 and production safety bounds. Full active-pool acceptance evidence is recorded separately
 in [Etappen A–C acceptance](../docs/manager/STEP-1-ABC-ACCEPTANCE.md).
+
+Step 3 technical evidence and remaining acceptance are recorded in
+[Step 3 acceptance](../docs/manager/STEP-3-ACCEPTANCE.md). The separate development-only
+harness uses actual pure calculators, with hypothetical practice inputs 0/1/3 and a
+named hard-cap comparison confined to the harness. It creates no official matches or wins.
+The ten profiles reuse one generated player per seed; the genuine season checks all 40 careers.
+
+```sh
+./gradlew :manager:installDist
+java -Xmx768m -cp 'manager/build/install/manager/lib/*' \
+  io.github.unofficialret3.cssim.manager.development.DevelopmentRunner \
+  --seeds 7,42,99 --weeks 520 --out generated/manager-step-3/new-long-run
+manager/build/install/manager/bin/manager --seed 42 \
+  --out generated/manager-step-3/new-season --verify-replays true
+```
+
+`--verify-replays true` plays the retained first and last series files against their original
+frozen `BeginMatch` inputs, checks final event hashes and scores, and writes `replay-checks.json`.
+It never settles another official result. `timing.json` separates those playback costs from
+the season simulation. Output directories must be fresh.

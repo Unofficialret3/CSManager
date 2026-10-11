@@ -72,7 +72,36 @@ public final class SeasonRunner {
         }
         return new SeasonReport(state);
     }
-    /** CLI: --seed, --out, optional --rules and --config; active Map1-Map7 by default.
+    /** Replays the retained first and last official series against their original frozen inputs.
+     * Reads files written by {@link SeasonReport#write(Path)} and verifies their unchanged bytes,
+     * final event identities and series scores. Playback never settles another official result.
+     * @param report original completed month, retaining its BeginMatch snapshots
+     * @param directory retained month artifact directory
+     * @return immutable fixture IDs verified in first/last order
+     * @throws NullPointerException if an argument is null
+     * @throws IOException if a retained replay cannot be read
+     * @throws IllegalArgumentException if replay bytes, content or terminal identities differ
+     * @throws IllegalStateException if an original snapshot is absent or playback exceeds its guard
+     */
+    public static List<String> verifyBoundaryReplays(SeasonReport report,Path directory) throws IOException {
+        Objects.requireNonNull(report);Objects.requireNonNull(directory);var verified=new ArrayList<String>();
+        for(var result:List.of(report.state().results().getFirst(),report.state().results().getLast())) {
+            var prepared=report.state().commands().stream().filter(c->c instanceof SeasonCommand.BeginMatch b&&b.match().fixtureId().equals(result.fixtureId()))
+                    .map(c->((SeasonCommand.BeginMatch)c).match()).findFirst().orElseThrow(()->new IllegalStateException("Missing original frozen input"));
+            String retained=Files.readString(directory.resolve("series").resolve(result.fixtureId().value()).resolve("replay.json"));
+            if(!retained.equals(result.replayJson()+"\n"))throw new IllegalArgumentException("Retained replay bytes differ: "+result.fixtureId().value());
+            var replay=MatchSession.replay(prepared.inputs(),retained);int calls=0;
+            while(!replay.engine().isFinished()) {replay.advance(1000,true);if(++calls>prepared.inputs().setup().format().maxTicksPerSeries()+100)throw new IllegalStateException("Replay execution guard");}
+            var engine=replay.engine();
+            if(engine.isAborted()||!engine.state().eventStream().contentHash().equals(result.eventHash())
+                    ||engine.seriesScore().wins(prepared.inputs().setup().teamA().id())!=result.scoreA()
+                    ||engine.seriesScore().wins(prepared.inputs().setup().teamB().id())!=result.scoreB())
+                throw new IllegalArgumentException("Retained replay terminal identity differs: "+result.fixtureId().value());
+            verified.add(result.fixtureId().value());System.out.println("Retained replay verified: "+result.fixtureId().value()+" eventHash="+result.eventHash());
+        }
+        return List.copyOf(verified);
+    }
+    /** CLI: --seed, --out, optional --rules, --config and --verify-replays true; active Map1-Map7 by default.
      * @param args paired option/value arguments
      * @throws IOException if rules/content/output are unavailable or output already exists
      * @throws IllegalArgumentException if options or values are invalid
@@ -81,9 +110,10 @@ public final class SeasonRunner {
     public static void main(String[] args) throws IOException {
         var options=new LinkedHashMap<String,String>();
         for(int i=0;i<args.length;i+=2) {
-            if(i+1>=args.length||!List.of("--seed","--out","--rules","--config").contains(args[i])||options.put(args[i],args[i+1])!=null)throw new IllegalArgumentException("Usage: --seed N --out DIRECTORY [--rules JSON] [--config POOL]");
+            if(i+1>=args.length||!List.of("--seed","--out","--rules","--config","--verify-replays").contains(args[i])||options.put(args[i],args[i+1])!=null)throw new IllegalArgumentException("Usage: --seed N --out DIRECTORY [--rules JSON] [--config POOL] [--verify-replays true]");
         }
         if(!options.containsKey("--out"))throw new IllegalArgumentException("--out is required");
+        if(options.containsKey("--verify-replays")&&!List.of("true","false").contains(options.get("--verify-replays")))throw new IllegalArgumentException("--verify-replays expects true or false");
         Path output=Path.of(options.get("--out")).toAbsolutePath();if(Files.exists(output))throw new IOException("Output already exists: "+output);
         var rules=options.containsKey("--rules")?PrototypeRulesJson.read(Files.readString(Path.of(options.get("--rules")))):PrototypeRulesJson.bundled();
         long seed=Long.parseLong(options.getOrDefault("--seed","42"));long start=System.nanoTime();var inputs=MatchInputs.load(options.getOrDefault("--config",""),rules.bestOf());long loaded=System.nanoTime();
@@ -95,6 +125,12 @@ public final class SeasonRunner {
         timing.put("worldLogicSeconds",measured.worldLogicNanos/1e9);
         long peakHeap=0;for(var pool:java.lang.management.ManagementFactory.getMemoryPoolMXBeans())if(pool.getType()==java.lang.management.MemoryType.HEAP&&pool.getPeakUsage()!=null)peakHeap+=pool.getPeakUsage().getUsed();
         timing.put("peakHeapBytesSumOfPools",peakHeap);
+        if(Boolean.parseBoolean(options.getOrDefault("--verify-replays","false"))) {
+            long replayStart=System.nanoTime();var verified=verifyBoundaryReplays(report,output);timing.put("boundaryReplaySeconds",(System.nanoTime()-replayStart)/1e9);
+            var checks=new LinkedHashMap<String,Object>();checks.put("kind","retained first/last replay playback; no official settlement");checks.put("fixtures",verified);
+            checks.put("eventHashes",List.of(report.state().results().getFirst().eventHash(),report.state().results().getLast().eventHash()));
+            Files.writeString(output.resolve("replay-checks.json"),io.github.unofficialret3.cssim.engine.data.JsonWriter.write(checks)+"\n");
+        }
         Files.writeString(output.resolve("timing.json"),io.github.unofficialret3.cssim.engine.data.JsonWriter.write(timing)+"\n");System.out.println("Completed 28 official series; artifacts: "+output);
     }
 }

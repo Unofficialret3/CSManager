@@ -4,6 +4,9 @@ import io.github.unofficialret3.cssim.engine.core.Side;
 import io.github.unofficialret3.cssim.manager.data.*;
 import io.github.unofficialret3.cssim.manager.finance.FinanceRules;
 import io.github.unofficialret3.cssim.manager.season.*;
+import io.github.unofficialret3.cssim.manager.training.*;
+import io.github.unofficialret3.cssim.manager.training.TrainingTarget.*;
+import io.github.unofficialret3.cssim.engine.core.Disposition.DispositionAxis;
 import javafx.application.Platform;
 import javafx.scene.control.*;
 import javafx.stage.*;
@@ -113,34 +116,89 @@ public final class ManagerDesktopSmokeCheck {
         // An invalid allocation is rejected visibly and changes nothing.
         fx(()-> { ((TextField)node(stage,"#office-operations")).setText("1,00");((Button)node(stage,"#office-apply")).fire(); });
         until("rejection visible",10,()->!((Label)node(stage,"#manager-error")).getText().isBlank());
-        // Training plan.
-        fx(()-> { ((Spinner<Integer>)node(stage,"#training-TACTICS")).getValueFactory().setValue(2);((Button)node(stage,"#training-save")).fire(); });
-        until("training stored",10,()->app.controller().state().trainingPlan(1).isPresent());
+        targetedTraining(stage,app,true);
         int humanSeries=0;String[] modes={"control","watch","instant"};
         while(fx(()->app.controller().state().phase()!=SeasonPhase.SEASON_FINISHED)) {
             var phase=fx(()->app.controller().state().phase());
             if(phase==SeasonPhase.MATCH_PENDING) {
                 if(fx(()->app.controller().humanPlaysNext()))humanSeries=playOne(stage,app,modes,humanSeries);
                 else { fx(()->((Button)node(stage,"#manager-next")).fire());until("background series",240,()->!((Button)node(stage,"#manager-next")).isDisabled()); }
+                fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(3));
+                until("weekly training freeze",10,()->app.controller().state().trainingFrozen()&&((Button)node(stage,"#training-save")).isDisabled());
+                if(!fx(()->((Spinner<?>)node(stage,"#training-ATTRIBUTE")).isDisabled()))throw new AssertionError("Training allocation remains editable after first series");
             } else if(phase==SeasonPhase.TOURNAMENT_REPORT) {
                 var id=fx(()->app.controller().state().currentTournament().id());
+                fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(3));
+                until("development reasons",10,()->((TextArea)node(stage,"#training-history")).getText().contains("age decline -")&&((TextArea)node(stage,"#training-history")).getText().contains("practice +"));
+                fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(4));
                 until("report text",10,()->!((TextArea)node(stage,"#report-text")).getText().isBlank());
                 System.out.println("Report "+id.value()+": "+fx(()->((TextArea)node(stage,"#report-text")).getText().lines().findFirst().orElse("")));
                 int week=fx(()->app.controller().state().week());
                 var frozen=fx(()->app.controller().state().ranking().ordered().stream().map(e->e.club()).toList());
                 fx(()->((Button)node(stage,"#report-next")).fire());until("next week",10,()->app.controller().state().week()==week+1);
+                targetedTraining(stage,app,false);
                 if(week+1==4) {
                     if(!fx(()->app.controller().state().currentTournament().seeding()).equals(frozen))throw new AssertionError("Major is not seeded by the ranking after week 3");
                     System.out.println("Major seeded by the frozen week-3 ranking");
                 }
             } else throw new AssertionError("Unexpected phase "+phase);
         }
+        fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(4));
         until("final summary",10,()->((TextArea)node(stage,"#report-summary")).getText().contains("SEASON_FINISHED"));
         var state=fx(()->app.controller().state());
         if(state.results().size()!=28||state.ranking().history().size()!=28)throw new AssertionError("A month has 28 official series");
+        if(!state.development().completedWeeks().equals(List.of(1,2,3,4)))throw new AssertionError("Week-four development missing");
+        fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(2));
+        until("roster development",10,()->((TextArea)node(stage,"#roster-development")).getText().contains("career week 4"));
+        fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(3));
+        until("week-four training history",10,()->((TextArea)node(stage,"#training-history")).getText().contains("career week 4"));
+        System.out.println("Development desktop: five slots, five concrete player targets, visible rejection, frozen controls and weeks 1–4 history verified (automated, no human acceptance)");
         if(snapshot!=null)fx(()->snapshot(stage,snapshot));
         System.out.println("Month finished: 28 series, human series played "+humanSeries);
         fx(()-> { Platform.runLater(()->{ }); for(var w:List.copyOf(Window.getWindows()))w.hide(); });
+    }
+    /** Books five effective slots through real per-player controls; first week also exercises atomic rejection. */
+    private static void targetedTraining(Stage stage,ManagerApp app,boolean rejectCases) throws Exception {
+        fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(3));
+        until("editable training",10,()->!((Button)node(stage,"#training-save")).isDisabled());
+        var roster=fx(()->app.controller().state().world().club(app.controller().state().controlledClub().orElseThrow()).activeRoster());
+        trainingDraft(stage,roster);
+        var before=fx(()->app.controller().state());
+        if(rejectCases) {
+            fx(()-> {((Spinner<Integer>)node(stage,"#training-ATTRIBUTE")).getValueFactory().setValue(3);((Button)node(stage,"#training-save")).fire();});
+            until("overbooking rejected",10,()->!((Label)node(stage,"#training-reject")).getText().isBlank());
+            if(fx(()->app.controller().state())!=before)throw new AssertionError("Rejected allocation mutated state");
+            trainingDraft(stage,roster);
+            fx(()-> {((TextField)node(stage,"#training-target-"+roster.getFirst().value())).setText("NaN");((Button)node(stage,"#training-save")).fire();});
+            until("nonfinite target rejected",10,()->((Label)node(stage,"#training-reject")).getText().contains("finite"));
+            if(fx(()->app.controller().state())!=before)throw new AssertionError("Rejected target mutated state");
+            trainingDraft(stage,roster);
+        }
+        fx(()->((Button)node(stage,"#training-save")).fire());
+        until("five-slot order accepted",10,()->app.controller().state().trainingOrders().stream().anyMatch(o->o.absoluteWeek()==app.controller().state().week()&&o.club().equals(app.controller().state().controlledClub().orElseThrow())&&o.allocation().total()==5&&o.targets().size()==15));
+        if(!fx(()->((Label)node(stage,"#training-slots")).getText().contains("unused: 0")))throw new AssertionError("Slot summary is missing");
+        var order=fx(()->app.controller().state().trainingOrders().stream().filter(o->o.absoluteWeek()==app.controller().state().week()&&o.club().equals(app.controller().state().controlledClub().orElseThrow())).findFirst().orElseThrow());
+        for(int i=0;i<roster.size();i++) {
+            var player=roster.get(i);
+            if(!order.targets().contains(new AttributeTarget(player,AttributeKey.values()[i]))||!order.targets().contains(new DispositionTarget(player,DispositionAxis.values()[i%3],(i-2)*0.4)))throw new AssertionError("Concrete player target was not accepted");
+        }
+        System.out.println("Targeted training accepted for week "+order.absoluteWeek()+": five slots and 15 career-identified targets");
+    }
+    /** Re-enters the complete draft after rejection refresh restores accepted state. */
+    private static void trainingDraft(Stage stage,List<io.github.unofficialret3.cssim.manager.world.CareerPlayerId> roster) throws Exception {
+        fx(()-> {
+            if(!((Spinner<?>)node(stage,"#training-TACTICS")).isDisabled())throw new AssertionError("TACTICS must be visibly disabled");
+            for(var category:TrainingAllocation.Category.values())((Spinner<Integer>)node(stage,"#training-"+category.name())).getValueFactory().setValue(0);
+            ((Spinner<Integer>)node(stage,"#training-ATTRIBUTE")).getValueFactory().setValue(2);
+            for(String category:List.of("DISPOSITION","MAP_KNOWLEDGE","RECOVERY"))((Spinner<Integer>)node(stage,"#training-"+category)).getValueFactory().setValue(1);
+            for(int i=0;i<roster.size();i++) {
+                String id=roster.get(i).value();
+                ((ComboBox<AttributeKey>)node(stage,"#training-attribute-"+id)).setValue(AttributeKey.values()[i]);
+                ((ComboBox<DispositionAxis>)node(stage,"#training-axis-"+id)).setValue(DispositionAxis.values()[i%3]);
+                ((TextField)node(stage,"#training-target-"+id)).setText(Double.toString((i-2)*0.4));
+                ((ComboBox<String>)node(stage,"#training-map-"+id)).getSelectionModel().select(i);
+            }
+        });
     }
     /** Plays one human series in the next scheduled mode (all three are exercised over the first three series). */
     private static int playOne(Stage stage,ManagerApp app,String[] modes,int humanSeries) throws Exception {

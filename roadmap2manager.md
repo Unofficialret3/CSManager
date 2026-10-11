@@ -4,6 +4,13 @@
 **Basis:** die beigefügte Roadmap, besonders Block K–Q und die Entscheidungen zu Attributen, Maps und IGL.  
 **Ziel dieser Datei:** Ideen sammeln, Zusammenhänge sichtbar machen und eine vorläufige Reihenfolge festhalten. Zahlen und Formeln sind Vorschläge, keine beschlossenen Balancewerte.
 
+**Ausführungsstand Schritt 3 (2026-10-11):** Tasks 1–8 und der separat geprüfte
+3B-Spec (Task 10) sind technisch implementiert beziehungsweise reviewed. Task 9 prüft
+Langzeitentwicklung, reale Saison und Desktop; sein aktueller Nachweis und die noch
+offenen Abnahmen stehen in [STEP-3-ACCEPTANCE](docs/manager/STEP-3-ACCEPTANCE.md).
+3B-Enginefreigabe und Umsetzung sind offen; damit sind weder Schritt 3 insgesamt noch
+Block K vollständig abgenommen. Gate 6 bleibt davon unabhängig offen.
+
 ## 1. Spielidee und Leitplanken
 
 Du leitest einen fiktiven CS-Club durch mehrere sechsmonatige Saisons. Die zentrale Schleife ist: Gelder auf Bereiche verteilen → Kader und Entwicklung planen → Turniere auswählen → Matches steuern, ansehen oder simulieren → Einnahmen, Ranking und Entwicklung auswerten → nächste Woche. Jede Saison endet mit einem Major; danach folgen Transferphase und neue Saison. Clubleitung und wirtschaftliche Entscheidungen stehen im Vordergrund, Training und Taktiken bleiben bedeutsam.

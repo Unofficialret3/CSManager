@@ -1,0 +1,150 @@
+# Manager Step 3 acceptance — 3A / pending 3B
+
+Status on 2026-10-11: the focused checks, full suite and automated real-window
+desktop scenario and genuine full active-pool season passed. Native peak RSS and Task 9
+review are pending. **3A's functional technical checks passed; its required memory
+measurement remains open, so complete 3A acceptance is not yet claimed.**
+3B's reviewed map-knowledge engine specification still requires explicit owner approval
+and implementation. This report claims neither full Step 3 / K completion nor Gate 6,
+human acceptance, calibrated balance or cross-platform equivalence.
+
+The production calculators remain `AttributeDevelopment.apply` and
+`PreferenceDevelopment.apply`; manager-only seed domains and immutable frozen weekly
+inputs are unchanged. The final official series commits all 40 careers' development
+before publishing each report, including the week-four Major. Actual map knowledge
+persists, but its match effect is not activated; load and morale affect training only.
+
+## Long-run evidence
+
+`DevelopmentRunner --seeds 7,42,99 --weeks 520 --out <fresh-directory>` exports ten
+controlled profiles per seed through those actual pure calculators. It reuses the first
+generated career identity and the actual `development-target-v1` soft targets. Personality
+0/100, coach factor 1.25, age 29 and a target initially equal to Aim are explicit harness
+overrides. A named hard-cap comparison clamps calculator output only inside this harness.
+Practice 0/1/3 are hypothetical input profiles; no official results, wins, losses, money
+or ranking are created. Map dimensions are explicitly named `harness-map-1` through 7.
+
+Two independent Java 25 JVMs wrote byte-identical files for every seed. Canonical output
+excludes timing. Raw trajectories, comparison and observations are retained locally under
+ignored `generated/manager-step-3/long-run-a`, `long-run-b`,
+`long-run-comparison.json` and `long-run-observations.json`.
+Rule SHA-256: `c6b5f720e49a12d278ac06f27cddfff1d596a185c4ba7d9eb38a7bcb5dab9f1c`.
+
+| Seed | SHA-256 of complete JSON file including final newline | Bytes |
+|---|---|---:|
+| 7 | `7dcbfac7a251052294b6610950582a08401ad0096f7cb72f33e3042d8a27c415` | 7079453 |
+| 42 | `d4303f4af6b936907c214e31b727b1c226bc7ea620727421783c4b84e5871f1a` | 7410380 |
+| 99 | `3b543b9307f5de597f943d032e10daa0f9f6908ebf69e1409cf41c3a26f79ce4` | 7251490 |
+
+All 15,600 profile-weeks passed finite/range and 52-week birthday checks. Values are
+unrounded in artifacts. Seed 42 starts at age 23 / Aim 61 and ends at age 33. Final Aim:
+
+| Profile | Final Aim |
+|---|---:|
+| practice 0 | 61.80196421910884 |
+| practice 1 | 61.61781984016167 |
+| practice 3 | 62.75100572214975 |
+| untrained | 58.09999999999971 |
+| personality low / high | 59.996307337505876 / 63.52129523231064 |
+| coach boost | 62.67215829876384 |
+| soft target / hard-cap comparison | 59.14304389785951 / 58.72553396620706 |
+| old-age decline (29→39) | 51.21475383000369 |
+
+The soft-target trajectory reaches Aim 61.544079974773176 above its 61 reference, then declines;
+a target is not a promised end value. Practice 1 ends below practice 0 in this particular
+profile because practice also raises load and reduces subsequent training. This adverse
+comparison is retained. Seed 42 practice 0 has 113 weeks with no attribute training/practice
+gain and 119 weeks with no disposition coaching movement. The old-age profile reports
+11.749999999999961 total raw Aim decline. These are diagnostic observations, not a
+balance decision or guaranteed individual weekly growth.
+
+## Genuine season and memory measurement
+
+The scoped replay regression uses a genuine shortened Seed 42 month: 28 BO3 outcomes,
+40 careers and four development reports. It reads retained first/last replay files using
+their original `BeginMatch` snapshots, checks event hashes and scores, and rejects a
+changed retained file. It does not rebuild historical inputs from the final world.
+
+The fresh Seed 42 production-length Map1–Map7 season completed with 28 genuine BO3s,
+40 careers, 28 ranking events, 28 retained replays and four weekly reports containing
+160 player rows. Every week contains eight frozen orders, 70 player-series participations,
+35 wins and 35 losses. Raw original stdout, `summary.json`, `timing.json`, replay files,
+`replay-checks.json` and independent checks are retained under ignored
+`generated/manager-step-3/season-42*` and `season-verification.json`.
+
+| Fresh measurement, Java 25.0.1 / macOS aarch64 / `-Xmx768m` | Seconds |
+|---|---:|
+| Content load | 0.696554 |
+| Complete official season simulation | 95.782719417 |
+| Engine series total | 94.685882039 |
+| World logic | 1.078726291 |
+| Per-series minimum / median / maximum | 2.027785625 / 3.423554459 / 5.249944708 |
+| Artifact write | 0.019922375 |
+| Separate first/last retained replay playback | 5.388791542 |
+
+These are fresh manager wall-clock diagnostics; startup overhead is not measured. The
+suite and desktop completed before this run. Reported peak heap pool usage is
+322702640 bytes, **not native peak RSS**. Native peak RSS remains unmeasured and pending.
+
+Summary file SHA-256: `cfa7e75de5474f2bc5f3e074502cb5d71842454edc750fd2d71531aa53300814`.
+The retained `season-1-week-1-qf-1` replay matches original event hash
+`4e527c060e57336f8e1dff961cbd10c8d0d41460eb5b723737033e44f3e91605`;
+`season-1-week-4-final` matches
+`ea9a70e424be7f9de5a662e8109a0b6e52610995ec00aa3654f68538f506e5e5`.
+Only these two retained production-length replays were played; all 28 files are retained.
+
+The sandbox calculator attempt completed but `/usr/bin/time -l` exited 1 with
+`sysctl kern.clockrate: Operation not permitted`; its partial timing output is diagnostic
+only. Two escalation requests remained pending and were interrupted before execution.
+No sandbox timing or heap reading is presented as successful native RSS evidence.
+Reproduce in a fresh destination after native measurement approval:
+
+```sh
+/usr/bin/time -l -o generated/manager-step-3/season-42-measured-time.txt \
+  java -Xmx768m -cp 'manager/build/install/manager/lib/*' \
+  io.github.unofficialret3.cssim.manager.season.SeasonRunner --seed 42 \
+  --out generated/manager-step-3/season-42-measured --verify-replays true
+```
+
+## Real JavaFX display
+
+`./gradlew :viewer:managerDesktopSmokeCheck
+-PmanagerSnapshot=<worktree>/generated/manager-step-3/desktop-training.png`
+ran on the actual display, exit 0, `BUILD SUCCESSFUL in 42s`. The scenario books 2
+attribute / 1 disposition / 1 map / 1 recovery slots for all four weeks, choosing 15
+concrete career-identified targets per week. It verifies visible overbooking and NaN
+rejection with unchanged state; disabled TACTICS, freeze after the first series, next-week
+unlocking, slot summary, raw training/practice/decline reasons, roster/history through
+week four and the final 28 genuine shortened series. Control/Watch/Instant, Major seeding,
+loan/game-over and one full-length diagnostic Instant series also passed. That last
+series took 3206 ms including the check's completion delay; it is not the full active-pool
+season cost. Observed Instant UI round trips during the month reached 2 ms.
+
+The screenshot shows the actual final training pane and was inspected. Dense history
+uses horizontal scrolling; long explanatory text is truncated at this window width.
+This is automated display evidence, not a manual mouse/keyboard or human acceptance.
+The existing JavaFX native-access warning and unchecked smoke compilation note remain.
+
+The first new desktop run failed because the smoke script assumed rejected drafts survive
+the host's refresh. The host correctly rebuilds accepted state; the script now re-enters
+the complete draft before each rejection check. This fixture failure is not production RED.
+
+## Verification
+
+- RED: `./gradlew :manager:test --tests '*DevelopmentLongRunTest' :manager:javadoc
+  :viewer:test`, exit 1, 12 missing `DevelopmentRunner` symbols, `BUILD FAILED in 895ms`.
+- Replay RED: `./gradlew :manager:compileTestJava`, exit 1, two missing
+  `SeasonRunner.verifyBoundaryReplays` method errors, `BUILD FAILED in 394ms`.
+- GREEN: original focused command, exit 0, `BUILD SUCCESSFUL in 56s`; five new tests
+  passed with zero failures/errors. Existing viewer tests passed. Manager Javadoc passed.
+- `./gradlew :manager:installDist`, exit 0, `BUILD SUCCESSFUL in 549ms`.
+- Final full command `./gradlew test :manager:javadoc :viewer:javadoc`, exit 0,
+  `BUILD SUCCESSFUL in 5m 8s`; 25 actionable tasks / 3 executed / 22 up-to-date.
+  Manager: 28 suites / 107 tests; viewer: 5 suites / 34 tests, all passing with zero
+  failures, errors or skipped tests. Both public Javadocs passed; unchanged engine,
+  batch and tools test tasks were up-to-date. Existing native-access warnings remain.
+
+No engine code, dependency, map geometry, spatial artifact, economic rule, transfer or
+Step 4 behavior changes. Task 9 review remains pending. Main-checkout user documentation
+was not copied; this branch's new documentation index may need integration with those
+separate user edits.

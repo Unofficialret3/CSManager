@@ -88,9 +88,7 @@ public final class AttributeDevelopment {
             if (!Double.isFinite(value) || value < 0 || value > 100)
                 throw new IllegalArgumentException("Development input outside [0,100]");
         }
-        double ageFactor = age <= rules.youngAgeMaximum() ? rules.youngAgeFactor()
-                : age <= rules.primeAgeMaximum() ? rules.primeAgeFactor()
-                : age <= rules.matureAgeMaximum() ? rules.matureAgeFactor() : rules.olderAgeFactor();
+        double ageFactor = DevelopmentFactors.age(age, rules);
         double personalityFactor = rules.personalityBase()
                 + (personality.determination() + personality.professionalism()) / rules.personalityDivisor();
         double effectiveness = Math.max(rules.effectivenessMinimum(), 1 - load / rules.loadDivisor());

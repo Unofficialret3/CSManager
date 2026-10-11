@@ -7,16 +7,50 @@ import java.util.*;
  * @param worldSeed initial career seed
  * @param mapIds seven distinct map identities in pool order
  * @param players unique player references in stable career-ID order
+ * @param reports canonical completed-week journal in ascending absolute-week order
  */
-public record DevelopmentState(int schemaVersion,String rulesHash,long worldSeed,List<String> mapIds,List<PlayerDevelopment> players) {
+public record DevelopmentState(int schemaVersion,String rulesHash,long worldSeed,List<String> mapIds,List<PlayerDevelopment> players,List<DevelopmentReport> reports) {
     /** Validates dimensions and copies ordered collections.
      * @throws NullPointerException if any argument or element is null
      * @throws IllegalArgumentException if version, hash, maps or identities are invalid
      */
     public DevelopmentState {
-        Objects.requireNonNull(rulesHash);mapIds=List.copyOf(mapIds);players=List.copyOf(players);
+        Objects.requireNonNull(rulesHash);mapIds=List.copyOf(mapIds);players=List.copyOf(players);reports=List.copyOf(reports);
         if(schemaVersion!=1||!rulesHash.matches("[0-9a-f]{64}")||mapIds.size()!=7||mapIds.stream().anyMatch(String::isBlank)||mapIds.stream().distinct().count()!=7||players.size()!=40||players.stream().map(PlayerDevelopment::id).distinct().count()!=players.size())throw new IllegalArgumentException("Invalid development state");
         players=players.stream().sorted(Comparator.comparing(p->p.id().value())).toList();
+        if(reports.stream().map(DevelopmentReport::absoluteWeek).distinct().count()!=reports.size()
+                ||reports.stream().anyMatch(r->r.worldSeed()!=worldSeed||r.ruleVersion()!=schemaVersion||!r.rulesHash().equals(rulesHash)))
+            throw new IllegalArgumentException("Invalid development journal");
+        reports=reports.stream().sorted(Comparator.comparingInt(DevelopmentReport::absoluteWeek)).toList();
+    }
+    /** Legacy constructor for an unclosed development state.
+     * @param schemaVersion supported rule version
+     * @param rulesHash canonical coefficient digest
+     * @param worldSeed career seed
+     * @param mapIds seven distinct content maps
+     * @param players complete player development references
+     * @throws NullPointerException if a required value or element is null
+     * @throws IllegalArgumentException if state dimensions or identities are invalid
+     */
+    public DevelopmentState(int schemaVersion,String rulesHash,long worldSeed,List<String> mapIds,List<PlayerDevelopment> players) {
+        this(schemaVersion,rulesHash,worldSeed,mapIds,players,List.of());
+    }
+    /** Lists completed weeks from the single canonical journal.
+     * @return immutable ascending completed absolute weeks
+     */
+    public List<Integer> completedWeeks() { return reports.stream().map(DevelopmentReport::absoluteWeek).toList(); }
+    /** Projects input digests from the single canonical journal.
+     * @return immutable map in ascending absolute-week order
+     */
+    public Map<Integer,String> inputDigests() {
+        var result=new LinkedHashMap<Integer,String>();
+        for(var report:reports) result.put(report.absoluteWeek(),report.inputDigest());
+        return Collections.unmodifiableMap(result);
+    }
+    /** Internal atomic journal append prevents divergent public report and digest stores. */
+    DevelopmentState settled(WorldState world,List<PlayerDevelopment> replacements,DevelopmentReport report) {
+        var next=withPlayers(world,replacements);var journal=new ArrayList<>(reports);journal.add(report);
+        return new DevelopmentState(schemaVersion,rulesHash,worldSeed,mapIds,next.players,journal);
     }
     /** Initializes all world players with deterministic soft targets and neutral training state.
      * @param world validated career world
@@ -57,7 +91,7 @@ public record DevelopmentState(int schemaVersion,String rulesHash,long worldSeed
      * @throws IllegalArgumentException if replacements omit, duplicate or introduce identities
      */
     public DevelopmentState withPlayers(WorldState world,List<PlayerDevelopment> replacements) {
-        Objects.requireNonNull(world);var next=new DevelopmentState(schemaVersion,rulesHash,worldSeed,mapIds,replacements);
+        Objects.requireNonNull(world);var next=new DevelopmentState(schemaVersion,rulesHash,worldSeed,mapIds,replacements,reports);
         if(!next.players.stream().map(PlayerDevelopment::id).toList().equals(world.players().stream().map(CareerPlayer::id).sorted(Comparator.comparing(CareerPlayerId::value)).toList()))throw new IllegalArgumentException("Development membership differs from world");return next;
     }
 }

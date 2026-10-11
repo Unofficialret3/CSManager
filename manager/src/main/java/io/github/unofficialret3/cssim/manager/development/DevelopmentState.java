@@ -1,0 +1,63 @@
+package io.github.unofficialret3.cssim.manager.development;
+import io.github.unofficialret3.cssim.manager.world.*;
+import java.util.*;
+/** Immutable career development state separate from engine match snapshots.
+ * @param schemaVersion development rule version
+ * @param rulesHash SHA-256 of canonical rules
+ * @param worldSeed initial career seed
+ * @param mapIds seven distinct map identities in pool order
+ * @param players unique player references in stable career-ID order
+ */
+public record DevelopmentState(int schemaVersion,String rulesHash,long worldSeed,List<String> mapIds,List<PlayerDevelopment> players) {
+    /** Validates dimensions and copies ordered collections.
+     * @throws NullPointerException if any argument or element is null
+     * @throws IllegalArgumentException if version, hash, maps or identities are invalid
+     */
+    public DevelopmentState {
+        Objects.requireNonNull(rulesHash);mapIds=List.copyOf(mapIds);players=List.copyOf(players);
+        if(schemaVersion!=1||!rulesHash.matches("[0-9a-f]{64}")||mapIds.size()!=7||mapIds.stream().anyMatch(String::isBlank)||mapIds.stream().distinct().count()!=7||players.size()!=40||players.stream().map(PlayerDevelopment::id).distinct().count()!=players.size())throw new IllegalArgumentException("Invalid development state");
+        players=players.stream().sorted(Comparator.comparing(p->p.id().value())).toList();
+    }
+    /** Initializes all world players with deterministic soft targets and neutral training state.
+     * @param world validated career world
+     * @param worldSeed career seed, independent of engine RNG
+     * @param mapIds complete loaded seven-map pool in content order
+     * @param rules validated development coefficients
+     * @return complete development state
+     * @throws NullPointerException if world, maps or rules is null
+     * @throws IllegalArgumentException if the map pool is incomplete or invalid
+     */
+    public static DevelopmentState initial(WorldState world,long worldSeed,List<String> mapIds,DevelopmentRules rules) {
+        Objects.requireNonNull(world);Objects.requireNonNull(rules);var result=new ArrayList<PlayerDevelopment>();
+        for(var player:world.players()) {
+            var a=player.attributes();double[] values={a.aim(),a.rifling(),a.awping(),a.reaction(),a.gameSense(),a.consistency(),a.communication(),a.discipline(),a.leadership(),a.composure()};
+            var targets=new ArrayList<Double>();
+            for(int i=0;i<values.length;i++) {
+                double u=new Random(SeedDerivation.derive(worldSeed,"development-target-v1",player.id().value()+"/"+DevelopmentRules.ATTRIBUTE_KEYS.get(i))).nextDouble();
+                targets.add(StrictMath.min(rules.valueMaximum(),values[i]+rules.targetBase()+rules.targetSpread()*u));
+            }
+            result.add(new PlayerDevelopment(player.id(),player.age(),1,targets,Collections.nCopies(rules.mapCount(),rules.initialMapKnowledge()),rules.initialLoad(),rules.initialMorale()));
+        }
+        return new DevelopmentState(rules.schemaVersion(),rules.contentHash(),worldSeed,mapIds,result);
+    }
+    /** Resolves a player's development reference by career identity.
+     * @param id stable player identity
+     * @return corresponding development state
+     * @throws NullPointerException if id is null
+     * @throws IllegalArgumentException if player is unknown
+     */
+    public PlayerDevelopment player(CareerPlayerId id) {
+        Objects.requireNonNull(id);return players.stream().filter(p->p.id().equals(id)).findFirst().orElseThrow(()->new IllegalArgumentException("Unknown development player: "+id));
+    }
+    /** Atomically replaces development values, checking exact world membership.
+     * @param world career world owning all replacement identities
+     * @param replacements complete replacement list
+     * @return validated replacement state
+     * @throws NullPointerException if world or replacements is null
+     * @throws IllegalArgumentException if replacements omit, duplicate or introduce identities
+     */
+    public DevelopmentState withPlayers(WorldState world,List<PlayerDevelopment> replacements) {
+        Objects.requireNonNull(world);var next=new DevelopmentState(schemaVersion,rulesHash,worldSeed,mapIds,replacements);
+        if(!next.players.stream().map(PlayerDevelopment::id).toList().equals(world.players().stream().map(CareerPlayer::id).sorted(Comparator.comparing(CareerPlayerId::value)).toList()))throw new IllegalArgumentException("Development membership differs from world");return next;
+    }
+}

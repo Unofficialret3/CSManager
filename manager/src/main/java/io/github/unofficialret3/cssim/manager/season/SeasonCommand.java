@@ -3,9 +3,10 @@ import io.github.unofficialret3.cssim.manager.match.*;
 import io.github.unofficialret3.cssim.manager.finance.BudgetAllocation;
 import io.github.unofficialret3.cssim.manager.world.*;
 import io.github.unofficialret3.cssim.manager.training.TrainingPlan;
+import io.github.unofficialret3.cssim.manager.training.WeeklyTrainingOrder;
 import java.util.List;
 /** Explicit revision-checked manager input. */
-public sealed interface SeasonCommand permits SeasonCommand.BeginMatch,SeasonCommand.FinishMatch,SeasonCommand.NextWeek,SeasonCommand.Reallocate,SeasonCommand.AcceptLoan,SeasonCommand.DeclineLoan,SeasonCommand.DevGrant,SeasonCommand.SetTraining,SeasonCommand.SetLineup {
+public sealed interface SeasonCommand permits SeasonCommand.BeginMatch,SeasonCommand.FinishMatch,SeasonCommand.NextWeek,SeasonCommand.Reallocate,SeasonCommand.AcceptLoan,SeasonCommand.DeclineLoan,SeasonCommand.DevGrant,SeasonCommand.SetTraining,SeasonCommand.SetTrainingOrder,SeasonCommand.SetLineup {
     /** Stable input identity for duplicate detection.
      * @return command identity
      */
@@ -57,12 +58,20 @@ public sealed interface SeasonCommand permits SeasonCommand.BeginMatch,SeasonCom
      * @param cents positive amount
      */
     record DevGrant(String id,long revision,ClubId club,long cents) implements SeasonCommand { }
-    /** Fixes the human club's training plan of the current week before its first series.
+    /** Fixes the human club's legacy plan before the first series begins.
+     * The original allocation is retained; at freezing, targets default to Aim, neutral aggression
+     * and the first loaded map. Ineffective tactics slots become unused slots in the effective order.
      * @param id command identity
      * @param revision expected world revision
      * @param plan weekly plan
      */
     record SetTraining(String id,long revision,TrainingPlan plan) implements SeasonCommand { }
+    /** Selects concrete human training targets before the first match of the week.
+     * @param id command identity
+     * @param revision expected world revision
+     * @param order complete current-week order for the controlled club
+     */
+    record SetTrainingOrder(String id,long revision,WeeklyTrainingOrder order) implements SeasonCommand { }
     /** Sets the human club's slot order and caller before the next series snapshot.
      * @param id command identity
      * @param revision expected world revision

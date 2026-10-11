@@ -3,6 +3,9 @@ import io.github.unofficialret3.cssim.manager.match.*;
 import io.github.unofficialret3.cssim.manager.tournament.*;
 import io.github.unofficialret3.cssim.manager.finance.*;
 import io.github.unofficialret3.cssim.manager.world.Club;
+import io.github.unofficialret3.cssim.manager.development.*;
+import io.github.unofficialret3.cssim.manager.training.*;
+import io.github.unofficialret3.cssim.manager.training.TrainingAllocation.Category;
 import java.util.*;
 /** Single authoritative transition boundary for official month state. */
 public final class SeasonCoordinator {
@@ -29,6 +32,23 @@ public final class SeasonCoordinator {
                 if(!List.of(fixture.clubA().orElseThrow(),fixture.clubB().orElseThrow()).containsAll(List.of(p.clubA(),p.clubB())))throw new IllegalArgumentException("Wrong fixture clubs");
                 if(state.controlledClub().filter(c->c.equals(p.clubB())).isPresent())throw new IllegalArgumentException("Controlled club must be A");
                 validateSnapshot(state,p);
+                var maps=p.inputs().setup().mapPool().stream().map(m->m.map().mapId().value()).toList();
+                if(state.trainingFrozen()) {
+                    if(!maps.equals(state.mapIds()))throw new IllegalArgumentException("Loaded pool differs from frozen training pool");
+                } else {
+                    var development=reconcilePool(state,maps);var orders=new ArrayList<>(state.trainingOrders());
+                    for(var club:state.world().clubs().stream().sorted(Comparator.comparing(Club::id)).toList()) {
+                        var explicit=orders.stream().filter(o->o.absoluteWeek()==state.week()&&o.club().equals(club.id())).findFirst();
+                        if(explicit.isPresent())explicit.orElseThrow().validate(state.world(),maps);
+                        else if(state.controlledClub().equals(Optional.of(club.id()))) {
+                            var legacy=state.trainingPlan(state.week()).orElseGet(()->TrainingPlan.empty(state.week()));
+                            // Legacy tactics has no effect: preserve its original journal, treating those slots as unused.
+                            var effective=new TrainingPlan(legacy.week(),legacy.allocations().stream().filter(a->a.category()!=Category.TACTICS).toList());
+                            orders.add(WeeklyTrainingOrder.fromLegacy(club.id(),state.week(),effective,state.world(),maps));
+                        } else orders.add(AiTrainingPlanner.plan(state.world(),development,club.id(),state.week(),state.week(),maps));
+                    }
+                    yield state.beginTraining(p,journal,development,orders);
+                }
                 yield state.replace(state.week(),SeasonPhase.MATCH_RUNNING,state.tournaments(),state.ranking(),Optional.of(p),state.results(),journal,state.finance());
             }
             case SeasonCommand.FinishMatch finish -> completeWithJournal(state,state.activeMatch().orElseThrow(()->new IllegalArgumentException("No active match")),finish.result(),journal);
@@ -53,9 +73,18 @@ public final class SeasonCoordinator {
                 yield state.replace(state.week(),SeasonState.phaseAfterOpen(finance),state.tournaments(),state.ranking(),Optional.empty(),state.results(),journal,finance);
             }
             case SeasonCommand.SetTraining set -> {
-                if(state.controlledClub().isEmpty()||state.phase()!=SeasonPhase.MATCH_PENDING||state.currentTournament().fixtures().stream().anyMatch(f->f.winner().isPresent())||set.plan().week()!=state.week())throw new IllegalArgumentException("Training can only be planned for this week before its first series");
+                requireTrainingBoundary(state,set.plan().week());
                 var plans=new ArrayList<>(state.trainingPlans());plans.removeIf(p->p.week()==set.plan().week());plans.add(set.plan());
-                yield state.replaceHuman(state.world(),plans,journal);
+                var orders=new ArrayList<>(state.trainingOrders());orders.removeIf(o->o.absoluteWeek()==state.week());
+                yield state.replaceTraining(plans,orders,journal);
+            }
+            case SeasonCommand.SetTrainingOrder set -> {
+                var order=Objects.requireNonNull(set.order());requireTrainingBoundary(state,order.allocation().week());
+                if(order.absoluteWeek()!=state.week()||!state.controlledClub().equals(Optional.of(order.club())))throw new IllegalArgumentException("Training order must belong to the controlled club and current week");
+                order.validate(state.world(),state.mapIds());
+                var orders=new ArrayList<>(state.trainingOrders());orders.removeIf(o->o.absoluteWeek()==state.week());orders.add(order);
+                var plans=new ArrayList<>(state.trainingPlans());plans.removeIf(p->p.week()==state.week());plans.add(order.allocation());
+                yield state.replaceTraining(plans,orders,journal);
             }
             case SeasonCommand.SetLineup lineup -> {
                 if(state.phase()!=SeasonPhase.MATCH_PENDING&&state.phase()!=SeasonPhase.TOURNAMENT_REPORT||!state.controlledClub().equals(Optional.of(lineup.club())))throw new IllegalArgumentException("Lineup cannot be changed now");
@@ -67,6 +96,24 @@ public final class SeasonCoordinator {
                 yield state.replace(state.week(),state.phase(),state.tournaments(),state.ranking(),Optional.empty(),state.results(),journal,FinanceService.devGrant(state.finance(),state.week(),grant.club(),grant.cents(),"dev-"+grant.id()));
             }
         };
+    }
+    /** Internal common edit boundary uses first BeginMatch, independent of result acceptance. */
+    private static void requireTrainingBoundary(SeasonState state,int week) {
+        if(state.controlledClub().isEmpty()||state.phase()!=SeasonPhase.MATCH_PENDING||state.trainingFrozen()||week!=state.week())
+            throw new IllegalArgumentException("Training can only be planned before this week's first series");
+    }
+    /** Internal pool reconciliation retains knowledge by identity and supplies neutral values for new aliases. */
+    private static DevelopmentState reconcilePool(SeasonState state,List<String> maps) {
+        var old=state.development();if(maps.equals(old.mapIds()))return old;
+        if(!old.reports().isEmpty()||state.commands().stream().anyMatch(c->c instanceof SeasonCommand.BeginMatch))
+            throw new IllegalArgumentException("Cannot change the established career training pool");
+        var players=new ArrayList<PlayerDevelopment>();
+        for(var p:old.players()) {
+            var knowledge=new ArrayList<Double>();
+            for(String map:maps) {int index=old.mapIds().indexOf(map);knowledge.add(index<0?state.developmentRules().initialMapKnowledge():p.mapKnowledge().get(index));}
+            players.add(new PlayerDevelopment(p.id(),p.startAge(),p.startWeek(),p.targets(),knowledge,p.load(),p.morale()));
+        }
+        return new DevelopmentState(old.schemaVersion(),old.rulesHash(),old.worldSeed(),maps,players,old.reports());
     }
     /** Validates the career content against the frozen snapshot before beginning. */
     private static void validateSnapshot(SeasonState state,PreparedMatch p) {

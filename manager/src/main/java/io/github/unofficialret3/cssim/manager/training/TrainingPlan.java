@@ -1,6 +1,6 @@
 package io.github.unofficialret3.cssim.manager.training;
 import java.util.*;
-/** Validated weekly training decision; it is planning and history only until Step 3 gives it an effect.
+/** Validated club-wide weekly slot allocation; concrete developmental targets live in {@link WeeklyTrainingOrder}.
  * @param week calendar week in [1,4]
  * @param allocations distinct categories with their slots
  */
@@ -13,7 +13,7 @@ public record TrainingPlan(int week,List<TrainingAllocation> allocations) {
      */
     public TrainingPlan {
         allocations=List.copyOf(allocations);
-        if(week<1||week>4||allocations.stream().map(TrainingAllocation::category).distinct().count()!=allocations.size()||allocations.stream().mapToInt(TrainingAllocation::slots).sum()>MAX_SLOTS)throw new IllegalArgumentException("Invalid training plan");
+        if(week<1||week>4||allocations.stream().map(TrainingAllocation::category).distinct().count()!=allocations.size()||allocations.stream().mapToLong(TrainingAllocation::slots).sum()>MAX_SLOTS)throw new IllegalArgumentException("Invalid training plan");
     }
     /** Creates a plan without any training.
      * @param week calendar week

@@ -7,6 +7,11 @@ import org.junit.jupiter.api.Test;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 class TrainingPlanTest {
+    @Test void oversizedAllocationsCannotOverflowTheClubSlotBudget() {
+        assertThrows(IllegalArgumentException.class, () -> new TrainingPlan(1, List.of(
+                new TrainingAllocation(Category.ATTRIBUTE, Integer.MAX_VALUE),
+                new TrainingAllocation(Category.RECOVERY, Integer.MAX_VALUE))));
+    }
     @Test void planAllowsZeroToFiveSlotsAcrossDistinctCategories() {
         assertEquals(0,TrainingPlan.empty(1).total());
         var plan=new TrainingPlan(2,List.of(new TrainingAllocation(Category.ATTRIBUTE,2),new TrainingAllocation(Category.RECOVERY,3)));

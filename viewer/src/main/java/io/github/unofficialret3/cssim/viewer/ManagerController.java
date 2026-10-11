@@ -6,6 +6,7 @@ import io.github.unofficialret3.cssim.manager.match.*;
 import io.github.unofficialret3.cssim.manager.season.*;
 import io.github.unofficialret3.cssim.manager.tournament.*;
 import io.github.unofficialret3.cssim.manager.training.TrainingPlan;
+import io.github.unofficialret3.cssim.manager.training.WeeklyTrainingOrder;
 import io.github.unofficialret3.cssim.manager.view.*;
 import io.github.unofficialret3.cssim.manager.world.*;
 import java.util.*;
@@ -70,6 +71,21 @@ public final class ManagerController {
      * @throws IllegalArgumentException if the week or timing is invalid
      */
     public void setTraining(TrainingPlan plan) { dispatch(r->new SeasonCommand.SetTraining(id("training"),r,plan)); }
+    /** Saves explicit own-player training targets before the first weekly series.
+     * @param order validated weekly allocation and concrete player targets
+     * @throws NullPointerException if order is null
+     * @throws IllegalArgumentException if club, targets, week or timing is invalid
+     */
+    public void setTrainingOrder(WeeklyTrainingOrder order) { dispatch(r->new SeasonCommand.SetTrainingOrder(id("training-order"),r,order)); }
+    /** Reports whether the human club can edit this week's training.
+     * @return true only before freezing at a pending-match boundary
+     */
+    public boolean trainingEditable() {return state.controlledClub().isPresent()&&!state.trainingFrozen()&&state.phase()==SeasonPhase.MATCH_PENDING;}
+    /** Projects own exact development without exposing private soft targets.
+     * @return own development history
+     * @throws IllegalArgumentException if the season has no controlled club
+     */
+    public DevelopmentView development() {return DevelopmentView.of(state,human());}
     /** Sets the slot order and caller.
      * @param order the five players in slot order
      * @param igl designated caller

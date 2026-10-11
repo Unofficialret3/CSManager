@@ -11,7 +11,7 @@ import java.util.*;
 final class RosterPane extends VBox {
     private final ManagerHost host;
     private final ListView<CareerPlayerId> slots=new ListView<>();
-    private final TextArea details=new TextArea(),opponent=new TextArea();
+    private final TextArea details=new TextArea(),opponent=new TextArea(),development=new TextArea();
     private final ComboBox<ClubId> club=new ComboBox<>();
     private CareerPlayerId igl;
     private boolean loading;
@@ -22,13 +22,14 @@ final class RosterPane extends VBox {
     RosterPane(ManagerHost host) {
         super(10);this.host=host;setPadding(new Insets(12));
         slots.setId("roster-slots");details.setId("roster-details");opponent.setId("roster-opponent");club.setId("roster-club");
+        development.setId("roster-development");development.setEditable(false);development.setPrefRowCount(10);
         details.setEditable(false);opponent.setEditable(false);details.setPrefRowCount(12);opponent.setPrefRowCount(6);slots.setPrefHeight(150);
         var up=new Button("Move up");up.setOnAction(e->move(-1));var down=new Button("Move down");down.setOnAction(e->move(1));
         var caller=new Button("Make selected the caller (IGL)");caller.setId("roster-igl");caller.setOnAction(e->{var sel=slots.getSelectionModel().getSelectedItem();if(sel!=null){igl=sel;render();}});
         var apply=new Button("Apply lineup");apply.setId("roster-apply");
         apply.setOnAction(e->host.run(()->{host.controller().setLineup(List.copyOf(slots.getItems()),igl);host.changed();}));
         club.setOnAction(e->{if(!loading)showOpponent();});
-        getChildren().addAll(new Label("Own players — slot order and caller are frozen into the next series snapshot"),slots,new HBox(8,up,down,caller,apply),details,new Label("Other clubs (public names only)"),club,opponent);
+        getChildren().addAll(new Label("Own players — slot order and caller are frozen into the next series snapshot"),slots,new HBox(8,up,down,caller,apply),details,new Label("Own development — weekly reasons and season change"),development,new Label("Other clubs (public names only)"),club,opponent);
         refresh();
     }
     /** Swaps the selected slot with its neighbour in the editable order. */
@@ -41,11 +42,20 @@ final class RosterPane extends VBox {
         var s=host.controller().state();if(s.controlledClub().isEmpty())return;var sb=new StringBuilder();int slot=0;
         for(var id:slots.getItems()) {
             var p=s.world().player(id);var a=p.attributes();var d=p.disposition();
-            sb.append(slot++).append(id.equals(igl)?" [IGL] ":"       ").append(p.name()).append(" (").append(p.age()).append(")  aim ").append(a.aim()).append(" rifle ").append(a.rifling()).append(" awp ").append(a.awping()).append(" react ").append(a.reaction())
-              .append(" sense ").append(a.gameSense()).append(" cons ").append(a.consistency()).append(" comm ").append(a.communication()).append(" disc ").append(a.discipline()).append(" lead ").append(a.leadership()).append(" comp ").append(a.composure())
-              .append(" | aggr ").append(d.aggression()).append(" indep ").append(d.independence()).append(" util ").append(d.utilityFocus()).append('\n');
+            sb.append(slot++).append(id.equals(igl)?" [IGL] ":"       ").append(p.name()).append(" (").append(p.age()).append(")  aim ").append(TrainingPane.number(a.aim())).append(" rifle ").append(TrainingPane.number(a.rifling())).append(" awp ").append(TrainingPane.number(a.awping())).append(" react ").append(TrainingPane.number(a.reaction()))
+              .append(" sense ").append(TrainingPane.number(a.gameSense())).append(" cons ").append(TrainingPane.number(a.consistency())).append(" comm ").append(TrainingPane.number(a.communication())).append(" disc ").append(TrainingPane.number(a.discipline())).append(" lead ").append(TrainingPane.number(a.leadership())).append(" comp ").append(TrainingPane.number(a.composure()))
+              .append(" | aggr ").append(TrainingPane.number(d.aggression())).append(" indep ").append(TrainingPane.number(d.independence())).append(" util ").append(TrainingPane.number(d.utilityFocus())).append('\n');
         }
         details.setText(sb.toString());
+        var view=host.controller().roster().development().orElseThrow();var ds=new StringBuilder("Map knowledge develops; match effect is not activated yet. Load/morale affect training only.\n");
+        for(var p:view.players()) {
+            ds.append(p.name()).append(" season attributes: ");var b=p.seasonBefore().attributes();var a=p.current().attributes();
+            double[] before={b.aim(),b.rifling(),b.awping(),b.reaction(),b.gameSense(),b.consistency(),b.communication(),b.discipline(),b.leadership(),b.composure()};
+            double[] after={a.aim(),a.rifling(),a.awping(),a.reaction(),a.gameSense(),a.consistency(),a.communication(),a.discipline(),a.leadership(),a.composure()};
+            for(var key:io.github.unofficialret3.cssim.manager.training.TrainingTarget.AttributeKey.values())ds.append(key).append(' ').append(TrainingPane.number(before[key.ordinal()])).append(" → ").append(TrainingPane.number(after[key.ordinal()])).append("; ");
+            ds.append("\nSeason preferences: ").append(TrainingPane.preferences(p.seasonBefore())).append(" → ").append(TrainingPane.preferences(p.current())).append("\nCurrent load ").append(TrainingPane.number(p.current().load())).append("; morale ").append(TrainingPane.number(p.current().morale())).append('\n');
+        }
+        development.setText(ds.append(TrainingPane.history(view)).toString());
     }
     /** Shows only names of the chosen club. */
     private void showOpponent() {

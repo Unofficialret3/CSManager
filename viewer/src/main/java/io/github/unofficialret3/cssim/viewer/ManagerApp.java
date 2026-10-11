@@ -64,10 +64,15 @@ public final class ManagerApp extends Application implements ManagerHost {
      * @param club human club
      * @param dev whether developer money is allowed
      * @param content engine content
+     * @throws IllegalStateException if bundled development rules cannot be read
      */
     void begin(Stage primaryStage,PrototypeRules rules,long seed,ClubId club,boolean dev,MatchInputs content) {
         stage=primaryStage;
-        controller=new ManagerController(SeasonState.initial(seed,rules,Optional.of(club),dev),content);
+        try {
+            controller=new ManagerController(SeasonState.initial(seed,rules,Optional.of(club),dev,
+                io.github.unofficialret3.cssim.manager.development.DevelopmentRulesJson.bundled(),
+                content.setup().mapPool().stream().map(m->m.map().mapId().value()).toList()),content);
+        } catch(java.io.IOException failure) {throw new IllegalStateException("Cannot read bundled development rules",failure);}
         stage.setTitle("CS Manager — Season"+(dev?" [DEVELOPER MODE]":""));
         office=new OfficePane(this);season=new SeasonPane(this);roster=new RosterPane(this);training=new TrainingPane(this);report=new TournamentReportPane(this);
         var tabs=new TabPane(tab("Office",office),tab("Season",season),tab("Roster",roster),tab("Training",training),tab("Report",report));tabs.setId("manager-tabs");

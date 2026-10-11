@@ -6,9 +6,10 @@ import java.util.*;
 /** Roster projections: exact data only for the human club, names only for everybody else.
  * @param club viewed club
  * @param name club name
+ * @param development own development, empty in public views
  * @param players players in slot order
  */
-public record RosterView(ClubId club,String name,List<Line> players) {
+public record RosterView(ClubId club,String name,List<Line> players,Optional<DevelopmentView> development) {
     /** One player row; hidden skill data is {@code null} in public views.
      * @param slot zero-based slot in the match order
      * @param id career identity
@@ -22,7 +23,14 @@ public record RosterView(ClubId club,String name,List<Line> players) {
     /** Copies the rows.
      * @throws NullPointerException if input is null
      */
-    public RosterView { players=List.copyOf(players);Objects.requireNonNull(club);Objects.requireNonNull(name); }
+    public RosterView { players=List.copyOf(players);Objects.requireNonNull(club);Objects.requireNonNull(name);Objects.requireNonNull(development); }
+    /** Compatibility roster without development evidence.
+     * @param club viewed club
+     * @param name club name
+     * @param players player rows
+     * @throws NullPointerException if any required component is null
+     */
+    public RosterView(ClubId club,String name,List<Line> players) {this(club,name,players,Optional.empty());}
     /** Shows the human club with exact attributes.
      * @param state official season
      * @param club the human club
@@ -33,7 +41,7 @@ public record RosterView(ClubId club,String name,List<Line> players) {
         if(!state.controlledClub().equals(Optional.of(club)))throw new IllegalArgumentException("Exact data is only shown for the own club");
         var c=state.world().club(club);var lines=new ArrayList<Line>();
         for(int i=0;i<5;i++) { var p=state.world().player(c.activeRoster().get(i));lines.add(new Line(i,p.id(),p.name(),p.age(),p.attributes(),p.disposition(),p.id().equals(c.designatedIgl()))); }
-        return new RosterView(club,c.name(),lines);
+        return new RosterView(club,c.name(),lines,Optional.of(DevelopmentView.of(state,club)));
     }
     /** Shows any club with names only.
      * @param state official season

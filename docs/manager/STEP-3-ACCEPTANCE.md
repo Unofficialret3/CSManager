@@ -1,11 +1,11 @@
-# Manager Step 3 acceptance — 3A / pending 3B
+# Manager Step 3 acceptance — 3A technically passed / pending 3B
 
-Status on 2026-10-11: the focused checks, full suite and automated real-window
-desktop scenario and genuine full active-pool season passed. Native peak RSS and Task 9
-review are pending. **3A's functional technical checks passed; its required memory
-measurement remains open, so complete 3A acceptance is not yet claimed.**
-3B's reviewed map-knowledge engine specification still requires explicit owner approval
-and implementation. This report claims neither full Step 3 / K completion nor Gate 6,
+Status on 2026-10-12: focused checks, full suite, automated real-window scenario,
+genuine full active-pool season, retained replays and approved native memory measurement
+passed. **3A's technical acceptance checks passed; Task 9 independent review remains pending.**
+The owner separately approved a limited 3B engine scope; its implementation and acceptance
+remain pending. This task implements none of that engine scope and claims neither full
+Step 3 / K completion nor Gate 6,
 human acceptance, calibrated balance or cross-platform equivalence.
 
 The production calculators remain `AttributeDevelopment.apply` and
@@ -24,10 +24,15 @@ overrides. A named hard-cap comparison clamps calculator output only inside this
 Practice 0/1/3 are hypothetical input profiles; no official results, wins, losses, money
 or ranking are created. Map dimensions are explicitly named `harness-map-1` through 7.
 
-Two independent Java 25 JVMs wrote byte-identical files for every seed. Canonical output
-excludes timing. Raw trajectories, comparison and observations are retained locally under
-ignored `generated/manager-step-3/long-run-a`, `long-run-b`,
-`long-run-comparison.json` and `long-run-observations.json`.
+Two independent Java 25 JVMs wrote byte-identical files for every seed. After native
+measurement approval, a third JVM produced exactly the same bytes and original hashes.
+The original first output is retained as `long-run-a-unmeasured`; `long-run-b` retains
+the second, and `long-run-a` is the approved native measurement. Canonical output excludes
+timing. Trajectories, comparison and observations remain under ignored
+`generated/manager-step-3/`; `long-run-native-comparison.json` checks all three outputs.
+`long-run-a-time.txt` records the approved harness run: 0.46 seconds real, native peak RSS
+283508736 bytes (270.375 MiB), peak memory footprint 243172240 bytes. These are local
+observations, with no predeclared memory or throughput pass threshold.
 Rule SHA-256: `c6b5f720e49a12d278ac06f27cddfff1d596a185c4ba7d9eb38a7bcb5dab9f1c`.
 
 | Seed | SHA-256 of complete JSON file including final newline | Bytes |
@@ -70,21 +75,34 @@ The fresh Seed 42 production-length Map1–Map7 season completed with 28 genuine
 160 player rows. Every week contains eight frozen orders, 70 player-series participations,
 35 wins and 35 losses. Raw original stdout, `summary.json`, `timing.json`, replay files,
 `replay-checks.json` and independent checks are retained under ignored
-`generated/manager-step-3/season-42*` and `season-verification.json`.
+`generated/manager-step-3/season-42*` and `season-verification.json`. After native
+measurement approval, a second full season completed under `/usr/bin/time -l`, with
+output in `season-42-native` and raw process metrics in `season-42-native-time.txt`.
+No suite or desktop workload overlapped either season run.
 
-| Fresh measurement, Java 25.0.1 / macOS aarch64 / `-Xmx768m` | Seconds |
-|---|---:|
-| Content load | 0.696554 |
-| Complete official season simulation | 95.782719417 |
-| Engine series total | 94.685882039 |
-| World logic | 1.078726291 |
-| Per-series minimum / median / maximum | 2.027785625 / 3.423554459 / 5.249944708 |
-| Artifact write | 0.019922375 |
-| Separate first/last retained replay playback | 5.388791542 |
+| Java 25.0.1 / macOS aarch64 / `-Xmx768m`, seconds | Original plain run | Approved native run |
+|---|---:|---:|
+| Content load | 0.696554 | 0.750198458 |
+| Complete official season simulation | 95.782719417 | 101.655089875 |
+| Engine series total | 94.685882039 | 100.546311794 |
+| World logic | 1.078726291 | 1.09215633 |
+| Per-series minimum / median / maximum | 2.027785625 / 3.423554459 / 5.249944708 | 2.155310417 / 3.588643375 / 5.566039375 |
+| Artifact write | 0.019922375 | 0.02273775 |
+| Separate first/last retained replay playback | 5.388791542 | 5.688611084 |
+| Whole process real / user / system | Not measured | 108.22 / 119.69 / 1.11 |
 
-These are fresh manager wall-clock diagnostics; startup overhead is not measured. The
-suite and desktop completed before this run. Reported peak heap pool usage is
-322702640 bytes, **not native peak RSS**. Native peak RSS remains unmeasured and pending.
+The approved native run measured peak RSS **443645952 bytes (423.09375 MiB)** and
+peak memory footprint 414762136 bytes (395.5479965209961 MiB). Those process measurements
+include the full season and two replay checks. Heap pool peaks, a separate metric, are
+322702640 bytes for the original run and 329716400 for the native run. These local
+observations establish actual workload cost; no predeclared throughput or memory budget
+is asserted, and two measurements do not establish a stable performance distribution.
+
+Independent comparison confirms **60 byte-identical JSON files**, excluding only
+`timing.json`: summary, world, rules, 28 results, 28 replays and the replay-check file.
+`season-native-verification.json` retains every file hash and the native run's independent
+28-series / 40-career / four-week assertions. Both runs have the same summary and
+first/last event identities below. Each run actually played those two retained replays.
 
 Summary file SHA-256: `cfa7e75de5474f2bc5f3e074502cb5d71842454edc750fd2d71531aa53300814`.
 The retained `season-1-week-1-qf-1` replay matches original event hash
@@ -93,17 +111,18 @@ The retained `season-1-week-1-qf-1` replay matches original event hash
 `ea9a70e424be7f9de5a662e8109a0b6e52610995ec00aa3654f68538f506e5e5`.
 Only these two retained production-length replays were played; all 28 files are retained.
 
-The sandbox calculator attempt completed but `/usr/bin/time -l` exited 1 with
+Earlier, the sandbox calculator attempt completed but `/usr/bin/time -l` exited 1 with
 `sysctl kern.clockrate: Operation not permitted`; its partial timing output is diagnostic
 only. Two escalation requests remained pending and were interrupted before execution.
-No sandbox timing or heap reading is presented as successful native RSS evidence.
-Reproduce in a fresh destination after native measurement approval:
+Approval subsequently allowed the successful native commands; no sandbox timing or heap
+reading is substituted for native RSS. The exact native season command was:
 
 ```sh
-/usr/bin/time -l -o generated/manager-step-3/season-42-measured-time.txt \
-  java -Xmx768m -cp 'manager/build/install/manager/lib/*' \
+/usr/bin/time -l -o generated/manager-step-3/season-42-native-time.txt \
+  /Users/marius/Library/Java/JavaVirtualMachines/openjdk-25.0.1/Contents/Home/bin/java \
+  -Xmx768m -cp 'manager/build/install/manager/lib/*' \
   io.github.unofficialret3.cssim.manager.season.SeasonRunner --seed 42 \
-  --out generated/manager-step-3/season-42-measured --verify-replays true
+  --out generated/manager-step-3/season-42-native --verify-replays true
 ```
 
 ## Real JavaFX display

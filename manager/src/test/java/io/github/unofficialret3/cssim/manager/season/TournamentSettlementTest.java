@@ -19,7 +19,8 @@ class TournamentSettlementTest {
     /** Plays the next pending fixture through the real engine and returns the state after its official result. */
     static SeasonState playNext(SeasonState state,MatchInputs content) {
         var fixture=state.nextFixture().orElseThrow();
-        var prepared=ManagerMatchAdapter.prepare(state.world(),fixture,state.controlledClub(),content,state.revision());
+        state=SeasonCoordinator.reconcileMapPool(state,content.setup().mapPool().stream().map(m->m.map().mapId().value()).toList());
+        var prepared=ManagerMatchAdapter.prepare(state.world(),state.development(),fixture,state.controlledClub(),content,state.revision());
         var running=SeasonCoordinator.apply(state,new SeasonCommand.BeginMatch("begin-"+fixture.id().value(),state.revision(),prepared));
         var session=new MatchSession(prepared.inputs(),fixture.seed());
         while(!session.engine().isFinished())session.advance(10_000,true);

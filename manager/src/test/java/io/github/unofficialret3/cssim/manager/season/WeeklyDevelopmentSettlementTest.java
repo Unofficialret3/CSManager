@@ -20,7 +20,8 @@ class WeeklyDevelopmentSettlementTest {
     }
     private static SeasonState begin(SeasonState state,MatchInputs content) {
         var fixture=state.nextFixture().orElseThrow();
-        var match=ManagerMatchAdapter.prepare(state.world(),fixture,state.controlledClub(),content,state.revision());
+        state=SeasonCoordinator.reconcileMapPool(state,content.setup().mapPool().stream().map(m->m.map().mapId().value()).toList());
+        var match=ManagerMatchAdapter.prepare(state.world(),state.development(),fixture,state.controlledClub(),content,state.revision());
         return SeasonCoordinator.apply(state,new SeasonCommand.BeginMatch("begin-"+fixture.id().value(),state.revision(),match));
     }
     private static CompletedSeries result(SeasonState running) {

@@ -23,7 +23,8 @@ class TrainingOrderLifecycleTest {
         return SeasonState.initial(42,rules,Optional.of(club),false,DevelopmentRulesJson.bundled(),input.setup().mapPool().stream().map(m->m.map().mapId().value()).toList());
     }
     private static PreparedMatch prepare(SeasonState state,MatchInputs input) {
-        return ManagerMatchAdapter.prepare(state.world(),state.nextFixture().orElseThrow(),state.controlledClub(),input,state.revision());
+        state=SeasonCoordinator.reconcileMapPool(state,input.setup().mapPool().stream().map(m->m.map().mapId().value()).toList());
+        return ManagerMatchAdapter.prepare(state.world(),state.development(),state.nextFixture().orElseThrow(),state.controlledClub(),input,state.revision());
     }
     private static SeasonState begin(SeasonState state,MatchInputs input) {
         return SeasonCoordinator.apply(state,new SeasonCommand.BeginMatch("begin-"+state.nextFixture().orElseThrow().id().value(),state.revision(),prepare(state,input)));
@@ -104,14 +105,18 @@ class TrainingOrderLifecycleTest {
         assertThrows(IllegalArgumentException.class,()->begin(planned,content()));assertFalse(planned.trainingFrozen());assertEquals(1,planned.commands().size());
     }
 
-    @Test void poolReconciliationPreservesKnownKnowledgeByIdentityAndNeutralizesOnlyNewMaps() throws Exception {
+    @Test void poolReconciliationPreservesKnownKnowledgeByIdentityAndRejectsUnknownMaps() throws Exception {
         var s=human();var input=content();var actual=input.setup().mapPool().stream().map(m->m.map().mapId().value()).toList();
-        var oldMaps=new ArrayList<>(actual);Collections.reverse(oldMaps);oldMaps.set(0,"old-only");
+        var oldMaps=new ArrayList<>(actual);Collections.reverse(oldMaps);
         var initial=DevelopmentState.initial(s.world(),s.seed(),oldMaps,s.developmentRules());
         var development=initial.withPlayers(s.world(),initial.players().stream().map(p->new PlayerDevelopment(p.id(),p.startAge(),p.startWeek(),p.targets(),List.of(10.,20.,30.,40.,50.,60.,70.),p.load(),p.morale())).toList());
         var modified=new SeasonState(s.world(),s.seed(),s.rules(),s.controlledClub(),s.week(),s.phase(),s.revision(),s.tournaments(),s.ranking(),s.activeMatch(),s.results(),s.commands(),s.finance(),s.trainingPlans(),development,s.developmentRules(),oldMaps,s.trainingOrders(),s.trainingWorld(),s.trainingCoaches(),s.trainingFrozen());
         var running=begin(modified,input);
-        assertEquals(List.of(70.,60.,50.,40.,30.,20.,50.),running.development().players().getFirst().mapKnowledge());
+        assertEquals(List.of(70.,60.,50.,40.,30.,20.,10.),running.development().players().getFirst().mapKnowledge());
+        var unknown=new ArrayList<>(oldMaps);unknown.set(0,"old-only");
+        var unknownDevelopment=new DevelopmentState(development.schemaVersion(),development.rulesHash(),development.worldSeed(),unknown,development.players());
+        var unknownState=new SeasonState(s.world(),s.seed(),s.rules(),s.controlledClub(),s.week(),s.phase(),s.revision(),s.tournaments(),s.ranking(),s.activeMatch(),s.results(),s.commands(),s.finance(),s.trainingPlans(),unknownDevelopment,s.developmentRules(),unknown,s.trainingOrders(),s.trainingWorld(),s.trainingCoaches(),s.trainingFrozen());
+        assertThrows(IllegalArgumentException.class,()->begin(unknownState,input));assertFalse(unknownState.trainingFrozen());
         assertEquals(development.players().getFirst().targets(),running.development().players().getFirst().targets());
         var next=finish(running);
         var reverse=input.setup();var reversed=new ArrayList<>(reverse.mapPool());Collections.reverse(reversed);

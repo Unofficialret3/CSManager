@@ -104,4 +104,30 @@ class ManagerControllerTest {
         dev.devGrant(100_000);assertEquals(cash+100_000,dev.office().cash());
         assertEquals(LedgerEntry.Kind.DEV_GRANT,dev.state().finance().ledger(human).entries().getLast().kind());
     }
+    @Test void headlessAndViewerPassDevelopment() throws Exception {
+        // The viewer receives trained columns in a different order from the engine pool.
+        var base=content();var rules=PrototypeRulesJson.bundled();var developmentRules=io.github.unofficialret3.cssim.manager.development.DevelopmentRulesJson.bundled();
+        var maps=base.setup().mapPool().stream().map(m->m.map().mapId().value()).toList();var reversed=new ArrayList<>(maps);Collections.reverse(reversed);
+        var state=SeasonState.initial(33,rules,Optional.empty(),false,developmentRules,reversed);
+        var old=state.development();var development=old.withPlayers(state.world(),old.players().stream().map(p->new io.github.unofficialret3.cssim.manager.development.PlayerDevelopment(p.id(),p.startAge(),p.startWeek(),p.targets(),List.of(11.125,22.25,33.375,44.5,55.625,66.75,77.875),p.load(),p.morale())).toList());
+        var modified=new SeasonState(state.world(),state.seed(),state.rules(),state.controlledClub(),state.week(),state.phase(),state.revision(),state.tournaments(),state.ranking(),state.activeMatch(),state.results(),state.commands(),state.finance(),state.trainingPlans(),development,state.developmentRules(),reversed,state.trainingOrders(),state.trainingWorld(),state.trainingCoaches(),state.trainingFrozen());
+        var c=new ManagerController(modified,base);var live=c.startFixture(c.state().nextFixture().orElseThrow().id(),MatchMode.WATCH);
+        for(int m=0;m<7;m++)for(var actor:live.prepared().inputs().setup().mapPool().get(m).players())
+            assertEquals(List.of(77.875,66.75,55.625,44.5,33.375,22.25,11.125).get(m),live.prepared().inputs().setup().mapPool().get(m).mapKnowledge().value(actor.id()));
+        var frozen=live.prepared().snapshotHash();var restarted=c.restartActive();assertSame(live.prepared(),restarted.prepared());assertEquals(frozen,restarted.prepared().snapshotHash());
+    }
+
+    @Test void incompatibleExplicitPoolOrTrainingTargetRejectsBeforeViewerStart() throws Exception {
+        // Only legacy initialization aliases can be reconciled; an arbitrary unknown identity cannot.
+        var base=content();var rules=PrototypeRulesJson.bundled();var dev=io.github.unofficialret3.cssim.manager.development.DevelopmentRulesJson.bundled();
+        var actual=new ArrayList<>(base.setup().mapPool().stream().map(m->m.map().mapId().value()).toList());actual.set(2,"unknown-map");
+        var state=SeasonState.initial(33,rules,Optional.empty(),false,dev,actual);
+        assertThrows(IllegalArgumentException.class,()->new ManagerController(state,base));assertTrue(state.activeMatch().isEmpty());assertTrue(state.commands().isEmpty());
+        var placeholder=SeasonState.initial(33,rules,Optional.empty());var human=placeholder.world().clubs().getFirst().id();
+        placeholder=SeasonState.initial(33,rules,Optional.of(human));
+        var order=WeeklyTrainingOrder.fromLegacy(human,1,new TrainingPlan(1,List.of(new TrainingAllocation(TrainingAllocation.Category.MAP_KNOWLEDGE,1))),placeholder.world(),placeholder.mapIds());
+        var selected=SeasonCoordinator.apply(placeholder,new SeasonCommand.SetTrainingOrder("selected",0,order));
+        assertThrows(IllegalArgumentException.class,()->new ManagerController(selected,base));assertTrue(selected.activeMatch().isEmpty());assertFalse(selected.trainingFrozen());
+    }
+
 }

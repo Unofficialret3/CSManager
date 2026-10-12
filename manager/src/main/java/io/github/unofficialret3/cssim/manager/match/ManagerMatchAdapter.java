@@ -1,5 +1,6 @@
 package io.github.unofficialret3.cssim.manager.match;
 import io.github.unofficialret3.cssim.manager.world.*;
+import io.github.unofficialret3.cssim.manager.development.DevelopmentState;
 import io.github.unofficialret3.cssim.manager.tournament.*;
 import io.github.unofficialret3.cssim.batch.*;
 import io.github.unofficialret3.cssim.engine.core.*;
@@ -13,7 +14,7 @@ import java.util.*;
 public final class ManagerMatchAdapter {
     /** Stateless adapter; runtime match ownership is in MatchSession. */
     private ManagerMatchAdapter() { }
-    /** Prepares seven maps without changing content, route policy or RNG consumption.
+    /** Prepares an explicitly neutral legacy/test snapshot, independent of career map knowledge.
      * @param world career world
      * @param fixture ready official fixture
      * @param controlledClub human club if it participates
@@ -24,7 +25,29 @@ public final class ManagerMatchAdapter {
      * @throws IllegalArgumentException if fixture or controlled club is invalid
      */
     public static PreparedMatch prepare(WorldState world,Fixture fixture,Optional<ClubId> controlledClub,MatchInputs base,long revision) {
-        Objects.requireNonNull(controlledClub);Objects.requireNonNull(base);
+        return prepareSnapshot(world,Optional.empty(),fixture,controlledClub,base,revision);
+    }
+    /** Freezes every player's current career knowledge on all seven maps before veto.
+     * @param world current career world
+     * @param development current career knowledge indexed by career player and map identity
+     * @param fixture ready official fixture
+     * @param controlledClub human club if it participates
+     * @param base loaded seven-map content and lifecycle format
+     * @param revision world revision at preparation
+     * @return immutable career-associated series snapshot
+     * @throws NullPointerException if an input is null
+     * @throws IllegalArgumentException if fixture, club, map identities or mapped career players are invalid
+     */
+    public static PreparedMatch prepare(WorldState world,DevelopmentState development,Fixture fixture,Optional<ClubId> controlledClub,MatchInputs base,long revision) {
+        Objects.requireNonNull(development);Objects.requireNonNull(base);
+        var maps=base.setup().mapPool().stream().map(m->m.map().mapId().value()).toList();
+        if(maps.size()!=7||!maps.containsAll(development.mapIds())||!development.mapIds().containsAll(maps))
+            throw new IllegalArgumentException("Development map identities differ from the seven-map pool");
+        return prepareSnapshot(world,Optional.of(development),fixture,controlledClub,base,revision);
+    }
+    /** Shares roster freezing without allowing the neutral compatibility path to resolve unknown identities. */
+    private static PreparedMatch prepareSnapshot(WorldState world,Optional<DevelopmentState> development,Fixture fixture,Optional<ClubId> controlledClub,MatchInputs base,long revision) {
+        Objects.requireNonNull(world);Objects.requireNonNull(fixture);Objects.requireNonNull(controlledClub);Objects.requireNonNull(base);
         if(!fixture.ready())throw new IllegalArgumentException("Fixture not ready");
         controlledClub.ifPresent(world::club);
         var a=fixture.clubA().orElseThrow();var b=fixture.clubB().orElseThrow();
@@ -35,13 +58,23 @@ public final class ManagerMatchAdapter {
         var mapping=new LinkedHashMap<PlayerId,CareerPlayerId>();for(int i=0;i<10;i++)mapping.put(local.get(i),order.get(i));
         var maps=new ArrayList<RoundSetup>();
         for(var template:base.setup().mapPool()) {
-            var players=new ArrayList<RoundSetup.PlayerSetup>();
-            for(int i=0;i<10;i++){var old=template.players().get(i);var player=world.player(order.get(i));var club=i<5?clubA:clubB;players.add(new RoundSetup.PlayerSetup(old.id(),old.side(),old.spawn(),player.attributes(),player.disposition(),player.id().equals(club.designatedIgl())));}
+            var players=new ArrayList<RoundSetup.PlayerSetup>();var knowledge=new ArrayList<MapKnowledge.Entry>();
+            int mapIndex=development.map(d->d.mapIds().indexOf(template.map().mapId().value())).orElse(-1);
+            if(development.isPresent()&&mapIndex<0)throw new IllegalArgumentException("Unknown development map");
+            for(int i=0;i<10;i++) {
+                var old=template.players().get(i);var careerId=mapping.get(old.id());
+                if(careerId==null)throw new IllegalArgumentException("Unmapped template player: "+old.id());
+                var player=world.player(careerId);var club=i<5?clubA:clubB;
+                players.add(new RoundSetup.PlayerSetup(old.id(),old.side(),old.spawn(),player.attributes(),player.disposition(),player.id().equals(club.designatedIgl())));
+                development.ifPresent(d->knowledge.add(new MapKnowledge.Entry(old.id(),d.player(careerId).mapKnowledge().get(mapIndex))));
+            }
             var sideA=players.getFirst().side();var sideB=players.get(5).side();
             var profiles=new LinkedHashMap<Side,io.github.unofficialret3.cssim.engine.igl.IglProfile>();
             profiles.put(sideA,world.player(clubA.designatedIgl()).iglProfile());profiles.put(sideB,world.player(clubB.designatedIgl()).iglProfile());
             var tactics=new RoundTactics(template.tactics().plans(),profiles,Optional.empty(),template.tactics().roles());
-            maps.add(new RoundSetup(template.map(),template.weapon(),players,template.roleAssignments(),template.aiWeights(),template.gameplanZoneObjectives(),tactics));
+            var round=new RoundSetup(template.map(),template.weapon(),players,template.roleAssignments(),template.aiWeights(),template.gameplanZoneObjectives(),tactics);
+            if(development.isPresent())round=round.withMapKnowledge(new MapKnowledge(template.map().mapId(),knowledge));
+            maps.add(round);
         }
         var setup=new FullMatchSetup(new TeamRoster(new TeamId("manager_a"),local.subList(0,5)),new TeamRoster(new TeamId("manager_b"),local.subList(5,10)),maps,base.setup().format());
         var inputs=base.withSetup(setup);

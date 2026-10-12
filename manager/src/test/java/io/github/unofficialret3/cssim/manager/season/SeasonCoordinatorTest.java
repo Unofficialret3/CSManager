@@ -11,7 +11,8 @@ class SeasonCoordinatorTest {
         var fixture=state.currentTournament().fixture(id);
         var base=io.github.unofficialret3.cssim.batch.MatchInputs.load("diagnostic",3);var setup=base.setup();
         base=base.withSetup(new io.github.unofficialret3.cssim.engine.core.FullMatchSetup(setup.teamA(),setup.teamB(),setup.mapPool(),new io.github.unofficialret3.cssim.engine.core.MatchFormat(3,1,1,120,500_000)));
-        var prepared=ManagerMatchAdapter.prepare(state.world(),fixture,state.controlledClub(),base,state.revision());
+        state=SeasonCoordinator.reconcileMapPool(state,base.setup().mapPool().stream().map(m->m.map().mapId().value()).toList());
+        var prepared=ManagerMatchAdapter.prepare(state.world(),state.development(),fixture,state.controlledClub(),base,state.revision());
         var running=SeasonCoordinator.apply(state,new SeasonCommand.BeginMatch("begin-"+id.value(),state.revision(),prepared));
         var session=new io.github.unofficialret3.cssim.batch.MatchSession(prepared.inputs(),fixture.seed());
         while(!session.engine().isFinished())session.advance(10000,true);

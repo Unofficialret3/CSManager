@@ -30,10 +30,11 @@ public final class ManagerController {
      * @param initial official season
      * @param content engine content whose format matches the season rules
      * @throws NullPointerException if an argument is null
-     * @throws IllegalArgumentException if the content format differs from the rules
+     * @throws IllegalArgumentException if the content format or map identities conflict with the season or explicit training targets
      */
     public ManagerController(SeasonState initial,MatchInputs content) {
-        state=Objects.requireNonNull(initial);this.content=Objects.requireNonNull(content);
+        Objects.requireNonNull(initial);this.content=Objects.requireNonNull(content);
+        state=SeasonCoordinator.reconcileMapPool(initial,content.setup().mapPool().stream().map(m->m.map().mapId().value()).toList());
         if(content.setup().format().bestOf()!=initial.rules().bestOf())throw new IllegalArgumentException("Content format differs from rules");
     }
     /** Returns the official season.
@@ -113,7 +114,7 @@ public final class ManagerController {
         if(active!=null) { if(active.prepared().fixtureId().equals(fixture))return active;throw new IllegalStateException("Another series is live"); }
         var next=state.nextFixture().orElseThrow(()->new IllegalArgumentException("No pending fixture"));
         if(!next.id().equals(fixture))throw new IllegalArgumentException("Not the next fixture");
-        var prepared=ManagerMatchAdapter.prepare(state.world(),next,state.controlledClub(),content,state.revision());
+        var prepared=ManagerMatchAdapter.prepare(state.world(),state.development(),next,state.controlledClub(),content,state.revision());
         dispatch(r->new SeasonCommand.BeginMatch("begin-"+next.id().value(),r,prepared));
         active=new ActiveSeries(prepared,new MatchSession(prepared.inputs(),next.seed()),mode);return active;
     }

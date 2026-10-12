@@ -31,12 +31,13 @@ public final class SeasonCoordinator {
                 if(p.revision()!=state.revision()||!p.fixtureId().equals(fixture.id())||p.seed()!=fixture.seed())throw new IllegalArgumentException("Stale/unrelated snapshot");
                 if(!List.of(fixture.clubA().orElseThrow(),fixture.clubB().orElseThrow()).containsAll(List.of(p.clubA(),p.clubB())))throw new IllegalArgumentException("Wrong fixture clubs");
                 if(state.controlledClub().filter(c->c.equals(p.clubB())).isPresent())throw new IllegalArgumentException("Controlled club must be A");
-                validateSnapshot(state,p);
                 var maps=p.inputs().setup().mapPool().stream().map(m->m.map().mapId().value()).toList();
+                var development=reconcilePool(state,maps);
+                validateSnapshot(state,p,development);
                 if(state.trainingFrozen()) {
                     if(!maps.equals(state.mapIds()))throw new IllegalArgumentException("Loaded pool differs from frozen training pool");
                 } else {
-                    var development=reconcilePool(state,maps);var orders=new ArrayList<>(state.trainingOrders());
+                    var orders=new ArrayList<>(state.trainingOrders());
                     for(var club:state.world().clubs().stream().sorted(Comparator.comparing(Club::id)).toList()) {
                         var explicit=orders.stream().filter(o->o.absoluteWeek()==state.week()&&o.club().equals(club.id())).findFirst();
                         if(explicit.isPresent())explicit.orElseThrow().validate(state.world(),maps);
@@ -102,27 +103,53 @@ public final class SeasonCoordinator {
         if(state.controlledClub().isEmpty()||state.phase()!=SeasonPhase.MATCH_PENDING||state.trainingFrozen()||week!=state.week())
             throw new IllegalArgumentException("Training can only be planned before this week's first series");
     }
-    /** Internal pool reconciliation retains knowledge by identity and supplies neutral values for new aliases. */
+    /** Binds initial legacy placeholder maps to loaded content before preparing a career snapshot.
+     * Existing map identities retain their exact values; new legacy aliases receive neutral knowledge.
+     * Explicit targets must already resolve in the loaded pool, and an established pool cannot change.
+     * @param state current immutable season
+     * @param maps seven loaded map identities in content order
+     * @return identical state if already bound, otherwise a season with reconciled development columns
+     * @throws NullPointerException if state, maps or any map identity is null
+     * @throws IllegalArgumentException if the pool is incomplete, unknown or conflicts with frozen training
+     */
+    public static SeasonState reconcileMapPool(SeasonState state,List<String> maps) {
+        Objects.requireNonNull(state);maps=List.copyOf(maps);
+        var development=reconcilePool(state,maps);if(development==state.development())return state;
+        return new SeasonState(state.world(),state.seed(),state.rules(),state.controlledClub(),state.week(),state.phase(),state.revision(),state.tournaments(),state.ranking(),state.activeMatch(),state.results(),state.commands(),state.finance(),state.trainingPlans(),development,state.developmentRules(),maps,state.trainingOrders(),state.trainingWorld(),state.trainingCoaches(),state.trainingFrozen());
+    }
+    /** Restricts alias migration to unestablished legacy initialization, never arbitrary unknown maps. */
     private static DevelopmentState reconcilePool(SeasonState state,List<String> maps) {
-        var old=state.development();if(maps.equals(old.mapIds()))return old;
-        if(!old.reports().isEmpty()||state.commands().stream().anyMatch(c->c instanceof SeasonCommand.BeginMatch))
+        Objects.requireNonNull(maps);var old=state.development();
+        if(maps.size()!=7||maps.stream().anyMatch(m->m==null||m.isBlank())||maps.stream().distinct().count()!=7)
+            throw new IllegalArgumentException("Expected seven distinct loaded map identities");
+        if(maps.equals(old.mapIds()))return old;
+        if(state.trainingFrozen()||!old.reports().isEmpty()||state.commands().stream().anyMatch(c->c instanceof SeasonCommand.BeginMatch))
             throw new IllegalArgumentException("Cannot change the established career training pool");
+        boolean sameIdentities=maps.containsAll(old.mapIds())&&old.mapIds().containsAll(maps);
+        if(!sameIdentities&&!old.mapIds().equals(List.of("Map1","Map2","Map3","Map4","Map5","Map6","Map7")))
+            throw new IllegalArgumentException("Unknown career map identity in loaded pool");
+        for(var order:state.trainingOrders())if(order.absoluteWeek()==state.week())order.validate(state.world(),maps);
         var players=new ArrayList<PlayerDevelopment>();
         for(var p:old.players()) {
             var knowledge=new ArrayList<Double>();
-            for(String map:maps) {int index=old.mapIds().indexOf(map);knowledge.add(index<0?state.developmentRules().initialMapKnowledge():p.mapKnowledge().get(index));}
+            for(String map:maps) {int index=old.mapIds().indexOf(map);knowledge.add(index<0?50.0:p.mapKnowledge().get(index));}
             players.add(new PlayerDevelopment(p.id(),p.startAge(),p.startWeek(),p.targets(),knowledge,p.load(),p.morale()));
         }
         return new DevelopmentState(old.schemaVersion(),old.rulesHash(),old.worldSeed(),maps,players,old.reports());
     }
     /** Validates the career content against the frozen snapshot before beginning. */
-    private static void validateSnapshot(SeasonState state,PreparedMatch p) {
+    private static void validateSnapshot(SeasonState state,PreparedMatch p,DevelopmentState development) {
         String hash=ManagerMatchAdapter.snapshotHash(p.fixtureId(),p.seed(),p.clubA(),p.clubB(),p.playerIds(),p.inputs());
         if(!hash.equals(p.snapshotHash())||p.inputs().setup().format().bestOf()!=state.rules().bestOf())throw new IllegalArgumentException("Invalid snapshot identity/format");
         var order=new ArrayList<>(state.world().club(p.clubA()).activeRoster());order.addAll(state.world().club(p.clubB()).activeRoster());
         if(!order.equals(new ArrayList<>(p.playerIds().values())))throw new IllegalArgumentException("Snapshot roster differs from world");
         for(var map:p.inputs().setup().mapPool())for(int i=0;i<10;i++) {
-            var actor=map.players().get(i);var player=state.world().player(order.get(i));var club=state.world().club(i<5?p.clubA():p.clubB());
+            var actor=map.players().get(i);var careerId=p.playerIds().get(actor.id());
+            if(careerId==null||!careerId.equals(order.get(i)))throw new IllegalArgumentException("Snapshot local-to-career mapping differs from roster");
+            int mapIndex=development.mapIds().indexOf(map.map().mapId().value());
+            if(mapIndex<0||Double.compare(map.mapKnowledge().value(actor.id()),development.player(careerId).mapKnowledge().get(mapIndex))!=0)
+                throw new IllegalArgumentException("Snapshot map knowledge differs from current career");
+            var player=state.world().player(careerId);var club=state.world().club(i<5?p.clubA():p.clubB());
             if(!actor.attributes().equals(player.attributes())||!actor.disposition().equals(player.disposition())||actor.isDesignatedIgl()!=player.id().equals(club.designatedIgl())||!playerProfile(state,p,i).equals(map.tactics().profiles().get(actor.side())))throw new IllegalArgumentException("Snapshot player differs from world");
         }
     }

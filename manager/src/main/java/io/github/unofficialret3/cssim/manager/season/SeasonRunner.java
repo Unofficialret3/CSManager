@@ -62,7 +62,7 @@ public final class SeasonRunner {
         while(state.phase()!=SeasonPhase.SEASON_FINISHED) {
             long iterationStart=System.nanoTime();
             if(state.phase()==SeasonPhase.TOURNAMENT_REPORT) { state=SeasonCoordinator.apply(state,new SeasonCommand.NextWeek("week-"+(state.week()+1),state.revision()));timing.worldLogicNanos+=System.nanoTime()-iterationStart;continue; }
-            var fixture=state.nextFixture().orElseThrow();var prepared=ManagerMatchAdapter.prepare(state.world(),fixture,state.controlledClub(),content,state.revision());
+            var fixture=state.nextFixture().orElseThrow();var prepared=ManagerMatchAdapter.prepare(state.world(),state.development(),fixture,state.controlledClub(),content,state.revision());
             state=SeasonCoordinator.apply(state,new SeasonCommand.BeginMatch("begin-"+fixture.id().value(),state.revision(),prepared));
             long engineStart=System.nanoTime();var session=new MatchSession(prepared.inputs(),fixture.seed());int calls=0;
             while(!session.engine().isFinished()) { session.advance(1000,true);if(++calls>prepared.inputs().setup().format().maxTicksPerSeries()+100)throw new IllegalStateException("Series execution guard: "+fixture.id().value()); }

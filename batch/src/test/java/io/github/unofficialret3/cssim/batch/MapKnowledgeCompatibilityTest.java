@@ -60,8 +60,10 @@ class MapKnowledgeCompatibilityTest {
             var round = base.setup().mapPool().get(index);
             final int mapIndex = index;
             pool.add(round.withMapKnowledge(new MapKnowledge(round.map().mapId(), round.players().stream()
-                    .map(p -> new MapKnowledge.Entry(p.id(), mapIndex % 2 == 1 ? 50 : p.id().value() == 1 ? 0 : p.id().value() == 10 ? 100 : mapIndex + p.id().value() + .125)).toList())));
+                    .map(p -> new MapKnowledge.Entry(p.id(), mapIndex % 2 == 1 ? 50 : p.id().value() == 1 ? 0 : p.id().equals(round.players().getLast().id()) ? 100 : mapIndex + p.id().value() + .125)).toList())));
         }
+        assertEquals(0, pool.getFirst().mapKnowledge().value(new PlayerId(1)));
+        assertEquals(100, pool.getFirst().mapKnowledge().value(pool.getFirst().players().getLast().id()));
         var setup = new FullMatchSetup(base.setup().teamA(), base.setup().teamB(), pool, base.setup().format());
         var frozen = base.withSetup(setup);
         var changedPool = pool.stream().map(round -> round.withMapKnowledge(new MapKnowledge(round.map().mapId(),
@@ -74,6 +76,17 @@ class MapKnowledgeCompatibilityTest {
         String prefixHash = live.engine().state().eventStream().contentHash();
         finish(live);
         String terminalJson = live.saveReplay();
+        var repeated = new MatchSession(frozen, 4240011000L);
+        finish(repeated);
+        assertEquals(live.engine().state().eventStream().contentHash(), repeated.engine().state().eventStream().contentHash(),
+                "identical nonneutral snapshots and seeds must reproduce the complete event stream");
+        assertEquals(terminalJson, repeated.saveReplay());
+        var repeatedPlayback = MatchSession.replay(current, repeated.saveReplay());
+        finish(repeatedPlayback);
+        assertEquals(live.engine().state().eventStream().contentHash(), repeatedPlayback.engine().state().eventStream().contentHash());
+        assertEquals(terminalJson, replayJson(repeatedPlayback, 4240011000L));
+        System.out.println("nonneutral full-series seed=4240011000 eventHash=" + live.engine().state().eventStream().contentHash()
+                + " replayHash=" + hash(terminalJson) + " repeated/live/playback equal");
         var root = (Map<?, ?>) JsonParser.parse(terminalJson);
         assertEquals(3.0, root.get("schemaVersion"));
         assertEquals(3.0, ((Map<?, ?>) root.get("setup")).get("schemaVersion"));

@@ -32,6 +32,8 @@ public final class InformationUrgencyConsideration implements Consideration {
         }
         double unaccounted = ctx.simulator().beliefStateOf(ctx.player().id())
                 .stillUnaccounted(aliveEnemyIds, ctx.now(), ctx.player().attributes().gameSense());
+        unaccounted = MapKnowledgeInference.unaccounted(unaccounted, aliveEnemyIds.size(),
+                ctx.simulator().mapKnowledgeOf(ctx.player().id()));
         return unaccounted / aliveEnemyIds.size();
     }
 }

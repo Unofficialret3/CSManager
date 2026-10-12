@@ -23,7 +23,7 @@ class DevelopmentViewTest {
         // No-match close is genuine domain behavior, with no fabricated official results.
         var u=DevelopmentService.closeWeek(s.world(),s.development(),orders,List.of(),1,s.seed(),s.developmentRules(),List.of());
         var done=withDevelopment(s,u.development(),u.world());var v=DevelopmentView.of(done,club);
-        assertEquals(5,v.players().size());assertEquals(1,v.weeks().size());assertFalse(v.mapMatchEffectActive());
+        assertEquals(5,v.players().size());assertEquals(1,v.weeks().size());assertTrue(v.mapMatchEffectActive());
         var week=v.weeks().getFirst();assertEquals(1,week.absoluteWeek());assertEquals(1,week.seasonIndex());assertEquals(1,week.weekInSeason());
         for(var p:week.players()) {
             assertTrue(s.world().club(club).activeRoster().contains(p.player()));assertEquals(0,p.seriesPlayed());

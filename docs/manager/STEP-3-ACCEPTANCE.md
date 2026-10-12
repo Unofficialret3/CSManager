@@ -1,18 +1,23 @@
-# Manager Step 3 acceptance — 3A technically passed / pending 3B
+# Manager Step 3 acceptance — technical evidence / human acceptance outstanding
 
-Status on 2026-10-12: focused checks, full suite, automated real-window scenario,
+Status on 2026-10-13: 3A's focused checks, full suite, automated real-window scenario,
 genuine full active-pool season, retained replays and approved native memory measurement
-passed. **3A's technical acceptance checks passed; Task 9 independent review remains pending.**
-The owner separately approved a limited 3B engine scope; its implementation and acceptance
-remain pending. This task implements none of that engine scope and claims neither full
-Step 3 / K completion nor Gate 6,
-human acceptance, calibrated balance or cross-platform equivalence.
+passed. **3A's technical acceptance checks and Task 9 independent review passed.**
+The owner separately approved the limited 3B scope, now implemented with frozen map
+knowledge, supported replay transport, bounded inference counts and utility target
+selection. Local verification passed 1340 tests and all four Javadoc checks, as recorded in
+[Map-knowledge VERIFICATION](map-knowledge/VERIFICATION.md). Independent implementation
+review is tracked separately. Human behavior acceptance,
+full Step 3 / K completion, Gate 6, calibrated balance and cross-platform equivalence
+remain outstanding. Enemy arrival-time estimation and physical lineups remain deferred;
+Step 4 has not started.
 
-The production calculators remain `AttributeDevelopment.apply` and
-`PreferenceDevelopment.apply`; manager-only seed domains and immutable frozen weekly
-inputs are unchanged. The final official series commits all 40 careers' development
-before publishing each report, including the week-four Major. Actual map knowledge
-persists, but its match effect is not activated; load and morale affect training only.
+The historical 3A evidence below remains unchanged. The production calculators remain
+`AttributeDevelopment.apply` and `PreferenceDevelopment.apply`; manager-only seed domains
+and immutable frozen weekly inputs are unchanged. The final official series commits all
+40 careers' development before publishing each report, including the week-four Major.
+Map knowledge now affects inference and utility target selection. Load and morale affect
+training only.
 
 ## Long-run evidence
 
@@ -163,7 +168,9 @@ the complete draft before each rejection check. This fixture failure is not prod
   failures, errors or skipped tests. Both public Javadocs passed; unchanged engine,
   batch and tools test tasks were up-to-date. Existing native-access warnings remain.
 
-No engine code, dependency, map geometry, spatial artifact, economic rule, transfer or
-Step 4 behavior changes. Task 9 review remains pending. Main-checkout user documentation
-was not copied; this branch's new documentation index may need integration with those
+The Task 9 work above changed no engine code, dependency, map geometry, spatial
+artifact, economic rule, transfer or Step 4 behavior. Its independent review subsequently
+passed. Later limited 3B engine changes have separate evidence in
+[Map-knowledge VERIFICATION](map-knowledge/VERIFICATION.md). Main-checkout user documentation
+was not copied; this branch's documentation index still needs integration with those
 separate user edits.

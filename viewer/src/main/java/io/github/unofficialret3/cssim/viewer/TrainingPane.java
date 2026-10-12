@@ -16,7 +16,7 @@ final class TrainingPane extends VBox {
     private final Map<TrainingAllocation.Category,Spinner<Integer>> spinners=new LinkedHashMap<>();
     private final List<PlayerControls> players=new ArrayList<>();
     private final Label week=new Label(),slots=new Label(),reject=new Label();
-    private final Label note=new Label("Map knowledge develops; match effect is not activated yet. Load and morale affect next week's training, not duels. TACTICS has no development effect and cannot be booked. Recovery removes load; each unused slot also regenerates load.");
+    private final Label note=new Label("Map knowledge affects inference and utility target selection. Enemy arrival-time estimation is not implemented. Load and morale affect training only. TACTICS has no development effect and cannot be booked. Recovery removes load; each unused slot also regenerates load.");
     private final GridPane targets=new GridPane();
     private final TextArea history=new TextArea();
     private final Button save=new Button("Fix plan for this week");

@@ -47,7 +47,7 @@ final class RosterPane extends VBox {
               .append(" | aggr ").append(TrainingPane.number(d.aggression())).append(" indep ").append(TrainingPane.number(d.independence())).append(" util ").append(TrainingPane.number(d.utilityFocus())).append('\n');
         }
         details.setText(sb.toString());
-        var view=host.controller().roster().development().orElseThrow();var ds=new StringBuilder("Map knowledge develops; match effect is not activated yet. Load/morale affect training only.\n");
+        var view=host.controller().roster().development().orElseThrow();var ds=new StringBuilder("Map knowledge affects inference and utility target selection. Enemy arrival-time estimation is not implemented. Load and morale affect training only.\n");
         for(var p:view.players()) {
             ds.append(p.name()).append(" season attributes: ");var b=p.seasonBefore().attributes();var a=p.current().attributes();
             double[] before={b.aim(),b.rifling(),b.awping(),b.reaction(),b.gameSense(),b.consistency(),b.communication(),b.discipline(),b.leadership(),b.composure()};

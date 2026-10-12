@@ -4,14 +4,17 @@
 **Basis:** die beigefügte Roadmap, besonders Block K–Q und die Entscheidungen zu Attributen, Maps und IGL.  
 **Ziel dieser Datei:** Ideen sammeln, Zusammenhänge sichtbar machen und eine vorläufige Reihenfolge festhalten. Zahlen und Formeln sind Vorschläge, keine beschlossenen Balancewerte.
 
-**Ausführungsstand Schritt 3 (2026-10-12):** Tasks 1–8 und der separat geprüfte
-3B-Spec (Task 10) sind technisch implementiert beziehungsweise reviewed. Task 9 hat
-Langzeitentwicklung, reale Saison, native Speichermessung und Desktop technisch geprüft;
-seine unabhängige Review steht aus. Der Nachweis und die noch
-offenen Abnahmen stehen in [STEP-3-ACCEPTANCE](docs/manager/STEP-3-ACCEPTANCE.md).
-Ein begrenzter 3B-Scope wurde separat freigegeben; Umsetzung und Abnahme sind offen,
-weiterer Engine-Scope bleibt freigabepflichtig. Damit sind weder Schritt 3 insgesamt noch
-Block K vollständig abgenommen. Gate 6 bleibt davon unabhängig offen.
+**Ausführungsstand Schritt 3 (2026-10-13):** Die 3A-Tasks einschließlich Task 9
+sind technisch geprüft und unabhängig reviewed. Die historische Evidenz bleibt in
+[STEP-3-ACCEPTANCE](docs/manager/STEP-3-ACCEPTANCE.md). Der separat freigegebene,
+begrenzte 3B-Scope ist implementiert: unveränderliche Map-Wissens-Snapshots, versionierte
+Replays, Inferenzzählung und Utility-Zielauswahl. Die lokale Abschlussprüfung mit 1340
+bestandenen Tests und vier Javadoc-Prüfungen steht in
+[Map-Wissen VERIFICATION](docs/manager/map-knowledge/VERIFICATION.md). Unabhängige
+Implementierungsreview wird getrennt geführt; die menschliche Verhaltensabnahme ist offen.
+Gegner-Ankunftszeiten und physische Utility-Lineups bleiben zurückgestellt; weiterer
+Engine-Scope bleibt freigabepflichtig. Weder Schritt 3 insgesamt noch Block K sind vollständig
+abgenommen. Schritt 4 ist unbegonnen; Gate 6 bleibt unabhängig offen.
 
 ## 1. Spielidee und Leitplanken
 

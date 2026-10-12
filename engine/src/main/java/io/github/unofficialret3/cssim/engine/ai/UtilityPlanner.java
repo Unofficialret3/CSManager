@@ -38,6 +38,21 @@ final class UtilityPlanner {
     static Plan plan(GridMap map, GridPosition origin, List<Threat> threats, List<Ally> allies,
                      List<SightBlocker> blockers, List<Reservation> reservations, Side side,
                      UtilityKind kind, int remaining, int now, Optional<ZoneId> requestedZone) {
+        return plan(map, origin, threats, allies, blockers, reservations, side, kind,
+                remaining, now, requestedZone, 50);
+    }
+
+    /** Internal bounded resolution changes only target ranking, using frozen map knowledge.
+     * @param knowledge finite map knowledge in [0, 100]; 50 preserves the legacy search
+     * @throws IllegalArgumentException if knowledge is nonfinite or outside [0, 100]
+     */
+    static Plan plan(GridMap map, GridPosition origin, List<Threat> threats, List<Ally> allies,
+                     List<SightBlocker> blockers, List<Reservation> reservations, Side side,
+                     UtilityKind kind, int remaining, int now, Optional<ZoneId> requestedZone,
+                     double knowledge) {
+        if (!Double.isFinite(knowledge) || knowledge < 0 || knowledge > 100) {
+            throw new IllegalArgumentException("Map knowledge must be finite and in [0, 100]");
+        }
         if (threats.isEmpty()) return new Plan(origin, 0);
         List<GridPosition> candidates = new ArrayList<>();
         add(map, candidates, origin);
@@ -54,28 +69,62 @@ final class UtilityPlanner {
             if (distance(origin, threat.cell()) <= 20) add(map, candidates, threat.cell());
         }
         Plan best = new Plan(origin, 0);
+        double bestRank = -1;
         List<SightBlocker> staticGeometry = List.of(new StaticSightBlocker(map));
         for (GridPosition target : candidates) {
             // Conservative direct throws only: no invented wall-crossing trajectories.
             if (!LineOfSight.isVisible(origin, target, staticGeometry)) continue;
-            double value = value(map, target, threats, allies, blockers, kind);
-            for (Reservation reservation : reservations) {
-                if (reservation.side() == side && reservation.kind() == kind && reservation.untilTick() > now) {
-                    double radius = kind == UtilityKind.SMOKE ? SmokeCloud.RADIUS_CELLS * 2
-                            : FlashBang.MAX_EFFECTIVE_RANGE_UNITS / map.cellSize();
-                    double overlap = Math.max(0, 1 - distance(target, reservation.target()) / radius);
-                    value /= 1 + 4 * overlap;
+            double value = completeValue(map, target, threats, allies, blockers, reservations,
+                    side, kind, remaining, now, requestedZone);
+            if (knowledge < 50) {
+                if (value <= 0) continue;
+                double quantum = (50 - knowledge) / 500;
+                double rank = Math.floor(value / quantum) * quantum;
+                if (rank > bestRank) {
+                    best = new Plan(target, value);
+                    bestRank = rank;
                 }
-            }
-            // Saving the last grenade has value, but never makes a useful throw ineligible.
-            value *= remaining / (remaining + 0.25);
-            if (requestedZone.isPresent()
-                    && requestedZone.get().equals(map.cellAt(target.x(), target.y()).zoneId())) {
-                value *= REQUESTED_ZONE_BONUS_MULTIPLIER;
-            }
+            } else if (value > best.value()) best = new Plan(target, value);
+        }
+        if (knowledge <= 50 || best.value() == 0) return best;
+        // The anchor is the legacy winner, even when an earlier offset improves its score.
+        GridPosition anchor = best.target();
+        int count = (int) Math.floor(8 * (knowledge - 50) / 50);
+        int[][] offsets = {{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {0, 1}, {1, 1}};
+        for (int index = 0; index < count; index++) {
+            GridPosition target = new GridPosition(anchor.x() + offsets[index][0], anchor.y() + offsets[index][1]);
+            if (distance(origin, target) > 20) continue;
+            int previousSize = candidates.size();
+            add(map, candidates, target);
+            if (candidates.size() == previousSize || !LineOfSight.isVisible(origin, target, staticGeometry)) continue;
+            double value = completeValue(map, target, threats, allies, blockers, reservations,
+                    side, kind, remaining, now, requestedZone);
             if (value > best.value()) best = new Plan(target, value);
         }
         return best;
+    }
+
+    /** Internal complete score preserves legacy arithmetic order for both search resolutions. */
+    private static double completeValue(GridMap map, GridPosition target, List<Threat> threats,
+                                        List<Ally> allies, List<SightBlocker> blockers,
+                                        List<Reservation> reservations, Side side, UtilityKind kind,
+                                        int remaining, int now, Optional<ZoneId> requestedZone) {
+        double value = value(map, target, threats, allies, blockers, kind);
+        for (Reservation reservation : reservations) {
+            if (reservation.side() == side && reservation.kind() == kind && reservation.untilTick() > now) {
+                double radius = kind == UtilityKind.SMOKE ? SmokeCloud.RADIUS_CELLS * 2
+                        : FlashBang.MAX_EFFECTIVE_RANGE_UNITS / map.cellSize();
+                double overlap = Math.max(0, 1 - distance(target, reservation.target()) / radius);
+                value /= 1 + 4 * overlap;
+            }
+        }
+        // Saving the last grenade has value, but never makes a useful throw ineligible.
+        value *= remaining / (remaining + 0.25);
+        if (requestedZone.isPresent()
+                && requestedZone.get().equals(map.cellAt(target.x(), target.y()).zoneId())) {
+            value *= REQUESTED_ZONE_BONUS_MULTIPLIER;
+        }
+        return value;
     }
 
     /** Scores expected exposure or blocked threat lines against friendly costs. */

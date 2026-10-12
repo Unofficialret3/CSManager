@@ -12,7 +12,7 @@ import java.util.*;
  * @param mapIds knowledge identities in content order
  * @param players current own players with season-start values
  * @param weeks completed weekly explanations in ascending order
- * @param mapMatchEffectActive whether knowledge affects matches, currently false
+ * @param mapMatchEffectActive whether knowledge affects inference and utility target selection
  */
 public record DevelopmentView(ClubId club,List<String> mapIds,List<Player> players,List<Week> weeks,boolean mapMatchEffectActive) {
     /** Copies the immutable projection.
@@ -98,7 +98,7 @@ public record DevelopmentView(ClubId club,List<String> mapIds,List<Player> playe
         for(var id:ids) {var p=state.world().player(id);var current=values(p,state.development().player(id));
             var first=weeks.stream().flatMap(w->w.players().stream()).filter(row->row.player().equals(id)).findFirst().map(PlayerWeek::before).orElse(current);
             players.add(new Player(id,p.name(),first,current));}
-        return new DevelopmentView(club,state.mapIds(),players,weeks,false);
+        return new DevelopmentView(club,state.mapIds(),players,weeks,true);
     }
     /** Internal conversion deliberately drops soft targets and career-internal references. */
     private static Values values(CareerPlayer player,PlayerDevelopment development) { return new Values(player.attributes(),player.disposition(),development.mapKnowledge(),development.load(),development.morale()); }

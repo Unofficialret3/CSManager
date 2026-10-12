@@ -1159,7 +1159,8 @@ public final class TacticalAi implements RoundDriver {
             Optional<ZoneId> requestedZone = utilityObjective != null && utilityObjective.kind() == kind
                     ? Optional.of(utilityObjective.zone()) : Optional.empty();
             UtilityPlanner.Plan plan = UtilityPlanner.plan(map, origin, threats, allies,
-                    simulator.liveBlockers(), utilityReservations, player.side(), kind, remaining, now, requestedZone);
+                    simulator.liveBlockers(), utilityReservations, player.side(), kind, remaining, now, requestedZone,
+                    simulator.mapKnowledgeOf(player.id()));
             ZoneId zone = map.cellAt(plan.target().x(), plan.target().y()).zoneId();
             if (zone == null) zone = nearestSiteTo(player);
             TacticalAction action = kind == UtilityKind.SMOKE

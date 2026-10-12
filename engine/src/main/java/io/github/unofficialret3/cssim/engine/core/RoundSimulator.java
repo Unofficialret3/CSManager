@@ -47,6 +47,8 @@ public final class RoundSimulator {
     private final Engine engine;
     private final RoundState round;
     private final GridMap map;
+    /** Frozen input stays private; consumers can only look up individual recorded values. */
+    private final MapKnowledge mapKnowledge;
     /** Grows over the round as {@link #throwSmoke} adds dynamic occluders (roadmap H1);
      * never shrinks - an expired {@link SmokeCloud} just starts answering false, same
      * as {@link SightBlocker}'s own Javadoc describes. */
@@ -148,6 +150,8 @@ public final class RoundSimulator {
      * @param defaultWeapon the weapon every player is treated as carrying (no economy
      *                      yet — that's Block J)
      * @param ai            deterministic movement/facing policy for this round's players
+     * @throws NullPointerException if map, round or blockers is null
+     * @throws IllegalArgumentException if the round contains duplicated player identities
      */
     public RoundSimulator(
             Engine engine,
@@ -156,6 +160,26 @@ public final class RoundSimulator {
             List<SightBlocker> blockers,
             WeaponDefinition defaultWeapon,
             RoundDriver ai) {
+        this(engine, round, map, blockers, defaultWeapon, ai,
+                MapKnowledge.neutral(map.mapId(), round.players().stream().map(Player::id).toList()));
+    }
+
+    /** Sets up a simulation with explicit frozen map knowledge.
+     * @param engine engine owning the match RNG and event stream
+     * @param round round whose complete roster must match the knowledge
+     * @param map map whose identity must match the knowledge
+     * @param blockers sight blockers, copied into the simulation's mutable list
+     * @param defaultWeapon shared default weapon
+     * @param ai deterministic movement and facing policy
+     * @param mapKnowledge immutable knowledge for the supplied map and round roster
+     * @throws NullPointerException if map, round, blockers or mapKnowledge is null
+     * @throws IllegalArgumentException if knowledge map or player coverage does not match
+     */
+    public RoundSimulator(Engine engine, RoundState round, GridMap map, List<SightBlocker> blockers,
+            WeaponDefinition defaultWeapon, RoundDriver ai, MapKnowledge mapKnowledge) {
+        Objects.requireNonNull(mapKnowledge, "mapKnowledge")
+                .validateFor(map.mapId(), round.players().stream().map(Player::id).toList());
+        this.mapKnowledge = mapKnowledge;
         this.engine = engine;
         this.round = round;
         this.map = map;
@@ -169,6 +193,16 @@ public final class RoundSimulator {
             fire.put(player.id(), new FireState());
             movement.put(player.id(), MovementState.STANDING);
         }
+    }
+
+    /** Returns this round's frozen knowledge for a player without observing career state.
+     * @param playerId identity recorded in this round's complete roster
+     * @return the exact unrounded knowledge value
+     * @throws NullPointerException if playerId is null
+     * @throws IllegalArgumentException if playerId is unknown
+     */
+    public double mapKnowledgeOf(PlayerId playerId) {
+        return mapKnowledge.value(playerId);
     }
 
     /**

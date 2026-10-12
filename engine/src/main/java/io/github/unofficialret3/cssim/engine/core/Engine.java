@@ -555,7 +555,7 @@ public final class Engine {
         roundSetup = new RoundSetup(template.map(), template.weapon(), currentSidePlayers(template, sides),
                 template.roleAssignments(), template.aiWeights(), template.gameplanZoneObjectives(),
                 new RoundTactics(template.tactics().plans(), template.tactics().profiles(),
-                        java.util.Optional.of(tendencyByTeam.get(sides.terrorists())), template.tactics().roles()));
+                        java.util.Optional.of(tendencyByTeam.get(sides.terrorists())), template.tactics().roles()), template.mapKnowledge());
         economy = EconomyLedger.start(economyRules, repeatedSetup.teamA(), repeatedSetup.teamB(), context);
         emitEconomySince(0);
         regulationLifecycle = true;
@@ -604,7 +604,7 @@ public final class Engine {
         var nextTactics = new RoundTactics(config.plans(), config.profiles(),
                 java.util.Optional.of(tendencyByTeam.get(sides.terrorists())), config.roles());
         roundSetup = new RoundSetup(template.map(), template.weapon(), players,
-                template.roleAssignments(), template.aiWeights(), template.gameplanZoneObjectives(), nextTactics);
+                template.roleAssignments(), template.aiWeights(), template.gameplanZoneObjectives(), nextTactics, template.mapKnowledge());
         context = new RoundContext(repeatedMapIndex, roundIndex, roundStartTick, sides);
         int previousEntries = economy.entries().size();
         economy = economy.nextRound(context, EconomyLedger.Reset.MAP_START, Map.of());
@@ -936,7 +936,8 @@ public final class Engine {
         // could in principle throw, and we don't want a partial commit to leave the engine
         // stuck in MatchPhase.RUNNING with activeSimulator == null (which would NPE on the
         // next advanceOneTick() instead of surfacing the real failure).
-        StandardRound.Assembly assembly = StandardRound.assemble(withCommittedGameplanChoices(), this);
+        RoundSetup committedSetup = withCommittedGameplanChoices();
+        StandardRound.Assembly assembly = StandardRound.assemble(committedSetup, this);
         if (economy != null) for (Player player : assembly.round().players())
             player.equip(economy.account(player.id()).loadout(), economyRules);
         RoundDriver driver = driverFactory.apply(assembly, this);
@@ -957,7 +958,7 @@ public final class Engine {
         }
         RoundSimulator simulator = new RoundSimulator(this, assembly.round(), assembly.map(),
                 List.of(new io.github.unofficialret3.cssim.engine.map.StaticSightBlocker(assembly.map())),
-                assembly.weapon(), driver);
+                assembly.weapon(), driver, committedSetup.mapKnowledge());
         if (phases != null) phases.attachSimulator(simulator);
         assembly.look().attachSimulator(simulator);
         assembly.tactical().attachSimulator(simulator);
@@ -1043,7 +1044,7 @@ public final class Engine {
             }
         }
         return new RoundSetup(roundSetup.map(), roundSetup.weapon(), roundSetup.players(),
-                roles, roundSetup.aiWeights(), merged, roundSetup.tactics());
+                roles, roundSetup.aiWeights(), merged, roundSetup.tactics(), roundSetup.mapKnowledge());
     }
 
     /** Settles only this round's public observation; never scans prior-round plants. */
@@ -1191,7 +1192,7 @@ public final class Engine {
             nextTactics = new RoundTactics(config.plans(), config.profiles(), java.util.Optional.of(tendency), config.roles());
         }
         roundSetup = new RoundSetup(template.map(), template.weapon(), players,
-                template.roleAssignments(), template.aiWeights(), template.gameplanZoneObjectives(), nextTactics);
+                template.roleAssignments(), template.aiWeights(), template.gameplanZoneObjectives(), nextTactics, template.mapKnowledge());
         context = new RoundContext(repeatedMapIndex, roundIndex, roundStartTick, sides);
         if (economy != null) {
             int previousEntries = economy.entries().size();

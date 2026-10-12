@@ -36,9 +36,10 @@ import java.util.Objects;
  * @param roleAssignments this round's role assignments, keyed by player (roadmap F6);
  *                        need not cover every player
  * @param aiWeights       per-action, per-consideration scoring weights (roadmap F2)
- * @param tactics immutable selection and phase execution configuration
  * @param gameplanZoneObjectives legacy fixed zone objectives, which need not cover
  *                        every player; executable plans live in {@code tactics}
+ * @param tactics immutable selection and phase execution configuration
+ * @param mapKnowledge immutable knowledge for this map, covering every player exactly once
  */
 public record RoundSetup(
         GridMap map,
@@ -47,7 +48,27 @@ public record RoundSetup(
         Map<PlayerId, RoleAssignment> roleAssignments,
         AiWeights aiWeights,
         Map<PlayerId, ZoneId> gameplanZoneObjectives,
-        io.github.unofficialret3.cssim.engine.tactics.RoundTactics tactics) {
+        io.github.unofficialret3.cssim.engine.tactics.RoundTactics tactics,
+        MapKnowledge mapKnowledge) {
+
+    /** Creates a compatibility setup with neutral knowledge for its known map and roster.
+     * @param map map
+     * @param weapon shared weapon
+     * @param players players in replay-affecting order
+     * @param roleAssignments roles
+     * @param aiWeights weights
+     * @param gameplanZoneObjectives fixed objectives
+     * @param tactics immutable tactic configuration
+     * @throws NullPointerException if any argument or player is null
+     * @throws IllegalArgumentException if player identities are duplicated or sides are not five versus five
+     */
+    public RoundSetup(GridMap map, WeaponDefinition weapon, List<PlayerSetup> players,
+            Map<PlayerId, RoleAssignment> roleAssignments, AiWeights aiWeights,
+            Map<PlayerId, ZoneId> gameplanZoneObjectives,
+            io.github.unofficialret3.cssim.engine.tactics.RoundTactics tactics) {
+        this(map, weapon, players, roleAssignments, aiWeights, gameplanZoneObjectives, tactics,
+                MapKnowledge.neutral(map.mapId(), players.stream().map(PlayerSetup::id).toList()));
+    }
 
     /** Compatibility constructor without automatic tactics.
      * @param map map
@@ -55,7 +76,9 @@ public record RoundSetup(
      * @param players players
      * @param roleAssignments roles
      * @param aiWeights weights
- * @param gameplanZoneObjectives fixed objectives
+     * @param gameplanZoneObjectives fixed objectives
+     * @throws NullPointerException if any argument or player is null
+     * @throws IllegalArgumentException if player identities are duplicated or sides are not five versus five
      */
     public RoundSetup(GridMap map, WeaponDefinition weapon, List<PlayerSetup> players,
             Map<PlayerId, RoleAssignment> roleAssignments, AiWeights aiWeights, Map<PlayerId, ZoneId> gameplanZoneObjectives) {
@@ -71,6 +94,8 @@ public record RoundSetup(
      * @param players         ten players, five per side
      * @param roleAssignments this round's role assignments, keyed by player
      * @param aiWeights       per-action, per-consideration scoring weights
+     * @throws NullPointerException if any argument or player is null
+     * @throws IllegalArgumentException if player identities are duplicated or sides are not five versus five
      */
     public RoundSetup(GridMap map, WeaponDefinition weapon, List<PlayerSetup> players,
             Map<PlayerId, RoleAssignment> roleAssignments, AiWeights aiWeights) {
@@ -80,17 +105,27 @@ public record RoundSetup(
     /**
      * Validates and defensively copies a round setup.
      *
+     * @param map map
+     * @param weapon shared weapon
+     * @param players players in replay-affecting order
+     * @param roleAssignments roles
+     * @param aiWeights weights
+     * @param gameplanZoneObjectives fixed objectives
+     * @param tactics immutable tactic configuration
+     * @param mapKnowledge exact map and player knowledge snapshot
      * @throws NullPointerException     if any argument, or any element of
      *                                   {@code players}, is null
      * @throws IllegalArgumentException if {@code players} does not contain exactly
      *                                   five {@link Side#T} and five {@link Side#CT}
-     *                                   entries
+     *                                   entries, identities are duplicated, or knowledge
+     *                                   has a different map or player coverage
      */
     public RoundSetup {
         Objects.requireNonNull(tactics, "tactics");
         Objects.requireNonNull(map, "map");
         Objects.requireNonNull(weapon, "weapon");
         Objects.requireNonNull(aiWeights, "aiWeights");
+        Objects.requireNonNull(mapKnowledge, "mapKnowledge");
         players = List.copyOf(Objects.requireNonNull(players, "players"));
         roleAssignments = Map.copyOf(Objects.requireNonNull(roleAssignments, "roleAssignments"));
         gameplanZoneObjectives = Map.copyOf(Objects.requireNonNull(gameplanZoneObjectives, "gameplanZoneObjectives"));
@@ -100,6 +135,17 @@ public record RoundSetup(
             throw new IllegalArgumentException(
                     "RoundSetup needs exactly five T and five CT players, got " + tCount + " T and " + ctCount + " CT");
         }
+        mapKnowledge.validateFor(map.mapId(), players.stream().map(PlayerSetup::id).toList());
+    }
+
+    /** Copies this setup with replacement knowledge, preserving all original player order and fields.
+     * @param replacement immutable knowledge for this map and complete roster
+     * @return the validated replacement setup
+     * @throws NullPointerException if replacement is null
+     * @throws IllegalArgumentException if replacement has a different map or player coverage
+     */
+    public RoundSetup withMapKnowledge(MapKnowledge replacement) {
+        return new RoundSetup(map, weapon, players, roleAssignments, aiWeights, gameplanZoneObjectives, tactics, replacement);
     }
 
     /**

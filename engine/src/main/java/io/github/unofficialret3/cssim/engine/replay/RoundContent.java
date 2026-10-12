@@ -39,6 +39,8 @@ public final class RoundContent {
         new TreeMap<>(setup.aiWeights().weightsByAction()).forEach((action,weights) -> text.append(action).append(new TreeMap<>(weights)).append('\n'));
         text.append(JsonWriter.write(TacticsJson.encode(setup.tactics()))).append('\n');
         if(!setup.tactics().plans().isEmpty()) new TreeMap<>(setup.tactics().roles().rolesByName()).forEach((name,value) -> text.append(name).append(role(value)));
+        if (!setup.mapKnowledge().isNeutral()) text.append(io.github.unofficialret3.cssim.engine.core.MapKnowledge.POLICY)
+                .append('\n').append(JsonWriter.write(MapKnowledgeJson.encode(setup.mapKnowledge()))).append('\n');
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.toString().getBytes(StandardCharsets.UTF_8))); }
         catch(NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
     }

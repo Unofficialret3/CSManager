@@ -19,11 +19,12 @@ import java.util.Objects;
 
 /** Full-series replay (J-08, roadmap J5 &#167;10.2): {@code Seed + FullMatchSetup + the
  * complete accepted-input journal}, never stored frames — a genuinely different, newer
- * schema from {@link ReplayWriter}/{@link ReplayLoader}'s single-round schema 3,
+ * schema from {@link ReplayWriter}/{@link ReplayLoader}'s single-round schemas 3/4,
  * which this codec does not reinterpret. Pre-J-09 series schema 1 requires its pinned
- * engine; the pressure policy is explicit in this codec's schema 2.
+ * engine; the pressure policy is explicit in schema 2, retained for neutral knowledge.
+ * Schema 3 pairs with manifest schema 3 to record complete per-map knowledge snapshots.
  * Every referenced content set (map pool, weapon catalog, role catalog, AI weights,
- * economy rules, veto rules) is fingerprinted, never re-embedded; only the seed and the
+ * economy rules, veto rules) is fingerprinted; frozen map knowledge is embedded alongside the seed and the
  * four existing accepted-input journals ({@link Engine#vetoJournal()}, {@link
  * Engine#sideChoiceJournal()}, {@link Engine#purchaseJournal()}, {@link
  * Engine#matchJournal()}) are — each already records <em>resolved</em> content, so
@@ -82,7 +83,7 @@ public final class FullMatchReplay {
         Objects.requireNonNull(engine); Objects.requireNonNull(setup); Objects.requireNonNull(rules);
         Objects.requireNonNull(veto); Objects.requireNonNull(weapons); Objects.requireNonNull(roles); Objects.requireNonNull(aiWeights);
         Map<String, Object> root = new LinkedHashMap<>();
-        root.put("schemaVersion", SCHEMA_VERSION);
+        root.put("schemaVersion", setup.mapPool().stream().allMatch(round -> round.mapKnowledge().isNeutral()) ? SCHEMA_VERSION : 3);
         root.put("pressurePolicy", io.github.unofficialret3.cssim.engine.ai.TacticalAi.PRESSURE_POLICY);
         root.put("seed", Long.toString(seed));
         root.put("economyRulesRevision", rules.revision());
@@ -123,7 +124,7 @@ public final class FullMatchReplay {
         Objects.requireNonNull(veto); Objects.requireNonNull(weapons); Objects.requireNonNull(roles); Objects.requireNonNull(aiWeights);
         Object parsed = JsonParser.parse(json);
         if (!(parsed instanceof Map<?, ?> header) || !header.containsKey("schemaVersion")
-                || integer(header.get("schemaVersion")) != SCHEMA_VERSION)
+                || (integer(header.get("schemaVersion")) != SCHEMA_VERSION && integer(header.get("schemaVersion")) != 3))
             throw bad("Unsupported replay schemaVersion; pre-J09 files require their pinned engine");
         var root = fields(parsed, "schemaVersion", "pressurePolicy", "seed", "economyRulesRevision", "economyRulesHash",
                 "vetoRulesRevision", "vetoRulesHash", "weaponRevision", "roleCatalogRevision", "aiWeightsRevision",
@@ -137,6 +138,8 @@ public final class FullMatchReplay {
         requireMatch("roleCatalogRevision", string(root.get("roleCatalogRevision")), roles.revision());
         requireMatch("aiWeightsRevision", string(root.get("aiWeightsRevision")), aiWeights.revision());
         long seed = Long.parseLong(string(root.get("seed")));
+        if (integer(object(root.get("setup")).get("schemaVersion")) != integer(root.get("schemaVersion")))
+            throw bad("Series and manifest schema versions must match");
         var setup = FullMatchManifest.read(JsonWriter.write(root.get("setup")), availableContent);
         var teamA = setup.teamA().id(); var teamB = setup.teamB().id();
         var vetoJournal = readVetoJournal(list(root.get("vetoJournal")), teamA, teamB);

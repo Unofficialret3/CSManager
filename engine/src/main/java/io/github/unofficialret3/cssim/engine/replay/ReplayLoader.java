@@ -71,7 +71,8 @@ public final class ReplayLoader {
     }
 
     /**
-     * Decodes and reconstructs a replay.
+     * Decodes and reconstructs a replay. Schema 3 reconstructs neutral knowledge;
+     * schema 4 requires a complete recorded knowledge payload.
      *
      * @param json      the replay JSON text
      * @param map       the map this replay must be for
@@ -102,9 +103,16 @@ public final class ReplayLoader {
         Objects.requireNonNull(aiWeights, "aiWeights");
 
         Map<?, ?> root = object(JsonParser.parse(json), "root");
-        if (integer(root, "schemaVersion") != SCHEMA_VERSION) {
-            throw new IllegalArgumentException("Unsupported replay schemaVersion; expected " + SCHEMA_VERSION + ". Replay older files with their pinned pre-J09 engine; they are not silently migrated.");
+        int version = integer(root, "schemaVersion");
+        if (version != SCHEMA_VERSION && version != 4) {
+            throw new IllegalArgumentException("Unsupported replay schemaVersion; expected 3 or 4. Replay older files with their pinned pre-J09 engine; they are not silently migrated.");
         }
+        List<String> names = new ArrayList<>(List.of("schemaVersion", "contentHash", "policy", "tactics", "seed",
+                "mapId", "weaponId", "roleCatalogRevision", "aiWeightsRevision", "weaponRevision",
+                "players", "roleAssignments", "gameplanZoneObjectives", "journal"));
+        if (version == 4) names.add("mapKnowledge");
+        if (root.size() != names.size() || !root.keySet().containsAll(names))
+            throw new IllegalArgumentException("Unexpected replay fields for schema " + version);
         if (!string(root,"policy").equals(io.github.unofficialret3.cssim.engine.ai.TacticalAi.PRESSURE_POLICY)) throw new IllegalArgumentException("Incompatible replay policy");
         MapId mapId = new MapId(string(root, "mapId"));
         if (!mapId.equals(map.mapId())) {
@@ -136,6 +144,7 @@ public final class ReplayLoader {
         List<AcceptedInput> journal = journal(array(root.get("journal"), "journal"));
 
         RoundSetup roundSetup = new RoundSetup(map, weapon, players, roleAssignments, aiWeights, gameplanZoneObjectives, io.github.unofficialret3.cssim.engine.tactics.TacticsJson.decode(root.get("tactics"),map,roles));
+        if (version == 4) roundSetup = roundSetup.withMapKnowledge(MapKnowledgeJson.decode(root.get("mapKnowledge")));
         if (!RoundContent.hash(roundSetup).equals(string(root,"contentHash"))) throw new IllegalArgumentException("Replay content differs from the recorded snapshot");
         return new LoadedReplay(roundSetup, seed, journal);
     }

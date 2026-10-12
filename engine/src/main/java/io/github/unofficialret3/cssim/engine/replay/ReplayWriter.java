@@ -31,7 +31,8 @@ import java.util.Objects;
  * is referenced by id/revision, never re-embedded ("a hash alone cannot reconstruct a
  * replay... retain the original files", {@code batch.Scenario#fingerprint}'s own
  * governing principle, applied here too). Genuinely per-round data — players, role
- * and gameplan assignments, the journal itself — is fully embedded.
+ * and gameplan assignments, the journal itself — is fully embedded. Neutral knowledge
+ * retains schema 3 bytes; schema 4 embeds the exact nonneutral knowledge snapshot.
  */
 public final class ReplayWriter {
 
@@ -70,8 +71,9 @@ public final class ReplayWriter {
         Objects.requireNonNull(weaponRevision, "weaponRevision");
 
         Map<String, Object> root = new LinkedHashMap<>();
-        root.put("schemaVersion", SCHEMA_VERSION);
+        root.put("schemaVersion", roundSetup.mapKnowledge().isNeutral() ? SCHEMA_VERSION : 4);
         root.put("contentHash", RoundContent.hash(roundSetup));
+        if (!roundSetup.mapKnowledge().isNeutral()) root.put("mapKnowledge", MapKnowledgeJson.encode(roundSetup.mapKnowledge()));
         root.put("policy", io.github.unofficialret3.cssim.engine.ai.TacticalAi.PRESSURE_POLICY);
         root.put("tactics", io.github.unofficialret3.cssim.engine.tactics.TacticsJson.encode(roundSetup.tactics()));
         root.put("seed", Long.toString(seed));

@@ -52,6 +52,66 @@ class MapKnowledgeCompatibilityTest {
         assertEquals(expected.get("replayJson"), ReplayWriter.write(loaded.roundSetup(), loaded.seed(), replay.journal(), inputs.roles().revision(), inputs.weights().revision(), inputs.weapons().revision()));
     }
 
+    /** Saved series prefixes own their knowledge even when current templates change. */
+    @Test void prefixRestartKeepsRecordedKnowledge() throws Exception {
+        var base = MatchInputs.load("", 1);
+        var pool = new ArrayList<RoundSetup>();
+        for (int index = 0; index < 7; index++) {
+            var round = base.setup().mapPool().get(index);
+            final int mapIndex = index;
+            pool.add(round.withMapKnowledge(new MapKnowledge(round.map().mapId(), round.players().stream()
+                    .map(p -> new MapKnowledge.Entry(p.id(), mapIndex % 2 == 1 ? 50 : p.id().value() == 1 ? 0 : p.id().value() == 10 ? 100 : mapIndex + p.id().value() + .125)).toList())));
+        }
+        var setup = new FullMatchSetup(base.setup().teamA(), base.setup().teamB(), pool, base.setup().format());
+        var frozen = base.withSetup(setup);
+        var changedPool = pool.stream().map(round -> round.withMapKnowledge(new MapKnowledge(round.map().mapId(),
+                round.players().stream().map(p -> new MapKnowledge.Entry(p.id(), 100)).toList()))).toList();
+        var current = base.withSetup(new FullMatchSetup(setup.teamA(), setup.teamB(), changedPool, setup.format()));
+        var live = new MatchSession(frozen, 4240011000L);
+        live.advance(0, false);
+        while (!(live.pending().orElseThrow() instanceof BuyStart)) { live.acceptDefault(); live.advance(0, false); }
+        String prefixJson = live.saveReplay();
+        String prefixHash = live.engine().state().eventStream().contentHash();
+        finish(live);
+        String terminalJson = live.saveReplay();
+        var root = (Map<?, ?>) JsonParser.parse(terminalJson);
+        assertEquals(3.0, root.get("schemaVersion"));
+        assertEquals(3.0, ((Map<?, ?>) root.get("setup")).get("schemaVersion"));
+        assertNotEquals(hash(FullMatchManifest.write(base.setup())), hash(FullMatchManifest.write(setup)));
+        var replay = MatchSession.replay(current, terminalJson); finish(replay);
+        assertEquals(pool.stream().map(RoundSetup::mapKnowledge).toList(), replay.inputs().setup().mapPool().stream().map(RoundSetup::mapKnowledge).toList());
+        assertEquals(live.engine().state().eventStream().contentHash(), replay.engine().state().eventStream().contentHash());
+        assertEquals(terminalJson, replayJson(replay, 4240011000L));
+        var prefix = MatchSession.replay(current, prefixJson);
+        prefix.advance(2000, true); assertTrue(prefix.atReplayPrefixEnd());
+        assertEquals(prefixHash, prefix.engine().state().eventStream().contentHash());
+        assertEquals(setup, prefix.inputs().setup());
+        prefix.reset(); prefix.advance(2000, true); assertTrue(prefix.atReplayPrefixEnd());
+        assertEquals(prefixHash, prefix.engine().state().eventStream().contentHash());
+        prefix.resumePrefix(); finish(prefix);
+        assertEquals(live.engine().state().eventStream().contentHash(), prefix.engine().state().eventStream().contentHash());
+        assertEquals(terminalJson, prefix.saveReplay());
+        var legacy = new MatchSession(base, 4240011000L); legacy.advance(0, false);
+        String legacyJson = legacy.saveReplay();
+        assertEquals(base.setup(), MatchSession.replay(current, legacyJson).inputs().setup());
+        for (String invalid : List.of(
+                terminalJson.replaceFirst("\"schemaVersion\":3", "\"schemaVersion\":2"),
+                legacyJson.replaceFirst("\"schemaVersion\":2", "\"schemaVersion\":3"),
+                legacyJson.replaceFirst("\"schemaVersion\":2", "\"schemaVersion\":1"))) {
+            assertNotEquals(terminalJson, invalid);
+            assertThrows(IllegalArgumentException.class, () -> MatchSession.replay(current, invalid));
+        }
+        var attributes = pool.stream().map(round -> {
+            var players = new ArrayList<>(round.players()); var p = players.getFirst(); var a = p.attributes();
+            players.set(0, new RoundSetup.PlayerSetup(p.id(), p.side(), p.spawn(),
+                    new Attributes(a.aim() + .125, a.rifling(), a.awping(), a.reaction(), a.gameSense(), a.consistency(), a.communication(), a.discipline(), a.leadership(), a.composure()), p.disposition(), p.isDesignatedIgl()));
+            return new RoundSetup(round.map(), round.weapon(), players, round.roleAssignments(), round.aiWeights(), round.gameplanZoneObjectives(), round.tactics(), round.mapKnowledge());
+        }).toList();
+        var changedAttributes = base.withSetup(new FullMatchSetup(setup.teamA(), setup.teamB(), attributes, setup.format()));
+        assertThrows(IllegalArgumentException.class, () -> MatchSession.replay(changedAttributes, terminalJson));
+        assertThrows(IllegalArgumentException.class, () -> MatchSession.replay(changedAttributes, legacyJson));
+    }
+
     /** Explicit offline capture only; refuses replacement of retained expected files.
      * @param args fresh fixture output path
      * @throws Exception if capture, simulation, hashing or output fails

@@ -32,7 +32,10 @@ from `data/manager/prototype-v1.json` (rule schema version 2), not a balance dec
   including week four. History retains raw training/practice gains, age decline, explicit
   zeros, map knowledge, load and morale. Training uses the frozen week-start inputs;
   changes affect future snapshots, preserving old results and replays. Map knowledge's
-  engine effect is pending Step 3B; load and morale affect training only.
+  engine effects now cover inference and utility target selection; load and morale affect
+  training only. Enemy arrival-time estimation and physical grenade lineups remain deferred.
+  See [map-knowledge verification](../docs/manager/map-knowledge/VERIFICATION.md);
+  full Step 3 and human behavior acceptance remain outstanding.
 - `SetLineup` reorders the human club's five players and caller before the next series snapshot.
 - `DevGrant` is rejected unless the season was created in developer mode; accepted grants are
   marked `DEV_GRANT` ledger entries.

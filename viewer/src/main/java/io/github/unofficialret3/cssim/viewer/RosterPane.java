@@ -54,6 +54,9 @@ final class RosterPane extends VBox {
             double[] after={a.aim(),a.rifling(),a.awping(),a.reaction(),a.gameSense(),a.consistency(),a.communication(),a.discipline(),a.leadership(),a.composure()};
             for(var key:io.github.unofficialret3.cssim.manager.training.TrainingTarget.AttributeKey.values())ds.append(key).append(' ').append(TrainingPane.number(before[key.ordinal()])).append(" → ").append(TrainingPane.number(after[key.ordinal()])).append("; ");
             ds.append("\nSeason preferences: ").append(TrainingPane.preferences(p.seasonBefore())).append(" → ").append(TrainingPane.preferences(p.current())).append("\nCurrent load ").append(TrainingPane.number(p.current().load())).append("; morale ").append(TrainingPane.number(p.current().morale())).append('\n');
+            ds.append("Current map knowledge: ");
+            for(int i=0;i<view.mapIds().size();i++)ds.append(view.mapIds().get(i)).append(' ').append(TrainingPane.number(p.current().mapKnowledge().get(i))).append("; ");
+            ds.append('\n');
         }
         development.setText(ds.append(TrainingPane.history(view)).toString());
     }

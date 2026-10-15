@@ -28,8 +28,16 @@ final class MarketFixtures {
             new io.github.unofficialret3.cssim.manager.finance.FinanceRules(10_000_000,f.weeklyWage(),f.regularWinner(),f.regularFinalist(),f.regularSemifinalist(),f.majorWinner(),f.majorFinalist(),f.majorSemifinalist(),4_000_000,4_000_000,2_000_000,f.loanPayout(),f.loanMaxOutstanding(),f.loanFeeBasisPoints(),f.loanTermWeeks())));
     }
     static CareerState career(Optional<ClubId> human,io.github.unofficialret3.cssim.manager.data.PrototypeRules rules) throws Exception {
+        var market=new ArrayList<CareerPlayer>();for(int n=1;n<=12;n++)market.add(freeAgent(n,60,50));
+        return career(human,rules,market);
+    }
+    /** Week-one career with an explicit free-agent market; {@code funded} selects the funded card. */
+    static CareerState careerWith(Optional<ClubId> human,boolean funded,List<CareerPlayer> market) throws Exception {
+        return career(human,funded?careerFunded(human).season().rules():PrototypeRulesJson.bundled(),market);
+    }
+    static CareerState career(Optional<ClubId> human,io.github.unofficialret3.cssim.manager.data.PrototypeRules rules,List<CareerPlayer> market) throws Exception {
         var dev=DevelopmentRulesJson.bundled();var s=SeasonState.initial(42,rules,human,false,dev,MAPS);
-        var players=new ArrayList<>(s.world().players());for(int n=1;n<=12;n++)players.add(freeAgent(n,60,50));
+        var players=new ArrayList<>(s.world().players());players.addAll(market);
         var world=new WorldState(s.world().clubs(),players);
         return new CareerState(rebuilt(s,world,s.contracts(),s.finance()),List.of(),List.of());
     }

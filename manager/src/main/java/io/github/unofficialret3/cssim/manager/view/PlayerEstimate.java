@@ -1,0 +1,49 @@
+package io.github.unofficialret3.cssim.manager.view;
+import io.github.unofficialret3.cssim.manager.development.DevelopmentRules;
+import io.github.unofficialret3.cssim.manager.world.*;
+import java.util.*;
+/** What anyone outside a player's club may know: ten skill intervals and the age, never exact values, potential, disposition or personality.
+ * @param id career identity
+ * @param name display name
+ * @param age age in years
+ * @param attributes ten intervals in canonical attribute order
+ */
+public record PlayerEstimate(CareerPlayerId id,String name,int age,List<Interval> attributes) {
+    /** Half-width of every estimate interval in skill points. */
+    public static final double MARGIN=10;
+    /** One skill estimate.
+     * @param attribute canonical attribute key
+     * @param low lower edge, at least 0
+     * @param high upper edge, at most 100
+     */
+    public record Interval(String attribute,double low,double high) { }
+    /** Copies the intervals.
+     * @throws NullPointerException if input is null
+     * @throws IllegalArgumentException if the list does not hold the ten canonical attributes
+     */
+    public PlayerEstimate {
+        Objects.requireNonNull(id);Objects.requireNonNull(name);attributes=List.copyOf(attributes);
+        if(!attributes.stream().map(Interval::attribute).toList().equals(DevelopmentRules.ATTRIBUTE_KEYS))throw new IllegalArgumentException("Estimate needs the ten canonical attributes");
+    }
+    /** Derives the public estimate: true value plus or minus {@value #MARGIN}, clamped to 0 and 100.
+     * @param player exact career data, which stays private to the owner
+     * @return estimate without any exact value beyond what the interval implies
+     * @throws NullPointerException if player is null
+     */
+    public static PlayerEstimate of(CareerPlayer player) {
+        var a=player.attributes();double[] v={a.aim(),a.rifling(),a.awping(),a.reaction(),a.gameSense(),a.consistency(),a.communication(),a.discipline(),a.leadership(),a.composure()};
+        var list=new ArrayList<Interval>();
+        for(int i=0;i<v.length;i++)list.add(new Interval(DevelopmentRules.ATTRIBUTE_KEYS.get(i),Math.max(0,v[i]-MARGIN),Math.min(100,v[i]+MARGIN)));
+        return new PlayerEstimate(player.id(),player.name(),player.age(),list);
+    }
+    /** Looks up one interval.
+     * @param key canonical attribute key
+     * @return the interval
+     * @throws IllegalArgumentException if the key is unknown
+     */
+    public Interval attribute(String key) { return attributes.stream().filter(i->i.attribute().equals(key)).findFirst().orElseThrow(()->new IllegalArgumentException("Unknown attribute: "+key)); }
+    /** Averages the ten lower edges, the conservative strength used when comparing outsiders.
+     * @return mean lower bound
+     */
+    public double lowerBoundMean() { return attributes.stream().mapToDouble(Interval::low).average().orElseThrow(); }
+}

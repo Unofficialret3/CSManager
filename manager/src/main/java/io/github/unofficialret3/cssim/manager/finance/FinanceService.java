@@ -33,11 +33,13 @@ public final class FinanceService {
      * @param week absolute week being paid
      * @param player employed career
      * @param cents positive weekly wage
-     * @return state with the wage booked once
+     * @return state with the wage booked once; a week the club already paid for this player is never charged again
      * @throws IllegalArgumentException if the club is unknown or the wage is not positive
      */
     public static FinanceState bookWage(FinanceState state,ClubId club,int week,CareerPlayerId player,long cents) {
-        return state.withLedger(state.ledger(club).post(new LedgerEntry("wage-w"+week+"-"+player.value(),week,LedgerEntry.Kind.WAGE,-cents,"Weekly wage "+player.value())));
+        String id="wage-w"+week+"-"+player.value();
+        if(state.ledger(club).entries().stream().anyMatch(e->e.id().equals(id)))return state;
+        return state.withLedger(state.ledger(club).post(new LedgerEntry(id,week,LedgerEntry.Kind.WAGE,-cents,"Weekly wage "+player.value())));
     }
     /** Moves a transfer fee from the buyer to the seller; the world's total cash is unchanged.
      * A zero fee books nothing. The fee leaves the buyer's Transfers pot first.

@@ -75,21 +75,25 @@ public final class OfferService {
     public static Verdict preview(CareerState career,ContractOffer offer) {
         var rules=career.transfers().rules();var world=career.season().world();
         try {
-            if(offer.seller().isPresent())return reject("club transfers need both consents",0,0);
+            boolean transfer=offer.seller().isPresent();
             if(offer.durationWeeks()<rules.minDurationWeeks()||offer.durationWeeks()>rules.maxDurationWeeks())return reject("duration outside "+rules.minDurationWeeks()+"-"+rules.maxDurationWeeks()+" weeks",0,0);
             if(world.clubs().stream().noneMatch(c->c.id().equals(offer.buyer())))return reject("unknown buyer",0,0);
+            if(transfer&&world.clubs().stream().noneMatch(c->c.id().equals(offer.seller().orElseThrow())))return reject("unknown seller",0,0);
             if(world.players().stream().noneMatch(p->p.id().equals(offer.player())))return reject("unknown player",0,0);
             if(career.archivedPlayer(offer.player()).isPresent())return reject("player left the market",0,0);
-            var owner=world.ownerOf(offer.player());boolean renewal=owner.equals(Optional.of(offer.buyer()));
-            if(owner.isPresent()&&!renewal)return reject("player belongs to another club",0,0);
+            var owner=world.ownerOf(offer.player());boolean renewal=!transfer&&owner.equals(Optional.of(offer.buyer()));
+            if(transfer&&career.season().phase()!=SeasonPhase.SEASON_FINISHED)return reject("club transfers are only possible in the transfer window",0,0);
+            if(transfer&&!owner.equals(offer.seller()))return reject("seller does not employ the player",0,0);
+            if(!transfer&&owner.isPresent()&&!renewal)return reject("player belongs to another club",0,0);
             if(offer.weeklyCents()<minimumWeeklyCents(world.player(offer.player()),rules))return reject("wage below the player's minimum",0,0);
             if(!renewal&&world.club(offer.buyer()).registeredRoster().size()>=rules.maxRegistered())return reject("roster is full",0,0);
+            if(transfer&&offer.feeCents()>career.season().finance().ledger(offer.buyer()).allocation().transfers())return reject("fee exceeds the transfers budget",0,0);
             int start=startWeek(career,offer),now=career.season().absoluteWeek(),through=now+rules.reserveHorizonWeeks();
             long reserve=reserve(career,offer.buyer(),through);
             int last=Math.min(through,start+offer.durationWeeks()-1);int weeks=Math.max(0,last-start+1);
             long commitment=Math.multiplyExact(offer.weeklyCents(),(long)weeks);
             long cash=career.season().finance().ledger(offer.buyer()).cash();
-            if(Math.subtractExact(Math.subtractExact(cash,reserve),commitment)<0)return reject("cash does not cover the liquidity reserve",reserve,commitment);
+            if(Math.subtractExact(Math.subtractExact(Math.subtractExact(cash,offer.feeCents()),reserve),commitment)<0)return reject("cash does not cover the liquidity reserve",reserve,commitment);
             return new Verdict(true,"accepted",reserve,commitment);
         } catch(ArithmeticException overflow) { return reject("arithmetic overflow",0,0); }
     }
@@ -125,8 +129,7 @@ public final class OfferService {
                 current=apply(current,offer,absoluteWeek);taken=true;outcomes.add(new OfferOutcome(offer.id(),true,"accepted",absoluteWeek));
             }
         }
-        var history=new ArrayList<>(career.transfers().history());history.addAll(outcomes);
-        return current.withTransfers(new TransferState(career.transfers().rules(),remaining,history));
+        return current.withTransfers(career.transfers().withOpen(remaining,outcomes));
     }
     /** Creates the contract, registration and any immediate wage booking of one accepted offer. */
     private static CareerState apply(CareerState career,ContractOffer offer,int now) {

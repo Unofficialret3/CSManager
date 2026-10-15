@@ -43,6 +43,22 @@ public final class ContractService {
     public static ContractState sign(ContractState state,PlayerContract contract) {
         Objects.requireNonNull(contract);var list=new ArrayList<>(state.active());list.add(contract);return new ContractState(list,state.ended());
     }
+    /** Ends all active contracts of a player with a club at a week, e.g. after a transfer; they move to history.
+     * A contract that had already started is truncated to end at that week; one that had not started is kept as written.
+     * @param state contracts
+     * @param player employed career
+     * @param club former employer
+     * @param fromWeek first week without employment at that club
+     * @return state without the player's active contracts at that club
+     */
+    public static ContractState terminate(ContractState state,CareerPlayerId player,ClubId club,int fromWeek) {
+        var ended=new ArrayList<>(state.ended());var kept=new ArrayList<PlayerContract>();
+        for(var c:state.active()) {
+            if(!c.player().equals(player)||!c.club().equals(club))kept.add(c);
+            else ended.add(c.startWeek()<fromWeek?new PlayerContract(c.id(),c.player(),c.club(),c.startWeek(),Math.min(c.endWeek(),fromWeek),c.weeklyCents()):c);
+        }
+        return new ContractState(kept,ended);
+    }
     /** Tells whether a player is entitled to play for a club in a week.
      * @param state contracts
      * @param club claimed employer

@@ -32,18 +32,31 @@ public final class CareerCoordinator {
                 if(state.transfers().knows(offer.id()))throw new IllegalArgumentException("Offer identity already used");
                 var verdict=OfferService.preview(state,offer);if(!verdict.accepted())throw new IllegalArgumentException("Offer rejected: "+verdict.reason());
                 var open=new ArrayList<>(state.transfers().open());open.add(offer);
-                yield publish(state,submit,new TransferState(state.transfers().rules(),open,state.transfers().history()));
+                yield publish(state,submit,state.transfers().withOpen(open,List.of()));
             }
             case CareerCommand.WithdrawOffer withdraw -> {
                 requireMarket(state,withdraw.revision());
                 if(state.transfers().find(withdraw.offerId()).isEmpty())throw new IllegalArgumentException("No such open offer");
                 var open=new ArrayList<>(state.transfers().open());open.removeIf(o->o.id().equals(withdraw.offerId()));
-                yield publish(state,withdraw,new TransferState(state.transfers().rules(),open,state.transfers().history()));
+                yield publish(state,withdraw,state.transfers().withOpen(open,List.of()));
             }
             case CareerCommand.ResolveOffers resolve -> {
                 requireMarket(state,resolve.revision());
                 var resolved=OfferService.resolve(state,state.season().absoluteWeek());
                 yield publish(resolved,resolve,resolved.transfers());
+            }
+            case CareerCommand.AcceptSale accept -> {
+                requireMarket(state,accept.revision());
+                var next=TransferService.accept(state,accept.offerId(),true);yield publish(next,accept,next.transfers());
+            }
+            case CareerCommand.AcceptPlayerTerms accept -> {
+                requireMarket(state,accept.revision());
+                var next=TransferService.accept(state,accept.offerId(),false);yield publish(next,accept,next.transfers());
+            }
+            case CareerCommand.CompleteTransfer complete -> {
+                requireMarket(state,complete.revision());
+                var next=TransferService.commit(state,complete.offerId());
+                yield next==state?state:publish(next,complete,next.transfers());
             }
             case CareerCommand.SetActiveRoster set -> {
                 if(set.revision()!=state.revision())throw new IllegalArgumentException("Stale career revision");
@@ -56,7 +69,7 @@ public final class CareerCoordinator {
             case CareerCommand.StartNextSeason start -> {
                 if(start.revision()!=state.revision())throw new IllegalArgumentException("Stale career revision");
                 if(state.phase()!=CareerPhase.TRANSFER_WINDOW)throw new IllegalArgumentException("Next season can only start from the transfer window");
-                var decided=OfferService.resolve(state,state.season().absoluteWeek());
+                var decided=TransferService.closeWindow(OfferService.resolve(state,state.season().absoluteWeek()),state.season().absoluteWeek());
                 var archive=new ArrayList<>(state.archive());archive.add(new SeasonReport(decided.season()));
                 var journal=new ArrayList<>(state.commands());journal.add(start);
                 yield new CareerState(SeasonCoordinator.startNextSeason(decided.season()),archive,journal,decided.transfers());

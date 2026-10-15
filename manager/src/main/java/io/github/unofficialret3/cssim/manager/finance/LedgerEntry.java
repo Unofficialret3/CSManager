@@ -14,11 +14,13 @@ public record LedgerEntry(String id,int week,Kind kind,long amount,String memo) 
         /** Tournament prize money (inflow). */ PRIZE,
         /** Loan disbursement (inflow). */ LOAN_PAYOUT,
         /** Loan repayment (outflow). */ LOAN_REPAYMENT,
-        /** Developer-mode money (inflow). */ DEV_GRANT;
+        /** Developer-mode money (inflow). */ DEV_GRANT,
+        /** Transfer fee paid by the buying club (outflow). */ TRANSFER_OUT,
+        /** Transfer fee received by the selling club (inflow). */ TRANSFER_IN;
         /** Reports whether this kind reduces cash.
          * @return true for outflow kinds
          */
-        boolean outflow() { return this==WAGE||this==LOAN_REPAYMENT; }
+        boolean outflow() { return this==WAGE||this==LOAN_REPAYMENT||this==TRANSFER_OUT; }
     }
     /** Validates identity and that the sign matches the kind.
      * @throws NullPointerException if a reference is null

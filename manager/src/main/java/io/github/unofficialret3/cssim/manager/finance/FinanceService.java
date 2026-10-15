@@ -39,6 +39,22 @@ public final class FinanceService {
     public static FinanceState bookWage(FinanceState state,ClubId club,int week,CareerPlayerId player,long cents) {
         return state.withLedger(state.ledger(club).post(new LedgerEntry("wage-w"+week+"-"+player.value(),week,LedgerEntry.Kind.WAGE,-cents,"Weekly wage "+player.value())));
     }
+    /** Moves a transfer fee from the buyer to the seller; the world's total cash is unchanged.
+     * A zero fee books nothing. The fee leaves the buyer's Transfers pot first.
+     * @param state current money state
+     * @param buyer paying club
+     * @param seller receiving club
+     * @param fee non-negative fee in cents
+     * @param offerId offer identity used in both booking ids
+     * @param week absolute week of the booking
+     * @return state with both entries booked exactly once
+     * @throws IllegalArgumentException if a club is unknown or the fee is negative
+     */
+    public static FinanceState bookTransfer(FinanceState state,ClubId buyer,ClubId seller,long fee,String offerId,int week) {
+        if(fee<0)throw new IllegalArgumentException("Negative fee");if(fee==0)return state;
+        var out=state.withLedger(state.ledger(buyer).post(new LedgerEntry("transfer-out-"+offerId,week,LedgerEntry.Kind.TRANSFER_OUT,-fee,"Transfer fee "+offerId)));
+        return out.withLedger(out.ledger(seller).post(new LedgerEntry("transfer-in-"+offerId,week,LedgerEntry.Kind.TRANSFER_IN,fee,"Transfer fee "+offerId)));
+    }
     /** Lists everything a club owes when the given week opens: due repayments, then wages.
      * Booking and the Office preview both use this single source.
      * @param state current money state

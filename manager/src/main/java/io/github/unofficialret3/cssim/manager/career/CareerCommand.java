@@ -4,7 +4,7 @@ import io.github.unofficialret3.cssim.manager.world.*;
 import io.github.unofficialret3.cssim.manager.transfer.ContractOffer;
 import java.util.*;
 /** Explicit revision-checked input to the whole career. */
-public sealed interface CareerCommand permits CareerCommand.ApplySeason,CareerCommand.StartNextSeason,CareerCommand.SetActiveRoster,CareerCommand.SubmitOffer,CareerCommand.WithdrawOffer,CareerCommand.ResolveOffers {
+public sealed interface CareerCommand permits CareerCommand.ApplySeason,CareerCommand.StartNextSeason,CareerCommand.SetActiveRoster,CareerCommand.SubmitOffer,CareerCommand.WithdrawOffer,CareerCommand.ResolveOffers,CareerCommand.AcceptSale,CareerCommand.AcceptPlayerTerms,CareerCommand.CompleteTransfer {
     /** Stable input identity for duplicate detection.
      * @return command identity
      */
@@ -81,5 +81,38 @@ public sealed interface CareerCommand permits CareerCommand.ApplySeason,CareerCo
          * @throws IllegalArgumentException if the id is blank
          */
         public ResolveOffers { if(id==null||id.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
+    }
+    /** The selling club agrees to a club transfer; nothing else changes.
+     * @param id command identity
+     * @param revision expected career revision
+     * @param offerId open club transfer
+     */
+    record AcceptSale(String id,long revision,String offerId) implements CareerCommand {
+        /** Validates the identities.
+         * @throws IllegalArgumentException if an id is blank
+         */
+        public AcceptSale { if(id==null||id.isBlank()||offerId==null||offerId.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
+    }
+    /** The player agrees to the contract terms of a club transfer; nothing else changes.
+     * @param id command identity
+     * @param revision expected career revision
+     * @param offerId open club transfer
+     */
+    record AcceptPlayerTerms(String id,long revision,String offerId) implements CareerCommand {
+        /** Validates the identities.
+         * @throws IllegalArgumentException if an id is blank
+         */
+        public AcceptPlayerTerms { if(id==null||id.isBlank()||offerId==null||offerId.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
+    }
+    /** Commits a fully agreed club transfer atomically: fee, ownership, registration and contracts.
+     * @param id command identity
+     * @param revision expected career revision
+     * @param offerId club transfer with both consents
+     */
+    record CompleteTransfer(String id,long revision,String offerId) implements CareerCommand {
+        /** Validates the identities.
+         * @throws IllegalArgumentException if an id is blank
+         */
+        public CompleteTransfer { if(id==null||id.isBlank()||offerId==null||offerId.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
     }
 }

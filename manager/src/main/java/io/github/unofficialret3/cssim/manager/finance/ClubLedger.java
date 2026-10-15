@@ -38,7 +38,7 @@ public record ClubLedger(ClubId club,long cash,BudgetAllocation allocation,List<
         for(var old:entries)if(old.id().equals(entry.id())) { if(old.equals(entry))return this;throw new IllegalArgumentException("Conflicting ledger entry id: "+entry.id()); }
         long next=Math.addExact(cash,entry.amount());var list=new ArrayList<>(entries);list.add(entry);BudgetAllocation plan;
         if(entry.amount()>0)plan=cash>=0?new BudgetAllocation(allocation.transfers(),allocation.salaries(),Math.addExact(allocation.operations(),entry.amount())):new BudgetAllocation(0,0,Math.max(next,0));
-        else plan=next<0?new BudgetAllocation(0,0,0):drain(-entry.amount());
+        else plan=next<0?new BudgetAllocation(0,0,0):entry.kind()==LedgerEntry.Kind.TRANSFER_OUT&&allocation.transfers()>=-entry.amount()?new BudgetAllocation(allocation.transfers()+entry.amount(),allocation.salaries(),allocation.operations()):drain(-entry.amount());
         return new ClubLedger(club,next,plan,list);
     }
     /** Removes a payment from the pots; the caller guarantees it does not exceed the plan total. */

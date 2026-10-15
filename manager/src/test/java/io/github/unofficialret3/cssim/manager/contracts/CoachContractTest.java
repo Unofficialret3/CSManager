@@ -39,6 +39,13 @@ class CoachContractTest {
         assertEquals(List.of(),StaffService.assignments(state,7),"expired: no bonus");
         var expired=ContractService.expire(state,7);assertTrue(expired.coaches().isEmpty());assertEquals(1,expired.endedCoaches().size());assertEquals(expired,ContractService.expire(expired,7));
     }
+    @Test void signingOrTerminatingAPlayerKeepsTheCoachContracts() {
+        var state=new ContractState(List.of(),List.of(),List.of(coach("c",A,"coach-1",1,9,50_000)),List.of(coach("old",B,"coach-2",1,3,75_000)));
+        var player=new CareerPlayerId("player-001");
+        var signed=ContractService.sign(state,new PlayerContract("p",player,A,1,5,100_000));
+        assertEquals(state.coaches(),signed.coaches());assertEquals(state.endedCoaches(),signed.endedCoaches());
+        var terminated=ContractService.terminate(signed,player,A,3);assertEquals(state.coaches(),terminated.coaches());assertEquals(state.endedCoaches(),terminated.endedCoaches());
+    }
     @Test void aSigningUsesTheSameMinimumReserveAndBookingRulesAsAPlayer() throws Exception {
         var c=fresh();long cash=c.season().finance().ledger(A).cash();
         assertThrows(IllegalArgumentException.class,()->sign(c,"low",A,"coach-2",74_999,8),"below the candidate's minimum");

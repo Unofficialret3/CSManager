@@ -14,7 +14,16 @@ bestandenen Tests und vier Javadoc-Prüfungen steht in
 Implementierungsreview wird getrennt geführt; die menschliche Verhaltensabnahme ist offen.
 Gegner-Ankunftszeiten und physische Utility-Lineups bleiben zurückgestellt; weiterer
 Engine-Scope bleibt freigabepflichtig. Weder Schritt 3 insgesamt noch Block K sind vollständig
-abgenommen. Schritt 4 ist unbegonnen; Gate 6 bleibt unabhängig offen.
+abgenommen. Gate 6 bleibt unabhängig offen.
+
+**Ausführungsstand Schritt 4 (2026-10-16):** Verträge als einzige Gehaltsquelle, Free-Agent-
+Angebote, beidseitig zugestimmte Clubtransfers mit atomarem Ledger, Coachverträge,
+Nachwuchs/Austritte, AI-Kaderpflege unter denselben Regeln und die bedienbaren Contracts-/
+Transfers-Tabs sind technisch umgesetzt; die Mehr-Saison-Abnahme auf der benannten
+finanzierten Testkarte steht in [STEP-4-ACCEPTANCE](docs/manager/STEP-4-ACCEPTANCE.md).
+Die normale Finanzkarte trägt die Verlängerungskosten **nicht** (Insolvenz in Saison 1,
+Woche 4); Preisbalance, AI-Verkaufspreis (Platzhalter), Lohnformel, Coachbalance und
+Spielgefühl sind offen. Gate 6 und menschliche Abnahme bleiben unabhängig offen.
 
 ## 1. Spielidee und Leitplanken
 

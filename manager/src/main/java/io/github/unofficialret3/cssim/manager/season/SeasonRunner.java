@@ -101,7 +101,7 @@ public final class SeasonRunner {
         }
         return List.copyOf(verified);
     }
-    /** CLI: --seed, --out, optional --rules, --config and --verify-replays true; active Map1-Map7 by default.
+    /** CLI: --seed, --out, optional --rules, --config, --verify-replays true and --seasons N (multi-season career); active Map1-Map7 by default.
      * @param args paired option/value arguments
      * @throws IOException if rules/content/output are unavailable or output already exists
      * @throws IllegalArgumentException if options or values are invalid
@@ -110,12 +110,17 @@ public final class SeasonRunner {
     public static void main(String[] args) throws IOException {
         var options=new LinkedHashMap<String,String>();
         for(int i=0;i<args.length;i+=2) {
-            if(i+1>=args.length||!List.of("--seed","--out","--rules","--config","--verify-replays").contains(args[i])||options.put(args[i],args[i+1])!=null)throw new IllegalArgumentException("Usage: --seed N --out DIRECTORY [--rules JSON] [--config POOL] [--verify-replays true]");
+            if(i+1>=args.length||!List.of("--seed","--out","--rules","--config","--verify-replays","--seasons").contains(args[i])||options.put(args[i],args[i+1])!=null)throw new IllegalArgumentException("Usage: --seed N --out DIRECTORY [--rules JSON] [--config POOL] [--verify-replays true] [--seasons N]");
         }
         if(!options.containsKey("--out"))throw new IllegalArgumentException("--out is required");
         if(options.containsKey("--verify-replays")&&!List.of("true","false").contains(options.get("--verify-replays")))throw new IllegalArgumentException("--verify-replays expects true or false");
         Path output=Path.of(options.get("--out")).toAbsolutePath();if(Files.exists(output))throw new IOException("Output already exists: "+output);
         var rules=options.containsKey("--rules")?PrototypeRulesJson.read(Files.readString(Path.of(options.get("--rules")))):PrototypeRulesJson.bundled();
+        if(options.containsKey("--seasons")) {
+            int seasons=Integer.parseInt(options.get("--seasons"));if(seasons<1)throw new IllegalArgumentException("--seasons must be at least 1");
+            if(options.containsKey("--verify-replays"))throw new IllegalArgumentException("--verify-replays applies to a single month");
+            io.github.unofficialret3.cssim.manager.career.CareerRunner.execute(Long.parseLong(options.getOrDefault("--seed","42")),seasons,output,rules,MatchInputs.load(options.getOrDefault("--config",""),rules.bestOf()));return;
+        }
         long seed=Long.parseLong(options.getOrDefault("--seed","42"));long start=System.nanoTime();var inputs=MatchInputs.load(options.getOrDefault("--config",""),rules.bestOf());long loaded=System.nanoTime();
         int[] count={0};var measured=new Timing();var report=run(seed,rules,inputs,r->System.out.println("Series "+(++count[0])+"/28: "+r.fixtureId().value()+" winner="+r.winner().value()+" maps="+r.scoreA()+":"+r.scoreB()),measured);long simulated=System.nanoTime();report.write(output);long written=System.nanoTime();
         // Wall time is diagnostic only, outside engine and outside canonical artifacts.

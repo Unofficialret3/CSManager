@@ -153,6 +153,12 @@ public final class ManagerDesktopSmokeCheck {
         fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(3));
         until("week-four training history",10,()->((TextArea)node(stage,"#training-history")).getText().contains("career week 4"));
         System.out.println("Development desktop: five slots, five concrete player targets, visible rejection, frozen controls and weeks 1–4 history verified (automated, no human acceptance)");
+        fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(6));
+        until("transfer window screen",10,()->((Label)node(stage,"#transfer-status")).getText().contains("club transfers with fees are possible")&&!((TextArea)node(stage,"#transfer-candidates")).getText().isBlank());
+        fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(5));
+        until("contracts screen",10,()->((TextArea)node(stage,"#contracts-list")).getText().contains("/week")&&((Label)node(stage,"#contracts-reserve")).getText().contains("Liquidity reserve"));
+        if(!"Start next season".equals(fx(()->((Button)node(stage,"#manager-next")).getText())))throw new AssertionError("The finished season must offer the next season");
+        System.out.println("Contracts and Transfers tabs rendered in the transfer window (automated, no human acceptance)");
         if(snapshot!=null)fx(()->snapshot(stage,snapshot));
         System.out.println("Month finished: 28 series, human series played "+humanSeries);
         fx(()-> { Platform.runLater(()->{ }); for(var w:List.copyOf(Window.getWindows()))w.hide(); });

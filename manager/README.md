@@ -1,4 +1,4 @@
-# Headless manager prototype — development and training (Step 3A)
+# Headless manager prototype — development, training, contracts and transfers (Steps 3A and 4)
 
 The `manager` module owns career identities, an eight-club world, the four-week calendar,
 knockout tournaments, official team ranking and (since Etappe D) club money. It depends on
@@ -104,6 +104,20 @@ sign-off or cross-platform acceptance.
 Manager integration tests use the existing engine with shortened regulation/OT halves
 and production safety bounds. Full active-pool acceptance evidence is recorded separately
 in [Etappen A–C acceptance](../docs/manager/STEP-1-ABC-ACCEPTANCE.md).
+
+Step 4 adds `career/` (clock, `CareerCoordinator`, window lifecycle), `contracts/` (the only wage
+source, player and coach contracts), `transfer/` (offers, reserve, club transfers, AI roster
+planner) and market views. A multi-season headless career is started with
+
+```sh
+./gradlew :manager:run --args="--seed 42 --seasons 3 --rules <card.json> --out <fresh-directory>"
+```
+
+and writes one directory per finished season plus a canonical `career-summary.json`. With the
+bundled money card the career ends early and says why; the clearly named funded test card
+(`manager/src/test/resources/funded-test-card-v1.json`) is a fixture for roster/contract
+invariants and says nothing about economic stability. Evidence:
+[Step 4 acceptance](../docs/manager/STEP-4-ACCEPTANCE.md).
 
 Step 3 technical evidence and remaining acceptance are recorded in
 [Step 3 acceptance](../docs/manager/STEP-3-ACCEPTANCE.md). The separate development-only

@@ -1,0 +1,116 @@
+package io.github.unofficialret3.cssim.manager.career;
+import io.github.unofficialret3.cssim.batch.*;
+import io.github.unofficialret3.cssim.manager.data.*;
+import io.github.unofficialret3.cssim.manager.development.DevelopmentRulesJson;
+import io.github.unofficialret3.cssim.manager.match.*;
+import io.github.unofficialret3.cssim.manager.season.*;
+import io.github.unofficialret3.cssim.manager.transfer.AiRosterPlanner;
+import io.github.unofficialret3.cssim.manager.world.*;
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.*;
+import java.util.function.Consumer;
+/** Headless multi-season career with real engine series, AI market rounds and the same coordinator as the UI.
+ * A world that cannot be financed ends with its reason; no money, players or results are invented. */
+public final class CareerRunner {
+    /** Why and when a career ended early.
+     * @param season one-based season
+     * @param week local week
+     * @param reason the first unfinanceable or unplayable condition
+     */
+    public record Collapse(int season,int week,String reason) { }
+    /** Outcome of a run.
+     * @param career final state
+     * @param report canonical evidence including finished seasons
+     */
+    public record Result(CareerState career,CareerReport report) { }
+    /** Utility class. */
+    private CareerRunner() { }
+    /** Runs a headless career for a number of seasons.
+     * @param seed world seed
+     * @param rules frozen prototype rules, including the money card
+     * @param content loaded engine pool; its format must match the rules
+     * @param seasons number of seasons to play, at least one
+     * @param progress read-only observer of every official result
+     * @return final state and canonical report
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if the format disagrees with the rules or seasons is below one
+     * @throws IllegalStateException if bundled rules are unreadable or an engine series aborts
+     */
+    public static Result run(long seed,PrototypeRules rules,MatchInputs content,int seasons,Consumer<CompletedSeries> progress) { return run(seed,rules,content,seasons,progress,c->c); }
+    /** Runs a headless career with a scripted market step at every transfer window, for acceptance scenarios.
+     * The hook sees the career in the window before the AI round and returns it after its own legal career commands only.
+     * @param seed world seed
+     * @param rules frozen prototype rules, including the money card
+     * @param content loaded engine pool; its format must match the rules
+     * @param seasons number of seasons to play, at least one
+     * @param progress read-only observer of every official result
+     * @param windowHook scripted market actions applied through the career coordinator in each window
+     * @return final state and canonical report
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if the format disagrees with the rules or seasons is below one
+     * @throws IllegalStateException if bundled rules are unreadable or an engine series aborts
+     */
+    public static Result run(long seed,PrototypeRules rules,MatchInputs content,int seasons,Consumer<CompletedSeries> progress,java.util.function.UnaryOperator<CareerState> windowHook) {
+        Objects.requireNonNull(progress);Objects.requireNonNull(windowHook);Objects.requireNonNull(rules);Objects.requireNonNull(content);
+        if(seasons<1||content.setup().format().bestOf()!=rules.bestOf())throw new IllegalArgumentException("Invalid seasons or content format");
+        var maps=content.setup().mapPool().stream().map(m->m.map().mapId().value()).toList();CareerState career;
+        try { career=CareerState.initial(seed,rules,Optional.empty(),DevelopmentRulesJson.bundled(),maps); } catch(IOException failure) { throw new IllegalStateException("Cannot read bundled development rules",failure); }
+        Optional<Collapse> collapse=Optional.empty();var finished=new ArrayList<SeasonReport>();
+        try {
+            for(int season=1;season<=seasons;season++) {
+                while(career.phase()!=CareerPhase.TRANSFER_WINDOW&&career.phase()!=CareerPhase.GAME_OVER) {
+                    var s=career.season();
+                    if(s.phase()==SeasonPhase.TOURNAMENT_REPORT) {
+                        career=AiRosterPlanner.round(career);
+                        career=CareerCoordinator.apply(career,new CareerCommand.ApplySeason("c-week-"+s.absoluteWeek(),career.revision(),new SeasonCommand.NextWeek("week-"+s.absoluteWeek(),career.season().revision())));
+                    } else if(s.phase()==SeasonPhase.MATCH_PENDING) career=playNext(career,content,progress);
+                    else throw new IllegalStateException("Unexpected phase "+s.phase());
+                }
+                if(career.phase()==CareerPhase.GAME_OVER)throw new IllegalStateException("Game over: "+career.season().finance().gameOver().orElse("unknown"));
+                career=windowHook.apply(career);
+                if(season<seasons) {
+                    career=AiRosterPlanner.round(career);
+                    career=CareerCoordinator.apply(career,new CareerCommand.StartNextSeason("c-season-"+(season+1),career.revision()));
+                    for(int i=0;i<3;i++)career=AiRosterPlanner.round(career);
+                }
+            }
+        } catch(IllegalStateException failure) {
+            collapse=Optional.of(new Collapse(career.clock().seasonIndex(),career.clock().weekInSeason(),String.valueOf(failure.getMessage())));
+        }
+        finished.addAll(career.archive());
+        if(career.season().phase()==SeasonPhase.SEASON_FINISHED)finished.add(new SeasonReport(career.season()));
+        return new Result(career,new CareerReport(career,finished,collapse));
+    }
+    /** Plays the next official series through the real engine and publishes its single result. */
+    private static CareerState playNext(CareerState career,MatchInputs content,Consumer<CompletedSeries> progress) {
+        var s=career.season();var fixture=s.nextFixture().orElseThrow();
+        for(var club:List.of(fixture.clubA().orElseThrow(),fixture.clubB().orElseThrow()))
+            if(!career.rosterReady(club))throw new IllegalStateException("Club "+club.value()+" cannot field five entitled players in season "+career.clock().seasonIndex()+" week "+career.clock().weekInSeason());
+        var prepared=ManagerMatchAdapter.prepare(s.world(),s.development(),fixture,s.controlledClub(),content,s.revision());
+        career=CareerCoordinator.apply(career,new CareerCommand.ApplySeason("c-begin-"+fixture.id().value(),career.revision(),new SeasonCommand.BeginMatch("begin-"+fixture.id().value(),s.revision(),prepared)));
+        var session=new MatchSession(prepared.inputs(),fixture.seed());int calls=0;
+        while(!session.engine().isFinished()) { session.advance(1000,true);if(++calls>prepared.inputs().setup().format().maxTicksPerSeries()+100)throw new IllegalArgumentException("Series execution guard: "+fixture.id().value()); }
+        if(session.engine().isAborted())throw new IllegalArgumentException("Official series aborted; no winner/ranking committed: "+fixture.id().value());
+        var result=ManagerMatchAdapter.complete(prepared,session);progress.accept(result);
+        return CareerCoordinator.apply(career,new CareerCommand.ApplySeason("c-finish-"+fixture.id().value(),career.revision(),new SeasonCommand.FinishMatch("finish-"+fixture.id().value(),career.season().revision(),result)));
+    }
+    /** Runs the career CLI used by {@code SeasonRunner --seasons N}.
+     * @param seed world seed
+     * @param seasons number of seasons
+     * @param out fresh output directory
+     * @param rules frozen prototype rules
+     * @param content engine pool
+     * @throws IOException if output cannot be written
+     */
+    public static void execute(long seed,int seasons,Path out,PrototypeRules rules,MatchInputs content) throws IOException {
+        long start=System.nanoTime();int[] count={0};
+        var result=run(seed,rules,content,seasons,r->System.out.println("Series "+(++count[0])+": "+r.fixtureId().value()+" winner="+r.winner().value()+" maps="+r.scoreA()+":"+r.scoreB()));
+        result.report().write(out);long done=System.nanoTime();
+        long peakHeap=0;for(var pool:java.lang.management.ManagementFactory.getMemoryPoolMXBeans())if(pool.getType()==java.lang.management.MemoryType.HEAP&&pool.getPeakUsage()!=null)peakHeap+=pool.getPeakUsage().getUsed();
+        var timing=new LinkedHashMap<String,Object>();timing.put("java",System.getProperty("java.version"));timing.put("os",System.getProperty("os.name"));timing.put("simulationSeconds",(done-start)/1e9);timing.put("peakHeapBytesSumOfPools",peakHeap);
+        timing.put("series",count[0]);timing.put("summaryBytes",Files.size(out.resolve("career-summary.json")));
+        Files.writeString(out.resolve("timing.json"),io.github.unofficialret3.cssim.engine.data.JsonWriter.write(timing)+"\n");
+        System.out.println(result.report().collapse().map(c->"Career ended early in season "+c.season()+" week "+c.week()+": "+c.reason()).orElse("Completed "+seasons+" seasons"));
+    }
+}

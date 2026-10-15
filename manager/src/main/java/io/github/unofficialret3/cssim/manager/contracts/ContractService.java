@@ -44,7 +44,7 @@ public final class ContractService {
      * @throws IllegalArgumentException if the id repeats or the player already has an overlapping contract
      */
     public static ContractState sign(ContractState state,PlayerContract contract) {
-        Objects.requireNonNull(contract);var list=new ArrayList<>(state.active());list.add(contract);return new ContractState(list,state.ended());
+        Objects.requireNonNull(contract);var list=new ArrayList<>(state.active());list.add(contract);return new ContractState(list,state.ended(),state.coaches(),state.endedCoaches());
     }
     /** Ends all active contracts of a player with a club at a week, e.g. after a transfer; they move to history.
      * A contract that had already started is truncated to end at that week; one that had not started is kept as written.

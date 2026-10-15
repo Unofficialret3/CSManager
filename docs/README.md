@@ -5,5 +5,6 @@
 - [Project decisions](../DECISIONS.md)
 - [Manager Step 1–2 acceptance](manager/STEP-1-2-ACCEPTANCE.md)
 - [Manager Step 3 technical evidence and outstanding human acceptance](manager/STEP-3-ACCEPTANCE.md)
+- [Manager Step 4 technical evidence (contracts, free agency, transfers, multi-season)](manager/STEP-4-ACCEPTANCE.md)
 - [Map-knowledge seam verification and deferred timing/lineups](manager/map-knowledge/VERIFICATION.md)
 - [Engine J completion and outstanding Gate 6](j/THROUGH-J-COMPLETION.md)

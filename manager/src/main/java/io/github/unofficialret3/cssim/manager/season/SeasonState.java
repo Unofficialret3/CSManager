@@ -30,13 +30,41 @@ import java.util.*;
  * @param trainingWorld current week's immutable training roster and ownership, present after first BeginMatch
  * @param trainingCoaches frozen current-week coach assignments; initially empty
  * @param trainingFrozen whether the first match of the current week has begun, regardless of winner or abort
+ * @param seasonIndex one-based prototype season; {@code week} stays the local week 1-4 and the absolute career week derives from both
  */
-public record SeasonState(WorldState world,long seed,PrototypeRules rules,Optional<ClubId> controlledClub,int week,SeasonPhase phase,long revision,List<TournamentState> tournaments,RankingTable ranking,Optional<PreparedMatch> activeMatch,List<CompletedSeries> results,List<SeasonCommand> commands,FinanceState finance,List<TrainingPlan> trainingPlans,DevelopmentState development,DevelopmentRules developmentRules,List<String> mapIds,List<WeeklyTrainingOrder> trainingOrders,Optional<WorldState> trainingWorld,List<DevelopmentService.CoachAssignment> trainingCoaches,boolean trainingFrozen) {
+public record SeasonState(WorldState world,long seed,PrototypeRules rules,Optional<ClubId> controlledClub,int week,SeasonPhase phase,long revision,List<TournamentState> tournaments,RankingTable ranking,Optional<PreparedMatch> activeMatch,List<CompletedSeries> results,List<SeasonCommand> commands,FinanceState finance,List<TrainingPlan> trainingPlans,DevelopmentState development,DevelopmentRules developmentRules,List<String> mapIds,List<WeeklyTrainingOrder> trainingOrders,Optional<WorldState> trainingWorld,List<DevelopmentService.CoachAssignment> trainingCoaches,boolean trainingFrozen,int seasonIndex) {
+    /** Compatibility constructor for the first season.
+     * @param world career world
+     * @param seed world seed
+     * @param rules frozen rule card
+     * @param controlledClub human club if any
+     * @param week current calendar week
+     * @param phase current decision boundary
+     * @param revision accepted state revision
+     * @param tournaments tournaments of the season
+     * @param ranking current ranking
+     * @param activeMatch pending runtime snapshot if running
+     * @param results accepted results
+     * @param commands accepted input journal
+     * @param finance money state
+     * @param trainingPlans legacy plans
+     * @param development career development
+     * @param developmentRules development coefficients
+     * @param mapIds seven map identities
+     * @param trainingOrders concrete orders
+     * @param trainingWorld frozen training world
+     * @param trainingCoaches frozen coaches
+     * @param trainingFrozen whether training is frozen
+     */
+    public SeasonState(WorldState world,long seed,PrototypeRules rules,Optional<ClubId> controlledClub,int week,SeasonPhase phase,long revision,List<TournamentState> tournaments,RankingTable ranking,Optional<PreparedMatch> activeMatch,List<CompletedSeries> results,List<SeasonCommand> commands,FinanceState finance,List<TrainingPlan> trainingPlans,DevelopmentState development,DevelopmentRules developmentRules,List<String> mapIds,List<WeeklyTrainingOrder> trainingOrders,Optional<WorldState> trainingWorld,List<DevelopmentService.CoachAssignment> trainingCoaches,boolean trainingFrozen) {
+        this(world,seed,rules,controlledClub,week,phase,revision,tournaments,ranking,activeMatch,results,commands,finance,trainingPlans,development,developmentRules,mapIds,trainingOrders,trainingWorld,trainingCoaches,trainingFrozen,1);
+    }
     /** Copies journals and validates the lifecycle boundary.
      * @throws NullPointerException if input is null
      * @throws IllegalArgumentException for inconsistent phase, week or identities
      */
     public SeasonState {
+        final int absolute=4*(seasonIndex-1)+week;
         Objects.requireNonNull(world);Objects.requireNonNull(rules);Objects.requireNonNull(controlledClub);Objects.requireNonNull(phase);Objects.requireNonNull(ranking);Objects.requireNonNull(activeMatch);Objects.requireNonNull(finance);
         Objects.requireNonNull(development);Objects.requireNonNull(developmentRules);Objects.requireNonNull(trainingWorld);
         mapIds=List.copyOf(mapIds);trainingOrders=trainingOrders.stream().sorted(Comparator.comparingInt(WeeklyTrainingOrder::absoluteWeek).thenComparing(WeeklyTrainingOrder::club)).toList();trainingCoaches=List.copyOf(trainingCoaches);
@@ -45,16 +73,16 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
         if(trainingFrozen!=trainingWorld.isPresent()||!trainingFrozen&&!trainingCoaches.isEmpty())throw new IllegalArgumentException("Training freeze disagrees with captured context");
         for(var order:trainingOrders) {
             world.club(order.club());
-            if(order.absoluteWeek()>week||trainingOrders.stream().filter(o->o.absoluteWeek()==order.absoluteWeek()&&o.club().equals(order.club())).count()!=1)throw new IllegalArgumentException("Invalid training order history");
-            if(order.absoluteWeek()==week) {
+            if(order.absoluteWeek()>absolute||trainingOrders.stream().filter(o->o.absoluteWeek()==order.absoluteWeek()&&o.club().equals(order.club())).count()!=1)throw new IllegalArgumentException("Invalid training order history");
+            if(order.absoluteWeek()==absolute) {
                 if(trainingFrozen)order.validate(trainingWorld.orElseThrow(),mapIds);
                 else if(!controlledClub.equals(Optional.of(order.club())))throw new IllegalArgumentException("Only human orders can precede freezing");
                 else order.validate(world,mapIds);
             }
         }
-        if(trainingFrozen&&trainingOrders.stream().filter(o->o.absoluteWeek()==week).count()!=world.clubs().size())throw new IllegalArgumentException("Frozen week needs all club orders");
+        if(trainingFrozen&&trainingOrders.stream().filter(o->o.absoluteWeek()==absolute).count()!=world.clubs().size())throw new IllegalArgumentException("Frozen week needs all club orders");
         trainingPlans=List.copyOf(trainingPlans);tournaments=List.copyOf(tournaments);results=List.copyOf(results);commands=List.copyOf(commands);controlledClub.ifPresent(world::club);
-        if(week<1||week>4||revision<0||tournaments.size()!=week||activeMatch.isPresent()!=(phase==SeasonPhase.MATCH_RUNNING))throw new IllegalArgumentException("Invalid season phase");
+        if(seasonIndex<1||week<1||week>4||revision<0||tournaments.size()!=week||activeMatch.isPresent()!=(phase==SeasonPhase.MATCH_RUNNING))throw new IllegalArgumentException("Invalid season phase");
         if(finance.debt().isPresent()!=(phase==SeasonPhase.DEBT_DECISION)||finance.gameOver().isPresent()!=(phase==SeasonPhase.GAME_OVER)||finance.ledgers().size()!=world.clubs().size())throw new IllegalArgumentException("Finance state disagrees with phase");
         if(trainingPlans.stream().map(TrainingPlan::week).distinct().count()!=trainingPlans.size()||trainingPlans.stream().anyMatch(p->p.week()>week)||!trainingPlans.isEmpty()&&controlledClub.isEmpty())throw new IllegalArgumentException("Invalid training history");
         if(results.stream().map(CompletedSeries::fixtureId).distinct().count()!=results.size()||commands.stream().map(SeasonCommand::id).distinct().count()!=commands.size())throw new IllegalArgumentException("Duplicate season journal identity");
@@ -103,8 +131,12 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
         var world=WorldGenerator.generate(seed,rules);var ranking=RankingTable.initial(world.clubs().stream().map(Club::id).toList(),new RankingRules(rules.initialRating(),rules.rankingK(),rules.rankingScale()));
         var finance=FinanceService.openWeek(FinanceService.initial(world,rules.finance(),devMode),1,controlledClub,rules.finance());
         return new SeasonState(world,seed,rules,controlledClub,1,phaseAfterOpen(finance),0,List.of(TournamentPlanner.regular(1,world,seed)),ranking,Optional.empty(),List.of(),List.of(),finance,List.of(),
-                DevelopmentState.initial(world,seed,mapIds,developmentRules),developmentRules,mapIds,List.of(),Optional.empty(),List.of(),false);
+                DevelopmentState.initial(world,seed,mapIds,developmentRules),developmentRules,mapIds,List.of(),Optional.empty(),List.of(),false,1);
     }
+    /** Returns the absolute career week; seasons are four weeks and the transfer window consumes none.
+     * @return one-based career week
+     */
+    public int absoluteWeek() { return 4*(seasonIndex-1)+week; }
     /** Returns the frozen current tournament.
      * @return current week bracket
      */
@@ -122,26 +154,26 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
     static SeasonPhase phaseAfterOpen(FinanceState finance) { return finance.debt().isPresent()?SeasonPhase.DEBT_DECISION:finance.gameOver().isPresent()?SeasonPhase.GAME_OVER:SeasonPhase.MATCH_PENDING; }
     /** Internal transitions increment once; opening a new week clears only its current freeze context. */
     SeasonState replace(int newWeek,SeasonPhase newPhase,List<TournamentState> newTournaments,RankingTable newRanking,Optional<PreparedMatch> newActive,List<CompletedSeries> newResults,List<SeasonCommand> newCommands,FinanceState newFinance) {
-        return new SeasonState(world,seed,rules,controlledClub,newWeek,newPhase,Math.incrementExact(revision),newTournaments,newRanking,newActive,newResults,newCommands,newFinance,trainingPlans,development,developmentRules,mapIds,trainingOrders,newWeek==week?trainingWorld:Optional.empty(),newWeek==week?trainingCoaches:List.of(),newWeek==week&&trainingFrozen);
+        return new SeasonState(world,seed,rules,controlledClub,newWeek,newPhase,Math.incrementExact(revision),newTournaments,newRanking,newActive,newResults,newCommands,newFinance,trainingPlans,development,developmentRules,mapIds,trainingOrders,newWeek==week?trainingWorld:Optional.empty(),newWeek==week?trainingCoaches:List.of(),newWeek==week&&trainingFrozen,seasonIndex);
     }
     /** Internal final-result boundary publishes validated sport, finances and development in one revision. */
     SeasonState settle(SeasonPhase newPhase,List<TournamentState> newTournaments,RankingTable newRanking,List<CompletedSeries> newResults,List<SeasonCommand> newCommands,FinanceState newFinance,DevelopmentUpdate update) {
         return new SeasonState(update.world(),seed,rules,controlledClub,week,newPhase,Math.incrementExact(revision),newTournaments,newRanking,Optional.empty(),newResults,newCommands,newFinance,trainingPlans,
-                update.development(),developmentRules,mapIds,trainingOrders,trainingWorld,trainingCoaches,trainingFrozen);
+                update.development(),developmentRules,mapIds,trainingOrders,trainingWorld,trainingCoaches,trainingFrozen,seasonIndex);
     }
     /** Replaces world or training history in one revisioned step, keeping every other field. */
     SeasonState replaceHuman(WorldState newWorld,List<TrainingPlan> newPlans,List<SeasonCommand> newCommands) {
-        return new SeasonState(newWorld,seed,rules,controlledClub,week,phase,Math.incrementExact(revision),tournaments,ranking,activeMatch,results,newCommands,finance,newPlans,development,developmentRules,mapIds,trainingOrders,trainingWorld,trainingCoaches,trainingFrozen);
+        return new SeasonState(newWorld,seed,rules,controlledClub,week,phase,Math.incrementExact(revision),tournaments,ranking,activeMatch,results,newCommands,finance,newPlans,development,developmentRules,mapIds,trainingOrders,trainingWorld,trainingCoaches,trainingFrozen,seasonIndex);
     }
     /** Internal planning transition updates original plans and concrete orders in one revision. */
     SeasonState replaceTraining(List<TrainingPlan> plans,List<WeeklyTrainingOrder> orders,List<SeasonCommand> journal) {
         return new SeasonState(world,seed,rules,controlledClub,week,phase,Math.incrementExact(revision),tournaments,ranking,activeMatch,results,journal,finance,plans,
-                development,developmentRules,mapIds,orders,trainingWorld,trainingCoaches,trainingFrozen);
+                development,developmentRules,mapIds,orders,trainingWorld,trainingCoaches,trainingFrozen,seasonIndex);
     }
     /** Internal first-match publication atomically captures every club's training ownership and orders. */
     SeasonState beginTraining(PreparedMatch match,List<SeasonCommand> journal,DevelopmentState reconciled,List<WeeklyTrainingOrder> orders) {
         return new SeasonState(world,seed,rules,controlledClub,week,SeasonPhase.MATCH_RUNNING,Math.incrementExact(revision),tournaments,ranking,Optional.of(match),results,journal,finance,trainingPlans,
-                reconciled,developmentRules,reconciled.mapIds(),orders,Optional.of(world),List.of(),true);
+                reconciled,developmentRules,reconciled.mapIds(),orders,Optional.of(world),List.of(),true,seasonIndex);
     }
     /** Reports the training plan of a week.
      * @param forWeek calendar week

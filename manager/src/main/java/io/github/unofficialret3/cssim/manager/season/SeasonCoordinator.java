@@ -39,14 +39,14 @@ public final class SeasonCoordinator {
                 } else {
                     var orders=new ArrayList<>(state.trainingOrders());
                     for(var club:state.world().clubs().stream().sorted(Comparator.comparing(Club::id)).toList()) {
-                        var explicit=orders.stream().filter(o->o.absoluteWeek()==state.week()&&o.club().equals(club.id())).findFirst();
+                        var explicit=orders.stream().filter(o->o.absoluteWeek()==state.absoluteWeek()&&o.club().equals(club.id())).findFirst();
                         if(explicit.isPresent())explicit.orElseThrow().validate(state.world(),maps);
                         else if(state.controlledClub().equals(Optional.of(club.id()))) {
                             var legacy=state.trainingPlan(state.week()).orElseGet(()->TrainingPlan.empty(state.week()));
                             // Legacy tactics has no effect: preserve its original journal, treating those slots as unused.
                             var effective=new TrainingPlan(legacy.week(),legacy.allocations().stream().filter(a->a.category()!=Category.TACTICS).toList());
-                            orders.add(WeeklyTrainingOrder.fromLegacy(club.id(),state.week(),effective,state.world(),maps));
-                        } else orders.add(AiTrainingPlanner.plan(state.world(),development,club.id(),state.week(),state.week(),maps));
+                            orders.add(WeeklyTrainingOrder.fromLegacy(club.id(),state.absoluteWeek(),effective,state.world(),maps));
+                        } else orders.add(AiTrainingPlanner.plan(state.world(),development,club.id(),state.week(),state.absoluteWeek(),maps));
                     }
                     yield state.beginTraining(p,journal,development,orders);
                 }
@@ -55,8 +55,8 @@ public final class SeasonCoordinator {
             case SeasonCommand.FinishMatch finish -> completeWithJournal(state,state.activeMatch().orElseThrow(()->new IllegalArgumentException("No active match")),finish.result(),journal);
             case SeasonCommand.NextWeek ignored -> {
                 if(state.phase()!=SeasonPhase.TOURNAMENT_REPORT||!state.currentTournament().isFinished()||state.week()>=4)throw new IllegalArgumentException("Cannot start another week");
-                int week=state.week()+1;var tournaments=new ArrayList<>(state.tournaments());tournaments.add(week==4?TournamentPlanner.major(state.ranking(),state.world(),state.seed()):TournamentPlanner.regular(week,state.world(),state.seed()));
-                var finance=FinanceService.openWeek(state.finance(),week,state.controlledClub(),state.rules().finance());
+                int week=state.week()+1;var tournaments=new ArrayList<>(state.tournaments());tournaments.add(week==4?TournamentPlanner.major(state.seasonIndex(),state.ranking(),state.world(),state.seed()):TournamentPlanner.regular(state.seasonIndex(),week,state.world(),state.seed()));
+                var finance=FinanceService.openWeek(state.finance(),4*(state.seasonIndex()-1)+week,state.controlledClub(),state.rules().finance());
                 yield state.replace(week,SeasonState.phaseAfterOpen(finance),tournaments,state.ranking(),Optional.empty(),state.results(),journal,finance);
             }
             case SeasonCommand.Reallocate move -> {
@@ -65,7 +65,7 @@ public final class SeasonCoordinator {
             }
             case SeasonCommand.AcceptLoan accept -> {
                 if(state.phase()!=SeasonPhase.DEBT_DECISION)throw new IllegalArgumentException("No debt decision open");
-                var finance=FinanceService.acceptLoan(state.finance(),state.finance().debt().orElseThrow().club(),accept.offerId(),state.week());
+                var finance=FinanceService.acceptLoan(state.finance(),state.finance().debt().orElseThrow().club(),accept.offerId(),state.absoluteWeek());
                 yield state.replace(state.week(),SeasonState.phaseAfterOpen(finance),state.tournaments(),state.ranking(),Optional.empty(),state.results(),journal,finance);
             }
             case SeasonCommand.DeclineLoan decline -> {
@@ -76,14 +76,14 @@ public final class SeasonCoordinator {
             case SeasonCommand.SetTraining set -> {
                 requireTrainingBoundary(state,set.plan().week());
                 var plans=new ArrayList<>(state.trainingPlans());plans.removeIf(p->p.week()==set.plan().week());plans.add(set.plan());
-                var orders=new ArrayList<>(state.trainingOrders());orders.removeIf(o->o.absoluteWeek()==state.week());
+                var orders=new ArrayList<>(state.trainingOrders());orders.removeIf(o->o.absoluteWeek()==state.absoluteWeek());
                 yield state.replaceTraining(plans,orders,journal);
             }
             case SeasonCommand.SetTrainingOrder set -> {
                 var order=Objects.requireNonNull(set.order());requireTrainingBoundary(state,order.allocation().week());
-                if(order.absoluteWeek()!=state.week()||!state.controlledClub().equals(Optional.of(order.club())))throw new IllegalArgumentException("Training order must belong to the controlled club and current week");
+                if(order.absoluteWeek()!=state.absoluteWeek()||!state.controlledClub().equals(Optional.of(order.club())))throw new IllegalArgumentException("Training order must belong to the controlled club and current week");
                 order.validate(state.world(),state.mapIds());
-                var orders=new ArrayList<>(state.trainingOrders());orders.removeIf(o->o.absoluteWeek()==state.week());orders.add(order);
+                var orders=new ArrayList<>(state.trainingOrders());orders.removeIf(o->o.absoluteWeek()==state.absoluteWeek());orders.add(order);
                 var plans=new ArrayList<>(state.trainingPlans());plans.removeIf(p->p.week()==state.week());plans.add(order.allocation());
                 yield state.replaceTraining(plans,orders,journal);
             }
@@ -94,9 +94,26 @@ public final class SeasonCoordinator {
             }
             case SeasonCommand.DevGrant grant -> {
                 if(state.phase()!=SeasonPhase.MATCH_PENDING&&state.phase()!=SeasonPhase.TOURNAMENT_REPORT)throw new IllegalArgumentException("Developer money cannot be granted now");
-                yield state.replace(state.week(),state.phase(),state.tournaments(),state.ranking(),Optional.empty(),state.results(),journal,FinanceService.devGrant(state.finance(),state.week(),grant.club(),grant.cents(),"dev-"+grant.id()));
+                yield state.replace(state.week(),state.phase(),state.tournaments(),state.ranking(),Optional.empty(),state.results(),journal,FinanceService.devGrant(state.finance(),state.absoluteWeek(),grant.club(),grant.cents(),"dev-"+grant.id()));
             }
         };
+    }
+    /** Opens the next prototype season after a finished one, keeping world, money, ranking and careers.
+     * The old season's journals are not carried: the caller archives them first. The revision keeps running.
+     * @param state finished season
+     * @return new season at local week one of the following four absolute weeks, possibly at a debt decision
+     * @throws NullPointerException if state is null
+     * @throws IllegalArgumentException if the season is not finished
+     * @throws IllegalStateException if an AI club cannot be financed; no money is invented
+     */
+    public static SeasonState startNextSeason(SeasonState state) {
+        Objects.requireNonNull(state);
+        if(state.phase()!=SeasonPhase.SEASON_FINISHED)throw new IllegalArgumentException("Season is not finished");
+        int index=state.seasonIndex()+1;int absolute=4*(index-1)+1;
+        var finance=FinanceService.openWeek(state.finance(),absolute,state.controlledClub(),state.rules().finance());
+        return new SeasonState(state.world(),state.seed(),state.rules(),state.controlledClub(),1,SeasonState.phaseAfterOpen(finance),Math.incrementExact(state.revision()),
+                List.of(TournamentPlanner.regular(index,1,state.world(),state.seed())),state.ranking(),Optional.empty(),List.of(),List.of(),finance,List.of(),state.development(),state.developmentRules(),state.mapIds(),
+                state.trainingOrders(),Optional.empty(),List.of(),false,index);
     }
     /** Internal common edit boundary uses first BeginMatch, independent of result acceptance. */
     private static void requireTrainingBoundary(SeasonState state,int week) {
@@ -115,7 +132,7 @@ public final class SeasonCoordinator {
     public static SeasonState reconcileMapPool(SeasonState state,List<String> maps) {
         Objects.requireNonNull(state);maps=List.copyOf(maps);
         var development=reconcilePool(state,maps);if(development==state.development())return state;
-        return new SeasonState(state.world(),state.seed(),state.rules(),state.controlledClub(),state.week(),state.phase(),state.revision(),state.tournaments(),state.ranking(),state.activeMatch(),state.results(),state.commands(),state.finance(),state.trainingPlans(),development,state.developmentRules(),maps,state.trainingOrders(),state.trainingWorld(),state.trainingCoaches(),state.trainingFrozen());
+        return new SeasonState(state.world(),state.seed(),state.rules(),state.controlledClub(),state.week(),state.phase(),state.revision(),state.tournaments(),state.ranking(),state.activeMatch(),state.results(),state.commands(),state.finance(),state.trainingPlans(),development,state.developmentRules(),maps,state.trainingOrders(),state.trainingWorld(),state.trainingCoaches(),state.trainingFrozen(),state.seasonIndex());
     }
     /** Restricts alias migration to unestablished legacy initialization, never arbitrary unknown maps. */
     private static DevelopmentState reconcilePool(SeasonState state,List<String> maps) {
@@ -128,7 +145,7 @@ public final class SeasonCoordinator {
         boolean sameIdentities=maps.containsAll(old.mapIds())&&old.mapIds().containsAll(maps);
         if(!sameIdentities&&!old.mapIds().equals(List.of("Map1","Map2","Map3","Map4","Map5","Map6","Map7")))
             throw new IllegalArgumentException("Unknown career map identity in loaded pool");
-        for(var order:state.trainingOrders())if(order.absoluteWeek()==state.week())order.validate(state.world(),maps);
+        for(var order:state.trainingOrders())if(order.absoluteWeek()==state.absoluteWeek())order.validate(state.world(),maps);
         var players=new ArrayList<PlayerDevelopment>();
         for(var p:old.players()) {
             var knowledge=new ArrayList<Double>();
@@ -183,12 +200,12 @@ public final class SeasonCoordinator {
         var results=new ArrayList<>(state.results());results.add(result);
         var phase=tournament.isFinished()?(state.week()==4?SeasonPhase.SEASON_FINISHED:SeasonPhase.TOURNAMENT_REPORT):SeasonPhase.MATCH_PENDING;
         if(!tournament.isFinished())return state.replace(state.week(),phase,tournaments,ranking,Optional.empty(),results,journal,state.finance());
-        var finance=FinanceService.settleTournament(state.finance(),tournament,state.rules().finance());
+        var finance=FinanceService.settleTournament(state.finance(),tournament,state.rules().finance(),state.absoluteWeek());
         var fixtures=tournament.fixtures().stream().map(Fixture::id).toList();
         var weeklyResults=results.stream().filter(r->fixtures.contains(r.fixtureId())).toList();
-        var weeklyOrders=state.trainingOrders().stream().filter(o->o.absoluteWeek()==state.week()).toList();
+        var weeklyOrders=state.trainingOrders().stream().filter(o->o.absoluteWeek()==state.absoluteWeek()).toList();
         var development=DevelopmentService.closeWeek(state.world(),state.trainingWorld().orElseThrow(),state.development(),weeklyOrders,weeklyResults,
-                state.week(),state.seed(),state.developmentRules(),state.trainingCoaches());
+                state.absoluteWeek(),state.seed(),state.developmentRules(),state.trainingCoaches());
         return state.settle(phase,tournaments,ranking,results,journal,finance,development);
     }
 }

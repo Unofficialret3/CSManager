@@ -124,12 +124,21 @@ public final class FinanceService {
      * @return state with prizes credited to club cash
      * @throws IllegalStateException if the tournament is unfinished
      */
-    public static FinanceState settleTournament(FinanceState state,TournamentState tournament,FinanceRules rules) {
+    public static FinanceState settleTournament(FinanceState state,TournamentState tournament,FinanceRules rules) { return settleTournament(state,tournament,rules,tournament.week()); }
+    /** Books prize money for a finished tournament at an absolute career week.
+     * @param state current money state
+     * @param tournament finished bracket
+     * @param rules money rules
+     * @param absoluteWeek career week stamped on the booking
+     * @return state with prizes credited to club cash
+     * @throws IllegalStateException if the tournament is unfinished
+     */
+    public static FinanceState settleTournament(FinanceState state,TournamentState tournament,FinanceRules rules,int absoluteWeek) {
         var current=state;
         for(var entry:tournament.placements().entrySet()) {
             long prize=prize(tournament.major(),entry.getValue(),rules);if(prize==0)continue;
             var club=entry.getKey();
-            current=current.withLedger(current.ledger(club).post(new LedgerEntry("prize-"+tournament.id().value()+"-"+club.value(),tournament.week(),LedgerEntry.Kind.PRIZE,prize,"Prize "+tournament.id().value()+" "+entry.getValue())));
+            current=current.withLedger(current.ledger(club).post(new LedgerEntry("prize-"+tournament.id().value()+"-"+club.value(),absoluteWeek,LedgerEntry.Kind.PRIZE,prize,"Prize "+tournament.id().value()+" "+entry.getValue())));
         }
         return current;
     }

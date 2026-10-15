@@ -17,7 +17,7 @@ public record SeasonReport(SeasonState state) {
      * @throws NullPointerException if state is null
      * @throws IllegalArgumentException if month lacks its finished phase, 28 results or four completed development weeks
      */
-    public SeasonReport { Objects.requireNonNull(state);if(state.phase()!=SeasonPhase.SEASON_FINISHED||state.results().size()!=28||!state.development().completedWeeks().equals(List.of(1,2,3,4)))throw new IllegalArgumentException("Month not complete"); }
+    public SeasonReport { Objects.requireNonNull(state);if(state.phase()!=SeasonPhase.SEASON_FINISHED||state.results().size()!=28||!state.development().completedWeeks().equals(java.util.stream.IntStream.rangeClosed(1,4*state.seasonIndex()).boxed().toList()))throw new IllegalArgumentException("Month not complete"); }
     /** Produces reproducible rules, world, brackets, ranking, outcomes and complete internal development evidence.
      * @return canonical JSON without wall-clock measurements
      */

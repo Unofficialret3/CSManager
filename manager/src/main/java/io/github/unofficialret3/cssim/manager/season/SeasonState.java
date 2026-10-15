@@ -189,6 +189,16 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
     public SeasonState withMarket(WorldState newWorld,ContractState newContracts,FinanceState newFinance) {
         return new SeasonState(newWorld,seed,rules,controlledClub,week,phase,Math.incrementExact(revision),tournaments,ranking,activeMatch,results,commands,newFinance,trainingPlans,development,developmentRules,mapIds,trainingOrders,trainingWorld,trainingCoaches,trainingFrozen,seasonIndex,newContracts);
     }
+    /** Publishes a market change without a new revision, for a coordinator that publishes one revision for several steps.
+     * @param newWorld new world
+     * @param newContracts new contracts
+     * @param newFinance new money state
+     * @return state with the same revision
+     * @throws IllegalArgumentException if the parts disagree
+     */
+    public SeasonState withMarketInPlace(WorldState newWorld,ContractState newContracts,FinanceState newFinance) {
+        return new SeasonState(newWorld,seed,rules,controlledClub,week,phase,revision,tournaments,ranking,activeMatch,results,commands,newFinance,trainingPlans,development,developmentRules,mapIds,trainingOrders,trainingWorld,trainingCoaches,trainingFrozen,seasonIndex,newContracts);
+    }
     /** Replaces world or training history in one revisioned step, keeping every other field. */
     SeasonState replaceHuman(WorldState newWorld,List<TrainingPlan> newPlans,List<SeasonCommand> newCommands) {
         return new SeasonState(newWorld,seed,rules,controlledClub,week,phase,Math.incrementExact(revision),tournaments,ranking,activeMatch,results,newCommands,finance,newPlans,development,developmentRules,mapIds,trainingOrders,trainingWorld,trainingCoaches,trainingFrozen,seasonIndex,contracts);

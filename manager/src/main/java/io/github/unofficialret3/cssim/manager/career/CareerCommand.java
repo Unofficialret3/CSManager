@@ -1,9 +1,10 @@
 package io.github.unofficialret3.cssim.manager.career;
 import io.github.unofficialret3.cssim.manager.season.SeasonCommand;
 import io.github.unofficialret3.cssim.manager.world.*;
+import io.github.unofficialret3.cssim.manager.transfer.ContractOffer;
 import java.util.*;
 /** Explicit revision-checked input to the whole career. */
-public sealed interface CareerCommand permits CareerCommand.ApplySeason,CareerCommand.StartNextSeason,CareerCommand.SetActiveRoster {
+public sealed interface CareerCommand permits CareerCommand.ApplySeason,CareerCommand.StartNextSeason,CareerCommand.SetActiveRoster,CareerCommand.SubmitOffer,CareerCommand.WithdrawOffer,CareerCommand.ResolveOffers {
     /** Stable input identity for duplicate detection.
      * @return command identity
      */
@@ -47,5 +48,38 @@ public sealed interface CareerCommand permits CareerCommand.ApplySeason,CareerCo
          * @throws IllegalArgumentException if the id is blank
          */
         public SetActiveRoster { Objects.requireNonNull(club);Objects.requireNonNull(igl);order=List.copyOf(order);if(id==null||id.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
+    }
+    /** Stores a free-agent or renewal offer for resolution; it is neither a contract nor a payment.
+     * @param id command identity
+     * @param revision expected career revision
+     * @param offer proposal; its own revision is provenance only
+     */
+    record SubmitOffer(String id,long revision,ContractOffer offer) implements CareerCommand {
+        /** Validates the wrapper.
+         * @throws NullPointerException if the offer is null
+         * @throws IllegalArgumentException if the id is blank
+         */
+        public SubmitOffer { Objects.requireNonNull(offer);if(id==null||id.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
+    }
+    /** Withdraws an open offer before it is resolved.
+     * @param id command identity
+     * @param revision expected career revision
+     * @param offerId open offer to remove
+     */
+    record WithdrawOffer(String id,long revision,String offerId) implements CareerCommand {
+        /** Validates the wrapper.
+         * @throws IllegalArgumentException if an id is blank
+         */
+        public WithdrawOffer { if(id==null||id.isBlank()||offerId==null||offerId.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
+    }
+    /** Resolves all open free-agent and renewal offers now, without moving the calendar.
+     * @param id command identity
+     * @param revision expected career revision
+     */
+    record ResolveOffers(String id,long revision) implements CareerCommand {
+        /** Validates the identity.
+         * @throws IllegalArgumentException if the id is blank
+         */
+        public ResolveOffers { if(id==null||id.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
     }
 }

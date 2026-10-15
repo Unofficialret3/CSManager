@@ -27,6 +27,18 @@ public final class FinanceService {
     public static FinanceState withSalaries(FinanceState state,List<SalaryAgreement> salaries) {
         return new FinanceState(state.ledgers(),salaries,state.loans(),state.debt(),state.gameOver(),state.devMode());
     }
+    /** Books the unpaid wage of the current week for a contract that starts now; repeating it books nothing more.
+     * @param state current money state
+     * @param club paying club
+     * @param week absolute week being paid
+     * @param player employed career
+     * @param cents positive weekly wage
+     * @return state with the wage booked once
+     * @throws IllegalArgumentException if the club is unknown or the wage is not positive
+     */
+    public static FinanceState bookWage(FinanceState state,ClubId club,int week,CareerPlayerId player,long cents) {
+        return state.withLedger(state.ledger(club).post(new LedgerEntry("wage-w"+week+"-"+player.value(),week,LedgerEntry.Kind.WAGE,-cents,"Weekly wage "+player.value())));
+    }
     /** Lists everything a club owes when the given week opens: due repayments, then wages.
      * Booking and the Office preview both use this single source.
      * @param state current money state

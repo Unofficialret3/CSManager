@@ -1,0 +1,48 @@
+package io.github.unofficialret3.cssim.manager.transfer;
+import io.github.unofficialret3.cssim.engine.data.*;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+/** Strict JSON boundary for {@link TransferRules}, using the existing parser and canonical writer. */
+public final class TransferRulesJson {
+    /** Stateless boundary. */
+    private TransferRulesJson() { }
+    /** Reads strict versioned rules without string or fractional coercion.
+     * @param json source JSON
+     * @return validated rules
+     * @throws NullPointerException if json is null
+     * @throws IllegalArgumentException if fields, version or values are invalid
+     */
+    public static TransferRules read(String json) {
+        if(!(JsonParser.parse(json) instanceof Map<?,?> root)||!root.keySet().equals(new LinkedHashSet<>(TransferRules.KEYS)))throw new IllegalArgumentException("Unexpected transfer rule fields");
+        var v=new long[TransferRules.KEYS.size()];
+        for(int i=0;i<v.length;i++) {
+            if(!(root.get(TransferRules.KEYS.get(i)) instanceof Number n)||n.doubleValue()!=StrictMath.rint(n.doubleValue())||Math.abs(n.doubleValue())>1e15)throw new IllegalArgumentException("Invalid transfer rule: "+TransferRules.KEYS.get(i));
+            v[i]=n.longValue();
+        }
+        if(v[0]!=1)throw new IllegalArgumentException("Unsupported transfer rule version");
+        return new TransferRules(1,(int)v[1],(int)v[2],(int)v[3],(int)v[4],(int)v[5],(int)v[6],v[7],v[8],v[9],(int)v[10],(int)v[11]);
+    }
+    /** Writes canonical ordered JSON.
+     * @param rules validated rules
+     * @return canonical JSON
+     * @throws NullPointerException if rules is null
+     */
+    public static String write(TransferRules rules) {
+        Objects.requireNonNull(rules);var root=new LinkedHashMap<String,Object>();
+        root.put("schemaVersion",rules.schemaVersion());root.put("defaultDurationWeeks",rules.defaultDurationWeeks());root.put("minDurationWeeks",rules.minDurationWeeks());root.put("maxDurationWeeks",rules.maxDurationWeeks());
+        root.put("reserveHorizonWeeks",rules.reserveHorizonWeeks());root.put("freeAgentPool",rules.freeAgentPool());root.put("prospectsPerWindow",rules.prospectsPerWindow());root.put("minimumWageBase",rules.minimumWageBase());
+        root.put("minimumWagePerSkill",rules.minimumWagePerSkill());root.put("minimumWagePerAmbition",rules.minimumWagePerAmbition());root.put("maxRegistered",rules.maxRegistered());root.put("offerValidityWeeks",rules.offerValidityWeeks());
+        return JsonWriter.write(root);
+    }
+    /** Loads the Gradle-bundled rule card.
+     * @return validated rules
+     * @throws IOException if the resource is absent or unreadable
+     * @throws IllegalArgumentException if its content is invalid
+     */
+    public static TransferRules bundled() throws IOException {
+        try(var stream=TransferRulesJson.class.getResourceAsStream("/manager/transfers-v1.json")) {
+            if(stream==null)throw new IOException("Missing transfer rule card");return read(new String(stream.readAllBytes(),StandardCharsets.UTF_8));
+        }
+    }
+}

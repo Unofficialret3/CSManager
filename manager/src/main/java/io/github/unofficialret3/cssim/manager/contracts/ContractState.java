@@ -5,16 +5,28 @@ import java.util.*;
 /** Immutable employment ledger: running or future contracts and ended ones kept for history.
  * @param active contracts that have not yet been expired, in signing order; at most one employer per player at any week
  * @param ended expired contracts in expiry order
+ * @param coaches running or future coach contracts in signing order; at most one coach per club and one employer per coach at any week
+ * @param endedCoaches expired or released coach contracts in order
  */
-public record ContractState(List<PlayerContract> active,List<PlayerContract> ended) {
+public record ContractState(List<PlayerContract> active,List<PlayerContract> ended,List<CoachContract> coaches,List<CoachContract> endedCoaches) {
+    /** Creates a state without coaches.
+     * @param active player contracts
+     * @param ended ended player contracts
+     * @throws IllegalArgumentException if the contracts disagree
+     */
+    public ContractState(List<PlayerContract> active,List<PlayerContract> ended) { this(active,ended,List.of(),List.of()); }
     /** Copies and validates uniqueness and the single-employer rule.
      * @throws NullPointerException if input is null
      * @throws IllegalArgumentException if ids repeat or two active contracts of one player overlap
      */
     public ContractState {
-        active=List.copyOf(active);ended=List.copyOf(ended);
+        active=List.copyOf(active);ended=List.copyOf(ended);coaches=List.copyOf(coaches);endedCoaches=List.copyOf(endedCoaches);
         var ids=new ArrayList<String>();active.forEach(c->ids.add(c.id()));ended.forEach(c->ids.add(c.id()));
         if(ids.stream().distinct().count()!=ids.size())throw new IllegalArgumentException("Duplicate contract identity");
+        var coachIds=new ArrayList<String>();coaches.forEach(c->coachIds.add(c.id()));endedCoaches.forEach(c->coachIds.add(c.id()));
+        if(coachIds.stream().distinct().count()!=coachIds.size()||coachIds.stream().anyMatch(ids::contains))throw new IllegalArgumentException("Duplicate contract identity");
+        for(int i=0;i<coaches.size();i++)for(int j=i+1;j<coaches.size();j++)
+            if((coaches.get(i).club().equals(coaches.get(j).club())||coaches.get(i).coachId().equals(coaches.get(j).coachId()))&&coaches.get(i).overlaps(coaches.get(j)))throw new IllegalArgumentException("A club has two coaches or a coach two employers in the same week");
         for(int i=0;i<active.size();i++)for(int j=i+1;j<active.size();j++)
             if(active.get(i).player().equals(active.get(j).player())&&active.get(i).overlaps(active.get(j)))throw new IllegalArgumentException("A player has two employers in the same week");
     }
@@ -25,7 +37,7 @@ public record ContractState(List<PlayerContract> active,List<PlayerContract> end
      */
     public static ContractState fromLegacy(FinanceState finance) {
         var list=new ArrayList<PlayerContract>();
-        for(var s:finance.salaries())list.add(new PlayerContract("legacy-"+s.player().value(),s.player(),s.club(),1,5,s.weeklyCents()));
+        for(var s:finance.salaries())list.add(new PlayerContract("legacy-"+s.payeeId(),new CareerPlayerId(s.payeeId()),s.club(),1,5,s.weeklyCents()));
         return new ContractState(list,List.of());
     }
     /** Lists a club's active contracts.

@@ -13,15 +13,15 @@ class ContractLifecycleTest {
     static PlayerContract c(String id,CareerPlayerId p,ClubId club,int from,int to,long wage) { return new PlayerContract(id,p,club,from,to,wage); }
     @Test void aLegacyWageBecomesAContractPaidInWeekFourButNotWeekFive() throws Exception {
         var legacy=fresh().season().finance();var state=ContractState.fromLegacy(legacy);
-        assertEquals(legacy.salaries(),ContractService.salaries(state,1));assertEquals(legacy.salaries(),ContractService.salaries(state,4));
-        assertEquals(List.of(),ContractService.salaries(state,5));
+        assertEquals(legacy.salaries(),ContractService.wages(state,1));assertEquals(legacy.salaries(),ContractService.wages(state,4));
+        assertEquals(List.of(),ContractService.wages(state,5));
         assertTrue(state.active().stream().allMatch(x->x.startWeek()==1&&x.endWeek()==5));
     }
     @Test void aFollowUpContractAdjoinsWithoutOverlap() {
         var state=new ContractState(List.of(c("a",P,A,1,5,100_000)),List.of());
         state=ContractService.sign(state,c("b",P,A,5,13,150_000));
-        assertEquals(List.of(100_000L),ContractService.salaries(state,4).stream().map(s->s.weeklyCents()).toList());
-        assertEquals(List.of(150_000L),ContractService.salaries(state,5).stream().map(s->s.weeklyCents()).toList());
+        assertEquals(List.of(100_000L),ContractService.wages(state,4).stream().map(s->s.weeklyCents()).toList());
+        assertEquals(List.of(150_000L),ContractService.wages(state,5).stream().map(s->s.weeklyCents()).toList());
         var s=state;
         assertThrows(IllegalArgumentException.class,()->ContractService.sign(s,c("c",P,B,12,20,100_000)),"second employer overlaps");
         assertThrows(IllegalArgumentException.class,()->ContractService.sign(s,c("a",new CareerPlayerId("player-002"),A,1,5,100_000)),"duplicate id");

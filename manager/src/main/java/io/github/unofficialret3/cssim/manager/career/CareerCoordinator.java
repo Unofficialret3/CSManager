@@ -60,6 +60,14 @@ public final class CareerCoordinator {
                 var next=TransferService.commit(state,complete.offerId());
                 yield next==state?state:publish(next,complete,next.transfers());
             }
+            case CareerCommand.SignCoach sign -> {
+                requireMarket(state,sign.revision());
+                var next=StaffMarket.hire(state,sign.club(),sign.coachId(),sign.weeklyCents(),sign.durationWeeks());yield publish(next,sign,next.transfers());
+            }
+            case CareerCommand.ReleaseCoach release -> {
+                requireMarket(state,release.revision());
+                var next=StaffMarket.release(state,release.club());yield publish(next,release,next.transfers());
+            }
             case CareerCommand.SetActiveRoster set -> {
                 if(set.revision()!=state.revision())throw new IllegalArgumentException("Stale career revision");
                 var season=state.season();

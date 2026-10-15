@@ -196,7 +196,7 @@ public final class DevelopmentService {
             throw new IllegalArgumentException("Official winner or team membership disagrees");
     }
     /** Internal coach projection gives no bonus without an actual frozen assignment. */
-    private static double coachFactor(CoachAssignment coach,Category category,DevelopmentRules rules) {
+    static double coachFactor(CoachAssignment coach,Category category,DevelopmentRules rules) {
         return coach==null?1:rules.coachBase()+coach.quality()/rules.coachQualityDivisor()
                 +(coach.specialty().filter(c->c==category).isPresent()?coach.specialtyQuality()/rules.coachSpecialtyDivisor():0);
     }

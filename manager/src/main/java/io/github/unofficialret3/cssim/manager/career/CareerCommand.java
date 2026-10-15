@@ -4,7 +4,7 @@ import io.github.unofficialret3.cssim.manager.world.*;
 import io.github.unofficialret3.cssim.manager.transfer.ContractOffer;
 import java.util.*;
 /** Explicit revision-checked input to the whole career. */
-public sealed interface CareerCommand permits CareerCommand.ApplySeason,CareerCommand.StartNextSeason,CareerCommand.SetActiveRoster,CareerCommand.SubmitOffer,CareerCommand.WithdrawOffer,CareerCommand.ResolveOffers,CareerCommand.AcceptSale,CareerCommand.AcceptPlayerTerms,CareerCommand.CompleteTransfer {
+public sealed interface CareerCommand permits CareerCommand.ApplySeason,CareerCommand.StartNextSeason,CareerCommand.SetActiveRoster,CareerCommand.SubmitOffer,CareerCommand.WithdrawOffer,CareerCommand.ResolveOffers,CareerCommand.AcceptSale,CareerCommand.AcceptPlayerTerms,CareerCommand.CompleteTransfer,CareerCommand.SignCoach,CareerCommand.ReleaseCoach {
     /** Stable input identity for duplicate detection.
      * @return command identity
      */
@@ -114,5 +114,32 @@ public sealed interface CareerCommand permits CareerCommand.ApplySeason,CareerCo
          * @throws IllegalArgumentException if an id is blank
          */
         public CompleteTransfer { if(id==null||id.isBlank()||offerId==null||offerId.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
+    }
+    /** Hires one of the catalog coaches; the wage is paid from signing on and only a paid contract has an effect on development.
+     * @param id command identity
+     * @param revision expected career revision
+     * @param club hiring club
+     * @param coachId catalog candidate
+     * @param weeklyCents offered wage per week in cents
+     * @param durationWeeks contract length in weeks
+     */
+    record SignCoach(String id,long revision,ClubId club,String coachId,long weeklyCents,int durationWeeks) implements CareerCommand {
+        /** Validates the shape.
+         * @throws NullPointerException if the club is null
+         * @throws IllegalArgumentException if an id is blank
+         */
+        public SignCoach { Objects.requireNonNull(club);if(id==null||id.isBlank()||coachId==null||coachId.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
+    }
+    /** Releases a club's coach at a legal boundary; v1 has no severance and no refund.
+     * @param id command identity
+     * @param revision expected career revision
+     * @param club releasing club
+     */
+    record ReleaseCoach(String id,long revision,ClubId club) implements CareerCommand {
+        /** Validates the shape.
+         * @throws NullPointerException if the club is null
+         * @throws IllegalArgumentException if the id is blank
+         */
+        public ReleaseCoach { Objects.requireNonNull(club);if(id==null||id.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
     }
 }

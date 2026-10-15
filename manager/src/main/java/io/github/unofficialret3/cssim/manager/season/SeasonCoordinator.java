@@ -51,7 +51,7 @@ public final class SeasonCoordinator {
                             orders.add(WeeklyTrainingOrder.fromLegacy(club.id(),state.absoluteWeek(),effective,state.world(),maps));
                         } else orders.add(AiTrainingPlanner.plan(state.world(),development,club.id(),state.week(),state.absoluteWeek(),maps));
                     }
-                    yield state.beginTraining(p,journal,development,orders);
+                    yield state.beginTraining(p,journal,development,orders,StaffService.assignments(state.contracts(),state.absoluteWeek()));
                 }
                 yield state.replace(state.week(),SeasonPhase.MATCH_RUNNING,state.tournaments(),state.ranking(),Optional.of(p),state.results(),journal,state.finance());
             }
@@ -127,7 +127,7 @@ public final class SeasonCoordinator {
         for(var ended:ContractService.expiredBy(state.contracts(),absoluteWeek))
             if(world.ownerOf(ended.player()).equals(Optional.of(ended.club()))&&contracts.active().stream().noneMatch(c->c.player().equals(ended.player())&&c.club().equals(ended.club())))
                 world=RosterService.unregisterForRepair(world,ended.club(),ended.player());
-        var finance=FinanceService.openWeek(FinanceService.withSalaries(state.finance(),ContractService.salaries(contracts,absoluteWeek)),absoluteWeek,state.controlledClub(),state.rules().finance());
+        var finance=FinanceService.openWeek(FinanceService.withSalaries(state.finance(),ContractService.wages(contracts,absoluteWeek)),absoluteWeek,state.controlledClub(),state.rules().finance());
         return new Opened(world,contracts,finance);
     }
     /** Internal common edit boundary uses first BeginMatch, independent of result acceptance. */

@@ -3,13 +3,13 @@ import io.github.unofficialret3.cssim.manager.world.ClubId;
 import java.util.*;
 /** Immutable money state of the whole world; every list keeps its explicit order.
  * @param ledgers one ledger per club in world order
- * @param salaries standing wage obligations in roster order
+ * @param salaries wage obligations of the week being opened, a projection of the contracts
  * @param loans all accepted loans in acceptance order
  * @param debt open human debt situation, pausing the world
  * @param gameOver terminal reason if the human club failed its debt decision
  * @param devMode whether marked developer money is allowed
  */
-public record FinanceState(List<ClubLedger> ledgers,List<SalaryAgreement> salaries,List<Loan> loans,Optional<DebtDecision> debt,Optional<String> gameOver,boolean devMode) {
+public record FinanceState(List<ClubLedger> ledgers,List<io.github.unofficialret3.cssim.manager.contracts.WageObligation> salaries,List<Loan> loans,Optional<DebtDecision> debt,Optional<String> gameOver,boolean devMode) {
     /** Copies lists and rejects duplicate clubs or a simultaneous debt and game over.
      * @throws NullPointerException if input is null
      * @throws IllegalArgumentException if invariants are violated

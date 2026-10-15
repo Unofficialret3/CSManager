@@ -51,7 +51,7 @@ public final class OfferService {
     public static long reserve(CareerState career,ClubId club,int throughWeek) {
         var season=career.season();int now=season.absoluteWeek();long total=0;
         for(int week=now+1;week<=throughWeek;week++)
-            for(var s:ContractService.salaries(season.contracts(),week))if(s.club().equals(club))total=Math.addExact(total,s.weeklyCents());
+            for(var s:ContractService.wages(season.contracts(),week))if(s.club().equals(club))total=Math.addExact(total,s.weeklyCents());
         for(var loan:season.finance().loans())if(loan.club().equals(club)&&!loan.repaid()&&loan.dueWeek()>now&&loan.dueWeek()<=throughWeek)total=Math.addExact(total,loan.repayment());
         return total;
     }
@@ -88,12 +88,27 @@ public final class OfferService {
             if(offer.weeklyCents()<minimumWeeklyCents(world.player(offer.player()),rules))return reject("wage below the player's minimum",0,0);
             if(!renewal&&world.club(offer.buyer()).registeredRoster().size()>=rules.maxRegistered())return reject("roster is full",0,0);
             if(transfer&&offer.feeCents()>career.season().finance().ledger(offer.buyer()).allocation().transfers())return reject("fee exceeds the transfers budget",0,0);
-            int start=startWeek(career,offer),now=career.season().absoluteWeek(),through=now+rules.reserveHorizonWeeks();
-            long reserve=reserve(career,offer.buyer(),through);
-            int last=Math.min(through,start+offer.durationWeeks()-1);int weeks=Math.max(0,last-start+1);
-            long commitment=Math.multiplyExact(offer.weeklyCents(),(long)weeks);
-            long cash=career.season().finance().ledger(offer.buyer()).cash();
-            if(Math.subtractExact(Math.subtractExact(Math.subtractExact(cash,offer.feeCents()),reserve),commitment)<0)return reject("cash does not cover the liquidity reserve",reserve,commitment);
+            return liquidity(career,offer.buyer(),offer.feeCents(),offer.weeklyCents(),startWeek(career,offer),offer.durationWeeks());
+        } catch(ArithmeticException overflow) { return reject("arithmetic overflow",0,0); }
+    }
+    /** Checks whether a club can carry a new wage commitment and fee: cash after fee, committed reserve and the new wages in the horizon must stay non-negative.
+     * Shared by player offers and staff hires so preview and acceptance always use one formula.
+     * @param career current career
+     * @param club paying club
+     * @param fee one-off fee in cents, zero for none
+     * @param weeklyCents new weekly wage
+     * @param start first week of the new employment
+     * @param durationWeeks length of the new employment
+     * @return verdict carrying the reserve and the new commitment
+     * @throws NullPointerException if career or club is null
+     */
+    public static Verdict liquidity(CareerState career,ClubId club,long fee,long weeklyCents,int start,int durationWeeks) {
+        try {
+            var rules=career.transfers().rules();int now=career.season().absoluteWeek(),through=now+rules.reserveHorizonWeeks();
+            long reserve=reserve(career,club,through);
+            int last=Math.min(through,start+durationWeeks-1);int weeks=Math.max(0,last-start+1);
+            long commitment=Math.multiplyExact(weeklyCents,(long)weeks);long cash=career.season().finance().ledger(club).cash();
+            if(Math.subtractExact(Math.subtractExact(Math.subtractExact(cash,fee),reserve),commitment)<0)return reject("cash does not cover the liquidity reserve",reserve,commitment);
             return new Verdict(true,"accepted",reserve,commitment);
         } catch(ArithmeticException overflow) { return reject("arithmetic overflow",0,0); }
     }

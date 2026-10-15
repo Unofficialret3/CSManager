@@ -15,7 +15,7 @@ class ContractFinanceTest {
         long cash=before.finance().ledger(HUMAN).cash();
         var opened=nextWeek(done).season();
         assertEquals(cash-view.upcomingTotal(),opened.finance().ledger(HUMAN).cash(),"preview equals the actual booking");
-        assertEquals(ContractService.salaries(opened.contracts(),opened.absoluteWeek()),opened.finance().salaries(),"standing salaries are exactly the contract projection");
+        assertEquals(ContractService.wages(opened.contracts(),opened.absoluteWeek()),opened.finance().salaries(),"standing salaries are exactly the contract projection");
     }
     @Test void expiredWagesAreNeverBookedAndOtherClubsStillPayWhileTheHumanRepairsTheRoster() throws Exception {
         var opened=nextWeek(weekOneDone());
@@ -28,7 +28,7 @@ class ContractFinanceTest {
     }
     @Test void everyFixedAgreementComesFromAContractAndNeverFromTwoSources() throws Exception {
         var s=weekOneDone().season();
-        assertEquals(s.finance().salaries().size(),s.finance().salaries().stream().map(a->a.player().value()+a.club().value()).distinct().count());
-        assertEquals(ContractService.salaries(s.contracts(),1).size(),40+1,"initial projection of week one is the 40 legacy contracts plus the contracted bench player");
+        assertEquals(s.finance().salaries().size(),s.finance().salaries().stream().map(a->a.payeeId()+a.club().value()).distinct().count());
+        assertEquals(ContractService.wages(s.contracts(),1).size(),40+1,"initial projection of week one is the 40 legacy contracts plus the contracted bench player");
     }
 }

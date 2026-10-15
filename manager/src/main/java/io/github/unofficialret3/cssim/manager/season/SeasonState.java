@@ -115,6 +115,7 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
         trainingPlans=List.copyOf(trainingPlans);tournaments=List.copyOf(tournaments);results=List.copyOf(results);commands=List.copyOf(commands);controlledClub.ifPresent(world::club);
         for(var r:retirements)if(world.players().stream().noneMatch(p->p.id().equals(r.player()))||world.ownerOf(r.player()).isPresent()||contracts.active().stream().anyMatch(c->c.player().equals(r.player())))throw new IllegalArgumentException("A retired career must be known, unregistered and without contract");
         if(retirements.stream().map(Retirement::player).distinct().count()!=retirements.size())throw new IllegalArgumentException("Duplicate retirement");
+        for(var coach:contracts.coaches())world.club(coach.club());
         for(var contract:contracts.active())if(!world.ownerOf(contract.player()).equals(Optional.of(contract.club())))throw new IllegalArgumentException("Contract disagrees with registration");
         for(var club:world.clubs())for(var player:club.registeredRoster())if(contracts.active().stream().noneMatch(c->c.player().equals(player)&&c.club().equals(club.id())))throw new IllegalArgumentException("Registered player without contract");
         if(seasonIndex<1||week<1||week>4||revision<0||tournaments.size()!=week||activeMatch.isPresent()!=(phase==SeasonPhase.MATCH_RUNNING))throw new IllegalArgumentException("Invalid season phase");
@@ -252,9 +253,9 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
                 development,developmentRules,mapIds,orders,trainingWorld,trainingCoaches,trainingFrozen,seasonIndex,contracts,retirements);
     }
     /** Internal first-match publication atomically captures every club's training ownership and orders. */
-    SeasonState beginTraining(PreparedMatch match,List<SeasonCommand> journal,DevelopmentState reconciled,List<WeeklyTrainingOrder> orders) {
+    SeasonState beginTraining(PreparedMatch match,List<SeasonCommand> journal,DevelopmentState reconciled,List<WeeklyTrainingOrder> orders,List<DevelopmentService.CoachAssignment> coaches) {
         return new SeasonState(world,seed,rules,controlledClub,week,SeasonPhase.MATCH_RUNNING,Math.incrementExact(revision),tournaments,ranking,Optional.of(match),results,journal,finance,trainingPlans,
-                reconciled,developmentRules,reconciled.mapIds(),orders,Optional.of(world),List.of(),true,seasonIndex,contracts,retirements);
+                reconciled,developmentRules,reconciled.mapIds(),orders,Optional.of(world),coaches,true,seasonIndex,contracts,retirements);
     }
     /** Reports the training plan of a week.
      * @param forWeek calendar week

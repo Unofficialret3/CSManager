@@ -14,8 +14,8 @@ public final class FinanceService {
      * @throws NullPointerException if input is null
      */
     public static FinanceState initial(WorldState world,FinanceRules rules,boolean devMode) {
-        var ledgers=new ArrayList<ClubLedger>();var salaries=new ArrayList<SalaryAgreement>();
-        for(var club:world.clubs()) { ledgers.add(ClubLedger.open(club.id(),rules.startCash(),rules.openingAllocation()));for(var player:club.activeRoster())salaries.add(new SalaryAgreement(player,club.id(),rules.weeklyWage())); }
+        var ledgers=new ArrayList<ClubLedger>();var salaries=new ArrayList<io.github.unofficialret3.cssim.manager.contracts.WageObligation>();
+        for(var club:world.clubs()) { ledgers.add(ClubLedger.open(club.id(),rules.startCash(),rules.openingAllocation()));for(var player:club.activeRoster())salaries.add(new io.github.unofficialret3.cssim.manager.contracts.WageObligation(player.value(),club.id(),rules.weeklyWage())); }
         return new FinanceState(ledgers,salaries,List.of(),Optional.empty(),Optional.empty(),devMode);
     }
     /** Replaces the standing wage list by a contract projection without any booking.
@@ -24,7 +24,7 @@ public final class FinanceService {
      * @return state with identical ledgers, loans and decisions
      * @throws NullPointerException if an argument is null
      */
-    public static FinanceState withSalaries(FinanceState state,List<SalaryAgreement> salaries) {
+    public static FinanceState withSalaries(FinanceState state,List<io.github.unofficialret3.cssim.manager.contracts.WageObligation> salaries) {
         return new FinanceState(state.ledgers(),salaries,state.loans(),state.debt(),state.gameOver(),state.devMode());
     }
     /** Books the unpaid wage of the current week for a contract that starts now; repeating it books nothing more.
@@ -36,10 +36,20 @@ public final class FinanceService {
      * @return state with the wage booked once; a week the club already paid for this player is never charged again
      * @throws IllegalArgumentException if the club is unknown or the wage is not positive
      */
-    public static FinanceState bookWage(FinanceState state,ClubId club,int week,CareerPlayerId player,long cents) {
-        String id="wage-w"+week+"-"+player.value();
+    public static FinanceState bookWage(FinanceState state,ClubId club,int week,CareerPlayerId player,long cents) { return bookWage(state,club,week,player.value(),cents); }
+    /** Books the unpaid wage of the current week for any payee that starts now, such as a coach; repeating it books nothing more.
+     * @param state current money state
+     * @param club paying club
+     * @param week absolute week being paid
+     * @param payeeId player or staff identity
+     * @param cents positive weekly wage
+     * @return state with the wage booked once
+     * @throws IllegalArgumentException if the club is unknown or the wage is not positive
+     */
+    public static FinanceState bookWage(FinanceState state,ClubId club,int week,String payeeId,long cents) {
+        String id="wage-w"+week+"-"+payeeId;
         if(state.ledger(club).entries().stream().anyMatch(e->e.id().equals(id)))return state;
-        return state.withLedger(state.ledger(club).post(new LedgerEntry(id,week,LedgerEntry.Kind.WAGE,-cents,"Weekly wage "+player.value())));
+        return state.withLedger(state.ledger(club).post(new LedgerEntry(id,week,LedgerEntry.Kind.WAGE,-cents,"Weekly wage "+payeeId)));
     }
     /** Moves a transfer fee from the buyer to the seller; the world's total cash is unchanged.
      * A zero fee books nothing. The fee leaves the buyer's Transfers pot first.
@@ -68,7 +78,7 @@ public final class FinanceService {
     public static List<LedgerEntry> obligations(FinanceState state,int week,ClubId club,FinanceRules rules) {
         var list=new ArrayList<LedgerEntry>();
         for(var loan:state.loans())if(loan.club().equals(club)&&!loan.repaid()&&loan.dueWeek()==week)list.add(new LedgerEntry("repay-"+loan.id(),week,LedgerEntry.Kind.LOAN_REPAYMENT,-loan.repayment(),"Loan repayment "+loan.id()));
-        for(var agreement:state.salaries())if(agreement.club().equals(club))list.add(new LedgerEntry("wage-w"+week+"-"+agreement.player().value(),week,LedgerEntry.Kind.WAGE,-agreement.weeklyCents(),"Weekly wage "+agreement.player().value()));
+        for(var agreement:state.salaries())if(agreement.club().equals(club))list.add(new LedgerEntry("wage-w"+week+"-"+agreement.payeeId(),week,LedgerEntry.Kind.WAGE,-agreement.weeklyCents(),"Weekly wage "+agreement.payeeId()));
         return list;
     }
     /** Books all obligations of a week once, auto-resolves AI debt and pauses on human debt.

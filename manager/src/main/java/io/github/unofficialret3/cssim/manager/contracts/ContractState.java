@@ -1,0 +1,42 @@
+package io.github.unofficialret3.cssim.manager.contracts;
+import io.github.unofficialret3.cssim.manager.finance.*;
+import io.github.unofficialret3.cssim.manager.world.*;
+import java.util.*;
+/** Immutable employment ledger: running or future contracts and ended ones kept for history.
+ * @param active contracts that have not yet been expired, in signing order; at most one employer per player at any week
+ * @param ended expired contracts in expiry order
+ */
+public record ContractState(List<PlayerContract> active,List<PlayerContract> ended) {
+    /** Copies and validates uniqueness and the single-employer rule.
+     * @throws NullPointerException if input is null
+     * @throws IllegalArgumentException if ids repeat or two active contracts of one player overlap
+     */
+    public ContractState {
+        active=List.copyOf(active);ended=List.copyOf(ended);
+        var ids=new ArrayList<String>();active.forEach(c->ids.add(c.id()));ended.forEach(c->ids.add(c.id()));
+        if(ids.stream().distinct().count()!=ids.size())throw new IllegalArgumentException("Duplicate contract identity");
+        for(int i=0;i<active.size();i++)for(int j=i+1;j<active.size();j++)
+            if(active.get(i).player().equals(active.get(j).player())&&active.get(i).overlaps(active.get(j)))throw new IllegalArgumentException("A player has two employers in the same week");
+    }
+    /** Converts the standing wage agreements of a legacy month into contracts for weeks 1-4.
+     * @param finance legacy money state whose salaries become the contracts
+     * @return contracts [1,5) in salary order
+     * @throws NullPointerException if finance is null
+     */
+    public static ContractState fromLegacy(FinanceState finance) {
+        var list=new ArrayList<PlayerContract>();
+        for(var s:finance.salaries())list.add(new PlayerContract("legacy-"+s.player().value(),s.player(),s.club(),1,5,s.weeklyCents()));
+        return new ContractState(list,List.of());
+    }
+    /** Lists a club's active contracts.
+     * @param club employer
+     * @return contracts in signing order
+     */
+    public List<PlayerContract> forClub(ClubId club) { return active.stream().filter(c->c.club().equals(club)).toList(); }
+    /** Finds the contract covering a week.
+     * @param player employed career
+     * @param absoluteWeek career week
+     * @return effective contract if any
+     */
+    public Optional<PlayerContract> effective(CareerPlayerId player,int absoluteWeek) { return active.stream().filter(c->c.player().equals(player)&&c.effectiveAt(absoluteWeek)).findFirst(); }
+}

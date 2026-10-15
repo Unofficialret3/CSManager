@@ -18,6 +18,15 @@ public final class FinanceService {
         for(var club:world.clubs()) { ledgers.add(ClubLedger.open(club.id(),rules.startCash(),rules.openingAllocation()));for(var player:club.activeRoster())salaries.add(new SalaryAgreement(player,club.id(),rules.weeklyWage())); }
         return new FinanceState(ledgers,salaries,List.of(),Optional.empty(),Optional.empty(),devMode);
     }
+    /** Replaces the standing wage list by a contract projection without any booking.
+     * @param state current money state
+     * @param salaries projection of the contracts effective in the week about to open
+     * @return state with identical ledgers, loans and decisions
+     * @throws NullPointerException if an argument is null
+     */
+    public static FinanceState withSalaries(FinanceState state,List<SalaryAgreement> salaries) {
+        return new FinanceState(state.ledgers(),salaries,state.loans(),state.debt(),state.gameOver(),state.devMode());
+    }
     /** Lists everything a club owes when the given week opens: due repayments, then wages.
      * Booking and the Office preview both use this single source.
      * @param state current money state

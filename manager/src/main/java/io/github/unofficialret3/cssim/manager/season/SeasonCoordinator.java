@@ -4,6 +4,7 @@ import io.github.unofficialret3.cssim.manager.tournament.*;
 import io.github.unofficialret3.cssim.manager.finance.*;
 import io.github.unofficialret3.cssim.manager.world.Club;
 import io.github.unofficialret3.cssim.manager.world.RosterService;
+import io.github.unofficialret3.cssim.manager.contracts.*;
 import io.github.unofficialret3.cssim.manager.development.*;
 import io.github.unofficialret3.cssim.manager.training.*;
 import io.github.unofficialret3.cssim.manager.training.TrainingAllocation.Category;
@@ -57,8 +58,8 @@ public final class SeasonCoordinator {
             case SeasonCommand.NextWeek ignored -> {
                 if(state.phase()!=SeasonPhase.TOURNAMENT_REPORT||!state.currentTournament().isFinished()||state.week()>=4)throw new IllegalArgumentException("Cannot start another week");
                 int week=state.week()+1;var tournaments=new ArrayList<>(state.tournaments());tournaments.add(week==4?TournamentPlanner.major(state.seasonIndex(),state.ranking(),state.world(),state.seed()):TournamentPlanner.regular(state.seasonIndex(),week,state.world(),state.seed()));
-                var finance=FinanceService.openWeek(state.finance(),4*(state.seasonIndex()-1)+week,state.controlledClub(),state.rules().finance());
-                yield state.replace(week,SeasonState.phaseAfterOpen(finance),tournaments,state.ranking(),Optional.empty(),state.results(),journal,finance);
+                var opened=openWeek(state,4*(state.seasonIndex()-1)+week);
+                yield state.advance(week,SeasonState.phaseAfterOpen(opened.finance()),tournaments,opened.world(),opened.contracts(),opened.finance(),journal);
             }
             case SeasonCommand.Reallocate move -> {
                 if(state.phase()!=SeasonPhase.MATCH_PENDING&&state.phase()!=SeasonPhase.TOURNAMENT_REPORT||!state.controlledClub().equals(Optional.of(move.club())))throw new IllegalArgumentException("Budget cannot be changed now");
@@ -111,10 +112,22 @@ public final class SeasonCoordinator {
         Objects.requireNonNull(state);
         if(state.phase()!=SeasonPhase.SEASON_FINISHED)throw new IllegalArgumentException("Season is not finished");
         int index=state.seasonIndex()+1;int absolute=4*(index-1)+1;
-        var finance=FinanceService.openWeek(state.finance(),absolute,state.controlledClub(),state.rules().finance());
-        return new SeasonState(state.world(),state.seed(),state.rules(),state.controlledClub(),1,SeasonState.phaseAfterOpen(finance),Math.incrementExact(state.revision()),
-                List.of(TournamentPlanner.regular(index,1,state.world(),state.seed())),state.ranking(),Optional.empty(),List.of(),List.of(),finance,List.of(),state.development(),state.developmentRules(),state.mapIds(),
-                state.trainingOrders(),Optional.empty(),List.of(),false,index);
+        var opened=openWeek(state,absolute);
+        return new SeasonState(opened.world(),state.seed(),state.rules(),state.controlledClub(),1,SeasonState.phaseAfterOpen(opened.finance()),Math.incrementExact(state.revision()),
+                List.of(TournamentPlanner.regular(index,1,state.world(),state.seed())),state.ranking(),Optional.empty(),List.of(),List.of(),opened.finance(),List.of(),state.development(),state.developmentRules(),state.mapIds(),
+                state.trainingOrders(),Optional.empty(),List.of(),false,index,opened.contracts());
+    }
+    /** Money, contracts and registration after the opening of one week. */
+    private record Opened(io.github.unofficialret3.cssim.manager.world.WorldState world,ContractState contracts,FinanceState finance) { }
+    /** Expires contracts and their registrations, projects the wages of the opening week from the remaining contracts and books all obligations.
+     * Contracts are checked before any weekly duty; registration removal, projection and booking are published together by the caller. */
+    private static Opened openWeek(SeasonState state,int absoluteWeek) {
+        var world=state.world();var contracts=ContractService.expire(state.contracts(),absoluteWeek);
+        for(var ended:ContractService.expiredBy(state.contracts(),absoluteWeek))
+            if(world.ownerOf(ended.player()).equals(Optional.of(ended.club()))&&contracts.active().stream().noneMatch(c->c.player().equals(ended.player())&&c.club().equals(ended.club())))
+                world=RosterService.unregisterForRepair(world,ended.club(),ended.player());
+        var finance=FinanceService.openWeek(FinanceService.withSalaries(state.finance(),ContractService.salaries(contracts,absoluteWeek)),absoluteWeek,state.controlledClub(),state.rules().finance());
+        return new Opened(world,contracts,finance);
     }
     /** Internal common edit boundary uses first BeginMatch, independent of result acceptance. */
     private static void requireTrainingBoundary(SeasonState state,int week) {
@@ -133,7 +146,7 @@ public final class SeasonCoordinator {
     public static SeasonState reconcileMapPool(SeasonState state,List<String> maps) {
         Objects.requireNonNull(state);maps=List.copyOf(maps);
         var development=reconcilePool(state,maps);if(development==state.development())return state;
-        return new SeasonState(state.world(),state.seed(),state.rules(),state.controlledClub(),state.week(),state.phase(),state.revision(),state.tournaments(),state.ranking(),state.activeMatch(),state.results(),state.commands(),state.finance(),state.trainingPlans(),development,state.developmentRules(),maps,state.trainingOrders(),state.trainingWorld(),state.trainingCoaches(),state.trainingFrozen(),state.seasonIndex());
+        return new SeasonState(state.world(),state.seed(),state.rules(),state.controlledClub(),state.week(),state.phase(),state.revision(),state.tournaments(),state.ranking(),state.activeMatch(),state.results(),state.commands(),state.finance(),state.trainingPlans(),development,state.developmentRules(),maps,state.trainingOrders(),state.trainingWorld(),state.trainingCoaches(),state.trainingFrozen(),state.seasonIndex(),state.contracts());
     }
     /** Restricts alias migration to unestablished legacy initialization, never arbitrary unknown maps. */
     private static DevelopmentState reconcilePool(SeasonState state,List<String> maps) {
@@ -160,6 +173,7 @@ public final class SeasonCoordinator {
         String hash=ManagerMatchAdapter.snapshotHash(p.fixtureId(),p.seed(),p.clubA(),p.clubB(),p.playerIds(),p.inputs());
         if(!hash.equals(p.snapshotHash())||p.inputs().setup().format().bestOf()!=state.rules().bestOf())throw new IllegalArgumentException("Invalid snapshot identity/format");
         if(!RosterService.ineligibleActive(state.world(),p.clubA()).isEmpty()||!RosterService.ineligibleActive(state.world(),p.clubB()).isEmpty())throw new IllegalArgumentException("Active selection contains an unregistered player");
+        for(var club:List.of(p.clubA(),p.clubB()))for(var player:state.world().club(club).activeRoster())if(!ContractService.eligible(state.contracts(),club,player,state.absoluteWeek()))throw new IllegalArgumentException("Active player without an effective contract");
         var order=new ArrayList<>(state.world().club(p.clubA()).activeRoster());order.addAll(state.world().club(p.clubB()).activeRoster());
         if(!order.equals(new ArrayList<>(p.playerIds().values())))throw new IllegalArgumentException("Snapshot roster differs from world");
         for(var map:p.inputs().setup().mapPool())for(int i=0;i<10;i++) {

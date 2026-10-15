@@ -118,7 +118,7 @@ public final class DevelopmentService {
         var rows=new ArrayList<DevelopmentReport.PlayerReport>();
         for(var player:world.players().stream().sorted(Comparator.comparing(p->p.id().value())).toList()) {
             var before=development.player(player.id());var frozenClub=frozenOwners.get(player.id());
-            var order=frozenClub==null?new WeeklyTrainingOrder(ownership.get(player.id()),absoluteWeek,
+            var order=frozenClub==null?new WeeklyTrainingOrder(ownership.getOrDefault(player.id(),UNATTACHED),absoluteWeek,
                     TrainingPlan.empty((absoluteWeek-1)%4+1),List.of()):orderByClub.get(frozenClub);
             var coach=frozenClub==null?null:coachByClub.get(frozenClub);
             var count=activity.getOrDefault(player.id(),new int[3]);
@@ -145,10 +145,13 @@ public final class DevelopmentService {
     }
 
     /** Internal sorted ownership keeps frozen eligibility independent of lineup slot order. */
+    /** Neutral label of the empty order that free agents and other unattached careers receive. */
+    private static final ClubId UNATTACHED=new ClubId("unattached");
+    /** Registered ownership snapshot; bench players train with their club, free agents have no entry. */
     private static Map<CareerPlayerId,ClubId> owners(WorldState world) {
         var owners=new LinkedHashMap<CareerPlayerId,ClubId>();
         for(var club:world.clubs().stream().sorted(Comparator.comparing(c->c.id().value())).toList())
-            for(var id:club.activeRoster().stream().sorted().toList()) owners.put(id,club.id());
+            for(var id:club.registeredRoster().stream().sorted().toList()) owners.put(id,club.id());
         return owners;
     }
     /** Internal result validation checks all career/local/team associations before atomically replacing state. */

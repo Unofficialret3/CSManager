@@ -83,9 +83,9 @@ public record WeeklyTrainingOrder(ClubId club, int absoluteWeek, TrainingPlan al
         return order;
     }
 
-    /** Internal roster seam: active and registered rosters coincide until Step 4 introduces registration. */
+    /** Internal roster seam: training covers every registered player of the club, including the bench. */
     private static List<CareerPlayerId> trainingRoster(WorldState world, ClubId club) {
-        return world.club(club).activeRoster().stream().sorted().toList();
+        return world.club(club).registeredRoster().stream().sorted().toList();
     }
 
     /** Internal exhaustive category mapping keeps target dispatch within the sealed hierarchy. */

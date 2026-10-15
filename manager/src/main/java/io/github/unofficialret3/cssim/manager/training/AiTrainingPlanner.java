@@ -32,7 +32,7 @@ public final class AiTrainingPlanner {
         var allocation=new TrainingPlan(localWeek,List.of(new TrainingAllocation(Category.ATTRIBUTE,3),
                 new TrainingAllocation(Category.MAP_KNOWLEDGE,1),new TrainingAllocation(Category.RECOVERY,1)));
         var targets=new ArrayList<TrainingTarget>();
-        for(var id:world.club(club).activeRoster().stream().sorted().toList()) {
+        for(var id:world.club(club).registeredRoster().stream().sorted().toList()) {
             var a=world.player(id).attributes();
             double[] values={a.aim(),a.rifling(),a.awping(),a.reaction(),a.gameSense(),a.consistency(),a.communication(),a.discipline(),a.leadership(),a.composure()};
             int weakest=0;for(int i=1;i<values.length;i++)if(values[i]<values[weakest])weakest=i;

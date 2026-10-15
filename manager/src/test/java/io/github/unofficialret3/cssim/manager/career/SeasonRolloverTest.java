@@ -41,10 +41,16 @@ class SeasonRolloverTest {
         return CareerCoordinator.apply(c,new CareerCommand.ApplySeason("c-week-"+c.clock().absoluteWeek(),c.revision(),new SeasonCommand.NextWeek("week-"+c.clock().absoluteWeek(),c.season().revision())));
     }
     static CareerState playSeason(CareerState c) throws Exception { for(int w=1;w<=4;w++) { c=playWeek(c);if(w<4)c=nextWeek(c); }return c; }
+    /** Test fixture: renews every contract for eight further weeks, standing in for the market of later tasks. */
+    static CareerState renewAll(CareerState c) {
+        var s=c.season();var contracts=s.contracts();
+        for(var old:s.contracts().active())contracts=io.github.unofficialret3.cssim.manager.contracts.ContractService.sign(contracts,new io.github.unofficialret3.cssim.manager.contracts.PlayerContract("renew-"+old.id(),old.player(),old.club(),old.endWeek(),old.endWeek()+8,old.weeklyCents()));
+        return c.withSeason(s.withMarket(s.world(),contracts,s.finance()));
+    }
     static CareerState start(CareerState c,String id) { return CareerCoordinator.apply(c,new CareerCommand.StartNextSeason(id,c.revision())); }
 
     @Test void seasonOneWeekFourOpensATransferWindowThenSeasonTwoWeekOne() throws Exception {
-        var done=playSeason(fresh(funded(),Optional.empty()));
+        var done=renewAll(playSeason(fresh(funded(),Optional.empty())));
         assertEquals(CareerPhase.TRANSFER_WINDOW,done.phase());assertEquals(CareerClock.of(1,4),done.clock());
         var window=done;assertThrows(IllegalArgumentException.class,()->CareerCoordinator.apply(window,new CareerCommand.StartNextSeason("late",window.revision()-1)),"stale revision");
         var next=start(done,"next-1");
@@ -65,17 +71,17 @@ class SeasonRolloverTest {
     @Test void firstSeasonKeepsItsIdentitiesAndFollowingSeasonsAreUniqueAndPrefixed() throws Exception {
         var one=fresh(funded(),Optional.empty());
         assertEquals("season-1-week-1-qf-1",one.season().currentTournament().fixtures().getFirst().id().value());
-        var next=start(playSeason(one),"n");var t=next.season().currentTournament();
+        var next=start(renewAll(playSeason(one)),"n");var t=next.season().currentTournament();
         assertTrue(t.id().value().startsWith("s2/"));assertTrue(t.fixtures().stream().allMatch(f->f.id().value().startsWith("s2/")));
         var old=new HashSet<>(one.season().tournaments().stream().flatMap(x->x.fixtures().stream()).map(f->f.id()).toList());
         assertTrue(t.fixtures().stream().noneMatch(f->old.contains(f.id())));
         assertNotEquals(one.season().currentTournament().fixtures().getFirst().seed(),t.fixtures().getFirst().seed());
     }
     @Test void aLoanDueInWeekSixIsPaidExactlyOnceInSeasonTwoWeekTwo() throws Exception {
-        var next=start(playSeason(fresh(funded(),Optional.empty())),"n");var club=next.season().world().clubs().getFirst().id();
+        var next=start(renewAll(playSeason(fresh(funded(),Optional.empty()))),"n");var club=next.season().world().clubs().getFirst().id();
         var s=next.season();var f=s.finance();var loans=new ArrayList<>(f.loans());loans.add(new Loan("loan-test",club,1_000_000,1_050_000,2,6,false));
         var withLoan=next.withSeason(new SeasonState(s.world(),s.seed(),s.rules(),s.controlledClub(),s.week(),s.phase(),s.revision(),s.tournaments(),s.ranking(),s.activeMatch(),s.results(),s.commands(),
-            new FinanceState(f.ledgers(),f.salaries(),loans,f.debt(),f.gameOver(),f.devMode()),s.trainingPlans(),s.development(),s.developmentRules(),s.mapIds(),s.trainingOrders(),s.trainingWorld(),s.trainingCoaches(),s.trainingFrozen(),s.seasonIndex()));
+            new FinanceState(f.ledgers(),f.salaries(),loans,f.debt(),f.gameOver(),f.devMode()),s.trainingPlans(),s.development(),s.developmentRules(),s.mapIds(),s.trainingOrders(),s.trainingWorld(),s.trainingCoaches(),s.trainingFrozen(),s.seasonIndex(),s.contracts()));
         long before=withLoan.season().finance().ledger(club).cash();
         var w2=nextWeek(playWeek(withLoan));
         assertEquals(CareerClock.of(2,2),w2.clock());
@@ -96,6 +102,14 @@ class SeasonRolloverTest {
         var offer=debt.season().finance().debt().orElseThrow().offer().orElseThrow().id();
         var over=CareerCoordinator.apply(debt,new CareerCommand.ApplySeason("c-decline",debt.revision(),new SeasonCommand.DeclineLoan("decline",debt.season().revision(),offer)));
         assertEquals(CareerPhase.GAME_OVER,over.phase());assertThrows(IllegalArgumentException.class,()->start(over,"g"));
+    }
+    @Test void withoutRenewalsTheNextSeasonOpensARosterDecisionInsteadOfAMatch() throws Exception {
+        var probe=SeasonState.initial(42,funded(),Optional.empty());var human=probe.world().clubs().getFirst().id();
+        var done=playSeason(fresh(funded(),Optional.of(human)));
+        var next=start(done,"n");
+        assertEquals(CareerPhase.ROSTER_DECISION,next.phase());assertEquals(5,next.clock().absoluteWeek());
+        assertTrue(next.season().finance().ledger(human).entries().stream().noneMatch(e->e.id().startsWith("wage-w5-")),"expired contracts pay nothing");
+        assertEquals(java.util.List.of(),next.season().world().club(human).registeredRoster());
     }
     @Test void aRunningSeriesBlocksRollover() throws Exception {
         var c=fresh(funded(),Optional.empty());var s=c.season();var fixture=s.nextFixture().orElseThrow();

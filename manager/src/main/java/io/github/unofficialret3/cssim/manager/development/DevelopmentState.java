@@ -16,7 +16,7 @@ public record DevelopmentState(int schemaVersion,String rulesHash,long worldSeed
      */
     public DevelopmentState {
         Objects.requireNonNull(rulesHash);mapIds=List.copyOf(mapIds);players=List.copyOf(players);reports=List.copyOf(reports);
-        if(schemaVersion!=1||!rulesHash.matches("[0-9a-f]{64}")||mapIds.size()!=7||mapIds.stream().anyMatch(String::isBlank)||mapIds.stream().distinct().count()!=7||players.size()!=40||players.stream().map(PlayerDevelopment::id).distinct().count()!=players.size())throw new IllegalArgumentException("Invalid development state");
+        if(schemaVersion!=1||!rulesHash.matches("[0-9a-f]{64}")||mapIds.size()!=7||mapIds.stream().anyMatch(String::isBlank)||mapIds.stream().distinct().count()!=7||players.size()<40||players.stream().map(PlayerDevelopment::id).distinct().count()!=players.size())throw new IllegalArgumentException("Invalid development state");
         players=players.stream().sorted(Comparator.comparing(p->p.id().value())).toList();
         if(reports.stream().map(DevelopmentReport::absoluteWeek).distinct().count()!=reports.size()
                 ||reports.stream().anyMatch(r->r.worldSeed()!=worldSeed||r.ruleVersion()!=schemaVersion||!r.rulesHash().equals(rulesHash)))

@@ -1,4 +1,5 @@
 package io.github.unofficialret3.cssim.manager.career;
+import io.github.unofficialret3.cssim.manager.contracts.ContractService;
 import io.github.unofficialret3.cssim.manager.data.PrototypeRules;
 import io.github.unofficialret3.cssim.manager.development.DevelopmentRules;
 import io.github.unofficialret3.cssim.manager.season.*;
@@ -43,7 +44,18 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
      * @return phase implied by the season
      */
     public CareerPhase phase() {
-        return season.phase()==SeasonPhase.GAME_OVER?CareerPhase.GAME_OVER:season.phase()==SeasonPhase.SEASON_FINISHED?CareerPhase.TRANSFER_WINDOW:CareerPhase.IN_SEASON;
+        if(season.phase()==SeasonPhase.GAME_OVER)return CareerPhase.GAME_OVER;
+        if(season.phase()==SeasonPhase.SEASON_FINISHED)return CareerPhase.TRANSFER_WINDOW;
+        if(season.phase()==SeasonPhase.MATCH_PENDING&&season.controlledClub().filter(c->!rosterReady(c)).isPresent())return CareerPhase.ROSTER_DECISION;
+        return CareerPhase.IN_SEASON;
+    }
+    /** Tells whether all five active players of a club are registered and under an effective contract this week.
+     * @param club club to inspect
+     * @return true if the club could start a match as far as employment goes
+     * @throws IllegalArgumentException if the club is unknown
+     */
+    public boolean rosterReady(ClubId club) {
+        return season.world().club(club).activeRoster().stream().allMatch(p->ContractService.eligible(season.contracts(),club,p,season.absoluteWeek())&&season.world().ownerOf(p).equals(Optional.of(club)));
     }
     /** Internal transition helper restricted to the coordinator and tests of this package.
      * @param replacement new season

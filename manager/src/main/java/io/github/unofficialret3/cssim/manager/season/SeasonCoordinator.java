@@ -63,7 +63,7 @@ public final class SeasonCoordinator {
                 yield state.advance(week,SeasonState.phaseAfterOpen(opened.finance()),tournaments,opened.world(),opened.contracts(),opened.finance(),journal);
             }
             case SeasonCommand.Reallocate move -> {
-                if(state.phase()!=SeasonPhase.MATCH_PENDING&&state.phase()!=SeasonPhase.TOURNAMENT_REPORT||!state.controlledClub().equals(Optional.of(move.club())))throw new IllegalArgumentException("Budget cannot be changed now");
+                if(state.phase()!=SeasonPhase.MATCH_PENDING&&state.phase()!=SeasonPhase.TOURNAMENT_REPORT&&state.phase()!=SeasonPhase.SEASON_FINISHED||!state.controlledClub().equals(Optional.of(move.club())))throw new IllegalArgumentException("Budget cannot be changed now");
                 yield state.replace(state.week(),state.phase(),state.tournaments(),state.ranking(),Optional.empty(),state.results(),journal,FinanceService.reallocate(state.finance(),move.club(),move.allocation()));
             }
             case SeasonCommand.AcceptLoan accept -> {

@@ -1,19 +1,22 @@
 package io.github.unofficialret3.cssim.viewer;
 
 import io.github.unofficialret3.cssim.batch.*;
+import io.github.unofficialret3.cssim.manager.career.*;
 import io.github.unofficialret3.cssim.manager.finance.*;
 import io.github.unofficialret3.cssim.manager.match.*;
 import io.github.unofficialret3.cssim.manager.season.*;
 import io.github.unofficialret3.cssim.manager.tournament.*;
+import io.github.unofficialret3.cssim.manager.transfer.*;
 import io.github.unofficialret3.cssim.manager.training.TrainingPlan;
 import io.github.unofficialret3.cssim.manager.training.WeeklyTrainingOrder;
 import io.github.unofficialret3.cssim.manager.view.*;
 import io.github.unofficialret3.cssim.manager.world.*;
 import java.util.*;
 
-/** JavaFX-free owner of the official {@link SeasonState} and of the one live series.
+/** JavaFX-free owner of the official {@link CareerState} (current season, contracts, market) and of the one live series.
  * Panes hold no money, ranking or calendar rules: they call these methods and render the projections.
- * Every state change goes through {@link SeasonCoordinator}; a rejected command leaves everything untouched.
+ * Every state change goes through {@link CareerCoordinator}; a rejected command leaves everything untouched.
+ * Market actions are exactly the career commands; the UI books nothing on its own.
  * Not thread-safe: callers serialize access (the UI runs at most one operation at a time). */
 public final class ManagerController {
     /** The live series: runtime objects that never become part of the serializable season.
@@ -22,7 +25,7 @@ public final class ManagerController {
      * @param mode how the series is consumed
      */
     public record ActiveSeries(PreparedMatch prepared,MatchSession session,MatchMode mode) { }
-    private SeasonState state;
+    private CareerState career;
     private final MatchInputs content;
     private ActiveSeries active;
 
@@ -32,23 +35,39 @@ public final class ManagerController {
      * @throws NullPointerException if an argument is null
      * @throws IllegalArgumentException if the content format or map identities conflict with the season or explicit training targets
      */
-    public ManagerController(SeasonState initial,MatchInputs content) {
+    public ManagerController(SeasonState initial,MatchInputs content) { this(new CareerState(Objects.requireNonNull(initial),List.of(),List.of()),content); }
+    /** Creates a controller around a career, e.g. one that already finished seasons.
+     * @param initial official career
+     * @param content engine content whose format matches the season rules
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if the content format or map identities conflict with the season or explicit training targets
+     */
+    public ManagerController(CareerState initial,MatchInputs content) {
         Objects.requireNonNull(initial);this.content=Objects.requireNonNull(content);
-        state=SeasonCoordinator.reconcileMapPool(initial,content.setup().mapPool().stream().map(m->m.map().mapId().value()).toList());
-        if(content.setup().format().bestOf()!=initial.rules().bestOf())throw new IllegalArgumentException("Content format differs from rules");
+        var season=SeasonCoordinator.reconcileMapPool(initial.season(),content.setup().mapPool().stream().map(m->m.map().mapId().value()).toList());
+        career=season==initial.season()?initial:initial.withSeasonInPlace(season);
+        if(content.setup().format().bestOf()!=initial.season().rules().bestOf())throw new IllegalArgumentException("Content format differs from rules");
     }
     /** Returns the official season.
      * @return current immutable state
      */
-    public SeasonState state() { return state; }
+    public SeasonState state() { return career.season(); }
+    /** Returns the whole career, including contracts, market and archive.
+     * @return current immutable career
+     */
+    public CareerState career() { return career; }
     /** Returns the live series, if one was started and not yet officially completed.
      * @return active series
      */
     public Optional<ActiveSeries> active() { return Optional.ofNullable(active); }
     /** Applies one command; a rejection throws and changes nothing. */
-    private void dispatch(java.util.function.LongFunction<SeasonCommand> command) { state=SeasonCoordinator.apply(state,command.apply(state.revision())); }
+    private void dispatch(java.util.function.LongFunction<SeasonCommand> command) { var c=command.apply(career.revision());career=CareerCoordinator.apply(career,new CareerCommand.ApplySeason("c-"+c.id(),c.revision(),c)); }
+    /** Applies one career command; a rejection throws and changes nothing. */
+    private void apply(java.util.function.LongFunction<CareerCommand> command) { career=CareerCoordinator.apply(career,command.apply(career.revision())); }
+    /** Unique career-wide identity for market commands, from the number of journaled career commands. */
+    private String cid(String kind) { return "ui-"+kind+"-"+(career.commands().size()+1)+"-r"+career.revision(); }
     /** Unique journal-wide command identity derived from the accepted command count. */
-    private String id(String kind) { return "ui-"+kind+"-"+(state.commands().size()+1); }
+    private String id(String kind) { return "ui-"+kind+"-"+(state().commands().size()+1); }
 
     /** Moves planning money between pots.
      * @param requested non-negative split summing to cash
@@ -66,7 +85,7 @@ public final class ManagerController {
     /** Acknowledges the tournament report and opens the next week.
      * @throws IllegalArgumentException if no report awaits acknowledgement
      */
-    public void nextWeek() { dispatch(r->new SeasonCommand.NextWeek(id("week"),r)); }
+    public void nextWeek() { if(state().phase()==SeasonPhase.TOURNAMENT_REPORT)career=AiRosterPlanner.round(career);dispatch(r->new SeasonCommand.NextWeek(id("week"),r)); }
     /** Fixes this week's training plan.
      * @param plan weekly plan
      * @throws IllegalArgumentException if the week or timing is invalid
@@ -81,12 +100,12 @@ public final class ManagerController {
     /** Reports whether the human club can edit this week's training.
      * @return true only before freezing at a pending-match boundary
      */
-    public boolean trainingEditable() {return state.controlledClub().isPresent()&&!state.trainingFrozen()&&state.phase()==SeasonPhase.MATCH_PENDING;}
+    public boolean trainingEditable() {return state().controlledClub().isPresent()&&!state().trainingFrozen()&&state().phase()==SeasonPhase.MATCH_PENDING;}
     /** Projects own exact development without exposing private soft targets.
      * @return own development history
      * @throws IllegalArgumentException if the season has no controlled club
      */
-    public DevelopmentView development() {return DevelopmentView.of(state,human());}
+    public DevelopmentView development() {return DevelopmentView.of(state(),human());}
     /** Sets the slot order and caller.
      * @param order the five players in slot order
      * @param igl designated caller
@@ -99,9 +118,9 @@ public final class ManagerController {
      */
     public void devGrant(long cents) { var club=human();dispatch(r->new SeasonCommand.DevGrant(id("dev"),r,club,cents)); }
     /** Returns the human club or fails. */
-    private ClubId human() { return state.controlledClub().orElseThrow(()->new IllegalArgumentException("No controlled club")); }
+    private ClubId human() { return state().controlledClub().orElseThrow(()->new IllegalArgumentException("No controlled club")); }
     /** Returns the open offer id or fails. */
-    private String offer() { return state.finance().debt().flatMap(DebtDecision::offer).orElseThrow(()->new IllegalArgumentException("No open loan offer")).id(); }
+    private String offer() { return state().finance().debt().flatMap(DebtDecision::offer).orElseThrow(()->new IllegalArgumentException("No open loan offer")).id(); }
 
     /** Starts the next fixture, creating exactly one session; asking again for the same fixture returns it.
      * @param fixture fixture to start; must be the next pending fixture
@@ -112,9 +131,9 @@ public final class ManagerController {
      */
     public ActiveSeries startFixture(FixtureId fixture,MatchMode mode) {
         if(active!=null) { if(active.prepared().fixtureId().equals(fixture))return active;throw new IllegalStateException("Another series is live"); }
-        var next=state.nextFixture().orElseThrow(()->new IllegalArgumentException("No pending fixture"));
+        var next=state().nextFixture().orElseThrow(()->new IllegalArgumentException("No pending fixture"));
         if(!next.id().equals(fixture))throw new IllegalArgumentException("Not the next fixture");
-        var prepared=ManagerMatchAdapter.prepare(state.world(),state.development(),next,state.controlledClub(),content,state.revision());
+        var prepared=ManagerMatchAdapter.prepare(state().world(),state().development(),next,state().controlledClub(),content,state().revision());
         dispatch(r->new SeasonCommand.BeginMatch("begin-"+next.id().value(),r,prepared));
         active=new ActiveSeries(prepared,new MatchSession(prepared.inputs(),next.seed()),mode);return active;
     }
@@ -131,16 +150,17 @@ public final class ManagerController {
      * @throws IllegalStateException if the live series is not finished or was aborted
      */
     public SeasonState complete() {
-        if(active==null)return state;
+        if(active==null)return state();
         var engine=active.session().engine();
         if(!engine.isFinished()||engine.isAborted()||active.session().replaying())throw new IllegalStateException("The live series has no official result");
-        state=MatchCompletion.apply(state,active.prepared(),ManagerMatchAdapter.complete(active.prepared(),active.session()));active=null;return state;
+        var result=ManagerMatchAdapter.complete(active.prepared(),active.session());var fixture=result.fixtureId().value();
+        career=CareerCoordinator.apply(career,new CareerCommand.ApplySeason("c-finish-"+fixture,career.revision(),new SeasonCommand.FinishMatch("finish-"+fixture,career.season().revision(),result)));active=null;return state();
     }
     /** Reports whether the next fixture involves the human club.
      * @return true if the player takes part in the next series
      */
     public boolean humanPlaysNext() {
-        return state.nextFixture().map(f->state.controlledClub().filter(c->f.clubA().equals(Optional.of(c))||f.clubB().equals(Optional.of(c))).isPresent()).orElse(false);
+        return state().nextFixture().map(f->state().controlledClub().filter(c->f.clubA().equals(Optional.of(c))||f.clubB().equals(Optional.of(c))).isPresent()).orElse(false);
     }
     /** Plays every pending series without the human club, instantly and headless, until the human club is due or the tournament ends.
      * @return number of official series completed
@@ -149,28 +169,126 @@ public final class ManagerController {
     public int playBackground() {
         if(active!=null)throw new IllegalStateException("A series is live");
         int played=0;
-        while(state.phase()==SeasonPhase.MATCH_PENDING&&!humanPlaysNext()) {
-            var series=startFixture(state.nextFixture().orElseThrow().id(),MatchMode.INSTANT);
+        while(state().phase()==SeasonPhase.MATCH_PENDING&&!humanPlaysNext()) {
+            var series=startFixture(state().nextFixture().orElseThrow().id(),MatchMode.INSTANT);
             for(int calls=0;!series.session().engine().isFinished();calls++) { series.session().advance(1000,true);if(calls>series.prepared().inputs().setup().format().maxTicksPerSeries()+100)throw new IllegalStateException("Series execution guard"); }
             complete();played++;
         }
         return played;
     }
+    /** Projects the own contracts, warnings and the roster repair guide.
+     * @return contract view of the human club
+     */
+    public ContractView contracts() { return ContractView.of(career,human()); }
+    /** Projects the market as the human club sees it.
+     * @return market view with estimates only for strangers
+     */
+    public TransferView market() { return TransferView.of(career,human()); }
+    /** Builds an offer for the current boundary, with the revision it is submitted at. */
+    private ContractOffer offerFor(CareerPlayerId player,long weekly,int weeks,Optional<ClubId> seller,long fee) {
+        int now=state().absoluteWeek();
+        return new ContractOffer(cid("offer"),human(),player,weekly,weeks,seller,fee,now,now+career.transfers().rules().offerValidityWeeks(),career.revision());
+    }
+    /** Offers a free agent a contract, or the own player a renewal; it becomes a contract only when resolved.
+     * @param player free agent or own player
+     * @param weeklyCents wage per week in cents
+     * @param weeks contract length
+     * @return the stored offer
+     * @throws IllegalArgumentException if a market rule, the reserve or the boundary rejects it; nothing changes
+     */
+    public ContractOffer offer(CareerPlayerId player,long weeklyCents,int weeks) {
+        var offer=offerFor(player,weeklyCents,weeks,Optional.empty(),0);apply(r->new CareerCommand.SubmitOffer(cid("submit"),r,offer));return offer;
+    }
+    /** Proposes buying a player from another club; fee, ownership and contracts change only after both consents and the final commit.
+     * @param player player of another club
+     * @param seller current employer
+     * @param feeCents transfer fee in cents
+     * @param weeklyCents wage per week
+     * @param weeks contract length
+     * @return the stored offer
+     * @throws IllegalArgumentException if it is not the transfer window or a rule rejects it
+     */
+    public ContractOffer offerTransfer(CareerPlayerId player,ClubId seller,long feeCents,long weeklyCents,int weeks) {
+        var offer=offerFor(player,weeklyCents,weeks,Optional.of(seller),feeCents);apply(r->new CareerCommand.SubmitOffer(cid("submit"),r,offer));return offer;
+    }
+    /** Withdraws an open offer.
+     * @param offerId open offer
+     * @throws IllegalArgumentException if it is not open
+     */
+    public void withdrawOffer(String offerId) { apply(r->new CareerCommand.WithdrawOffer(cid("withdraw"),r,offerId)); }
+    /** Decides all open free-agent offers now, once; pressing again changes nothing.
+     * @throws IllegalArgumentException if the market is closed
+     */
+    public void resolveOffers() { apply(r->new CareerCommand.ResolveOffers(cid("resolve"),r)); }
+    /** Chooses the active five and the caller from registered players, e.g. after a signing or an expiry.
+     * @param order five registered players in slot order
+     * @param igl caller
+     * @throws IllegalArgumentException if a rule or the boundary rejects it
+     */
+    public void setActiveRoster(List<CareerPlayerId> order,CareerPlayerId igl) { var club=human();apply(r->new CareerCommand.SetActiveRoster(cid("roster"),r,club,order,igl)); }
+    /** The human selling club agrees to a sale of its own player.
+     * @param offerId open club transfer whose seller is the human club
+     * @throws IllegalArgumentException if the human club is not the seller
+     */
+    public void acceptSale(String offerId) {
+        if(career.transfers().find(offerId).flatMap(ContractOffer::seller).filter(human()::equals).isEmpty())throw new IllegalArgumentException("Only the selling club can accept the sale");
+        apply(r->new CareerCommand.AcceptSale(cid("sale"),r,offerId));
+    }
+    /** The player agrees to the terms of an offer in which the human club is buyer or seller.
+     * @param offerId open club transfer
+     * @throws IllegalArgumentException if the human club is not involved
+     */
+    public void acceptPlayerTerms(String offerId) {
+        var o=career.transfers().find(offerId).orElseThrow(()->new IllegalArgumentException("No such open offer"));
+        if(!o.buyer().equals(human())&&!o.seller().filter(human()::equals).isPresent())throw new IllegalArgumentException("The human club is not involved");
+        apply(r->new CareerCommand.AcceptPlayerTerms(cid("terms"),r,offerId));
+    }
+    /** Lets AI selling clubs answer open transfers, then reports nothing: the consent state is in the market view.
+     * @throws IllegalArgumentException if the market is closed
+     */
+    public void askClubs() { career=AiRosterPlanner.answerTransfers(career); }
+    /** Commits a transfer with both consents, atomically; completing it twice changes nothing more.
+     * @param offerId club transfer
+     * @throws IllegalArgumentException if a consent is missing or any rule fails; nothing changes
+     */
+    public void completeTransfer(String offerId) { apply(r->new CareerCommand.CompleteTransfer(cid("complete"),r,offerId)); }
+    /** Hires a catalog coach for the human club.
+     * @param coachId candidate
+     * @param weeklyCents wage per week
+     * @param weeks contract length
+     * @throws IllegalArgumentException if a rule or the reserve rejects it
+     */
+    public void signCoach(String coachId,long weeklyCents,int weeks) { var club=human();apply(r->new CareerCommand.SignCoach(cid("coach"),r,club,coachId,weeklyCents,weeks)); }
+    /** Releases the human club's coach without refund.
+     * @throws IllegalArgumentException if there is no coach
+     */
+    public void releaseCoach() { var club=human();apply(r->new CareerCommand.ReleaseCoach(cid("release"),r,club)); }
+    /** Leaves the transfer window: AI clubs renew and fill their rosters first, then the next season opens and AI repairs follow.
+     * @throws IllegalArgumentException if the season is not finished
+     * @throws IllegalStateException if an AI club cannot finance its roster; the world is then unfinanceable and nothing is invented
+     */
+    public void startNextSeason() {
+        if(career.phase()!=CareerPhase.TRANSFER_WINDOW)throw new IllegalArgumentException("Next season can only start from the transfer window");
+        var next=AiRosterPlanner.round(career);
+        next=CareerCoordinator.apply(next,new CareerCommand.StartNextSeason(cid("season"),next.revision()));
+        for(int i=0;i<3;i++)next=AiRosterPlanner.round(next);
+        career=next;
+    }
     /** Projects the Office of the human club.
      * @return office view
      */
-    public OfficeView office() { return OfficeView.of(state,human()); }
+    public OfficeView office() { return OfficeView.of(career,human()); }
     /** Projects the human roster with exact attributes.
      * @return own roster
      */
-    public RosterView roster() { return RosterView.own(state,human()); }
+    public RosterView roster() { return RosterView.own(state(),human()); }
     /** Builds the report of a finished tournament for the human club.
      * @param tournament finished tournament
      * @return report
      */
-    public TournamentReport report(TournamentId tournament) { return TournamentReport.from(state,tournament,human()); }
+    public TournamentReport report(TournamentId tournament) { return TournamentReport.from(state(),tournament,human()); }
     /** Summarizes the season to date.
      * @return season summary
      */
-    public SeasonSummary summary() { return SeasonSummary.of(state); }
+    public SeasonSummary summary() { return SeasonSummary.of(state()); }
 }

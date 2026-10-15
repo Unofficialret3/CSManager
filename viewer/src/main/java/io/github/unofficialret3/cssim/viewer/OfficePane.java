@@ -51,7 +51,7 @@ final class OfficePane extends VBox {
         if(!transfers.isFocused()&&!salaries.isFocused()&&!operations.isFocused()) {
             transfers.setText(ManagerHost.money(view.allocation().transfers()).replace(" €",""));salaries.setText(ManagerHost.money(view.allocation().salaries()).replace(" €",""));operations.setText(ManagerHost.money(view.allocation().operations()).replace(" €",""));
         }
-        warnings.setText(String.join("\n",view.warnings()));
+        warnings.setText(String.join("\n",view.warnings())+"\nLiquidity reserve through week "+view.reserveThroughWeek()+": "+ManagerHost.money(view.reserveCents())+" — the same figure offers and hires are accepted against.");
         upcoming.setText(view.upcoming().isEmpty()?"Nothing due.":view.upcoming().stream().map(e->e.memo()+"  "+ManagerHost.money(e.amount())).reduce((a,b)->a+"\n"+b).orElse(""));
         loans.setText(view.openLoans().isEmpty()?"None.":view.openLoans().stream().map(l->l.id()+": owe "+ManagerHost.money(l.repayment())+" in week "+l.dueWeek()+" (received "+ManagerHost.money(l.payout())+")").reduce((a,b)->a+"\n"+b).orElse(""));
         var d=view.debt();

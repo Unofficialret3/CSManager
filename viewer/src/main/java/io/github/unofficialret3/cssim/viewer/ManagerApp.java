@@ -22,6 +22,8 @@ public final class ManagerApp extends Application implements ManagerHost {
     private SeasonPane season;
     private RosterPane roster;
     private TrainingPane training;
+    private ContractPane contractPane;
+    private TransferPane transferPane;
     private TournamentReportPane report;
     private final Label status=new Label(),error=new Label();
     private final Button next=new Button("Continue");
@@ -74,8 +76,8 @@ public final class ManagerApp extends Application implements ManagerHost {
                 content.setup().mapPool().stream().map(m->m.map().mapId().value()).toList()),content);
         } catch(java.io.IOException failure) {throw new IllegalStateException("Cannot read bundled development rules",failure);}
         stage.setTitle("CS Manager — Season"+(dev?" [DEVELOPER MODE]":""));
-        office=new OfficePane(this);season=new SeasonPane(this);roster=new RosterPane(this);training=new TrainingPane(this);report=new TournamentReportPane(this);
-        var tabs=new TabPane(tab("Office",office),tab("Season",season),tab("Roster",roster),tab("Training",training),tab("Report",report));tabs.setId("manager-tabs");
+        office=new OfficePane(this);season=new SeasonPane(this);roster=new RosterPane(this);training=new TrainingPane(this);report=new TournamentReportPane(this);contractPane=new ContractPane(this);transferPane=new TransferPane(this);
+        var tabs=new TabPane(tab("Office",office),tab("Season",season),tab("Roster",roster),tab("Training",training),tab("Report",report),tab("Contracts",contractPane),tab("Transfers",transferPane));tabs.setId("manager-tabs");
         status.setId("manager-status");error.setId("manager-error");error.setStyle("-fx-text-fill: #f3ae82;");next.setId("manager-next");next.setOnAction(e->run(this::advance));
         var top=new HBox(12,next,status);top.setPadding(new Insets(10));var root=new BorderPane(tabs,top,null,new VBox(error),null);
         root.setStyle("-fx-base: #202b38; -fx-background: #141c26; -fx-control-inner-background: #18222e; -fx-text-fill: #e7edf5; -fx-font-size: 12px;");
@@ -96,17 +98,17 @@ public final class ManagerApp extends Application implements ManagerHost {
     @Override public ManagerController controller() { return controller; }
     /** Re-renders all panes and the continue button. */
     @Override public void changed() {
-        office.refresh();season.refresh();roster.refresh();training.refresh();report.refresh();
-        var s=controller.state();status.setText("Week "+s.week()+"/"+s.rules().weeks()+" — "+s.phase());
+        office.refresh();season.refresh();roster.refresh();training.refresh();report.refresh();contractPane.refresh();transferPane.refresh();
+        var s=controller.state();status.setText("Season "+s.seasonIndex()+" · week "+s.week()+"/"+s.rules().weeks()+" — "+s.phase()+(controller.career().phase()==io.github.unofficialret3.cssim.manager.career.CareerPhase.ROSTER_DECISION?" — ROSTER DECISION: fix the lineup in Contracts/Roster":""));
         next.setText(switch(s.phase()) {
-            case MATCH_PENDING -> controller.humanPlaysNext()?"Prepare next match":"Play other matches";
+            case MATCH_PENDING -> controller.career().phase()==io.github.unofficialret3.cssim.manager.career.CareerPhase.ROSTER_DECISION?"Fix roster (Contracts)":controller.humanPlaysNext()?"Prepare next match":"Play other matches";
             case MATCH_RUNNING -> "Resume match";
             case TOURNAMENT_REPORT -> "Open report";
             case DEBT_DECISION -> "Decide on loan (Office)";
             case GAME_OVER -> "Game over";
-            case SEASON_FINISHED -> "Season finished";
+            case SEASON_FINISHED -> "Start next season";
         });
-        next.setDisable(working||switch(s.phase()) { case DEBT_DECISION,GAME_OVER,SEASON_FINISHED -> true;default -> false; });
+        next.setDisable(working||switch(s.phase()) { case DEBT_DECISION,GAME_OVER -> true;default -> false; });
     }
     /** Runs an action, showing a failure instead of leaving anything half applied.
      * @param action action to run
@@ -121,7 +123,8 @@ public final class ManagerApp extends Application implements ManagerHost {
         var s=controller.state();
         switch(s.phase()) {
             case MATCH_PENDING -> {
-                if(controller.humanPlaysNext())chooseMode();
+                if(controller.career().phase()==io.github.unofficialret3.cssim.manager.career.CareerPhase.ROSTER_DECISION)((TabPane)((BorderPane)stage.getScene().getRoot()).getCenter()).getSelectionModel().select(5);
+                else if(controller.humanPlaysNext())chooseMode();
                 else { working=true;changed();
                     new Thread(()-> {
                         Throwable failure=null;try { controller.playBackground(); } catch(Throwable t) { failure=t; }
@@ -130,6 +133,7 @@ public final class ManagerApp extends Application implements ManagerHost {
             }
             case MATCH_RUNNING -> openMatch(controller.active().orElseThrow(()->new IllegalStateException("The live series was lost")));
             case TOURNAMENT_REPORT -> ((TabPane)((BorderPane)stage.getScene().getRoot()).getCenter()).getSelectionModel().select(4);
+            case SEASON_FINISHED -> controller.startNextSeason();
             default -> { }
         }
     }

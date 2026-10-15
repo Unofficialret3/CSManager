@@ -10,7 +10,7 @@ import java.util.*;
 /** Own roster with exact values and a lineup editor; opponents are shown by name only. */
 final class RosterPane extends VBox {
     private final ManagerHost host;
-    private final ListView<CareerPlayerId> slots=new ListView<>();
+    private final ListView<CareerPlayerId> slots=new ListView<>(),bench=new ListView<>();
     private final TextArea details=new TextArea(),opponent=new TextArea(),development=new TextArea();
     private final ComboBox<ClubId> club=new ComboBox<>();
     private CareerPlayerId igl;
@@ -21,15 +21,19 @@ final class RosterPane extends VBox {
      */
     RosterPane(ManagerHost host) {
         super(10);this.host=host;setPadding(new Insets(12));
-        slots.setId("roster-slots");details.setId("roster-details");opponent.setId("roster-opponent");club.setId("roster-club");
+        slots.setId("roster-slots");bench.setId("roster-bench");bench.setPrefHeight(90);details.setId("roster-details");opponent.setId("roster-opponent");club.setId("roster-club");
         development.setId("roster-development");development.setEditable(false);development.setPrefRowCount(10);
         details.setEditable(false);opponent.setEditable(false);details.setPrefRowCount(12);opponent.setPrefRowCount(6);slots.setPrefHeight(150);
         var up=new Button("Move up");up.setOnAction(e->move(-1));var down=new Button("Move down");down.setOnAction(e->move(1));
         var caller=new Button("Make selected the caller (IGL)");caller.setId("roster-igl");caller.setOnAction(e->{var sel=slots.getSelectionModel().getSelectedItem();if(sel!=null){igl=sel;render();}});
+        var swap=new Button("Swap selected bench player into selected slot");swap.setId("roster-swap");
+        swap.setOnAction(e->{int i=slots.getSelectionModel().getSelectedIndex();var b=bench.getSelectionModel().getSelectedItem();if(i<0||b==null)return;
+            var old=slots.getItems().get(i);if(old.equals(igl))igl=b;slots.getItems().set(i,b);bench.getItems().set(bench.getSelectionModel().getSelectedIndex(),old);render();});
         var apply=new Button("Apply lineup");apply.setId("roster-apply");
-        apply.setOnAction(e->host.run(()->{host.controller().setLineup(List.copyOf(slots.getItems()),igl);host.changed();}));
+        apply.setOnAction(e->host.run(()->{var now=host.controller().state().world().club(host.controller().state().controlledClub().orElseThrow()).activeRoster();
+            if(new HashSet<>(now).equals(new HashSet<>(slots.getItems())))host.controller().setLineup(List.copyOf(slots.getItems()),igl);else host.controller().setActiveRoster(List.copyOf(slots.getItems()),igl);host.changed();}));
         club.setOnAction(e->{if(!loading)showOpponent();});
-        getChildren().addAll(new Label("Own players — slot order and caller are frozen into the next series snapshot"),slots,new HBox(8,up,down,caller,apply),details,new Label("Own development — weekly reasons and season change"),development,new Label("Other clubs (public names only)"),club,opponent);
+        getChildren().addAll(new Label("Own players — slot order and caller are frozen into the next series snapshot"),slots,new HBox(8,up,down,caller,swap,apply),new Label("Bench (registered, not in the lineup) — a new signing starts here"),bench,details,new Label("Own development — weekly reasons and season change"),development,new Label("Other clubs (public names only)"),club,opponent);
         refresh();
     }
     /** Swaps the selected slot with its neighbour in the editable order. */
@@ -68,9 +72,10 @@ final class RosterPane extends VBox {
     /** Re-renders from the controller, keeping unsaved edits out of the way once state changed. */
     void refresh() {
         var s=host.controller().state();if(s.controlledClub().isEmpty())return;
-        var own=host.controller().roster();slots.getItems().setAll(own.players().stream().map(RosterView.Line::id).toList());
+        var own=host.controller().roster();slots.getItems().setAll(own.players().stream().map(RosterView.Line::id).toList());bench.getItems().setAll(own.bench().stream().map(RosterView.Line::id).toList());
         igl=own.players().stream().filter(RosterView.Line::igl).findFirst().orElseThrow().id();
-        slots.setCellFactory(l->new ListCell<>() { @Override protected void updateItem(CareerPlayerId id,boolean empty) { super.updateItem(id,empty);setText(empty||id==null?null:s.world().player(id).name()); } });
+        javafx.util.Callback<ListView<CareerPlayerId>,ListCell<CareerPlayerId>> cells=l->new ListCell<>() { @Override protected void updateItem(CareerPlayerId id,boolean empty) { super.updateItem(id,empty);setText(empty||id==null?null:s.world().player(id).name()+(own.players().stream().anyMatch(x->x.id().equals(id)&&!x.entitled())||own.bench().stream().anyMatch(x->x.id().equals(id)&&!x.entitled())?"  [no valid contract — may not play]":"")); } };
+        slots.setCellFactory(cells);bench.setCellFactory(cells);
         loading=true;club.getItems().setAll(s.world().clubs().stream().map(Club::id).filter(c->!c.equals(s.controlledClub().get())).toList());
         club.setConverter(new javafx.util.StringConverter<>() { @Override public String toString(ClubId c) { return c==null?"":s.world().club(c).name(); } @Override public ClubId fromString(String x) { throw new UnsupportedOperationException(); } });
         if(!club.getItems().isEmpty()&&club.getValue()==null)club.setValue(club.getItems().get(0));loading=false;render();showOpponent();

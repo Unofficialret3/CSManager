@@ -53,7 +53,7 @@ final class TrainingPane extends VBox {
                     if(plan.slotsFor(TrainingAllocation.Category.DISPOSITION)>0)chosen.add(new DispositionTarget(p.player,p.axis.getValue(),Double.parseDouble(p.preference.getText().trim())));
                     if(plan.slotsFor(TrainingAllocation.Category.MAP_KNOWLEDGE)>0)chosen.add(new MapTarget(p.player,p.map.getValue()));
                 }
-                host.controller().setTrainingOrder(new WeeklyTrainingOrder(s.controlledClub().orElseThrow(),s.week(),plan,chosen));reject.setText("");host.changed();
+                host.controller().setTrainingOrder(new WeeklyTrainingOrder(s.controlledClub().orElseThrow(),s.absoluteWeek(),plan,chosen));reject.setText("");host.changed();
             } catch(RuntimeException failure) {reject.setText("Training rejected: "+failure.getMessage());throw failure;}
         }));
         var targetScroll=new ScrollPane(targets);targetScroll.setFitToWidth(true);targetScroll.setPrefViewportHeight(205);
@@ -71,12 +71,12 @@ final class TrainingPane extends VBox {
     }
     /** Re-renders accepted planning and history; frozen targets remain visible. */
     void refresh() {
-        var s=host.controller().state();week.setText("Season 1 · week "+s.week()+(s.trainingFrozen()?" — training frozen":""));loading=true;
-        var order=s.trainingOrders().stream().filter(o->o.absoluteWeek()==s.week()&&s.controlledClub().equals(Optional.of(o.club()))).findFirst();
+        var s=host.controller().state();week.setText("Season "+s.seasonIndex()+" · week "+s.week()+" (career week "+s.absoluteWeek()+")"+(s.trainingFrozen()?" — training frozen":""));loading=true;
+        var order=s.trainingOrders().stream().filter(o->o.absoluteWeek()==s.absoluteWeek()&&s.controlledClub().equals(Optional.of(o.club()))).findFirst();
         var plan=order.map(WeeklyTrainingOrder::allocation).orElseGet(()->s.trainingPlan(s.week()).orElse(TrainingPlan.empty(s.week())));
         for(var c:spinners.keySet())spinners.get(c).getValueFactory().setValue(c==TrainingAllocation.Category.TACTICS?0:plan.slotsFor(c));
         players.clear();targets.getChildren().clear();String[] headings={"Own player","Attribute","Preference axis","Target","Map knowledge"};for(int i=0;i<headings.length;i++)targets.add(new Label(headings[i]),i,0);
-        if(s.controlledClub().isPresent()) {int row=1;for(var id:s.world().club(s.controlledClub().orElseThrow()).activeRoster()) {
+        if(s.controlledClub().isPresent()) {int row=1;for(var id:s.world().club(s.controlledClub().orElseThrow()).registeredRoster().stream().sorted().toList()) {
             var p=new PlayerControls(id,s.mapIds());players.add(p);
             for(var t:order.map(WeeklyTrainingOrder::targets).orElse(List.of()))if(t.player().equals(id))switch(t) {case AttributeTarget a->p.attribute.setValue(a.attribute());case DispositionTarget d->{p.axis.setValue(d.axis());p.preference.setText(Double.toString(d.target()));}case MapTarget m->p.map.setValue(m.mapId());}
             targets.add(new Label(s.world().player(id).name()),0,row);targets.add(p.attribute,1,row);targets.add(p.axis,2,row);targets.add(p.preference,3,row);targets.add(p.map,4,row++);

@@ -106,6 +106,35 @@ public final class AiRosterPlanner {
         var caller=order.contains(c.designatedIgl())&&entitled.contains(c.designatedIgl())?c.designatedIgl():igl;
         return Optional.of(new CareerCommand.SetActiveRoster("ai-lineup-"+club.value()+"-r"+revision,revision,club,order,caller));
     }
+    /** Weekly wages an AI club asks per weekly wage of the player it sells: a placeholder asking price, a review proposal only. */
+    static final int ASKING_WEEKS=4;
+    /** Lets AI selling clubs answer open club transfers: the sale is accepted if the fee reaches {@value #ASKING_WEEKS} weekly wages of the player
+     * and the club can field a valid lineup without them, replacing them in the lineup first if needed. The player accepts the terms that already passed the minimum-wage rule.
+     * The human club is never answered for.
+     * @param career current career in the transfer window
+     * @return career with the consents and lineup changes of the AI clubs
+     * @throws NullPointerException if career is null
+     */
+    public static CareerState answerTransfers(CareerState career) {
+        var human=career.season().controlledClub();var state=career;
+        for(var agreement:career.transfers().agreements()) {
+            var offer=agreement.offer();var seller=offer.seller().orElseThrow();
+            if(human.filter(seller::equals).isPresent()||state.transfers().agreement(offer.id()).isEmpty())continue;
+            var season=state.season();var c=season.world().club(seller);final int entitled=entitledWeek(state);
+            long wage=season.contracts().active().stream().filter(x->x.player().equals(offer.player())&&x.club().equals(seller)).mapToLong(PlayerContract::weeklyCents).max().orElse(Long.MAX_VALUE/ASKING_WEEKS);
+            if(offer.feeCents()<Math.multiplyExact(wage,(long)ASKING_WEEKS))continue;
+            if(c.activeRoster().contains(offer.player())) {
+                var spare=c.registeredRoster().stream().filter(p->!c.activeRoster().contains(p)&&!p.equals(offer.player())&&ContractService.eligible(season.contracts(),seller,p,entitled)).sorted().findFirst();
+                if(spare.isEmpty())continue;
+                var order=new ArrayList<>(c.activeRoster());order.set(order.indexOf(offer.player()),spare.get());
+                var igl=order.contains(c.designatedIgl())?c.designatedIgl():order.getFirst();
+                state=CareerCoordinator.apply(state,new CareerCommand.SetActiveRoster("ai-cover-"+offer.id(),state.revision(),seller,order,igl));
+            }
+            if(!state.transfers().agreement(offer.id()).orElseThrow().sellerAccepted())state=CareerCoordinator.apply(state,new CareerCommand.AcceptSale("ai-sale-"+offer.id(),state.revision(),offer.id()));
+            if(!state.transfers().agreement(offer.id()).orElseThrow().playerAccepted())state=CareerCoordinator.apply(state,new CareerCommand.AcceptPlayerTerms("ai-terms-"+offer.id(),state.revision(),offer.id()));
+        }
+        return state;
+    }
     /** Runs one AI round: all AI clubs submit in club-ID order, all offers are resolved together, then lineups are checked.
      * The human club is skipped. A club that lost a contest keeps its hole and is handled by the next round.
      * @param career current career

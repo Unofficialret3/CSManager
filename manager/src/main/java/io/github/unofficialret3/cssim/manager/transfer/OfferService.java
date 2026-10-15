@@ -48,8 +48,17 @@ public final class OfferService {
      * @throws NullPointerException if an argument is null
      * @throws ArithmeticException on overflow
      */
-    public static long reserve(CareerState career,ClubId club,int throughWeek) {
-        var season=career.season();int now=season.absoluteWeek();long total=0;
+    public static long reserve(CareerState career,ClubId club,int throughWeek) { return reserve(career.season(),club,throughWeek); }
+    /** Same reserve computed straight from a season, for views that hold no market state.
+     * @param season current season
+     * @param club club to inspect
+     * @param throughWeek last absolute week of the horizon
+     * @return committed wages and loan repayments in the range
+     * @throws NullPointerException if an argument is null
+     * @throws ArithmeticException on overflow
+     */
+    public static long reserve(io.github.unofficialret3.cssim.manager.season.SeasonState season,ClubId club,int throughWeek) {
+        int now=season.absoluteWeek();long total=0;
         for(int week=now+1;week<=throughWeek;week++)
             for(var s:ContractService.wages(season.contracts(),week))if(s.club().equals(club))total=Math.addExact(total,s.weeklyCents());
         for(var loan:season.finance().loans())if(loan.club().equals(club)&&!loan.repaid()&&loan.dueWeek()>now&&loan.dueWeek()<=throughWeek)total=Math.addExact(total,loan.repayment());

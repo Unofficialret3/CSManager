@@ -52,7 +52,9 @@ public final class ManagerMatchAdapter {
         controlledClub.ifPresent(world::club);
         var a=fixture.clubA().orElseThrow();var b=fixture.clubB().orElseThrow();
         if(controlledClub.filter(b::equals).isPresent()||controlledClub.filter(a::equals).isEmpty()&&a.compareTo(b)>0){var temp=a;a=b;b=temp;}
-        var clubA=world.club(a);var clubB=world.club(b);var order=new ArrayList<CareerPlayerId>(clubA.activeRoster());order.addAll(clubB.activeRoster());
+        var clubA=world.club(a);var clubB=world.club(b);
+        if(!RosterService.ineligibleActive(world,a).isEmpty()||!RosterService.ineligibleActive(world,b).isEmpty())throw new IllegalArgumentException("Active selection contains an unregistered player");
+        var order=new ArrayList<CareerPlayerId>(clubA.activeRoster());order.addAll(clubB.activeRoster());
         // Local IDs retain template role/objective ownership; career identity stays explicit.
         var local=new ArrayList<>(base.setup().teamA().players());local.addAll(base.setup().teamB().players());
         var mapping=new LinkedHashMap<PlayerId,CareerPlayerId>();for(int i=0;i<10;i++)mapping.put(local.get(i),order.get(i));

@@ -3,6 +3,7 @@ import io.github.unofficialret3.cssim.manager.match.*;
 import io.github.unofficialret3.cssim.manager.tournament.*;
 import io.github.unofficialret3.cssim.manager.finance.*;
 import io.github.unofficialret3.cssim.manager.world.Club;
+import io.github.unofficialret3.cssim.manager.world.RosterService;
 import io.github.unofficialret3.cssim.manager.development.*;
 import io.github.unofficialret3.cssim.manager.training.*;
 import io.github.unofficialret3.cssim.manager.training.TrainingAllocation.Category;
@@ -90,7 +91,7 @@ public final class SeasonCoordinator {
             case SeasonCommand.SetLineup lineup -> {
                 if(state.phase()!=SeasonPhase.MATCH_PENDING&&state.phase()!=SeasonPhase.TOURNAMENT_REPORT||!state.controlledClub().equals(Optional.of(lineup.club())))throw new IllegalArgumentException("Lineup cannot be changed now");
                 var old=state.world().club(lineup.club());
-                yield state.replaceHuman(state.world().withClub(new Club(old.id(),old.name(),lineup.order(),lineup.igl())),state.trainingPlans(),journal);
+                yield state.replaceHuman(state.world().withClub(new Club(old.id(),old.name(),lineup.order(),lineup.igl(),old.registeredRoster())),state.trainingPlans(),journal);
             }
             case SeasonCommand.DevGrant grant -> {
                 if(state.phase()!=SeasonPhase.MATCH_PENDING&&state.phase()!=SeasonPhase.TOURNAMENT_REPORT)throw new IllegalArgumentException("Developer money cannot be granted now");
@@ -158,6 +159,7 @@ public final class SeasonCoordinator {
     private static void validateSnapshot(SeasonState state,PreparedMatch p,DevelopmentState development) {
         String hash=ManagerMatchAdapter.snapshotHash(p.fixtureId(),p.seed(),p.clubA(),p.clubB(),p.playerIds(),p.inputs());
         if(!hash.equals(p.snapshotHash())||p.inputs().setup().format().bestOf()!=state.rules().bestOf())throw new IllegalArgumentException("Invalid snapshot identity/format");
+        if(!RosterService.ineligibleActive(state.world(),p.clubA()).isEmpty()||!RosterService.ineligibleActive(state.world(),p.clubB()).isEmpty())throw new IllegalArgumentException("Active selection contains an unregistered player");
         var order=new ArrayList<>(state.world().club(p.clubA()).activeRoster());order.addAll(state.world().club(p.clubB()).activeRoster());
         if(!order.equals(new ArrayList<>(p.playerIds().values())))throw new IllegalArgumentException("Snapshot roster differs from world");
         for(var map:p.inputs().setup().mapPool())for(int i=0;i<10;i++) {

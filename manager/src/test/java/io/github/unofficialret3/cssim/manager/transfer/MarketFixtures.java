@@ -37,13 +37,13 @@ final class MarketFixtures {
     }
     static CareerState career(Optional<ClubId> human,io.github.unofficialret3.cssim.manager.data.PrototypeRules rules,List<CareerPlayer> market) throws Exception {
         var dev=DevelopmentRulesJson.bundled();var s=SeasonState.initial(42,rules,human,false,dev,MAPS);
-        var players=new ArrayList<>(s.world().players());players.addAll(market);
+        var players=new ArrayList<>(s.world().players().subList(0,40));players.addAll(market);
         var world=new WorldState(s.world().clubs(),players);
         return new CareerState(rebuilt(s,world,s.contracts(),s.finance()),List.of(),List.of());
     }
     /** Rebuilds a season around a replaced world, contracts and finance, regenerating development membership. */
     static SeasonState rebuilt(SeasonState s,WorldState world,io.github.unofficialret3.cssim.manager.contracts.ContractState contracts,io.github.unofficialret3.cssim.manager.finance.FinanceState finance) throws Exception {
-        var dev=s.development().players().size()==world.players().size()?s.development():DevelopmentState.initial(world,s.seed(),s.mapIds(),s.developmentRules());
+        var dev=s.world().players().equals(world.players())?s.development():DevelopmentState.initial(world,s.seed(),s.mapIds(),s.developmentRules());
         return new SeasonState(world,s.seed(),s.rules(),s.controlledClub(),s.week(),s.phase(),s.revision(),s.tournaments(),s.ranking(),s.activeMatch(),s.results(),s.commands(),finance,s.trainingPlans(),dev,s.developmentRules(),s.mapIds(),s.trainingOrders(),s.trainingWorld(),s.trainingCoaches(),s.trainingFrozen(),s.seasonIndex(),contracts);
     }
     static synchronized MatchInputs content() throws Exception {
@@ -55,7 +55,7 @@ final class MarketFixtures {
         if(window!=null)return window;
         var maps=content().setup().mapPool().stream().map(m->m.map().mapId().value()).toList();
         var dev=DevelopmentRulesJson.bundled();var s0=SeasonState.initial(42,PrototypeRulesJson.bundled(),Optional.empty(),false,dev,maps);
-        var players=new ArrayList<>(s0.world().players());for(int n=1;n<=12;n++)players.add(freeAgent(n,60,50));
+        var players=new ArrayList<>(s0.world().players().subList(0,40));for(int n=1;n<=12;n++)players.add(freeAgent(n,60,50));
         var c=new CareerState(rebuilt(s0,new WorldState(s0.world().clubs(),players),s0.contracts(),s0.finance()),List.of(),List.of());
         for(int w=1;w<=4;w++) {
             for(int i=0;i<7;i++)c=playNext(c);

@@ -21,7 +21,7 @@ class DevelopmentServiceTest {
         var next=DevelopmentService.closeWeek(world,state,orders,results,1,42,rules,List.of());
         var id=world.clubs().getFirst().activeRoster().getFirst();
         assertEquals(26,next.development().player(id).load()); assertEquals(53,next.development().player(id).morale());
-        assertEquals(40,next.report().players().size()); assertEquals(1,next.development().reports().size());
+        assertEquals(52,next.report().players().size()); assertEquals(1,next.development().reports().size());
         assertEquals(next.report(),next.development().reports().getFirst());
         assertEquals(state.player(id),next.report().players().stream().filter(p->p.player().equals(id)).findFirst().orElseThrow().developmentBefore());
         assertEquals(state.player(id).mapKnowledge().subList(1,7),next.development().player(id).mapKnowledge().subList(1,7));
@@ -98,8 +98,8 @@ class DevelopmentServiceTest {
             assertEquals(row.before().disposition().aggression(),row.after().disposition().aggression());
             assertEquals(row.before().disposition().utilityFocus(),row.after().disposition().utilityFocus());
             for(int i:new int[]{0,1,3,4,5,6}) assertEquals(50,row.developmentAfter().mapKnowledge().get(i));
-            assertTrue(row.developmentAfter().mapKnowledge().get(2)>50);
-            assertEquals(row.before().disposition().independence()==row.after().disposition().independence(),row.dispositionZeroProgress());
+            if(w.ownerOf(row.player()).isPresent())assertTrue(row.developmentAfter().mapKnowledge().get(2)>50);else assertEquals(50,row.developmentAfter().mapKnowledge().get(2),"free agents have no training roster");
+            if(w.ownerOf(row.player()).isPresent())assertEquals(row.before().disposition().independence()==row.after().disposition().independence(),row.dispositionZeroProgress());
         }
         assertTrue(next.report().players().stream().anyMatch(DevelopmentReport.PlayerReport::dispositionZeroProgress));
     }

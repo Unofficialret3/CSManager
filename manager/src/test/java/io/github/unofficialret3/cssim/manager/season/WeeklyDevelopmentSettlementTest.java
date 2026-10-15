@@ -48,7 +48,7 @@ class WeeklyDevelopmentSettlementTest {
             assertEquals(week==4?SeasonPhase.SEASON_FINISHED:SeasonPhase.TOURNAMENT_REPORT,state.phase());
             assertEquals(week,state.development().reports().size());assertEquals(running.revision()+1,state.revision());
             var report=state.development().reports().getLast();
-            assertEquals(week,report.absoluteWeek());assertEquals(40,report.players().size());assertEquals(8,report.orders().size());
+            assertEquals(week,report.absoluteWeek());assertEquals(52,report.players().size());assertEquals(8,report.orders().size());
             assertTrue(report.orders().stream().allMatch(o->o.absoluteWeek()==report.absoluteWeek()));
             assertEquals(70,report.players().stream().mapToInt(DevelopmentReport.PlayerReport::seriesPlayed).sum(),"seven genuine series give ten career participations each, bounded to this tournament");
             assertEquals(35,report.players().stream().mapToInt(DevelopmentReport.PlayerReport::wins).sum());
@@ -118,7 +118,7 @@ class WeeklyDevelopmentSettlementTest {
         var development=(Map<?,?>)json.get("development");
         assertEquals(report.state().development().rulesHash(),development.get("rulesHash"));
         assertEquals(report.state().mapIds(),development.get("mapIds"));assertEquals("42",development.get("worldSeed"));assertNotNull(development.get("rules"));
-        assertEquals(40,((List<?>)development.get("players")).size());
+        assertEquals(52,((List<?>)development.get("players")).size());
         var weeks=(List<?>)development.get("reports");assertEquals(4,weeks.size());
         boolean sawZero=false;
         for(int i=0;i<4;i++) {
@@ -127,8 +127,8 @@ class WeeklyDevelopmentSettlementTest {
             assertEquals(expected.rulesHash(),week.get("rulesHash"));assertEquals(1,((Number)week.get("ruleVersion")).intValue());assertEquals("42",week.get("worldSeed"));
             var orders=(List<?>)week.get("orders");assertEquals(8,orders.size());assertEquals(List.of(),week.get("coaches"));
             var firstOrder=(Map<?,?>)orders.getFirst();assertNotNull(firstOrder.get("allocation"));assertEquals(10,((List<?>)firstOrder.get("targets")).size());
-            var players=(List<?>)week.get("players");assertEquals(40,players.size());
-            for(int p=0;p<40;p++) {
+            var players=(List<?>)week.get("players");assertEquals(52,players.size());
+            for(int p=0;p<52;p++) {
                 var row=(Map<?,?>)players.get(p);var original=expected.players().get(p);
                 assertEquals(original.player().value(),row.get("player"));assertNotNull(row.get("order"));
                 assertEquals(original.seriesPlayed(),((Number)row.get("seriesPlayed")).intValue());assertEquals(original.wins(),((Number)row.get("wins")).intValue());assertEquals(original.losses(),((Number)row.get("losses")).intValue());

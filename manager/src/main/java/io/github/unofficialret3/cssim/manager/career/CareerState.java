@@ -82,9 +82,20 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
      * @return career with the new market
      */
     public CareerState withTransfers(TransferState replacement) { return new CareerState(season,archive,commands,replacement); }
-    /** Looks up a retired career; reserved for the lifecycle that archives departures.
+    /** Looks up a career that has left the game.
      * @param player career identity
-     * @return empty until a player has left the market
+     * @return the departure reason, empty for a career still in the game
+     * @throws NullPointerException if player is null
      */
-    public Optional<String> archivedPlayer(CareerPlayerId player) { return Optional.empty(); }
+    public Optional<String> archivedPlayer(CareerPlayerId player) { return season.retirements().stream().filter(r->r.player().equals(Objects.requireNonNull(player))).map(Retirement::reason).findFirst(); }
+    /** Reports the first week of a career's current contractless stretch.
+     * @param player career without club and contract
+     * @return the end of the latest contract, or the week the career first existed
+     * @throws IllegalArgumentException if the career is under contract or unknown
+     */
+    public int freeSinceWeek(CareerPlayerId player) {
+        season.world().player(player);
+        if(season.world().ownerOf(player).isPresent()||season.contracts().active().stream().anyMatch(c->c.player().equals(player)))throw new IllegalArgumentException("Player is under contract");
+        return WindowService.freeSince(season.contracts(),season.development(),player);
+    }
 }

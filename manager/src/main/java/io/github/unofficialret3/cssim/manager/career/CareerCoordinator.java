@@ -24,7 +24,9 @@ public final class CareerCoordinator {
                 // Open offers are decided before the next week opens, in the same revision as the week change.
                 var base=apply.command() instanceof SeasonCommand.NextWeek&&state.season().phase()==SeasonPhase.TOURNAMENT_REPORT&&apply.command().revision()==state.revision()&&!state.transfers().open().isEmpty()?OfferService.resolve(state,state.season().absoluteWeek()):state;
                 var season=SeasonCoordinator.apply(base.season(),apply.command());
-                yield season==state.season()?state:base.withSeason(season);
+                var next=base.withSeason(season);
+                // Reaching the end of the season opens the window in the same revision.
+                yield season==state.season()?state:state.season().phase()!=SeasonPhase.SEASON_FINISHED&&season.phase()==SeasonPhase.SEASON_FINISHED?WindowService.openWindow(next,season.absoluteWeek()):next;
             }
             case CareerCommand.SubmitOffer submit -> {
                 requireMarket(state,submit.revision());var offer=submit.offer();int now=state.season().absoluteWeek();

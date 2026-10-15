@@ -74,8 +74,28 @@ public final class DevelopmentService {
     public static DevelopmentUpdate closeWeek(WorldState world,WorldState trainingWorld,DevelopmentState development,
             List<WeeklyTrainingOrder> orders,List<CompletedSeries> results,int absoluteWeek,long worldSeed,
             DevelopmentRules rules,List<CoachAssignment> coaches) {
+        return closeWeek(world,trainingWorld,development,orders,results,absoluteWeek,worldSeed,rules,coaches,Set.of());
+    }
+    /** Closes a week like the base overload but leaves careers that have left the game frozen at their final values.
+     * @param world current world
+     * @param trainingWorld world frozen at the first match of the week
+     * @param development current development state
+     * @param orders every club's frozen order of the week
+     * @param results official series of the week
+     * @param absoluteWeek positive career week to close
+     * @param worldSeed career seed
+     * @param rules development coefficients
+     * @param coaches frozen coach assignments
+     * @param ceased retired careers: unchanged, absent from the report
+     * @return atomically replaced world, development state and report
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if provenance or association checks fail
+     */
+    public static DevelopmentUpdate closeWeek(WorldState world,WorldState trainingWorld,DevelopmentState development,
+            List<WeeklyTrainingOrder> orders,List<CompletedSeries> results,int absoluteWeek,long worldSeed,
+            DevelopmentRules rules,List<CoachAssignment> coaches,Set<CareerPlayerId> ceased) {
         Objects.requireNonNull(world); Objects.requireNonNull(trainingWorld); Objects.requireNonNull(development);
-        Objects.requireNonNull(rules); orders=List.copyOf(orders);results=List.copyOf(results);coaches=List.copyOf(coaches);
+        Objects.requireNonNull(rules);Objects.requireNonNull(ceased); orders=List.copyOf(orders);results=List.copyOf(results);coaches=List.copyOf(coaches);
         if(absoluteWeek<1||worldSeed!=development.worldSeed()||rules.schemaVersion()!=development.schemaVersion()
                 ||!rules.contentHash().equals(development.rulesHash())) throw new IllegalArgumentException("Development provenance disagrees");
         development.withPlayers(world,development.players()); // Validate exact current membership before any calculation.
@@ -118,6 +138,7 @@ public final class DevelopmentService {
         var rows=new ArrayList<DevelopmentReport.PlayerReport>();
         for(var player:world.players().stream().sorted(Comparator.comparing(p->p.id().value())).toList()) {
             var before=development.player(player.id());var frozenClub=frozenOwners.get(player.id());
+            if(ceased.contains(player.id())) { players.add(player);replacements.add(before);continue; }
             var order=frozenClub==null?new WeeklyTrainingOrder(ownership.getOrDefault(player.id(),UNATTACHED),absoluteWeek,
                     TrainingPlan.empty((absoluteWeek-1)%4+1),List.of()):orderByClub.get(frozenClub);
             var coach=frozenClub==null?null:coachByClub.get(frozenClub);

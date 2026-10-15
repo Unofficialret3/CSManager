@@ -10,7 +10,7 @@ class DevelopmentStateTest {
         var world=WorldGenerator.generate(42,PrototypeRulesJson.bundled());
         var rules=DevelopmentRulesJson.bundled();
         var state=DevelopmentState.initial(world,42,MAPS,rules);
-        assertEquals(40,state.players().size());assertEquals(state,DevelopmentState.initial(world,42,MAPS,rules));
+        assertEquals(52,state.players().size());assertEquals(state,DevelopmentState.initial(world,42,MAPS,rules));
         assertNotEquals(state.players(),DevelopmentState.initial(world,43,MAPS,rules).players());
         for(var player:world.players()) {
             var d=state.player(player.id());

@@ -87,7 +87,7 @@ class DevelopmentLongRunTest {
         Path directory=output.resolve("season");report.write(directory);
         assertEquals(List.of("season-1-week-1-qf-1","season-1-week-4-final"),SeasonRunner.verifyBoundaryReplays(report,directory));
         assertEquals(List.of(1,2,3,4),report.state().development().completedWeeks());
-        assertEquals(40,report.state().world().players().size());
+        assertEquals(52,report.state().world().players().size());
         var first=directory.resolve("series/season-1-week-1-qf-1/replay.json");Files.writeString(first,"{}");
         assertThrows(IllegalArgumentException.class,()->SeasonRunner.verifyBoundaryReplays(report,directory));
     }

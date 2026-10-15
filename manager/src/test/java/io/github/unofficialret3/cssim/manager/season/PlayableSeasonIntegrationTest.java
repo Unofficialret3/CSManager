@@ -41,8 +41,8 @@ class PlayableSeasonIntegrationTest {
         assertEquals(cashBefore,s.finance().ledger(human).cash());assertEquals(entriesBefore,s.finance().ledger(human).entries().size());
         s=playMonth(s,content);
         assertEquals(SeasonPhase.SEASON_FINISHED,s.phase());assertEquals(28,s.results().size());assertEquals(28,s.ranking().history().size());assertEquals(4,s.tournaments().stream().filter(t->t.champion().isPresent()).count());
-        assertEquals(List.of(1,2,3,4),s.development().completedWeeks());assertEquals(160,s.development().reports().stream().mapToInt(r->r.players().size()).sum());
-        assertEquals(160,count(s,Kind.WAGE),"4 weeks x 8 clubs x 5 players");assertEquals(-16_000_000,sum(s,Kind.WAGE));
+        assertEquals(List.of(1,2,3,4),s.development().completedWeeks());assertEquals(208,s.development().reports().stream().mapToInt(r->r.players().size()).sum());
+        assertEquals(208,count(s,Kind.WAGE),"4 weeks x 8 clubs x 5 players");assertEquals(-16_000_000,sum(s,Kind.WAGE));
         assertEquals(8_000_000,sum(s,Kind.PRIZE),"3 x 16.000,00 + 32.000,00");assertEquals(0,count(s,Kind.LOAN_PAYOUT));
         long total=0;
         for(var l:s.finance().ledgers()) {

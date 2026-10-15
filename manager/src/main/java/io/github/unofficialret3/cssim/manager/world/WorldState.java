@@ -36,6 +36,15 @@ public record WorldState(List<Club> clubs,List<CareerPlayer> players) {
         club(replacement.id());
         return new WorldState(clubs.stream().map(c->c.id().equals(replacement.id())?replacement:c).toList(),players);
     }
+    /** Adds new careers to the central register without touching any club.
+     * @param added new players with identities not yet known
+     * @return validated new world
+     * @throws NullPointerException if added is null
+     * @throws IllegalArgumentException if an identity already exists
+     */
+    public WorldState withAdditionalPlayers(List<CareerPlayer> added) {
+        var all=new ArrayList<>(players);all.addAll(added);return new WorldState(clubs,all);
+    }
     /** Finds the club a player is registered with.
      * @param player career identity
      * @return owning club, empty for a free agent or unknown identity

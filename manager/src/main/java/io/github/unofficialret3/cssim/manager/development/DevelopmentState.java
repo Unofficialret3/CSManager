@@ -63,16 +63,31 @@ public record DevelopmentState(int schemaVersion,String rulesHash,long worldSeed
      */
     public static DevelopmentState initial(WorldState world,long worldSeed,List<String> mapIds,DevelopmentRules rules) {
         Objects.requireNonNull(world);Objects.requireNonNull(rules);var result=new ArrayList<PlayerDevelopment>();
-        for(var player:world.players()) {
-            var a=player.attributes();double[] values={a.aim(),a.rifling(),a.awping(),a.reaction(),a.gameSense(),a.consistency(),a.communication(),a.discipline(),a.leadership(),a.composure()};
-            var targets=new ArrayList<Double>();
-            for(int i=0;i<values.length;i++) {
-                double u=new Random(SeedDerivation.derive(worldSeed,"development-target-v1",player.id().value()+"/"+DevelopmentRules.ATTRIBUTE_KEYS.get(i))).nextDouble();
-                targets.add(StrictMath.min(rules.valueMaximum(),values[i]+rules.targetBase()+rules.targetSpread()*u));
-            }
-            result.add(new PlayerDevelopment(player.id(),player.age(),1,targets,Collections.nCopies(rules.mapCount(),rules.initialMapKnowledge()),rules.initialLoad(),rules.initialMorale()));
-        }
+        for(var player:world.players())result.add(reference(player,1,worldSeed,rules));
         return new DevelopmentState(rules.schemaVersion(),rules.contentHash(),worldSeed,mapIds,result);
+    }
+    /** Appends exactly one development entry per new career, keeping every existing entry and report.
+     * @param added new careers, none of which may already have an entry
+     * @param startWeek absolute week from which their age counts
+     * @param rules coefficients of this state
+     * @return state with the new entries
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if an identity already has an entry or the rules differ
+     */
+    public DevelopmentState withProspects(List<CareerPlayer> added,int startWeek,DevelopmentRules rules) {
+        Objects.requireNonNull(rules);if(!rules.contentHash().equals(rulesHash))throw new IllegalArgumentException("Rules differ from this state");
+        var list=new ArrayList<>(players);for(var p:added)list.add(reference(p,startWeek,worldSeed,rules));
+        return new DevelopmentState(schemaVersion,rulesHash,worldSeed,mapIds,list,reports);
+    }
+    /** Builds the initial development reference of one career. */
+    private static PlayerDevelopment reference(CareerPlayer player,int startWeek,long worldSeed,DevelopmentRules rules) {
+        var a=player.attributes();double[] values={a.aim(),a.rifling(),a.awping(),a.reaction(),a.gameSense(),a.consistency(),a.communication(),a.discipline(),a.leadership(),a.composure()};
+        var targets=new ArrayList<Double>();
+        for(int i=0;i<values.length;i++) {
+            double u=new Random(SeedDerivation.derive(worldSeed,"development-target-v1",player.id().value()+"/"+DevelopmentRules.ATTRIBUTE_KEYS.get(i))).nextDouble();
+            targets.add(StrictMath.min(rules.valueMaximum(),values[i]+rules.targetBase()+rules.targetSpread()*u));
+        }
+        return new PlayerDevelopment(player.id(),player.age(),startWeek,targets,Collections.nCopies(rules.mapCount(),rules.initialMapKnowledge()),rules.initialLoad(),rules.initialMorale());
     }
     /** Resolves a player's development reference by career identity.
      * @param id stable player identity

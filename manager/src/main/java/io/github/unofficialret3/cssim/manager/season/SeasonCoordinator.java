@@ -4,6 +4,7 @@ import io.github.unofficialret3.cssim.manager.tournament.*;
 import io.github.unofficialret3.cssim.manager.finance.*;
 import io.github.unofficialret3.cssim.manager.world.Club;
 import io.github.unofficialret3.cssim.manager.world.RosterService;
+import io.github.unofficialret3.cssim.manager.world.Retirement;
 import io.github.unofficialret3.cssim.manager.contracts.*;
 import io.github.unofficialret3.cssim.manager.development.*;
 import io.github.unofficialret3.cssim.manager.training.*;
@@ -115,7 +116,7 @@ public final class SeasonCoordinator {
         var opened=openWeek(state,absolute);
         return new SeasonState(opened.world(),state.seed(),state.rules(),state.controlledClub(),1,SeasonState.phaseAfterOpen(opened.finance()),Math.incrementExact(state.revision()),
                 List.of(TournamentPlanner.regular(index,1,state.world(),state.seed())),state.ranking(),Optional.empty(),List.of(),List.of(),opened.finance(),List.of(),state.development(),state.developmentRules(),state.mapIds(),
-                state.trainingOrders(),Optional.empty(),List.of(),false,index,opened.contracts());
+                state.trainingOrders(),Optional.empty(),List.of(),false,index,opened.contracts(),state.retirements());
     }
     /** Money, contracts and registration after the opening of one week. */
     private record Opened(io.github.unofficialret3.cssim.manager.world.WorldState world,ContractState contracts,FinanceState finance) { }
@@ -146,7 +147,7 @@ public final class SeasonCoordinator {
     public static SeasonState reconcileMapPool(SeasonState state,List<String> maps) {
         Objects.requireNonNull(state);maps=List.copyOf(maps);
         var development=reconcilePool(state,maps);if(development==state.development())return state;
-        return new SeasonState(state.world(),state.seed(),state.rules(),state.controlledClub(),state.week(),state.phase(),state.revision(),state.tournaments(),state.ranking(),state.activeMatch(),state.results(),state.commands(),state.finance(),state.trainingPlans(),development,state.developmentRules(),maps,state.trainingOrders(),state.trainingWorld(),state.trainingCoaches(),state.trainingFrozen(),state.seasonIndex(),state.contracts());
+        return new SeasonState(state.world(),state.seed(),state.rules(),state.controlledClub(),state.week(),state.phase(),state.revision(),state.tournaments(),state.ranking(),state.activeMatch(),state.results(),state.commands(),state.finance(),state.trainingPlans(),development,state.developmentRules(),maps,state.trainingOrders(),state.trainingWorld(),state.trainingCoaches(),state.trainingFrozen(),state.seasonIndex(),state.contracts(),state.retirements());
     }
     /** Restricts alias migration to unestablished legacy initialization, never arbitrary unknown maps. */
     private static DevelopmentState reconcilePool(SeasonState state,List<String> maps) {
@@ -221,7 +222,7 @@ public final class SeasonCoordinator {
         var weeklyResults=results.stream().filter(r->fixtures.contains(r.fixtureId())).toList();
         var weeklyOrders=state.trainingOrders().stream().filter(o->o.absoluteWeek()==state.absoluteWeek()).toList();
         var development=DevelopmentService.closeWeek(state.world(),state.trainingWorld().orElseThrow(),state.development(),weeklyOrders,weeklyResults,
-                state.absoluteWeek(),state.seed(),state.developmentRules(),state.trainingCoaches());
+                state.absoluteWeek(),state.seed(),state.developmentRules(),state.trainingCoaches(),state.retirements().stream().map(Retirement::player).collect(java.util.stream.Collectors.toSet()));
         return state.settle(phase,tournaments,ranking,results,journal,finance,development);
     }
 }

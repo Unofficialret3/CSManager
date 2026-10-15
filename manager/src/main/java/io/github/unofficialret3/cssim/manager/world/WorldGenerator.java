@@ -6,9 +6,11 @@ import io.github.unofficialret3.cssim.engine.tactics.TacticArchetype;
 import java.util.*;
 /** Reproducible prototype generation, separate from all match RNGs. */
 public final class WorldGenerator {
+    /** Size of the initial free-agent pool; equals the frozen market rule card value. */
+    public static final int INITIAL_FREE_AGENTS=12;
     /** Stateless generator. */
     private WorldGenerator() { }
-    /** Creates eight clubs with forty varied players, reading randomness in fixed slot order.
+    /** Creates eight clubs with forty varied players, reading randomness in fixed slot order, and appends the initial free agents from their own seed domain.
      * @param seed world seed
      * @param rules validated generation rules
      * @return immutable validated world
@@ -31,6 +33,7 @@ public final class WorldGenerator {
             }
             clubs.add(new Club(new ClubId(String.format(Locale.ROOT,"club-%02d",c)),"Club "+c,ids,ids.getFirst()));
         }
+        players.addAll(ProspectGenerator.freeAgents(seed,INITIAL_FREE_AGENTS));
         return new WorldState(clubs,players);
     }
 }

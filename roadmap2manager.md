@@ -25,6 +25,13 @@ Die normale Finanzkarte trägt die Verlängerungskosten **nicht** (Insolvenz in 
 Woche 4); Preisbalance, AI-Verkaufspreis (Platzhalter), Lohnformel, Coachbalance und
 Spielgefühl sind offen. Gate 6 und menschliche Abnahme bleiben unabhängig offen.
 
+**Ausführungsstand Schritt 5A (2026-10-16):** Die Savegame-Datenbank (SQLite im Modul
+`persistence`) ist technisch umgesetzt: speichern/laden/weiterspielen mit byte-identischem
+Ergebnis, Verifikation und Abfragen; Evidenz in [STEP-5A-ACCEPTANCE](docs/manager/STEP-5A-ACCEPTANCE.md).
+Teile B (Wirtschaft) und C (große Welt) des
+[Schritt-5-Plans](docs/superpowers/plans/2026-10-16-manager-step-5-persistence-economy-world.md)
+sind nicht begonnen und warten auf Ownerfreigabe der Zahlen.
+
 ## 1. Spielidee und Leitplanken
 
 Du leitest einen fiktiven CS-Club durch mehrere sechsmonatige Saisons. Die zentrale Schleife ist: Gelder auf Bereiche verteilen → Kader und Entwicklung planen → Turniere auswählen → Matches steuern, ansehen oder simulieren → Einnahmen, Ranking und Entwicklung auswerten → nächste Woche. Jede Saison endet mit einem Major; danach folgen Transferphase und neue Saison. Clubleitung und wirtschaftliche Entscheidungen stehen im Vordergrund, Training und Taktiken bleiben bedeutsam.

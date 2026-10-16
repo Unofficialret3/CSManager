@@ -119,6 +119,17 @@ bundled money card the career ends early and says why; the clearly named funded 
 invariants and says nothing about economic stability. Evidence:
 [Step 4 acceptance](../docs/manager/STEP-4-ACCEPTANCE.md).
 
+Step 5A adds the `persistence` module (SQLite savegames). The manager window offers saved
+careers at start and autosaves every accepted revision at a stable boundary; headless:
+
+```sh
+./gradlew :persistence:run --args="--db careers.db --seed 42 --seasons 2 --out <fresh-directory>"
+./gradlew :persistence:run --args="--db careers.db --list"
+./gradlew :persistence:run --args="--db careers.db --resume <id> --seasons 3"
+```
+
+Evidence: [Step 5A acceptance](../docs/manager/STEP-5A-ACCEPTANCE.md).
+
 Step 3 technical evidence and remaining acceptance are recorded in
 [Step 3 acceptance](../docs/manager/STEP-3-ACCEPTANCE.md). The separate development-only
 harness uses actual pure calculators, with hypothetical practice inputs 0/1/3 and a

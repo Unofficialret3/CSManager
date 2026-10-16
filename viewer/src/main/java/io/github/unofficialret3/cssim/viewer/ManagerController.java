@@ -309,7 +309,7 @@ public final class ManagerController {
         if(career.phase()!=CareerPhase.TRANSFER_WINDOW)throw new IllegalArgumentException("Next season can only start from the transfer window");
         var next=AiRosterPlanner.round(career);
         next=CareerCoordinator.apply(next,new CareerCommand.StartNextSeason(cid("season"),next.revision()));
-        for(int i=0;i<3;i++)next=AiRosterPlanner.round(next);
+        next=AiRosterPlanner.settle(next);
         commit(next);
     }
     /** Projects the Office of the human club.

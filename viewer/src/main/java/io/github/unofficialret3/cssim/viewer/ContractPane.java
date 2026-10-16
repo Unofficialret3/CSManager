@@ -43,6 +43,6 @@ final class ContractPane extends VBox {
         contracts.setText(sb.length()==0?"No contracts.":sb.toString());
         var all=new java.util.ArrayList<>(v.rosterIssues());all.addAll(v.warnings());warnings.setText(all.isEmpty()?"Nothing to do.":String.join("\n",all));
         reserve.setText("Liquidity reserve through week "+v.reserveThroughWeek()+": "+ManagerHost.money(v.reserveCents())+" (the same figure every offer is accepted against; income is never counted)");
-        coach.setText(v.coach().map(x->"Coach "+x.coachId()+": "+ManagerHost.money(x.weeklyCents())+"/week, weeks "+x.startWeek()+"–"+(x.endWeek()-1)).orElse("No coach — development has no coaching bonus."));
+        coach.setText(v.sponsor().map(x->"Sponsor: "+ManagerHost.money(x.weeklyCents())+"/week, weeks "+x.startWeek()+"–"+(x.endWeek()-1)+" (income does not count in the reserve). ").orElse("No sponsor. ")+v.coach().map(x->"Coach "+x.coachId()+": "+ManagerHost.money(x.weeklyCents())+"/week, weeks "+x.startWeek()+"–"+(x.endWeek()-1)).orElse("No coach — development has no coaching bonus."));
     }
 }

@@ -55,33 +55,80 @@ public final class ManagerMatchAdapter {
         var clubA=world.club(a);var clubB=world.club(b);
         if(!RosterService.ineligibleActive(world,a).isEmpty()||!RosterService.ineligibleActive(world,b).isEmpty())throw new IllegalArgumentException("Active selection contains an unregistered player");
         var order=new ArrayList<CareerPlayerId>(clubA.activeRoster());order.addAll(clubB.activeRoster());
-        // Local IDs retain template role/objective ownership; career identity stays explicit.
+        var players=new ArrayList<Slot>();for(var id:order) { var p=world.player(id);players.add(new Slot(id,p.attributes(),p.disposition())); }
+        if(development.isPresent())for(var template:base.setup().mapPool())if(development.get().mapIds().indexOf(template.map().mapId().value())<0)throw new IllegalArgumentException("Unknown development map");
+        KnowledgeSource knowledge=development.<KnowledgeSource>map(d->(mapId,slot)->d.player(order.get(slot)).mapKnowledge().get(d.mapIds().indexOf(mapId))).orElse(null);
+        return assemble(fixture.id(),fixture.seed(),a,b,players,clubA.designatedIgl(),clubB.designatedIgl(),world.player(clubA.designatedIgl()).iglProfile(),world.player(clubB.designatedIgl()).iglProfile(),knowledge,base,revision);
+    }
+    /** The career-dependent inputs of one series slot at freezing.
+     * @param id career identity
+     * @param attributes match attributes
+     * @param disposition match disposition
+     */
+    public record Slot(CareerPlayerId id,Attributes attributes,Disposition disposition) { }
+    /** Per-map, per-slot career knowledge value; slot 0-4 is club A, 5-9 club B. */
+    @FunctionalInterface public interface KnowledgeSource {
+        /** Reads one value.
+         * @param mapId content map identity
+         * @param slot zero-based slot in roster order
+         * @return knowledge in [0,100]
+         */
+        double value(String mapId,int slot);
+    }
+    /** Rebuilds a stored career snapshot from its recorded career inputs and verifies its identity hash.
+     * The recorded players, callers and knowledge must reproduce exactly the setup that was frozen; any difference fails.
+     * @param fixtureId official fixture
+     * @param seed fixture seed
+     * @param clubA career club of engine team A
+     * @param clubB career club of engine team B
+     * @param players the ten slots as they were at freezing, club A's active roster first, in slot order
+     * @param iglA designated caller of club A
+     * @param iglB designated caller of club B
+     * @param profileA caller style of club A at freezing
+     * @param profileB caller style of club B at freezing
+     * @param knowledge recorded map knowledge, or null for a neutral legacy snapshot
+     * @param base loaded content whose map pool provides the round templates
+     * @param revision revision at freezing
+     * @param expectedHash recorded snapshot hash
+     * @return the original snapshot
+     * @throws NullPointerException if a required argument is null
+     * @throws IllegalArgumentException if the rebuilt snapshot does not hash to the recorded value or inputs are inconsistent
+     */
+    public static PreparedMatch restore(FixtureId fixtureId,long seed,ClubId clubA,ClubId clubB,List<Slot> players,CareerPlayerId iglA,CareerPlayerId iglB,io.github.unofficialret3.cssim.engine.igl.IglProfile profileA,io.github.unofficialret3.cssim.engine.igl.IglProfile profileB,KnowledgeSource knowledge,MatchInputs base,long revision,String expectedHash) {
+        Objects.requireNonNull(expectedHash);players=List.copyOf(players);
+        if(players.size()!=10)throw new IllegalArgumentException("A series needs ten players");
+        var prepared=assemble(fixtureId,seed,clubA,clubB,players,iglA,iglB,profileA,profileB,knowledge,base,revision);
+        if(!prepared.snapshotHash().equals(expectedHash))throw new IllegalArgumentException("Restored snapshot differs from the recorded identity");
+        return prepared;
+    }
+    /** Builds the frozen snapshot from explicit career inputs; shared by fresh preparation and verified restoration. */
+    private static PreparedMatch assemble(FixtureId fixtureId,long seed,ClubId a,ClubId b,List<Slot> careers,CareerPlayerId iglA,CareerPlayerId iglB,io.github.unofficialret3.cssim.engine.igl.IglProfile profileA,io.github.unofficialret3.cssim.engine.igl.IglProfile profileB,KnowledgeSource knowledge,MatchInputs base,long revision) {
+        var order=careers.stream().map(Slot::id).toList();
         var local=new ArrayList<>(base.setup().teamA().players());local.addAll(base.setup().teamB().players());
         var mapping=new LinkedHashMap<PlayerId,CareerPlayerId>();for(int i=0;i<10;i++)mapping.put(local.get(i),order.get(i));
+        if(careers.subList(0,5).stream().noneMatch(p->p.id().equals(iglA))||careers.subList(5,10).stream().noneMatch(p->p.id().equals(iglB)))throw new IllegalArgumentException("A caller is not in the series");
         var maps=new ArrayList<RoundSetup>();
         for(var template:base.setup().mapPool()) {
-            var players=new ArrayList<RoundSetup.PlayerSetup>();var knowledge=new ArrayList<MapKnowledge.Entry>();
-            int mapIndex=development.map(d->d.mapIds().indexOf(template.map().mapId().value())).orElse(-1);
-            if(development.isPresent()&&mapIndex<0)throw new IllegalArgumentException("Unknown development map");
+            var players=new ArrayList<RoundSetup.PlayerSetup>();var entries=new ArrayList<MapKnowledge.Entry>();
             for(int i=0;i<10;i++) {
                 var old=template.players().get(i);var careerId=mapping.get(old.id());
                 if(careerId==null)throw new IllegalArgumentException("Unmapped template player: "+old.id());
-                var player=world.player(careerId);var club=i<5?clubA:clubB;
-                players.add(new RoundSetup.PlayerSetup(old.id(),old.side(),old.spawn(),player.attributes(),player.disposition(),player.id().equals(club.designatedIgl())));
-                development.ifPresent(d->knowledge.add(new MapKnowledge.Entry(old.id(),d.player(careerId).mapKnowledge().get(mapIndex))));
+                var player=careers.get(i);var caller=i<5?iglA:iglB;
+                players.add(new RoundSetup.PlayerSetup(old.id(),old.side(),old.spawn(),player.attributes(),player.disposition(),player.id().equals(caller)));
+                if(knowledge!=null)entries.add(new MapKnowledge.Entry(old.id(),knowledge.value(template.map().mapId().value(),i)));
             }
             var sideA=players.getFirst().side();var sideB=players.get(5).side();
             var profiles=new LinkedHashMap<Side,io.github.unofficialret3.cssim.engine.igl.IglProfile>();
-            profiles.put(sideA,world.player(clubA.designatedIgl()).iglProfile());profiles.put(sideB,world.player(clubB.designatedIgl()).iglProfile());
+            profiles.put(sideA,profileA);profiles.put(sideB,profileB);
             var tactics=new RoundTactics(template.tactics().plans(),profiles,Optional.empty(),template.tactics().roles());
             var round=new RoundSetup(template.map(),template.weapon(),players,template.roleAssignments(),template.aiWeights(),template.gameplanZoneObjectives(),tactics);
-            if(development.isPresent())round=round.withMapKnowledge(new MapKnowledge(template.map().mapId(),knowledge));
+            if(knowledge!=null)round=round.withMapKnowledge(new MapKnowledge(template.map().mapId(),entries));
             maps.add(round);
         }
         var setup=new FullMatchSetup(new TeamRoster(new TeamId("manager_a"),local.subList(0,5)),new TeamRoster(new TeamId("manager_b"),local.subList(5,10)),maps,base.setup().format());
         var inputs=base.withSetup(setup);
-        String hash=snapshotHash(fixture.id(),fixture.seed(),a,b,mapping,inputs);
-        return new PreparedMatch(fixture.id(),revision,fixture.seed(),a,b,mapping,inputs,hash);
+        String hash=snapshotHash(fixtureId,seed,a,b,mapping,inputs);
+        return new PreparedMatch(fixtureId,revision,seed,a,b,mapping,inputs,hash);
     }
     /** Recomputes the portable snapshot identity including career mapping and all policies.
      * @param fixture official identity

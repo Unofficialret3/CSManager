@@ -38,6 +38,27 @@ public final class CompletedSeries {
         this.eventHash=eventHash;
         this.replayJson=replayJson;
     }
+    /** Rebuilds a stored official result at the persistence boundary, checking everything that can be checked without replaying.
+     * The frozen snapshot it belongs to must be supplied: hash, winner, score direction and the ten career identities must agree with it.
+     * Replaying the stored input journal to prove the event hash is a separate, explicit verification step.
+     * @param prepared the snapshot this result belongs to
+     * @param winner career winner
+     * @param scoreA engine team A map wins
+     * @param scoreB engine team B map wins
+     * @param players ten career-associated statlines in roster order
+     * @param eventHash stored full event-stream digest
+     * @param replayJson stored accepted input journal and frozen setup
+     * @return the result, equal to the one that was stored
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if the parts disagree with the snapshot or with each other
+     */
+    public static CompletedSeries restore(PreparedMatch prepared,ClubId winner,int scoreA,int scoreB,List<PlayerResult> players,String eventHash,String replayJson) {
+        Objects.requireNonNull(prepared);Objects.requireNonNull(winner);
+        if(!List.of(prepared.clubA(),prepared.clubB()).contains(winner)||(scoreA>scoreB)!=winner.equals(prepared.clubA()))throw new IllegalArgumentException("Stored winner disagrees with the score");
+        if(!players.stream().map(PlayerResult::careerId).toList().equals(new ArrayList<>(prepared.playerIds().values())))throw new IllegalArgumentException("Stored statlines disagree with the snapshot roster");
+        for(var p:players)if(!prepared.playerIds().get(p.stats().id()).equals(p.careerId()))throw new IllegalArgumentException("Stored statline is mapped to the wrong career");
+        return new CompletedSeries(prepared.fixtureId(),prepared.snapshotHash(),winner,scoreA,scoreB,players,eventHash,replayJson);
+    }
     /** Returns the official fixture.
      * @return official fixture
      */

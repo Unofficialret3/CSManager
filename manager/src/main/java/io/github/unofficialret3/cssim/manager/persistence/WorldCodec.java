@@ -34,6 +34,39 @@ public final class WorldCodec {
         var m=exact(value,"id","name","active","igl","registered");
         return new Club(new ClubId(str(m,"id")),str(m,"name"),strings(m,"active").stream().map(CareerPlayerId::new).toList(),new CareerPlayerId(str(m,"igl")),strings(m,"registered").stream().map(CareerPlayerId::new).toList());
     }
+    /** Encodes match attributes.
+     * @param a attributes
+     * @return JSON-ready object
+     */
+    public static Map<String,Object> encodeAttributes(Attributes a) { return obj("aim",a.aim(),"rifling",a.rifling(),"awping",a.awping(),"reaction",a.reaction(),"gameSense",a.gameSense(),"consistency",a.consistency(),"communication",a.communication(),"discipline",a.discipline(),"leadership",a.leadership(),"composure",a.composure()); }
+    /** Decodes match attributes.
+     * @param v parsed JSON
+     * @return attributes
+     * @throws IllegalArgumentException on shape or range violations
+     */
+    public static Attributes decodeAttributes(Object v) { var a=exact(v,"aim","rifling","awping","reaction","gameSense","consistency","communication","discipline","leadership","composure");return new Attributes(dbl(a,"aim"),dbl(a,"rifling"),dbl(a,"awping"),dbl(a,"reaction"),dbl(a,"gameSense"),dbl(a,"consistency"),dbl(a,"communication"),dbl(a,"discipline"),dbl(a,"leadership"),dbl(a,"composure")); }
+    /** Encodes a disposition.
+     * @param d disposition
+     * @return JSON-ready object
+     */
+    public static Map<String,Object> encodeDisposition(Disposition d) { return obj("aggression",d.aggression(),"independence",d.independence(),"utilityFocus",d.utilityFocus()); }
+    /** Decodes a disposition.
+     * @param v parsed JSON
+     * @return disposition
+     * @throws IllegalArgumentException on shape or range violations
+     */
+    public static Disposition decodeDisposition(Object v) { var d=exact(v,"aggression","independence","utilityFocus");return new Disposition(dbl(d,"aggression"),dbl(d,"independence"),dbl(d,"utilityFocus")); }
+    /** Encodes a caller style.
+     * @param i profile
+     * @return JSON-ready object
+     */
+    public static Map<String,Object> encodeIgl(IglProfile i) { return obj("tags",i.tagPreferenceOrder().stream().map(Enum::name).toList(),"risk",i.riskTolerance(),"adaptability",i.adaptability(),"patience",i.patience()); }
+    /** Decodes a caller style.
+     * @param v parsed JSON
+     * @return profile
+     * @throws IllegalArgumentException on shape or range violations
+     */
+    public static IglProfile decodeIgl(Object v) { var i=exact(v,"tags","risk","adaptability","patience");var tags=new ArrayList<TacticArchetype>();for(var t:strings(i,"tags"))tags.add(TacticArchetype.valueOf(t));return new IglProfile(tags,dbl(i,"risk"),dbl(i,"adaptability"),dbl(i,"patience")); }
     /** Encodes one career.
      * @param p player
      * @return JSON-ready object

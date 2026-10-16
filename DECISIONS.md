@@ -5251,3 +5251,9 @@ neutral export and AI use retain their separate §13.5 gates.
 **Performance decision (project owner):** Retire the obsolete 10,000-full-matches / five-minute target, previously demonstrated only for single rounds. Close performance acceptance against the existing spatial CPU/tick, peak-footprint, retained-atlas and offline-generation budgets, plus measured complete BO1/BO3 and bounded manager-workload costs. No 10,000-full-match throughput claim is made. Commands, hardware, final identities, lifecycle checks and measured results belong in `docs/j/gate5/`.
 
 **Final evidence:** Local checks and unchanged spatial budgets passed; closure evidence and remaining viewer responsiveness limits are recorded in [Gate 5 report](docs/j/gate5/REPORT.md). No cross-OS or obsolete throughput result is claimed.
+
+## 2026-10-16 — SQLite savegames in a separate `persistence` module
+
+**Decision (project owner):** Pull the savegame database forward (Step 5, Part A) instead of waiting for Step 7. SQLite is stored through `org.xerial:sqlite-jdbc` 3.47.1.0, and **only the Gradle module `persistence`** depends on it. `engine` stays dependency-free and `manager` gets no JDBC; the in-memory immutable `CareerState` remains the runtime truth and the database is only its atomic, versioned, queryable store. This lifts the earlier "no new library / no SQLite" constraint of the Step 3/4 plans for that module alone. Rule cards and canonical evidence exports stay JSON.
+
+**Why:** the Step 4 career is memory-only; transfers, contracts and ledgers need queryable history, and a 50-team world multiplies the data. Plan: [Step 5](docs/superpowers/plans/2026-10-16-manager-step-5-persistence-economy-world.md).

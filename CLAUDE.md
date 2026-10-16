@@ -66,8 +66,8 @@ restricted (see `MatchState.advanceTick()` for the pattern).
 
 ## Stack
 
-- `data/` — JSON (maps, weapons, rosters, AI weights), no other persistence until
-  Block N (SQLite)
+- `data/` — JSON (maps, weapons, rosters, AI weights)
+- `persistence/` — SQLite savegames (`sqlite-jdbc`); the only module with a JDBC dependency
 
 ## Source of truth
 

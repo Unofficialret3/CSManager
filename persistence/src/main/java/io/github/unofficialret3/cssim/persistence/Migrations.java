@@ -15,14 +15,22 @@ public final class Migrations {
      * @throws SQLException if a statement fails; the whole migration is rolled back
      * @throws IllegalStateException if the file is newer than this build
      */
-    public static int migrate(Connection connection) throws SQLException {
-        int from;try(var s=connection.createStatement();var r=s.executeQuery("PRAGMA user_version")) { r.next();from=r.getInt(1); }
-        if(from>CURRENT)throw new IllegalStateException("Savegame schema "+from+" is newer than supported "+CURRENT);
-        if(from==CURRENT)return from;
+    public static int migrate(Connection connection) throws SQLException { return migrate(connection,STEPS); }
+    /** Migrates with an explicit ordered step list, so a future version can be rehearsed in tests.
+     * @param connection open connection with auto-commit enabled
+     * @param steps statements per version, index 0 creating version 1; the target version is the list size
+     * @return the version before migration
+     * @throws SQLException if a statement fails; the whole migration is rolled back
+     * @throws IllegalStateException if the file is newer than the step list
+     */
+    static int migrate(Connection connection,List<List<String>> steps) throws SQLException {
+        int target=steps.size();int from;try(var s=connection.createStatement();var r=s.executeQuery("PRAGMA user_version")) { r.next();from=r.getInt(1); }
+        if(from>target)throw new IllegalStateException("Savegame schema "+from+" is newer than supported "+target);
+        if(from==target)return from;
         connection.setAutoCommit(false);
         try(var s=connection.createStatement()) {
-            for(int v=from;v<CURRENT;v++)for(var sql:STEPS.get(v))s.execute(sql);
-            s.execute("PRAGMA user_version="+CURRENT);connection.commit();
+            for(int v=from;v<target;v++)for(var sql:steps.get(v))s.execute(sql);
+            s.execute("PRAGMA user_version="+target);connection.commit();
         } catch(SQLException | RuntimeException failure) { connection.rollback();throw failure; }
         finally { connection.setAutoCommit(true); }
         return from;

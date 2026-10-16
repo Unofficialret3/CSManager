@@ -16,7 +16,7 @@ public final class FinanceService {
     public static FinanceState initial(WorldState world,FinanceRules rules,boolean devMode) {
         var ledgers=new ArrayList<ClubLedger>();var salaries=new ArrayList<io.github.unofficialret3.cssim.manager.contracts.WageObligation>();
         for(var club:world.clubs()) { ledgers.add(ClubLedger.open(club.id(),rules.startCash(),rules.openingAllocation()));for(var player:club.activeRoster())salaries.add(new io.github.unofficialret3.cssim.manager.contracts.WageObligation(player.value(),club.id(),rules.weeklyWage())); }
-        return new FinanceState(ledgers,salaries,List.of(),Optional.empty(),Optional.empty(),devMode);
+        return new FinanceState(ledgers,salaries,List.of(),List.of(),Optional.empty(),Optional.empty(),devMode);
     }
     /** Replaces the standing wage list by a contract projection without any booking.
      * @param state current money state
@@ -25,7 +25,34 @@ public final class FinanceService {
      * @throws NullPointerException if an argument is null
      */
     public static FinanceState withSalaries(FinanceState state,List<io.github.unofficialret3.cssim.manager.contracts.WageObligation> salaries) {
-        return new FinanceState(state.ledgers(),salaries,state.loans(),state.debt(),state.gameOver(),state.devMode());
+        return new FinanceState(state.ledgers(),salaries,state.income(),state.loans(),state.debt(),state.gameOver(),state.devMode());
+    }
+    /** Replaces the weekly income projection by the sponsor contracts of the week about to open, without any booking.
+     * @param state current money state
+     * @param income projection of the sponsor contracts effective in that week
+     * @return state with identical ledgers, loans and decisions
+     * @throws NullPointerException if an argument is null
+     */
+    public static FinanceState withIncome(FinanceState state,List<io.github.unofficialret3.cssim.manager.contracts.IncomeObligation> income) {
+        return new FinanceState(state.ledgers(),state.salaries(),income,state.loans(),state.debt(),state.gameOver(),state.devMode());
+    }
+    /** Reboots a club's money: its unrepaid loans are written off and its cash is brought to a multiple of the opening cash by one marked injection.
+     * The pots return to their opening split. A club above the opening cash keeps it and receives nothing.
+     * @param state current money state
+     * @param club rebooted club
+     * @param week absolute week of the booking
+     * @param rules money rules
+     * @param capitalFactor multiple of the opening cash the club is brought to
+     * @return state with the injection booked; each reboot of a club has its own numbered booking
+     * @throws IllegalArgumentException if the club is unknown
+     */
+    public static FinanceState rebootClub(FinanceState state,ClubId club,int week,FinanceRules rules,int capitalFactor) {
+        var loans=new ArrayList<Loan>();for(var l:state.loans())loans.add(l.club().equals(club)&&!l.repaid()?l.markRepaid():l);
+        var ledger=state.ledger(club);long target=Math.multiplyExact(rules.startCash(),(long)capitalFactor);long amount=target-ledger.cash();
+        long earlier=ledger.entries().stream().filter(e->e.kind()==LedgerEntry.Kind.INJECTION).count();
+        if(amount>0)ledger=ledger.post(new LedgerEntry("injection-w"+week+"-"+club.value()+"-"+(earlier+1),week,LedgerEntry.Kind.INJECTION,amount,"Cash injection into the rebooted club"));
+        if(ledger.cash()==target) { var open=rules.openingAllocation();ledger=ledger.reallocate(new BudgetAllocation(open.transfers()*capitalFactor,open.salaries()*capitalFactor,open.operations()*capitalFactor)); }
+        return new FinanceState(state.ledgers(),state.salaries(),state.income(),loans,Optional.empty(),state.gameOver(),state.devMode()).withLedger(ledger);
     }
     /** Books the unpaid wage of the current week for a contract that starts now; repeating it books nothing more.
      * @param state current money state
@@ -78,6 +105,7 @@ public final class FinanceService {
     public static List<LedgerEntry> obligations(FinanceState state,int week,ClubId club,FinanceRules rules) {
         var list=new ArrayList<LedgerEntry>();
         for(var loan:state.loans())if(loan.club().equals(club)&&!loan.repaid()&&loan.dueWeek()==week)list.add(new LedgerEntry("repay-"+loan.id(),week,LedgerEntry.Kind.LOAN_REPAYMENT,-loan.repayment(),"Loan repayment "+loan.id()));
+        for(var income:state.income())if(income.club().equals(club))list.add(new LedgerEntry("sponsor-w"+week+"-"+income.sourceId(),week,LedgerEntry.Kind.SPONSOR,income.weeklyCents(),"Sponsor "+income.sourceId()));
         for(var agreement:state.salaries())if(agreement.club().equals(club))list.add(new LedgerEntry("wage-w"+week+"-"+agreement.payeeId(),week,LedgerEntry.Kind.WAGE,-agreement.weeklyCents(),"Weekly wage "+agreement.payeeId()));
         return list;
     }
@@ -97,7 +125,7 @@ public final class FinanceService {
             var due=obligations(current,week,club,rules);var ledger=current.ledger(club);
             for(var entry:due)ledger=ledger.post(entry);
             var loans=new ArrayList<Loan>();for(var loan:current.loans())loans.add(loan.club().equals(club)&&!loan.repaid()&&loan.dueWeek()==week?loan.markRepaid():loan);
-            current=new FinanceState(current.ledgers(),current.salaries(),loans,current.debt(),current.gameOver(),current.devMode()).withLedger(ledger);
+            current=new FinanceState(current.ledgers(),current.salaries(),current.income(),loans,current.debt(),current.gameOver(),current.devMode()).withLedger(ledger);
         }
         for(var club:current.ledgers().stream().map(ClubLedger::club).toList()) {
             if(human.filter(club::equals).isPresent()||current.ledger(club).cash()>=0)continue;
@@ -106,8 +134,8 @@ public final class FinanceService {
         }
         if(human.isPresent()&&current.ledger(human.get()).cash()<0) {
             var club=human.get();long shortfall=-current.ledger(club).cash();var offer=offerFor(current,week,club,rules);
-            current=offer.isPresent()?new FinanceState(current.ledgers(),current.salaries(),current.loans(),Optional.of(new DebtDecision(club,shortfall,offer)),Optional.empty(),current.devMode())
-                :new FinanceState(current.ledgers(),current.salaries(),current.loans(),Optional.empty(),Optional.of("No eligible loan offer for "+club.value()+" with shortfall "+shortfall+" cents"),current.devMode());
+            current=offer.isPresent()?new FinanceState(current.ledgers(),current.salaries(),current.income(),current.loans(),Optional.of(new DebtDecision(club,shortfall,offer)),Optional.empty(),current.devMode())
+                :new FinanceState(current.ledgers(),current.salaries(),current.income(),current.loans(),Optional.empty(),Optional.of("No eligible loan offer for "+club.value()+" with shortfall "+shortfall+" cents"),current.devMode());
         }
         return current;
     }
@@ -128,7 +156,7 @@ public final class FinanceService {
     private static FinanceState book(FinanceState state,ClubId club,DebtDecision.Offer offer,int week) {
         var ledger=state.ledger(club).post(new LedgerEntry("loan-payout-"+offer.id(),week,LedgerEntry.Kind.LOAN_PAYOUT,offer.payout(),"Loan "+offer.id()));
         var loans=new ArrayList<>(state.loans());loans.add(new Loan(offer.id(),club,offer.payout(),offer.repayment(),week,offer.dueWeek(),false));
-        return new FinanceState(state.ledgers(),state.salaries(),loans,Optional.empty(),state.gameOver(),state.devMode()).withLedger(ledger);
+        return new FinanceState(state.ledgers(),state.salaries(),state.income(),loans,Optional.empty(),state.gameOver(),state.devMode()).withLedger(ledger);
     }
     /** Accepts the pending offer exactly once.
      * @param state current money state
@@ -150,7 +178,7 @@ public final class FinanceService {
      */
     public static FinanceState declineLoan(FinanceState state,ClubId club,String offerId) {
         pending(state,club,offerId);
-        return new FinanceState(state.ledgers(),state.salaries(),state.loans(),Optional.empty(),Optional.of("Loan declined by "+club.value()+" with shortfall "+state.debt().orElseThrow().shortfall()+" cents"),state.devMode());
+        return new FinanceState(state.ledgers(),state.salaries(),state.income(),state.loans(),Optional.empty(),Optional.of("Loan declined by "+club.value()+" with shortfall "+state.debt().orElseThrow().shortfall()+" cents"),state.devMode());
     }
     /** Requires the exact open decision. */
     private static DebtDecision.Offer pending(FinanceState state,ClubId club,String offerId) {

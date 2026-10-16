@@ -4,7 +4,7 @@ import io.github.unofficialret3.cssim.manager.world.*;
 import io.github.unofficialret3.cssim.manager.transfer.ContractOffer;
 import java.util.*;
 /** Explicit revision-checked input to the whole career. */
-public sealed interface CareerCommand permits CareerCommand.ApplySeason,CareerCommand.StartNextSeason,CareerCommand.SetActiveRoster,CareerCommand.SubmitOffer,CareerCommand.WithdrawOffer,CareerCommand.ResolveOffers,CareerCommand.AcceptSale,CareerCommand.AcceptPlayerTerms,CareerCommand.CompleteTransfer,CareerCommand.SignCoach,CareerCommand.ReleaseCoach {
+public sealed interface CareerCommand permits CareerCommand.ApplySeason,CareerCommand.StartNextSeason,CareerCommand.SetActiveRoster,CareerCommand.SubmitOffer,CareerCommand.WithdrawOffer,CareerCommand.ResolveOffers,CareerCommand.AcceptSale,CareerCommand.AcceptPlayerTerms,CareerCommand.CompleteTransfer,CareerCommand.SignCoach,CareerCommand.ReleaseCoach,CareerCommand.ReleasePlayer,CareerCommand.RebootClub {
     /** Stable input identity for duplicate detection.
      * @return command identity
      */
@@ -141,5 +141,30 @@ public sealed interface CareerCommand permits CareerCommand.ApplySeason,CareerCo
          * @throws IllegalArgumentException if the id is blank
          */
         public ReleaseCoach { Objects.requireNonNull(club);if(id==null||id.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
+    }
+    /** Lets a registered player go: his contract ends after the paid week without refund or severance.
+     * @param id command identity
+     * @param revision expected career revision
+     * @param club releasing club
+     * @param player registered player
+     */
+    record ReleasePlayer(String id,long revision,ClubId club,CareerPlayerId player) implements CareerCommand {
+        /** Validates the shape.
+         * @throws NullPointerException if a reference is null
+         * @throws IllegalArgumentException if the id is blank
+         */
+        public ReleasePlayer { Objects.requireNonNull(club);Objects.requireNonNull(player);if(id==null||id.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
+    }
+    /** Dissolves an insolvent AI club and starts a new team with a marked cash injection.
+     * @param id command identity
+     * @param revision expected career revision
+     * @param club AI club, never the human club
+     */
+    record RebootClub(String id,long revision,ClubId club) implements CareerCommand {
+        /** Validates the shape.
+         * @throws NullPointerException if the club is null
+         * @throws IllegalArgumentException if the id is blank
+         */
+        public RebootClub { Objects.requireNonNull(club);if(id==null||id.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
     }
 }

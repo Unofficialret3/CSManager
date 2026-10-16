@@ -40,7 +40,7 @@ public final class CodecFixtures {
         var broke=new PrototypeRules(b.schemaVersion(),b.generatorVersion(),b.teams(),b.weeks(),b.bestOf(),b.initialRating(),b.rankingK(),b.rankingScale(),
             new FinanceRules(0,f.weeklyWage(),f.regularWinner(),f.regularFinalist(),f.regularSemifinalist(),f.majorWinner(),f.majorFinalist(),f.majorSemifinalist(),0,0,0,f.loanPayout(),f.loanMaxOutstanding(),f.loanFeeBasisPoints(),f.loanTermWeeks()));
         var human=SeasonState.initial(42,broke,Optional.empty()).world().clubs().getFirst().id();
-        return CareerState.initial(42,broke,Optional.of(human),DevelopmentRulesJson.bundled(),List.of("Map1","Map2","Map3","Map4","Map5","Map6","Map7"));
+        return CareerState.initial(42,broke,Optional.of(human),DevelopmentRulesJson.bundled(),List.of("Map1","Map2","Map3","Map4","Map5","Map6","Map7"),io.github.unofficialret3.cssim.manager.contracts.EconomyRules.none());
     }
     /** The debt career after declining the loan.
      * @return career at GAME_OVER

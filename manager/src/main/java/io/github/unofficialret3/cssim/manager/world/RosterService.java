@@ -60,6 +60,18 @@ public final class RosterService {
         if(!old.registeredRoster().contains(player))throw new IllegalArgumentException("Player is not registered with the club");
         return removeRegistration(world,old,player);
     }
+    /** Empties a club's registration and gives it a new name; the active slots stay as visible repair places and the identity is kept.
+     * @param world current world
+     * @param club club to dissolve
+     * @param newName display name of the new team
+     * @return new world in which nobody is registered with the club
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if the club is unknown or the name blank
+     */
+    public static WorldState dissolve(WorldState world,ClubId club,String newName) {
+        var old=world.club(club);Objects.requireNonNull(newName);
+        return world.replaceClub(new Club(old.id(),newName,old.activeRoster(),old.designatedIgl(),List.of()));
+    }
     /** Lists active slots that are not registered with the club, in slot order.
      * @param world current world
      * @param club club to inspect

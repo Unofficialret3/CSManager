@@ -16,7 +16,9 @@ public record LedgerEntry(String id,int week,Kind kind,long amount,String memo) 
         /** Loan repayment (outflow). */ LOAN_REPAYMENT,
         /** Developer-mode money (inflow). */ DEV_GRANT,
         /** Transfer fee paid by the buying club (outflow). */ TRANSFER_OUT,
-        /** Transfer fee received by the selling club (inflow). */ TRANSFER_IN;
+        /** Transfer fee received by the selling club (inflow). */ TRANSFER_IN,
+        /** Weekly sponsor income (inflow). */ SPONSOR,
+        /** Marked cash injection into a rebooted AI club (inflow); it is the only money the world does not earn. */ INJECTION;
         /** Reports whether this kind reduces cash.
          * @return true for outflow kinds
          */

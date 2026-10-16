@@ -25,7 +25,7 @@ public record CareerReport(CareerState career,List<SeasonReport> seasons,Optiona
         root.put("schemaVersion",1);root.put("worldSeed",Long.toString(s.seed()));
         root.put("clock",object("season",career.clock().seasonIndex(),"week",career.clock().weekInSeason(),"absoluteWeek",career.clock().absoluteWeek()));
         root.put("phase",career.phase().name());root.put("revision",career.revision());
-        root.put("ruleHashes",object("prototype",sha(PrototypeRulesJson.write(s.rules())),"development",s.developmentRules().contentHash(),"transfers",career.transfers().rules().contentHash()));
+        root.put("ruleHashes",object("prototype",sha(PrototypeRulesJson.write(s.rules())),"development",s.developmentRules().contentHash(),"transfers",career.transfers().rules().contentHash(),"economy",s.economy().contentHash()));
         root.put("ranking",s.ranking().ordered().stream().map(e->object("club",e.club().value(),"rating",e.rating())).toList());
         root.put("rankingFixtures",s.ranking().history().size());
         root.put("seasons",seasons.stream().map(r->object("seasonIndex",r.state().seasonIndex(),"summarySha256",sha(r.canonicalJson()),"series",r.state().results().size(),
@@ -35,7 +35,8 @@ public record CareerReport(CareerState career,List<SeasonReport> seasons,Optiona
             "attributes",List.of(p.attributes().aim(),p.attributes().rifling(),p.attributes().awping(),p.attributes().reaction(),p.attributes().gameSense(),p.attributes().consistency(),p.attributes().communication(),p.attributes().discipline(),p.attributes().leadership(),p.attributes().composure()),
             "club",s.world().ownerOf(p.id()).map(ClubId::value).orElse(null),"retired",career.archivedPlayer(p.id()).orElse(null))).toList());
         root.put("contracts",object("active",s.contracts().active().stream().map(CareerReport::contract).toList(),"ended",s.contracts().ended().stream().map(CareerReport::contract).toList(),
-            "coaches",s.contracts().coaches().stream().map(CareerReport::coach).toList(),"endedCoaches",s.contracts().endedCoaches().stream().map(CareerReport::coach).toList()));
+            "coaches",s.contracts().coaches().stream().map(CareerReport::coach).toList(),"endedCoaches",s.contracts().endedCoaches().stream().map(CareerReport::coach).toList(),
+            "sponsors",s.contracts().sponsors().stream().map(CareerReport::sponsor).toList(),"endedSponsors",s.contracts().endedSponsors().stream().map(CareerReport::sponsor).toList()));
         root.put("offers",object("open",career.transfers().open().stream().map(o->object("id",o.id(),"buyer",o.buyer().value(),"player",o.player().value(),"weekly",o.weeklyCents(),"weeks",o.durationWeeks(),"seller",o.seller().map(ClubId::value).orElse(null),"fee",o.feeCents(),"submitted",o.submittedWeek(),"expires",o.expiresWeek(),"revision",o.revision())).toList(),
             "history",career.transfers().history().stream().map(h->object("offer",h.offerId(),"accepted",h.accepted(),"reason",h.reason(),"week",h.week())).toList()));
         root.put("retirements",s.retirements().stream().map(r->object("player",r.player().value(),"week",r.week(),"reason",r.reason())).toList());
@@ -51,6 +52,7 @@ public record CareerReport(CareerState career,List<SeasonReport> seasons,Optiona
     private static Object contract(io.github.unofficialret3.cssim.manager.contracts.PlayerContract c) { return object("id",c.id(),"player",c.player().value(),"club",c.club().value(),"start",c.startWeek(),"end",c.endWeek(),"weekly",c.weeklyCents()); }
     /** Serializes one coach contract. */
     private static Object coach(io.github.unofficialret3.cssim.manager.contracts.CoachContract c) { return object("id",c.id(),"coach",c.coachId(),"club",c.club().value(),"start",c.startWeek(),"end",c.endWeek(),"weekly",c.weeklyCents()); }
+    private static Object sponsor(io.github.unofficialret3.cssim.manager.contracts.SponsorContract c) { return object("id",c.id(),"club",c.club().value(),"start",c.startWeek(),"end",c.endWeek(),"weekly",c.weeklyCents(),"rank",c.signedRankTenths()); }
     /** Explicit field order. */
     private static Map<String,Object> object(Object... pairs) { var m=new LinkedHashMap<String,Object>();for(int i=0;i<pairs.length;i+=2)m.put((String)pairs[i],pairs[i+1]);return m; }
     /** Lowercase SHA-256 of UTF-8 text.

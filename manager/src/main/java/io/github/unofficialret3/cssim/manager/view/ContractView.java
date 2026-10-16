@@ -12,10 +12,11 @@ import java.util.*;
  * @param warnings one line per contract that ends within two weeks
  * @param rosterIssues one line per starter who may not play, each with a legal way out
  * @param coach the club's coach contract, if any
+ * @param sponsor the club's sponsor contract running now or next, if any
  * @param reserveCents committed liquidity inside the market horizon, identical to the acceptance reserve
  * @param reserveThroughWeek last week of the horizon
  */
-public record ContractView(ClubId club,int absoluteWeek,CareerPhase phase,List<Row> contracts,List<String> warnings,List<String> rosterIssues,Optional<CoachRow> coach,long reserveCents,int reserveThroughWeek) {
+public record ContractView(ClubId club,int absoluteWeek,CareerPhase phase,List<Row> contracts,List<String> warnings,List<String> rosterIssues,Optional<CoachRow> coach,Optional<SponsorRow> sponsor,long reserveCents,int reserveThroughWeek) {
     /** One player contract.
      * @param contractId contract identity
      * @param player employed career
@@ -35,10 +36,16 @@ public record ContractView(ClubId club,int absoluteWeek,CareerPhase phase,List<R
      * @param endWeek first week without the contract, exclusive
      */
     public record CoachRow(String coachId,long weeklyCents,int startWeek,int endWeek) { }
+    /** The sponsor contract.
+     * @param weeklyCents income per week
+     * @param startWeek first week, inclusive
+     * @param endWeek first week without the contract, exclusive
+     */
+    public record SponsorRow(long weeklyCents,int startWeek,int endWeek) { }
     /** Copies lists.
      * @throws NullPointerException if input is null
      */
-    public ContractView { contracts=List.copyOf(contracts);warnings=List.copyOf(warnings);rosterIssues=List.copyOf(rosterIssues);Objects.requireNonNull(club);Objects.requireNonNull(phase);Objects.requireNonNull(coach); }
+    public ContractView { contracts=List.copyOf(contracts);warnings=List.copyOf(warnings);rosterIssues=List.copyOf(rosterIssues);Objects.requireNonNull(club);Objects.requireNonNull(phase);Objects.requireNonNull(coach);Objects.requireNonNull(sponsor); }
     /** Projects the own contracts of a club.
      * @param career current career
      * @param club viewed club
@@ -58,7 +65,8 @@ public record ContractView(ClubId club,int absoluteWeek,CareerPhase phase,List<R
                 issues.add("Lineup slot "+(i+1)+" ("+s.world().player(id).name()+")"+(id.equals(c.designatedIgl())?", the caller,":"")+" has no valid contract and may not play. Way out: activate an entitled bench player in Roster, or sign a free agent in Transfers and then activate them.");
         }
         var coach=s.contracts().coaches().stream().filter(x->x.club().equals(club)).findFirst().map(x->new CoachRow(x.coachId(),x.weeklyCents(),x.startWeek(),x.endWeek()));
+        var sponsor=s.contracts().sponsors().stream().filter(x->x.club().equals(club)&&x.endWeek()>now).min(Comparator.comparingInt(x->x.startWeek())).map(x->new SponsorRow(x.weeklyCents(),x.startWeek(),x.endWeek()));
         int through=now+career.transfers().rules().reserveHorizonWeeks();
-        return new ContractView(club,now,career.phase(),rows,warnings,issues,coach,OfferService.reserve(career,club,through),through);
+        return new ContractView(club,now,career.phase(),rows,warnings,issues,coach,sponsor,OfferService.reserve(career,club,through),through);
     }
 }

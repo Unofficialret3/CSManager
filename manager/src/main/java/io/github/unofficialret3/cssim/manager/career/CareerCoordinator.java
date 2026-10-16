@@ -68,6 +68,14 @@ public final class CareerCoordinator {
                 requireMarket(state,release.revision());
                 var next=StaffMarket.release(state,release.club());yield publish(next,release,next.transfers());
             }
+            case CareerCommand.ReleasePlayer release -> {
+                requireMarket(state,release.revision());
+                var next=ClubLifecycle.release(state,release.club(),release.player());yield publish(next,release,next.transfers());
+            }
+            case CareerCommand.RebootClub reboot -> {
+                requireMarket(state,reboot.revision());
+                var next=ClubLifecycle.reboot(state,reboot.club());yield publish(next,reboot,next.transfers());
+            }
             case CareerCommand.SetActiveRoster set -> {
                 if(set.revision()!=state.revision())throw new IllegalArgumentException("Stale career revision");
                 var season=state.season();

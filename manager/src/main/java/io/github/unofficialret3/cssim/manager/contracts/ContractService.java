@@ -19,6 +19,14 @@ public final class ContractService {
         for(var c:state.coaches())if(c.effectiveAt(absoluteWeek))list.add(new WageObligation(c.coachId(),c.club(),c.weeklyCents()));
         return List.copyOf(list);
     }
+    /** Projects the weekly income paid when a week opens.
+     * @param state contracts
+     * @param absoluteWeek career week
+     * @return sponsor incomes effective in that week in signing order
+     */
+    public static List<IncomeObligation> income(ContractState state,int absoluteWeek) {
+        return state.sponsors().stream().filter(c->c.effectiveAt(absoluteWeek)).map(c->new IncomeObligation(c.id(),c.club(),c.weeklyCents())).toList();
+    }
     /** Lists contracts that have ended by a week but have not yet been expired.
      * @param state contracts
      * @param absoluteWeek week being opened
@@ -32,9 +40,10 @@ public final class ContractService {
      */
     public static ContractState expire(ContractState state,int absoluteWeek) {
         var gone=expiredBy(state,absoluteWeek);var goneCoaches=state.coaches().stream().filter(c->c.endWeek()<=absoluteWeek).toList();
-        if(gone.isEmpty()&&goneCoaches.isEmpty())return state;
+        if(gone.isEmpty()&&goneCoaches.isEmpty()&&state.sponsors().stream().noneMatch(c->c.endWeek()<=absoluteWeek))return state;
         var ended=new ArrayList<>(state.ended());ended.addAll(gone);var endedCoaches=new ArrayList<>(state.endedCoaches());endedCoaches.addAll(goneCoaches);
-        return new ContractState(state.active().stream().filter(c->c.endWeek()>absoluteWeek).toList(),ended,state.coaches().stream().filter(c->c.endWeek()>absoluteWeek).toList(),endedCoaches);
+        var goneSponsors=state.sponsors().stream().filter(c->c.endWeek()<=absoluteWeek).toList();var endedSponsors=new ArrayList<>(state.endedSponsors());endedSponsors.addAll(goneSponsors);
+        return new ContractState(state.active().stream().filter(c->c.endWeek()>absoluteWeek).toList(),ended,state.coaches().stream().filter(c->c.endWeek()>absoluteWeek).toList(),endedCoaches,state.sponsors().stream().filter(c->c.endWeek()>absoluteWeek).toList(),endedSponsors);
     }
     /** Adds a contract after checking it against the single-employer rule.
      * @param state contracts
@@ -44,7 +53,7 @@ public final class ContractService {
      * @throws IllegalArgumentException if the id repeats or the player already has an overlapping contract
      */
     public static ContractState sign(ContractState state,PlayerContract contract) {
-        Objects.requireNonNull(contract);var list=new ArrayList<>(state.active());list.add(contract);return new ContractState(list,state.ended(),state.coaches(),state.endedCoaches());
+        Objects.requireNonNull(contract);var list=new ArrayList<>(state.active());list.add(contract);return new ContractState(list,state.ended(),state.coaches(),state.endedCoaches(),state.sponsors(),state.endedSponsors());
     }
     /** Ends all active contracts of a player with a club at a week, e.g. after a transfer; they move to history.
      * A contract that had already started is truncated to end at that week; one that had not started is kept as written.
@@ -60,7 +69,7 @@ public final class ContractService {
             if(!c.player().equals(player)||!c.club().equals(club))kept.add(c);
             else ended.add(c.startWeek()<fromWeek?new PlayerContract(c.id(),c.player(),c.club(),c.startWeek(),Math.min(c.endWeek(),fromWeek),c.weeklyCents()):c);
         }
-        return new ContractState(kept,ended,state.coaches(),state.endedCoaches());
+        return new ContractState(kept,ended,state.coaches(),state.endedCoaches(),state.sponsors(),state.endedSponsors());
     }
     /** Adds a coach contract after checking the one-coach and one-employer rules.
      * @param state contracts
@@ -70,7 +79,7 @@ public final class ContractService {
      * @throws IllegalArgumentException if the club already has a coach or the coach another employer in that period, or the id repeats
      */
     public static ContractState signCoach(ContractState state,CoachContract contract) {
-        Objects.requireNonNull(contract);var list=new ArrayList<>(state.coaches());list.add(contract);return new ContractState(state.active(),state.ended(),list,state.endedCoaches());
+        Objects.requireNonNull(contract);var list=new ArrayList<>(state.coaches());list.add(contract);return new ContractState(state.active(),state.ended(),list,state.endedCoaches(),state.sponsors(),state.endedSponsors());
     }
     /** Ends a club's coach contracts at a week; a started contract is truncated, a future one is voided as written.
      * @param state contracts
@@ -84,7 +93,7 @@ public final class ContractService {
             if(!c.club().equals(club))kept.add(c);
             else ended.add(c.startWeek()<fromWeek?new CoachContract(c.id(),c.club(),c.coachId(),c.startWeek(),Math.min(c.endWeek(),fromWeek),c.weeklyCents()):c);
         }
-        return new ContractState(state.active(),state.ended(),kept,ended);
+        return new ContractState(state.active(),state.ended(),kept,ended,state.sponsors(),state.endedSponsors());
     }
     /** Tells whether a player is entitled to play for a club in a week.
      * @param state contracts

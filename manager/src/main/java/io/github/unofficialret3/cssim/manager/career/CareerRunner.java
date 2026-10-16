@@ -106,7 +106,7 @@ public final class CareerRunner {
                 if(season<seasons) {
                     career=AiRosterPlanner.round(career);
                     career=CareerCoordinator.apply(career,new CareerCommand.StartNextSeason("c-season-"+(season+1),career.revision()));
-                    for(int i=0;i<3;i++)career=AiRosterPlanner.round(career);
+                    career=AiRosterPlanner.settle(career);
                 }
             }
         } catch(IllegalStateException failure) {

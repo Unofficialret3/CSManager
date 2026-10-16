@@ -63,7 +63,7 @@ public final class CareerCodec {
             "finance",FinanceCodec.encode(s.finance(),false),"trainingPlans",s.trainingPlans().stream().map(TrainingCodec::encodePlan).toList(),"development",DevelopmentCodec.encodeHot(s.development()),
             "developmentRules",JsonParser.parse(DevelopmentRulesJson.write(s.developmentRules())),"mapIds",s.mapIds(),"trainingOrders",s.trainingOrders().stream().map(TrainingCodec::encodeOrder).toList(),
             "trainingWorld",s.trainingWorld().map(WorldCodec::encode).orElse(null),"trainingCoaches",s.trainingCoaches().stream().map(TrainingCodec::encodeCoach).toList(),"trainingFrozen",s.trainingFrozen(),
-            "contracts",ContractCodec.encode(s.contracts()),"retirements",ContractCodec.encodeRetirements(s.retirements()),
+            "contracts",ContractCodec.encode(s.contracts()),"retirements",ContractCodec.encodeRetirements(s.retirements()),"economy",JsonParser.parse(s.economy().write()),
             "counts",obj("ledger",counts,"ranking",s.ranking().history().size(),"reports",s.development().reports().size(),"results",s.results().size(),"journal",s.commands().size()));
     }
     /** Joins an image back into a career, verifying hashes, counts and every record invariant.
@@ -104,7 +104,10 @@ public final class CareerCodec {
     }
     /** Rebuilds one season from its hot part and the prefix of the shared history that belongs to it. */
     private static SeasonState joinSeason(Object value,CareerImage image,MatchInputs base,boolean current) {
-        var m=exact(value,"seasonIndex","world","seed","rules","controlled","week","phase","revision","tournaments","ranking","finance","trainingPlans","development","developmentRules","mapIds","trainingOrders","trainingWorld","trainingCoaches","trainingFrozen","contracts","retirements","counts");
+        var probe=(value instanceof Map<?,?> raw)?raw:Map.of();
+        // Documents written before the income rules existed lack "economy" and load with the bundled card.
+        var m=probe.containsKey("economy")?exact(value,"seasonIndex","world","seed","rules","controlled","week","phase","revision","tournaments","ranking","finance","trainingPlans","development","developmentRules","mapIds","trainingOrders","trainingWorld","trainingCoaches","trainingFrozen","contracts","retirements","economy","counts")
+            :exact(value,"seasonIndex","world","seed","rules","controlled","week","phase","revision","tournaments","ranking","finance","trainingPlans","development","developmentRules","mapIds","trainingOrders","trainingWorld","trainingCoaches","trainingFrozen","contracts","retirements","counts");
         var counts=exact(m.get("counts"),"ledger","ranking","reports","results","journal");int index=integer(m,"seasonIndex");
         var rules=PrototypeRulesJson.read(JsonWriter.write(m.get("rules")));var developmentRules=DevelopmentRulesJson.read(JsonWriter.write(m.get("developmentRules")));
         // Ledger entries: the first n of each club, in booking order.
@@ -138,6 +141,6 @@ public final class CareerCodec {
             list(m,"tournaments").stream().map(TournamentCodec::decode).toList(),ranking,Optional.empty(),new ArrayList<>(results.values()),commands,finance,list(m,"trainingPlans").stream().map(TrainingCodec::decodePlan).toList(),
             development,developmentRules,strings(m,"mapIds"),list(m,"trainingOrders").stream().map(TrainingCodec::decodeOrder).toList(),
             m.get("trainingWorld")==null?Optional.empty():Optional.of(WorldCodec.decode(m.get("trainingWorld"))),list(m,"trainingCoaches").stream().map(TrainingCodec::decodeCoach).toList(),bool(m,"trainingFrozen"),
-            index,ContractCodec.decode(m.get("contracts")),ContractCodec.decodeRetirements(m.get("retirements")));
+            index,ContractCodec.decode(m.get("contracts")),ContractCodec.decodeRetirements(m.get("retirements")),m.containsKey("economy")?io.github.unofficialret3.cssim.manager.contracts.EconomyRules.read(JsonWriter.write(m.get("economy"))):io.github.unofficialret3.cssim.manager.contracts.EconomyRules.none());
     }
 }

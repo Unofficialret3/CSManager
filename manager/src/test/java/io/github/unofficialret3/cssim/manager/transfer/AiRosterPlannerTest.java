@@ -27,7 +27,7 @@ class AiRosterPlannerTest {
         assertEquals(5,plan.size());
         for(int i=0;i<5;i++) {
             var cmd=(CareerCommand.SubmitOffer)plan.get(i);var o=cmd.offer();
-            assertEquals(active.get(i),o.player());assertEquals(club(2),o.buyer());assertEquals(8,o.durationWeeks());assertTrue(o.seller().isEmpty());assertEquals(0,o.feeCents());
+            assertEquals(active.get(i),o.player());assertEquals(club(2),o.buyer());assertEquals(8+4*(i%3),o.durationWeeks(),"renewals are staggered so a roster does not expire at once");assertTrue(o.seller().isEmpty());assertEquals(0,o.feeCents());
             assertEquals(OfferService.minimumWeeklyCents(c.season().world().player(o.player())),o.weeklyCents());
             assertEquals(c.revision()+i,cmd.revision());assertEquals(cmd.revision(),o.revision(),"provenance matches the revision it is applied at");
         }
@@ -82,5 +82,13 @@ class AiRosterPlannerTest {
     @Test void theHumanClubIsNeverPlannedFor() throws Exception {
         var c=expireStarter(careerWith(Optional.of(club(1)),true,market()),club(1),1);
         var after=AiRosterPlanner.round(c);assertEquals(c.season().world().club(club(1)),after.season().world().club(club(1)));
+    }
+    @Test void theSameCandidateCanBePlannedAgainInALaterRoundWithoutIdentityConflicts() throws Exception {
+        var c=expireStarter(careerWith(Optional.empty(),true,market()),club(1),1);
+        var first=AiRosterPlanner.plan(c,club(1));var applied=c;for(var cmd:first)applied=CareerCoordinator.apply(applied,cmd);
+        var offerId=applied.transfers().open().getFirst().id();
+        var withdrawn=CareerCoordinator.apply(applied,new CareerCommand.WithdrawOffer("w",applied.revision(),offerId));
+        var again=AiRosterPlanner.plan(withdrawn,club(1));var second=withdrawn;for(var cmd:again)second=CareerCoordinator.apply(second,cmd);
+        assertEquals(1,second.transfers().open().size());assertNotEquals(offerId,second.transfers().open().getFirst().id(),"every planning round names its offers afresh");
     }
 }

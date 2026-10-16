@@ -12,6 +12,21 @@ import java.util.*;
 public final class AiRosterPlanner {
     /** Margin by which an outsider's estimated lower bound must beat the weakest own starter for an upgrade. */
     static final double UPGRADE_MARGIN=5;
+    /** Most remedies tried for one club in one round before the round gives up on it. */
+    static final int MAX_REMEDIES=9;
+    /** An AI club cannot pay for the players it needs; the round answers with remedies instead of ending the world. */
+    public static final class Distress extends IllegalStateException {
+        private final ClubId club;
+        /** Creates the signal.
+         * @param club distressed club
+         * @param message club, week and the shortfall
+         */
+        Distress(ClubId club,String message) { super(message);this.club=club; }
+        /** Names the club.
+         * @return distressed club
+         */
+        public ClubId club() { return club; }
+    }
     /** Stateless planner. */
     private AiRosterPlanner() { }
     /** Week from which a signing must be entitled: next week in the window, otherwise the current one. */
@@ -23,7 +38,7 @@ public final class AiRosterPlanner {
      * @param club AI club to plan for
      * @return commands, empty if nothing is needed or the market is closed
      * @throws NullPointerException if an argument is null
-     * @throws IllegalStateException if a starter or caller cannot be replaced within the budget; the message names club, week and the shortfall
+     * @throws Distress if a starter or caller cannot be replaced within the budget; the message names club, week and the shortfall
      */
     public static List<CareerCommand> plan(CareerState career,ClubId club) {
         var season=career.season();var phase=season.phase();
@@ -39,7 +54,7 @@ public final class AiRosterPlanner {
             if(season.contracts().active().stream().anyMatch(x->x.player().equals(player)&&x.club().equals(club)&&x.startWeek()>=lastEnd&&x.endWeek()>lastEnd))continue;
             String id="ai-renew-"+club.value()+"-w"+now+"-"+player.value();
             if(career.transfers().knows(id)||career.transfers().open().stream().anyMatch(o->o.player().equals(player)))continue;
-            var offer=new ContractOffer(id,club,player,OfferService.minimumWeeklyCents(world.player(player),rules),rules.defaultDurationWeeks(),Optional.empty(),0,now,now+rules.offerValidityWeeks(),base+out.size());
+            var offer=new ContractOffer(id,club,player,OfferService.minimumWeeklyCents(world.player(player),rules),Math.min(rules.maxDurationWeeks(),rules.defaultDurationWeeks()+STAGGER_WEEKS*(c.activeRoster().indexOf(player)%3)),Optional.empty(),0,now,now+rules.offerValidityWeeks(),base+out.size());
             if(OfferService.preview(career,offer).accepted()) { out.add(new CareerCommand.SubmitOffer("ai-submit-"+id,base+out.size(),offer));covered.add(player); }
         }
         // 2. Holes: starters without entitlement at the relevant week who were not just renewed.
@@ -50,7 +65,7 @@ public final class AiRosterPlanner {
         int index=0;
         for(var hole:holes) {
             var pick=bestCandidate(career,club,targeted,needCaller&&index==0);
-            if(pick.isEmpty())throw new IllegalStateException("AI club "+club.value()+" cannot replace "+hole.value()+" in week "+now+": no affordable free agent (cash "+season.finance().ledger(club).cash()+", reserve "+OfferService.reserve(career,club,now+rules.reserveHorizonWeeks())+")");
+            if(pick.isEmpty())throw new Distress(club,"AI club "+club.value()+" cannot replace "+hole.value()+" in week "+now+": no affordable free agent (cash "+season.finance().ledger(club).cash()+", reserve "+OfferService.reserve(career,club,now+rules.reserveHorizonWeeks())+")");
             var offer=pick.get();targeted.add(offer.player());
             out.add(new CareerCommand.SubmitOffer("ai-submit-"+offer.id(),base+out.size(),withRevision(offer,base+out.size())));index++;
         }
@@ -79,7 +94,7 @@ public final class AiRosterPlanner {
         for(var player:season.world().players().stream().sorted(Comparator.comparing(CareerPlayer::id)).toList()) {
             if(season.world().ownerOf(player.id()).isPresent()||taken.contains(player.id())||career.archivedPlayer(player.id()).isPresent())continue;
             if(career.transfers().open().stream().anyMatch(o->o.player().equals(player.id())&&o.buyer().equals(club)))continue;
-            var offer=new ContractOffer("ai-fa-"+club.value()+"-w"+now+"-"+player.id().value(),club,player.id(),OfferService.minimumWeeklyCents(player,rules),rules.defaultDurationWeeks(),Optional.empty(),0,now,now+rules.offerValidityWeeks(),career.revision());
+            var offer=new ContractOffer("ai-fa-"+club.value()+"-w"+now+"-r"+career.revision()+"-"+player.id().value(),club,player.id(),OfferService.minimumWeeklyCents(player,rules),rules.defaultDurationWeeks(),Optional.empty(),0,now,now+rules.offerValidityWeeks(),career.revision());
             if(OfferService.preview(career,offer).accepted())list.add(new Candidate(offer,PlayerEstimate.of(player)));
         }
         Comparator<Candidate> order=Comparator.comparingDouble((Candidate x)->-(leadershipFirst?x.estimate().attribute("leadership").low():0))
@@ -135,6 +150,21 @@ public final class AiRosterPlanner {
         }
         return state;
     }
+    /** One step of the AI answer to money trouble: let the most expensive registered player go if a replacement would cost at least a fifth less,
+     * and when nothing is left to shed, dissolve the club and start a new team with a cash injection. */
+    private static CareerState remedy(CareerState state,ClubId club) {
+        var season=state.season();var c=season.world().club(club);var rules=state.transfers().rules();
+        long cheapest=season.world().players().stream().filter(p->season.world().ownerOf(p.id()).isEmpty()&&state.archivedPlayer(p.id()).isEmpty()).mapToLong(p->OfferService.minimumWeeklyCents(p,rules)).min().orElse(Long.MAX_VALUE);
+        CareerPlayerId worst=null;long worstWage=0;
+        for(var p:c.registeredRoster().stream().sorted().toList()) {
+            long wage=season.contracts().active().stream().filter(x->x.player().equals(p)&&x.club().equals(club)).mapToLong(PlayerContract::weeklyCents).max().orElse(0);
+            boolean bench=!c.activeRoster().contains(p);
+            if(wage*4>cheapest*5&&(wage>worstWage||wage==worstWage&&bench&&worst!=null&&c.activeRoster().contains(worst))) { worst=p;worstWage=wage; }
+        }
+        String tag="ai-"+club.value()+"-w"+season.absoluteWeek()+"-r"+state.revision();
+        if(worst!=null)return CareerCoordinator.apply(state,new CareerCommand.ReleasePlayer(tag+"-release",state.revision(),club,worst));
+        return CareerCoordinator.apply(state,new CareerCommand.RebootClub(tag+"-reboot",state.revision(),club));
+    }
     /** Runs one AI round: all AI clubs submit in club-ID order, all offers are resolved together, then lineups are checked.
      * The human club is skipped. A club that lost a contest keeps its hole and is handled by the next round.
      * @param career current career
@@ -145,15 +175,62 @@ public final class AiRosterPlanner {
     public static CareerState round(CareerState career) {
         var human=career.season().controlledClub();var clubs=career.season().world().clubs().stream().map(Club::id).sorted().filter(x->human.filter(x::equals).isEmpty()).toList();
         var state=career;boolean offered=false;
-        for(var club:clubs)
-            for(var cmd:plan(state,club)) {
-                if(cmd instanceof CareerCommand.SetActiveRoster)continue;
-                state=CareerCoordinator.apply(state,cmd);offered=true;
+        for(var club:clubs) {
+            for(int attempt=0;;attempt++) {
+                List<CareerCommand> commands;
+                try { commands=plan(state,club); }
+                catch(Distress distress) {
+                    if(attempt>=MAX_REMEDIES)throw distress;
+                    state=remedy(state,club);continue;
+                }
+                for(var cmd:commands) {
+                    if(cmd instanceof CareerCommand.SetActiveRoster)continue;
+                    state=CareerCoordinator.apply(state,cmd);offered=true;
+                }
+                break;
             }
+        }
         if(offered)state=CareerCoordinator.apply(state,new CareerCommand.ResolveOffers("ai-resolve-w"+state.season().absoluteWeek()+"-r"+state.revision(),state.revision()));
         for(var club:clubs) {
             var cmd=lineup(state,club,state.revision());
             if(cmd.isPresent())state=CareerCoordinator.apply(state,cmd.get());
+        }
+        return state;
+    }
+    /** Counts starters of AI clubs who may not play right now, i.e. the holes still to fill. */
+    private static int holes(CareerState state) {
+        var season=state.season();var human=season.controlledClub();int n=0;
+        for(var club:season.world().clubs()) {
+            if(human.filter(club.id()::equals).isPresent())continue;
+            for(var p:club.activeRoster())if(!(ContractService.eligible(season.contracts(),club.id(),p,season.absoluteWeek())&&season.world().ownerOf(p).equals(Optional.of(club.id()))))n++;
+        }
+        return n;
+    }
+    /** Extra weeks per slot group added to AI renewals so that a roster does not expire all at once. */
+    static final int STAGGER_WEEKS=4;
+    /** Most rounds {@link #settle} plays before it forces remedies on clubs that do not progress. */
+    static final int MAX_SETTLE_ROUNDS=14;
+    /** Runs AI rounds until every AI club can field five entitled players.
+     * A round that does not reduce the number of holes triggers one remedy step (let the most expensive player go, or reboot the club) for each club that still has a hole,
+     * so the loop cannot stall on a club whose cash only ever allows a single signing.
+     * @param career career at a boundary where a market round is legal and no series of the current week has begun
+     * @return career in which all AI clubs are ready, or the best state reached after {@value #MAX_SETTLE_ROUNDS} rounds
+     * @throws NullPointerException if career is null
+     */
+    public static CareerState settle(CareerState career) {
+        var state=career;
+        for(int i=0;i<MAX_SETTLE_ROUNDS;i++) {
+            int before=holes(state);if(before==0)return state;
+            state=round(state);
+            if(holes(state)==0)return state;
+            if(holes(state)>=before) {
+                var human=state.season().controlledClub();
+                for(var club:state.season().world().clubs().stream().map(Club::id).sorted().toList()) {
+                    if(human.filter(club::equals).isPresent())continue;
+                    final var snapshot=state;var c=snapshot.season().world().club(club);
+                    if(c.activeRoster().stream().anyMatch(p->!snapshot.season().world().ownerOf(p).equals(Optional.of(club))||!ContractService.eligible(snapshot.season().contracts(),club,p,snapshot.season().absoluteWeek())))state=remedy(state,club);
+                }
+            }
         }
         return state;
     }

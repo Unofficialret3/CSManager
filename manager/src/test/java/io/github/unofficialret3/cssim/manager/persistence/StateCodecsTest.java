@@ -72,4 +72,16 @@ class StateCodecsTest {
         }
         assertEquals(java.util.stream.IntStream.rangeClosed(1,8).boxed().toList(),CodecFixtures.windows().getLast().season().development().completedWeeks());
     }
+    @Test void everyJournaledCareerCommandRoundTripsAndNewKindsForceANewCodecBranch() {
+        var club=new io.github.unofficialret3.cssim.manager.world.ClubId("club-01");var p=new io.github.unofficialret3.cssim.manager.world.CareerPlayerId("player-001");
+        var offer=new io.github.unofficialret3.cssim.manager.transfer.ContractOffer("o",club,p,1,8,Optional.empty(),0,1,2,0);
+        var all=List.<io.github.unofficialret3.cssim.manager.career.CareerCommand>of(new io.github.unofficialret3.cssim.manager.career.CareerCommand.StartNextSeason("a",1),
+            new io.github.unofficialret3.cssim.manager.career.CareerCommand.SetActiveRoster("b",2,club,List.of(p),p),new io.github.unofficialret3.cssim.manager.career.CareerCommand.SubmitOffer("c",3,offer),
+            new io.github.unofficialret3.cssim.manager.career.CareerCommand.WithdrawOffer("d",4,"o"),new io.github.unofficialret3.cssim.manager.career.CareerCommand.ResolveOffers("e",5),
+            new io.github.unofficialret3.cssim.manager.career.CareerCommand.AcceptSale("f",6,"o"),new io.github.unofficialret3.cssim.manager.career.CareerCommand.AcceptPlayerTerms("g",7,"o"),
+            new io.github.unofficialret3.cssim.manager.career.CareerCommand.CompleteTransfer("h",8,"o"),new io.github.unofficialret3.cssim.manager.career.CareerCommand.SignCoach("i",9,club,"coach-1",50_000,8),
+            new io.github.unofficialret3.cssim.manager.career.CareerCommand.ReleaseCoach("j",10,club),new io.github.unofficialret3.cssim.manager.career.CareerCommand.ReleasePlayer("k",11,club,p),new io.github.unofficialret3.cssim.manager.career.CareerCommand.RebootClub("l",12,club));
+        for(var c:all)assertEquals(c,CareerCommandCodec.decode(wire(CareerCommandCodec.encode(c))));
+        assertEquals(all.size()+1,io.github.unofficialret3.cssim.manager.career.CareerCommand.class.getPermittedSubclasses().length,"ApplySeason is journaled by its season; every other kind needs a codec branch and a line here");
+    }
 }

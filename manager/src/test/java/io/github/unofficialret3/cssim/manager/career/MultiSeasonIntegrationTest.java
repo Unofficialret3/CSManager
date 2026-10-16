@@ -44,12 +44,12 @@ class MultiSeasonIntegrationTest {
     /** Contract ids across active and ended player contracts. */
     private static java.util.stream.Stream<String> Stream(io.github.unofficialret3.cssim.manager.contracts.ContractState s) { return java.util.stream.Stream.concat(s.active().stream().map(x->x.id()),s.ended().stream().map(x->x.id())); }
     @Test @Order(3) void everyCentIsAccountedForAndInterClubPaymentsNetToZero() throws Exception {
-        var c=funded().career();var f=c.season().finance();long start=ScriptedMarket.fundedCard().finance().startCash();long total=0,prizes=0,loansIn=0,wages=0,repay=0,fees=0;
+        var c=funded().career();var f=c.season().finance();long start=ScriptedMarket.fundedCard().finance().startCash();long total=0,prizes=0,loansIn=0,wages=0,repay=0,fees=0,sponsors=0;
         for(var l:f.ledgers()) {
             assertEquals(start+l.entries().stream().mapToLong(LedgerEntry::amount).sum(),l.cash(),l.club().value());assertEquals(Math.max(l.cash(),0),l.allocation().total());total+=l.cash();
-            for(var e:l.entries())switch(e.kind()) { case PRIZE->prizes+=e.amount();case LOAN_PAYOUT->loansIn+=e.amount();case WAGE->wages+=e.amount();case LOAN_REPAYMENT->repay+=e.amount();case TRANSFER_OUT,TRANSFER_IN->fees+=e.amount();default->fail("unexpected kind "+e.kind()); }
+            for(var e:l.entries())switch(e.kind()) { case PRIZE->prizes+=e.amount();case LOAN_PAYOUT->loansIn+=e.amount();case WAGE->wages+=e.amount();case LOAN_REPAYMENT->repay+=e.amount();case SPONSOR->sponsors+=e.amount();case TRANSFER_OUT,TRANSFER_IN->fees+=e.amount();default->fail("unexpected kind "+e.kind()); }
         }
-        assertEquals(0,fees);assertEquals(8*start+prizes+loansIn+wages+repay,total,"world cash changes only by prizes, loans and wages");
+        assertEquals(0,fees);assertEquals(8*start+prizes+sponsors+loansIn+wages+repay,total,"world cash changes only by prizes, sponsors, loans and wages");assertTrue(sponsors>0);
         assertTrue(prizes>0&&wages<0);
     }
     @Test @Order(4) void anOldSeriesReplaysToTheSameEventHashAfterTheTransferAndTwoMoreSeasons() throws Exception {

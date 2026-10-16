@@ -26,7 +26,7 @@ class SeasonRolloverTest {
     }
     static CareerState fresh(PrototypeRules rules,Optional<ClubId> human) throws Exception {
         var maps=shortContent().setup().mapPool().stream().map(m->m.map().mapId().value()).toList();
-        return CareerState.initial(42,rules,human,DevelopmentRulesJson.bundled(),maps);
+        return CareerState.initial(42,rules,human,DevelopmentRulesJson.bundled(),maps,io.github.unofficialret3.cssim.manager.contracts.EconomyRules.none());
     }
     static CareerState playNext(CareerState c) throws Exception {
         var s=c.season();var fixture=s.nextFixture().orElseThrow();
@@ -97,7 +97,7 @@ class SeasonRolloverTest {
             new FinanceRules(0,f.weeklyWage(),f.regularWinner(),f.regularFinalist(),f.regularSemifinalist(),f.majorWinner(),f.majorFinalist(),f.majorSemifinalist(),0,0,0,f.loanPayout(),f.loanMaxOutstanding(),f.loanFeeBasisPoints(),f.loanTermWeeks()));
         var maps=shortContent().setup().mapPool().stream().map(m->m.map().mapId().value()).toList();
         var human=SeasonState.initial(42,broke,Optional.empty()).world().clubs().getFirst().id();
-        var debt=CareerState.initial(42,broke,Optional.of(human),DevelopmentRulesJson.bundled(),maps);
+        var debt=CareerState.initial(42,broke,Optional.of(human),DevelopmentRulesJson.bundled(),maps,io.github.unofficialret3.cssim.manager.contracts.EconomyRules.none());
         assertEquals(SeasonPhase.DEBT_DECISION,debt.season().phase());assertThrows(IllegalArgumentException.class,()->start(debt,"d"));
         var offer=debt.season().finance().debt().orElseThrow().offer().orElseThrow().id();
         var over=CareerCoordinator.apply(debt,new CareerCommand.ApplySeason("c-decline",debt.revision(),new SeasonCommand.DeclineLoan("decline",debt.season().revision(),offer)));

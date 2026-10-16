@@ -38,7 +38,7 @@ public record OfficeView(ClubId club,long cash,BudgetAllocation allocation,List<
     /** Shared projection with an explicit reserve horizon. */
     private static OfficeView of(SeasonState state,ClubId club,int horizon) {
         var ledger=state.finance().ledger(club);
-        var upcoming=state.week()<state.rules().weeks()?FinanceService.obligations(FinanceService.withSalaries(state.finance(),io.github.unofficialret3.cssim.manager.contracts.ContractService.wages(state.contracts(),state.absoluteWeek()+1)),state.absoluteWeek()+1,club,state.rules().finance()):List.<LedgerEntry>of();
+        var upcoming=state.week()<state.rules().weeks()?FinanceService.obligations(FinanceService.withIncome(FinanceService.withSalaries(state.finance(),io.github.unofficialret3.cssim.manager.contracts.ContractService.wages(state.contracts(),state.absoluteWeek()+1)),io.github.unofficialret3.cssim.manager.contracts.ContractService.income(state.contracts(),state.absoluteWeek()+1)),state.absoluteWeek()+1,club,state.rules().finance()):List.<LedgerEntry>of();
         long total=0;long wages=0;for(var e:upcoming) { total=Math.addExact(total,-e.amount());if(e.kind()==LedgerEntry.Kind.WAGE)wages=Math.addExact(wages,-e.amount()); }
         long projected=Math.subtractExact(ledger.cash(),total);var warnings=new ArrayList<String>();
         if(ledger.cash()<0)warnings.add("Cash is negative by "+(-ledger.cash())+" cents");

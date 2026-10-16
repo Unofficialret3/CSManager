@@ -17,8 +17,16 @@ public final class EconomyHarness {
      * @param name label used in reports
      * @param rules prototype rules including the money card
      * @param transfers market rule card including the minimum-wage formula
+     * @param economy income rules; {@code none()} means no sponsors
      */
-    public record Variant(String name,PrototypeRules rules,TransferRules transfers) { }
+    public record Variant(String name,PrototypeRules rules,TransferRules transfers,io.github.unofficialret3.cssim.manager.contracts.EconomyRules economy) {
+        /** Creates a sponsor-free variant, the money model before the income rules.
+         * @param name label
+         * @param rules prototype rules
+         * @param transfers market rules
+         */
+        public Variant(String name,PrototypeRules rules,TransferRules transfers) { this(name,rules,transfers,io.github.unofficialret3.cssim.manager.contracts.EconomyRules.none()); }
+    }
     /** Money of one finished season, over all eight clubs.
      * @param season one-based season
      * @param medianCash median club cash at the end of the season in cents
@@ -34,8 +42,9 @@ public final class EconomyHarness {
      * @param seasonsCompleted seasons played to the end of their last week
      * @param collapse early end with its reason, if any
      * @param seasons money per completed season
+     * @param reboots AI clubs that were dissolved and restarted with a cash injection during the career
      */
-    public record SeedOutcome(long seed,int seasonsCompleted,Optional<CareerRunner.Collapse> collapse,List<SeasonMoney> seasons) { }
+    public record SeedOutcome(long seed,int seasonsCompleted,Optional<CareerRunner.Collapse> collapse,List<SeasonMoney> seasons,int reboots) { }
     /** Result for one variant.
      * @param variant label
      * @param seasonsRequested seasons each career was asked to play
@@ -51,7 +60,7 @@ public final class EconomyHarness {
          */
         public String canonicalJson() {
             return JsonWriter.write(obj("variant",variant,"seasonsRequested",seasonsRequested,"seeds",outcomes.size(),"survivors",survivors(),
-                "outcomes",outcomes.stream().map(o->obj("seed",Long.toString(o.seed()),"seasonsCompleted",o.seasonsCompleted(),
+                "outcomes",outcomes.stream().map(o->obj("seed",Long.toString(o.seed()),"seasonsCompleted",o.seasonsCompleted(),"reboots",o.reboots(),
                     "collapse",o.collapse().map(c->obj("season",c.season(),"week",c.week(),"reason",c.reason())).orElse(null),
                     "seasons",o.seasons().stream().map(s->obj("season",s.season(),"medianCash",s.medianCash(),"minCash",s.minCash(),"prizes",s.prizes(),"wages",s.wages(),"loanPayouts",s.loanPayouts(),"clubsBelowZero",s.clubsBelowZero())).toList())).toList()));
         }
@@ -84,10 +93,10 @@ public final class EconomyHarness {
     }
     private static SeedOutcome play(Variant v,long seed,MatchInputs content,int seasons) {
         var maps=content.setup().mapPool().stream().map(m->m.map().mapId().value()).toList();CareerState start;
-        try { start=CareerState.initial(seed,v.rules(),Optional.empty(),DevelopmentRulesJson.bundled(),maps,v.transfers()); } catch(IOException failure) { throw new IllegalStateException(failure); }
+        try { start=CareerState.initial(seed,v.rules(),Optional.empty(),DevelopmentRulesJson.bundled(),maps,v.transfers(),v.economy()); } catch(IOException failure) { throw new IllegalStateException(failure); }
         var money=new ArrayList<SeasonMoney>();
         var result=CareerRunner.resume(start,content,seasons,r->{ },c->c,(label,career)-> { if(label.startsWith("window-start:"))money.add(measure(career)); },false);
-        return new SeedOutcome(seed,money.size(),result.report().collapse(),List.copyOf(money));
+        return new SeedOutcome(seed,money.size(),result.report().collapse(),List.copyOf(money),(int)result.career().transfers().history().stream().filter(h->h.offerId().startsWith("reboot-")).count());
     }
     /** Summarises the season that just ended from the club ledgers. */
     private static SeasonMoney measure(CareerState career) {
@@ -108,6 +117,7 @@ public final class EconomyHarness {
         var base=io.github.unofficialret3.cssim.manager.data.PrototypeRulesJson.bundled();var t=io.github.unofficialret3.cssim.manager.transfer.TransferRulesJson.bundled();
         var out=new LinkedHashMap<String,Variant>();
         out.put("baseline",new Variant("baseline",base,t));
+        out.put("sponsors",new Variant("sponsors",base,t,io.github.unofficialret3.cssim.manager.contracts.EconomyRules.bundled()));
         out.put("cash-x3",new Variant("cash-x3",withFinance(base,f->scale(f,3,1,1)),t));
         out.put("prize-x4",new Variant("prize-x4",withFinance(base,f->scale(f,1,4,1)),t));
         out.put("prize-x4-wage-70",new Variant("prize-x4-wage-70",withFinance(base,f->scale(f,1,4,1)),withWage(t,70)));
@@ -129,7 +139,7 @@ public final class EconomyHarness {
         return new TransferRules(t.schemaVersion(),t.defaultDurationWeeks(),t.minDurationWeeks(),t.maxDurationWeeks(),t.reserveHorizonWeeks(),t.freeAgentPool(),t.prospectsPerWindow(),
             t.minimumWageBase()*percent/100,t.minimumWagePerSkill()*percent/100,t.minimumWagePerAmbition()*percent/100,t.maxRegistered(),t.offerValidityWeeks());
     }
-    /** Calibration CLI: {@code --variants a,b --seeds N --seasons N --parallel N --out FILE}. Series use the shortened diagnostic format; the engine itself is unchanged.
+    /** Calibration CLI: {@code --variants a,b --seeds N --from FIRST --seasons N --parallel N --out FILE}. Series use the shortened diagnostic format; the engine itself is unchanged.
      * @param args paired options
      * @throws Exception if content or output cannot be handled
      */
@@ -138,7 +148,7 @@ public final class EconomyHarness {
         var base=MatchInputs.load("diagnostic",3);var setup=base.setup();
         var content=base.withSetup(new io.github.unofficialret3.cssim.engine.core.FullMatchSetup(setup.teamA(),setup.teamB(),setup.mapPool(),new io.github.unofficialret3.cssim.engine.core.MatchFormat(3,1,1,120,500_000)));
         var all=catalog();var names=o.containsKey("--variants")?List.of(o.get("--variants").split(",")):new ArrayList<>(all.keySet());
-        int n=Integer.parseInt(o.getOrDefault("--seeds","8"));var seeds=new ArrayList<Long>();for(long s=1;s<=n;s++)seeds.add(s);
+        int n=Integer.parseInt(o.getOrDefault("--seeds","8"));long from=Long.parseLong(o.getOrDefault("--from","1"));var seeds=new ArrayList<Long>();for(long s=from;s<from+n;s++)seeds.add(s);
         var reports=new ArrayList<Object>();
         for(var name:names) {
             var v=all.get(name);if(v==null)throw new IllegalArgumentException("Unknown variant "+name+", known: "+all.keySet());

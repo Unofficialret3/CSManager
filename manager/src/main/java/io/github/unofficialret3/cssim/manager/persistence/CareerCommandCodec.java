@@ -24,6 +24,8 @@ public final class CareerCommandCodec {
             case CareerCommand.AcceptPlayerTerms x -> obj("type","AcceptPlayerTerms","id",x.id(),"revision",x.revision(),"offer",x.offerId());
             case CareerCommand.CompleteTransfer x -> obj("type","CompleteTransfer","id",x.id(),"revision",x.revision(),"offer",x.offerId());
             case CareerCommand.SignCoach x -> obj("type","SignCoach","id",x.id(),"revision",x.revision(),"club",x.club().value(),"coach",x.coachId(),"weekly",x.weeklyCents(),"weeks",x.durationWeeks());
+            case CareerCommand.ReleasePlayer x -> obj("type","ReleasePlayer","id",x.id(),"revision",x.revision(),"club",x.club().value(),"player",x.player().value());
+            case CareerCommand.RebootClub x -> obj("type","RebootClub","id",x.id(),"revision",x.revision(),"club",x.club().value());
             case CareerCommand.ReleaseCoach x -> obj("type","ReleaseCoach","id",x.id(),"revision",x.revision(),"club",x.club().value());
         };
     }
@@ -44,6 +46,8 @@ public final class CareerCommandCodec {
             case "AcceptPlayerTerms" -> { var m=exact(v,"type","id","revision","offer");yield new CareerCommand.AcceptPlayerTerms(str(m,"id"),lng(m,"revision"),str(m,"offer")); }
             case "CompleteTransfer" -> { var m=exact(v,"type","id","revision","offer");yield new CareerCommand.CompleteTransfer(str(m,"id"),lng(m,"revision"),str(m,"offer")); }
             case "SignCoach" -> { var m=exact(v,"type","id","revision","club","coach","weekly","weeks");yield new CareerCommand.SignCoach(str(m,"id"),lng(m,"revision"),new ClubId(str(m,"club")),str(m,"coach"),lng(m,"weekly"),integer(m,"weeks")); }
+            case "ReleasePlayer" -> { var m=exact(v,"type","id","revision","club","player");yield new CareerCommand.ReleasePlayer(str(m,"id"),lng(m,"revision"),new ClubId(str(m,"club")),new CareerPlayerId(str(m,"player"))); }
+            case "RebootClub" -> { var m=exact(v,"type","id","revision","club");yield new CareerCommand.RebootClub(str(m,"id"),lng(m,"revision"),new ClubId(str(m,"club"))); }
             case "ReleaseCoach" -> { var m=exact(v,"type","id","revision","club");yield new CareerCommand.ReleaseCoach(str(m,"id"),lng(m,"revision"),new ClubId(str(m,"club"))); }
             default -> throw new IllegalArgumentException("Unknown career command type");
         };

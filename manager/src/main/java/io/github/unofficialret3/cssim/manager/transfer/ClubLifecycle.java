@@ -1,0 +1,51 @@
+package io.github.unofficialret3.cssim.manager.transfer;
+import io.github.unofficialret3.cssim.manager.career.CareerState;
+import io.github.unofficialret3.cssim.manager.contracts.ContractService;
+import io.github.unofficialret3.cssim.manager.finance.FinanceService;
+import io.github.unofficialret3.cssim.manager.season.SeasonPhase;
+import io.github.unofficialret3.cssim.manager.world.*;
+import java.util.*;
+/** The two ways a club sheds its past: a player is let go, or an insolvent AI club is rebooted as a new team under the same identity.
+ * Both end contracts after the already paid week, with no refund and no severance. Revisions are left unchanged for the caller. */
+public final class ClubLifecycle {
+    /** Statics only. */
+    private ClubLifecycle() { }
+    /** Releases a registered player into free agency.
+     * @param career current career
+     * @param club releasing club
+     * @param player registered player; if he is in the lineup his slot stays as a visible repair place
+     * @return career without that registration and with his contract in history
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if the player is not registered with the club
+     */
+    public static CareerState release(CareerState career,ClubId club,CareerPlayerId player) {
+        var season=career.season();var c=season.world().club(club);
+        if(!c.registeredRoster().contains(Objects.requireNonNull(player)))throw new IllegalArgumentException("Player is not registered with the club");
+        var world=RosterService.unregisterForRepair(season.world(),club,player);var contracts=ContractService.terminate(season.contracts(),player,club,season.absoluteWeek()+1);
+        return career.withSeasonInPlace(season.withMarketInPlace(world,contracts,season.finance()));
+    }
+    /** Dissolves an insolvent AI club and starts a new team under the same club identity: all its players become free agents, its coach and open offers end,
+     * its debts are written off and one marked cash injection brings its cash to the opening cash so that it can sign new players.
+     * @param career current career at a boundary where no series of the current week has begun
+     * @param club AI club
+     * @return career with the reboot recorded in the market history
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if the club is the human club, unknown, or a series of this week has begun
+     */
+    public static CareerState reboot(CareerState career,ClubId club) {
+        var season=career.season();season.world().club(club);
+        if(season.controlledClub().equals(Optional.of(club)))throw new IllegalArgumentException("The human club is never dissolved");
+        boolean idle=season.phase()==SeasonPhase.TOURNAMENT_REPORT||season.phase()==SeasonPhase.SEASON_FINISHED||season.phase()==SeasonPhase.MATCH_PENDING&&!season.trainingFrozen();
+        if(!idle)throw new IllegalArgumentException("A club can only be rebooted between tournaments");
+        int now=season.absoluteWeek();var world=season.world();var contracts=season.contracts();
+        for(var p:world.club(club).registeredRoster()) { contracts=ContractService.terminate(contracts,p,club,now+1);world=RosterService.unregisterForRepair(world,club,p); }
+        contracts=ContractService.releaseCoach(contracts,club,now+1);
+        String name=world.club(club).name().replaceAll(" \\(new team, week \\d+\\)$","")+" (new team, week "+now+")";
+        world=RosterService.dissolve(world,club,name);
+        var finance=FinanceService.rebootClub(season.finance(),club,now,season.rules().finance(),season.economy().rebootCapitalFactor());
+        var remaining=new ArrayList<ContractOffer>();var outcomes=new ArrayList<OfferOutcome>();
+        for(var o:career.transfers().open()) { if(o.buyer().equals(club)||o.seller().equals(Optional.of(club)))outcomes.add(new OfferOutcome(o.id(),false,"club rebooted",now));else remaining.add(o); }
+        outcomes.add(new OfferOutcome("reboot-"+club.value()+"-w"+now,false,"club rebooted after insolvency; new team with cash injection",now));
+        return career.withSeasonInPlace(season.withMarketInPlace(world,contracts,finance)).withTransfers(career.transfers().withOpen(remaining,outcomes));
+    }
+}

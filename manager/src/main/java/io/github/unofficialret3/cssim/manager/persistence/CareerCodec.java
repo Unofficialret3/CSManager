@@ -73,13 +73,23 @@ public final class CareerCodec {
      * @throws NullPointerException if an argument is null
      * @throws IllegalArgumentException if the image is malformed, incomplete, altered or inconsistent with the content
      */
-    public static CareerState join(CareerImage image,MatchInputs base) {
+    public static CareerState join(CareerImage image,MatchInputs base) { return join(image,base,true); }
+    /** Joins an image like {@link #join(CareerImage,MatchInputs)} but, if not strict, tolerates history that is newer than the document,
+     * so that an older restore point can be read from a file that has moved on.
+     * @param image stored image
+     * @param base loaded engine content
+     * @param strict whether history beyond the current season's counts is an error
+     * @return the stored career
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if the image is malformed, incomplete, altered or inconsistent with the content
+     */
+    public static CareerState join(CareerImage image,MatchInputs base,boolean strict) {
         Objects.requireNonNull(base);
         var m=exact(JsonParser.parse(image.hot()),"version","seasons","commands","transfers");
         if(integer(m,"version")!=VERSION)throw new IllegalArgumentException("Unsupported career document version "+integer(m,"version"));
         verifyDigests(image);
         var seasons=new ArrayList<SeasonState>();var hotSeasons=list(m,"seasons");
-        for(int i=0;i<hotSeasons.size();i++)seasons.add(joinSeason(hotSeasons.get(i),image,base,i==hotSeasons.size()-1));
+        for(int i=0;i<hotSeasons.size();i++)seasons.add(joinSeason(hotSeasons.get(i),image,base,strict&&i==hotSeasons.size()-1));
         if(seasons.isEmpty())throw new IllegalArgumentException("A career has at least one season");
         var archive=new ArrayList<SeasonReport>();for(int i=0;i<seasons.size()-1;i++)archive.add(new SeasonReport(seasons.get(i)));
         var outcomes=image.outcomes().stream().map(r->new OfferOutcome(r.offerId(),r.accepted(),r.reason(),r.week())).toList();

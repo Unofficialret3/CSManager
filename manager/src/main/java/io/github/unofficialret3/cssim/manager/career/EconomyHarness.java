@@ -99,4 +99,52 @@ public final class EconomyHarness {
         }
         Collections.sort(cash);return new SeasonMoney(season,(cash.get(cash.size()/2-1)+cash.get(cash.size()/2))/2,cash.getFirst(),prizes,wages,loans,(int)cash.stream().filter(c->c<0).count());
     }
+
+    /** The named rule sets of the calibration study; all derive from the bundled cards and change only money numbers.
+     * @return variants by name in a stable order
+     * @throws IOException if a bundled card cannot be read
+     */
+    public static LinkedHashMap<String,Variant> catalog() throws IOException {
+        var base=io.github.unofficialret3.cssim.manager.data.PrototypeRulesJson.bundled();var t=io.github.unofficialret3.cssim.manager.transfer.TransferRulesJson.bundled();
+        var out=new LinkedHashMap<String,Variant>();
+        out.put("baseline",new Variant("baseline",base,t));
+        out.put("cash-x3",new Variant("cash-x3",withFinance(base,f->scale(f,3,1,1)),t));
+        out.put("prize-x4",new Variant("prize-x4",withFinance(base,f->scale(f,1,4,1)),t));
+        out.put("prize-x4-wage-70",new Variant("prize-x4-wage-70",withFinance(base,f->scale(f,1,4,1)),withWage(t,70)));
+        out.put("prize-x8-wage-70",new Variant("prize-x8-wage-70",withFinance(base,f->scale(f,1,8,1)),withWage(t,70)));
+        out.put("wage-30",new Variant("wage-30",base,withWage(t,30)));
+        out.put("prize-x4-wage-30",new Variant("prize-x4-wage-30",withFinance(base,f->scale(f,1,4,1)),withWage(t,30)));
+        return out;
+    }
+    private static PrototypeRules withFinance(PrototypeRules b,java.util.function.UnaryOperator<io.github.unofficialret3.cssim.manager.finance.FinanceRules> change) {
+        return new PrototypeRules(b.schemaVersion(),b.generatorVersion(),b.teams(),b.weeks(),b.bestOf(),b.initialRating(),b.rankingK(),b.rankingScale(),change.apply(b.finance()));
+    }
+    /** Scales the start cash (cash factor) and every prize (prize factor); pots keep their proportions. */
+    private static io.github.unofficialret3.cssim.manager.finance.FinanceRules scale(io.github.unofficialret3.cssim.manager.finance.FinanceRules f,long cash,long prize,long wage) {
+        return new io.github.unofficialret3.cssim.manager.finance.FinanceRules(f.startCash()*cash,f.weeklyWage()*wage,f.regularWinner()*prize,f.regularFinalist()*prize,f.regularSemifinalist()*prize,f.majorWinner()*prize,f.majorFinalist()*prize,f.majorSemifinalist()*prize,
+            f.allocTransfers()*cash,f.allocSalaries()*cash,f.allocOperations()*cash,f.loanPayout(),f.loanMaxOutstanding(),f.loanFeeBasisPoints(),f.loanTermWeeks());
+    }
+    /** Scales the minimum-wage formula to the given percentage of its proposed value. */
+    private static TransferRules withWage(TransferRules t,int percent) {
+        return new TransferRules(t.schemaVersion(),t.defaultDurationWeeks(),t.minDurationWeeks(),t.maxDurationWeeks(),t.reserveHorizonWeeks(),t.freeAgentPool(),t.prospectsPerWindow(),
+            t.minimumWageBase()*percent/100,t.minimumWagePerSkill()*percent/100,t.minimumWagePerAmbition()*percent/100,t.maxRegistered(),t.offerValidityWeeks());
+    }
+    /** Calibration CLI: {@code --variants a,b --seeds N --seasons N --parallel N --out FILE}. Series use the shortened diagnostic format; the engine itself is unchanged.
+     * @param args paired options
+     * @throws Exception if content or output cannot be handled
+     */
+    public static void main(String[] args) throws Exception {
+        var o=new LinkedHashMap<String,String>();for(int i=0;i+1<args.length;i+=2)o.put(args[i],args[i+1]);
+        var base=MatchInputs.load("diagnostic",3);var setup=base.setup();
+        var content=base.withSetup(new io.github.unofficialret3.cssim.engine.core.FullMatchSetup(setup.teamA(),setup.teamB(),setup.mapPool(),new io.github.unofficialret3.cssim.engine.core.MatchFormat(3,1,1,120,500_000)));
+        var all=catalog();var names=o.containsKey("--variants")?List.of(o.get("--variants").split(",")):new ArrayList<>(all.keySet());
+        int n=Integer.parseInt(o.getOrDefault("--seeds","8"));var seeds=new ArrayList<Long>();for(long s=1;s<=n;s++)seeds.add(s);
+        var reports=new ArrayList<Object>();
+        for(var name:names) {
+            var v=all.get(name);if(v==null)throw new IllegalArgumentException("Unknown variant "+name+", known: "+all.keySet());
+            var r=run(v,seeds,content,Integer.parseInt(o.getOrDefault("--seasons","3")),Integer.parseInt(o.getOrDefault("--parallel","4")));
+            System.out.println(name+": "+r.survivors()+"/"+r.outcomes().size()+" careers played "+r.seasonsRequested()+" seasons");reports.add(io.github.unofficialret3.cssim.engine.data.JsonParser.parse(r.canonicalJson()));
+        }
+        if(o.containsKey("--out"))java.nio.file.Files.writeString(java.nio.file.Path.of(o.get("--out")),JsonWriter.write(reports)+"\n");
+    }
 }

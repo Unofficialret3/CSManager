@@ -4,6 +4,7 @@ import io.github.unofficialret3.cssim.batch.MatchInputs;
 import io.github.unofficialret3.cssim.manager.data.*;
 import io.github.unofficialret3.cssim.manager.season.*;
 import io.github.unofficialret3.cssim.manager.world.*;
+import io.github.unofficialret3.cssim.persistence.*;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -30,6 +31,9 @@ public final class ManagerApp extends Application implements ManagerHost {
     private MatchPane matchPane;
     private Stage matchStage;
     private boolean working;
+    private Database savegameDb;
+    private SqliteCareerStore savegameStore;
+    private final Label saveStatus=new Label();
 
     /** Creates the JavaFX manager application. */
     public ManagerApp() { }
@@ -39,6 +43,9 @@ public final class ManagerApp extends Application implements ManagerHost {
      */
     @Override public void start(Stage primaryStage) throws Exception {
         stage=primaryStage;var rules=PrototypeRulesJson.bundled();
+        var content=MatchInputs.load(System.getProperty("cssim.matchPool",""),rules.bestOf());
+        openSavegame();
+        if(savegameStore!=null&&continueSaved(primaryStage,content))return;
         var seed=new TextField("42");seed.setId("new-seed");var clubs=new ComboBox<ClubId>();clubs.setId("new-club");var dev=new CheckBox("DEVELOPER MODE: allow marked cheat money");dev.setId("new-dev");
         Runnable reload=()-> { try { var world=SeasonState.initial(Long.parseLong(seed.getText().trim()),rules,Optional.empty()).world();
             clubs.setConverter(new javafx.util.StringConverter<>() { @Override public String toString(ClubId c) { return c==null?"":world.club(c).name(); } @Override public ClubId fromString(String s) { throw new UnsupportedOperationException(); } });
@@ -48,7 +55,7 @@ public final class ManagerApp extends Application implements ManagerHost {
         dialog.getDialogPane().setContent(new VBox(10,new Label("World seed and rules are fixed once the season begins."),new HBox(8,new Label("Seed"),seed),new HBox(8,new Label("Club"),clubs),dev));
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK,ButtonType.CANCEL);
         var answer=dialog.showAndWait();if(answer.isEmpty()||answer.get()!=ButtonType.OK||clubs.getValue()==null){Platform.exit();return;}reload.run();
-        begin(primaryStage,Long.parseLong(seed.getText().trim()),clubs.getValue(),dev.isSelected(),MatchInputs.load(System.getProperty("cssim.matchPool",""),rules.bestOf()));
+        begin(primaryStage,Long.parseLong(seed.getText().trim()),clubs.getValue(),dev.isSelected(),content);
     }
     /** Opens the manager window on a fresh season; package-local so the desktop check can skip the dialog.
      * @param primaryStage window
@@ -75,18 +82,61 @@ public final class ManagerApp extends Application implements ManagerHost {
                 io.github.unofficialret3.cssim.manager.development.DevelopmentRulesJson.bundled(),
                 content.setup().mapPool().stream().map(m->m.map().mapId().value()).toList()),content);
         } catch(java.io.IOException failure) {throw new IllegalStateException("Cannot read bundled development rules",failure);}
+        if(savegameStore!=null)controller.attachSavegame(savegameStore,savegameStore.create(seed,ContentFingerprint.of(content)));
+        showWindow(primaryStage,dev);
+    }
+    /** Opens the manager window on a stored career.
+     * @param primaryStage window
+     * @param loaded controller at the stored state with its savegame attached
+     */
+    void beginLoaded(Stage primaryStage,ManagerController loaded) {
+        stage=primaryStage;controller=loaded;showWindow(primaryStage,loaded.state().finance().devMode());
+    }
+    /** Builds and shows the window for the current controller. */
+    private void showWindow(Stage primaryStage,boolean dev) {
         stage.setTitle("CS Manager — Season"+(dev?" [DEVELOPER MODE]":""));
         office=new OfficePane(this);season=new SeasonPane(this);roster=new RosterPane(this);training=new TrainingPane(this);report=new TournamentReportPane(this);contractPane=new ContractPane(this);transferPane=new TransferPane(this);
         var tabs=new TabPane(tab("Office",office),tab("Season",season),tab("Roster",roster),tab("Training",training),tab("Report",report),tab("Contracts",contractPane),tab("Transfers",transferPane));tabs.setId("manager-tabs");
         status.setId("manager-status");error.setId("manager-error");error.setStyle("-fx-text-fill: #f3ae82;");next.setId("manager-next");next.setOnAction(e->run(this::advance));
-        var top=new HBox(12,next,status);top.setPadding(new Insets(10));var root=new BorderPane(tabs,top,null,new VBox(error),null);
+        var save=new Button("Save now");save.setId("manager-save");save.setOnAction(e->run(()->{if(!controller.saveNow())throw new IllegalStateException(controller.saveError().orElse("Nothing to save right now (a series is running or no savegame is attached)"));}));
+        saveStatus.setId("manager-save-status");
+        var top=new HBox(12,next,status,save,saveStatus);top.setPadding(new Insets(10));var root=new BorderPane(tabs,top,null,new VBox(error),null);
         root.setStyle("-fx-base: #202b38; -fx-background: #141c26; -fx-control-inner-background: #18222e; -fx-text-fill: #e7edf5; -fx-font-size: 12px;");
         stage.setScene(new Scene(root,1100,760));stage.setOnCloseRequest(e->{if(matchPane!=null)matchPane.halt();});changed();stage.show();
     }
     /** Wraps a pane in a non-closable tab. */
     private static Tab tab(String title,javafx.scene.Node content) { var t=new Tab(title,content);t.setClosable(false);return t; }
     /** Stops any live playback when the application exits. */
-    @Override public void stop() { if(matchPane!=null)matchPane.halt(); }
+    @Override public void stop() { if(matchPane!=null)matchPane.halt();if(savegameDb!=null)savegameDb.close(); }
+    /** Opens the savegame file, creating its folder; a failure disables saving and is shown once. */
+    private void openSavegame() {
+        try {
+            var path=java.nio.file.Path.of(System.getProperty("cssim.savegame",System.getProperty("user.home")+"/.cssim/careers.db"));
+            java.nio.file.Files.createDirectories(path.toAbsolutePath().getParent());savegameDb=Database.open(path);savegameStore=new SqliteCareerStore(savegameDb);
+        } catch(java.io.IOException | RuntimeException failure) {
+            savegameDb=null;savegameStore=null;
+            var alert=new Alert(Alert.AlertType.WARNING,"Saving is disabled: "+failure.getMessage(),ButtonType.OK);alert.showAndWait();
+        }
+    }
+    /** Offers stored careers; returns true if one was opened.
+     * Loading is refused for a career played with other engine content, with the reason shown. */
+    private boolean continueSaved(Stage primaryStage,MatchInputs content) {
+        while(true) {
+            var saved=savegameStore.list();if(saved.isEmpty())return false;
+            var choices=new ComboBox<SqliteCareerStore.CareerSummary>();choices.setId("saved-careers");choices.getItems().setAll(saved);choices.setValue(saved.getLast());
+            choices.setConverter(new javafx.util.StringConverter<>() { @Override public String toString(SqliteCareerStore.CareerSummary c) { return c==null?"":"Seed "+c.seed()+" · revision "+c.revision()+" · created "+c.createdUtc(); } @Override public SqliteCareerStore.CareerSummary fromString(String x) { throw new UnsupportedOperationException(); } });
+            var dialog=new Dialog<ButtonType>();dialog.setTitle("Saved careers");dialog.getDialogPane().setId("saved-dialog");
+            var open=new ButtonType("Continue",ButtonBar.ButtonData.OK_DONE);var fresh=new ButtonType("New career",ButtonBar.ButtonData.OTHER);var delete=new ButtonType("Delete selected",ButtonBar.ButtonData.LEFT);
+            dialog.getDialogPane().getButtonTypes().addAll(open,fresh,delete);
+            dialog.getDialogPane().setContent(new VBox(10,new Label("Continue a saved career or start a new one."),choices));
+            var answer=dialog.showAndWait();
+            if(answer.isEmpty()){Platform.exit();return true;}
+            if(answer.get()==fresh)return false;
+            if(answer.get()==delete) { var confirm=new Alert(Alert.AlertType.CONFIRMATION,"Delete this career and all its history for good?",ButtonType.YES,ButtonType.NO).showAndWait();if(confirm.isPresent()&&confirm.get()==ButtonType.YES)savegameStore.delete(choices.getValue().id());continue; }
+            try { beginLoaded(primaryStage,ManagerController.fromSavegame(savegameStore,choices.getValue().id(),content));return true; }
+            catch(RuntimeException failure) { new Alert(Alert.AlertType.ERROR,"Cannot load this career: "+failure.getMessage(),ButtonType.OK).showAndWait(); }
+        }
+    }
     /** Launches the manager directly.
      * @param args JavaFX application arguments
      */
@@ -99,6 +149,7 @@ public final class ManagerApp extends Application implements ManagerHost {
     /** Re-renders all panes and the continue button. */
     @Override public void changed() {
         office.refresh();season.refresh();roster.refresh();training.refresh();report.refresh();contractPane.refresh();transferPane.refresh();
+        saveStatus.setText(controller.saveError().map(e->"SAVE FAILED: "+e).orElse(controller.savegameAttached()?"Autosave on (revision "+controller.career().revision()+")":"No savegame"));
         var s=controller.state();status.setText("Season "+s.seasonIndex()+" · week "+s.week()+"/"+s.rules().weeks()+" — "+s.phase()+(controller.career().phase()==io.github.unofficialret3.cssim.manager.career.CareerPhase.ROSTER_DECISION?" — ROSTER DECISION: fix the lineup in Contracts/Roster":""));
         next.setText(switch(s.phase()) {
             case MATCH_PENDING -> controller.career().phase()==io.github.unofficialret3.cssim.manager.career.CareerPhase.ROSTER_DECISION?"Fix roster (Contracts)":controller.humanPlaysNext()?"Prepare next match":"Play other matches";

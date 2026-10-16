@@ -3,6 +3,10 @@ plugins {
     id("org.openjfx.javafxplugin") version "0.1.0"
 }
 
+dependencies {
+    implementation(project(":persistence"))
+}
+
 application {
     mainClass.set("io.github.unofficialret3.cssim.viewer.ViewerApp")
     applicationDefaultJvmArgs = listOf("--enable-native-access=javafx.graphics")

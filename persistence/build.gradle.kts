@@ -1,6 +1,10 @@
 evaluationDependsOn(":manager")
 val managerTestOutput = project(":manager").extensions.getByType<SourceSetContainer>()["test"].output
 
+plugins { application }
+
+application { mainClass.set("io.github.unofficialret3.cssim.persistence.CareerCli") }
+
 dependencies {
     implementation(project(":manager"))
     implementation(project(":batch"))

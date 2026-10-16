@@ -159,6 +159,16 @@ public final class ManagerDesktopSmokeCheck {
         until("contracts screen",10,()->((TextArea)node(stage,"#contracts-list")).getText().contains("/week")&&((Label)node(stage,"#contracts-reserve")).getText().contains("Liquidity reserve"));
         if(!"Start next season".equals(fx(()->((Button)node(stage,"#manager-next")).getText())))throw new AssertionError("The finished season must offer the next season");
         System.out.println("Contracts and Transfers tabs rendered in the transfer window (automated, no human acceptance)");
+        // Savegame round trip of the finished month through the real controller.
+        var savegame=java.nio.file.Files.createTempFile("cssim-smoke",".db");java.nio.file.Files.delete(savegame);
+        try(var db=io.github.unofficialret3.cssim.persistence.Database.open(savegame)) {
+            var store=new io.github.unofficialret3.cssim.persistence.SqliteCareerStore(db);var content=ManagerControllerTest.content();
+            var live=app.controller();var id=store.create(live.state().seed(),io.github.unofficialret3.cssim.persistence.ContentFingerprint.of(content));
+            fx(()->live.attachSavegame(store,id));if(live.saveError().isPresent())throw new AssertionError("Save failed: "+live.saveError().get());
+            var loaded=ManagerController.fromSavegame(store,id,content);
+            if(loaded.career().revision()!=live.career().revision()||loaded.state().phase()!=live.state().phase()||!loaded.career().clock().equals(live.career().clock())||loaded.market().freeAgents().size()!=live.market().freeAgents().size())throw new AssertionError("Loaded career differs from the saved one");
+            System.out.println("Savegame round trip: revision "+loaded.career().revision()+", phase "+loaded.state().phase()+" restored (automated)");
+        } finally { java.nio.file.Files.deleteIfExists(savegame);java.nio.file.Files.deleteIfExists(java.nio.file.Path.of(savegame+"-wal"));java.nio.file.Files.deleteIfExists(java.nio.file.Path.of(savegame+"-shm")); }
         if(snapshot!=null)fx(()->snapshot(stage,snapshot));
         System.out.println("Month finished: 28 series, human series played "+humanSeries);
         fx(()-> { Platform.runLater(()->{ }); for(var w:List.copyOf(Window.getWindows()))w.hide(); });

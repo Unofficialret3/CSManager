@@ -11,6 +11,7 @@ import io.github.unofficialret3.cssim.manager.training.TrainingPlan;
 import io.github.unofficialret3.cssim.manager.training.WeeklyTrainingOrder;
 import io.github.unofficialret3.cssim.manager.view.*;
 import io.github.unofficialret3.cssim.manager.world.*;
+import io.github.unofficialret3.cssim.persistence.SqliteCareerStore;
 import java.util.*;
 
 /** JavaFX-free owner of the official {@link CareerState} (current season, contracts, market) and of the one live series.
@@ -28,6 +29,9 @@ public final class ManagerController {
     private CareerState career;
     private final MatchInputs content;
     private ActiveSeries active;
+    private SqliteCareerStore store;
+    private SqliteCareerStore.CareerId careerId;
+    private String saveError;
 
     /** Creates a controller around a freshly generated or restored season.
      * @param initial official season
@@ -48,6 +52,40 @@ public final class ManagerController {
         career=season==initial.season()?initial:initial.withSeasonInPlace(season);
         if(content.setup().format().bestOf()!=initial.season().rules().bestOf())throw new IllegalArgumentException("Content format differs from rules");
     }
+    /** Publishes an accepted state and saves it if a savegame is attached and no series is running. A failed save is reported, never hidden, and never undoes the state. */
+    private void commit(CareerState next) { career=next;autosave(); }
+    private void autosave() {
+        if(store==null||career.season().activeMatch().isPresent())return;
+        try { store.save(careerId,career);saveError=null; } catch(RuntimeException failure) { saveError=String.valueOf(failure.getMessage()); }
+    }
+    /** Attaches a savegame; the current state is saved at once and every later accepted revision at a stable boundary.
+     * @param store open savegame store
+     * @param id career registered in that store
+     * @throws NullPointerException if an argument is null
+     */
+    public void attachSavegame(SqliteCareerStore store,SqliteCareerStore.CareerId id) { this.store=Objects.requireNonNull(store);this.careerId=Objects.requireNonNull(id);autosave(); }
+    /** Opens a stored career with its savegame attached.
+     * @param store open savegame store
+     * @param id stored career
+     * @param content engine content; it must match the content the career was created with
+     * @return controller at the stored state; nothing is written by loading
+     * @throws IllegalStateException if the career is unknown, damaged or was played with other content
+     */
+    public static ManagerController fromSavegame(SqliteCareerStore store,SqliteCareerStore.CareerId id,MatchInputs content) {
+        var controller=new ManagerController(store.load(id,content),content);controller.store=store;controller.careerId=id;return controller;
+    }
+    /** Reports whether a savegame is attached.
+     * @return true if accepted revisions are saved
+     */
+    public boolean savegameAttached() { return store!=null; }
+    /** Reports the last failed save, if the most recent attempt failed.
+     * @return error text, empty when saving works or no savegame is attached
+     */
+    public Optional<String> saveError() { return Optional.ofNullable(saveError); }
+    /** Saves the current state now.
+     * @return true if it is stored, false if no savegame is attached, a series is running or the save failed (see {@link #saveError()})
+     */
+    public boolean saveNow() { if(store==null||career.season().activeMatch().isPresent())return false;autosave();return saveError==null; }
     /** Returns the official season.
      * @return current immutable state
      */
@@ -61,9 +99,9 @@ public final class ManagerController {
      */
     public Optional<ActiveSeries> active() { return Optional.ofNullable(active); }
     /** Applies one command; a rejection throws and changes nothing. */
-    private void dispatch(java.util.function.LongFunction<SeasonCommand> command) { var c=command.apply(career.revision());career=CareerCoordinator.apply(career,new CareerCommand.ApplySeason("c-"+c.id(),c.revision(),c)); }
+    private void dispatch(java.util.function.LongFunction<SeasonCommand> command) { var c=command.apply(career.revision());commit(CareerCoordinator.apply(career,new CareerCommand.ApplySeason("c-"+c.id(),c.revision(),c))); }
     /** Applies one career command; a rejection throws and changes nothing. */
-    private void apply(java.util.function.LongFunction<CareerCommand> command) { career=CareerCoordinator.apply(career,command.apply(career.revision())); }
+    private void apply(java.util.function.LongFunction<CareerCommand> command) { commit(CareerCoordinator.apply(career,command.apply(career.revision()))); }
     /** Unique career-wide identity for market commands, from the number of journaled career commands. */
     private String cid(String kind) { return "ui-"+kind+"-"+(career.commands().size()+1)+"-r"+career.revision(); }
     /** Unique journal-wide command identity derived from the accepted command count. */
@@ -85,7 +123,7 @@ public final class ManagerController {
     /** Acknowledges the tournament report and opens the next week.
      * @throws IllegalArgumentException if no report awaits acknowledgement
      */
-    public void nextWeek() { if(state().phase()==SeasonPhase.TOURNAMENT_REPORT)career=AiRosterPlanner.round(career);dispatch(r->new SeasonCommand.NextWeek(id("week"),r)); }
+    public void nextWeek() { if(state().phase()==SeasonPhase.TOURNAMENT_REPORT)commit(AiRosterPlanner.round(career));dispatch(r->new SeasonCommand.NextWeek(id("week"),r)); }
     /** Fixes this week's training plan.
      * @param plan weekly plan
      * @throws IllegalArgumentException if the week or timing is invalid
@@ -154,7 +192,7 @@ public final class ManagerController {
         var engine=active.session().engine();
         if(!engine.isFinished()||engine.isAborted()||active.session().replaying())throw new IllegalStateException("The live series has no official result");
         var result=ManagerMatchAdapter.complete(active.prepared(),active.session());var fixture=result.fixtureId().value();
-        career=CareerCoordinator.apply(career,new CareerCommand.ApplySeason("c-finish-"+fixture,career.revision(),new SeasonCommand.FinishMatch("finish-"+fixture,career.season().revision(),result)));active=null;return state();
+        commit(CareerCoordinator.apply(career,new CareerCommand.ApplySeason("c-finish-"+fixture,career.revision(),new SeasonCommand.FinishMatch("finish-"+fixture,career.season().revision(),result))));active=null;return state();
     }
     /** Reports whether the next fixture involves the human club.
      * @return true if the player takes part in the next series
@@ -246,7 +284,7 @@ public final class ManagerController {
     /** Lets AI selling clubs answer open transfers, then reports nothing: the consent state is in the market view.
      * @throws IllegalArgumentException if the market is closed
      */
-    public void askClubs() { career=AiRosterPlanner.answerTransfers(career); }
+    public void askClubs() { commit(AiRosterPlanner.answerTransfers(career)); }
     /** Commits a transfer with both consents, atomically; completing it twice changes nothing more.
      * @param offerId club transfer
      * @throws IllegalArgumentException if a consent is missing or any rule fails; nothing changes
@@ -272,7 +310,7 @@ public final class ManagerController {
         var next=AiRosterPlanner.round(career);
         next=CareerCoordinator.apply(next,new CareerCommand.StartNextSeason(cid("season"),next.revision()));
         for(int i=0;i<3;i++)next=AiRosterPlanner.round(next);
-        career=next;
+        commit(next);
     }
     /** Projects the Office of the human club.
      * @return office view

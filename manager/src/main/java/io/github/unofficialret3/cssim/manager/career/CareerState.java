@@ -42,6 +42,21 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
     public static CareerState initial(long seed,PrototypeRules rules,Optional<ClubId> human,DevelopmentRules developmentRules,List<String> mapIds) {
         return new CareerState(SeasonState.initial(seed,rules,human,false,developmentRules,mapIds),List.of(),List.of(),TransferState.initial());
     }
+    /** Starts the first season with explicit market rules, e.g. for economy calibration.
+     * @param seed world seed
+     * @param rules validated prototype rules
+     * @param human human club if any
+     * @param developmentRules frozen development coefficients
+     * @param mapIds seven loaded map identities in content order
+     * @param transfers market rule card to freeze into the career
+     * @return career at season one, week one
+     * @throws NullPointerException if input is null
+     * @throws IllegalArgumentException if the club or map pool is invalid
+     */
+    public static CareerState initial(long seed,PrototypeRules rules,Optional<ClubId> human,DevelopmentRules developmentRules,List<String> mapIds,io.github.unofficialret3.cssim.manager.transfer.TransferRules transfers) {
+        var base=SeasonState.initial(seed,rules,human,false,developmentRules,mapIds);
+        return new CareerState(base,List.of(),List.of(),new TransferState(Objects.requireNonNull(transfers),List.of(),List.of()));
+    }
     /** Returns the accepted revision, shared with the current season so it keeps running across seasons.
      * @return revision
      */

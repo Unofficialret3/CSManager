@@ -84,9 +84,30 @@ public final class SqliteCareerStore {
             insertLedger(c,id,image);stage("after-ledger");
             insertResults(c,id,image);stage("after-results");
             insertRest(c,id,image);
-            requireCounts(c,id,image);prune(c,id);
+            requireCounts(c,id,image);writeProjections(c,id,career);prune(c,id);
             return new SaveResult(revision,true,image.hot().length(),(System.nanoTime()-t0)/1_000_000);
         });
+    }
+    /** Replaces the current-state tables that make contracts and retirements queryable; they are derived from the snapshot and rewritten with every revision. */
+    private void writeProjections(Connection c,CareerId id,CareerState career) throws SQLException {
+        try(var s=c.prepareStatement("DELETE FROM contract_row WHERE career_id=?")) { s.setString(1,id.value());s.executeUpdate(); }
+        try(var s=c.prepareStatement("DELETE FROM retired_player WHERE career_id=?")) { s.setString(1,id.value());s.executeUpdate(); }
+        var contracts=career.season().contracts();int ord=0;
+        try(var s=c.prepareStatement("INSERT INTO contract_row(career_id,ord,contract_id,kind,subject,club,start_week,end_week,weekly,ended) VALUES(?,?,?,?,?,?,?,?,?,?)")) {
+            for(int pass=0;pass<4;pass++) {
+                boolean ended=pass%2==1;
+                if(pass<2)for(var k:ended?contracts.ended():contracts.active()) { row(s,id,ord++,k.id(),"PLAYER",k.player().value(),k.club().value(),k.startWeek(),k.endWeek(),k.weeklyCents(),ended); }
+                else for(var k:ended?contracts.endedCoaches():contracts.coaches()) { row(s,id,ord++,k.id(),"COACH",k.coachId(),k.club().value(),k.startWeek(),k.endWeek(),k.weeklyCents(),ended); }
+            }
+            s.executeBatch();
+        }
+        try(var s=c.prepareStatement("INSERT INTO retired_player(career_id,ord,player,week,reason) VALUES(?,?,?,?,?)")) {
+            int i=0;for(var r:career.season().retirements()) { s.setString(1,id.value());s.setInt(2,i++);s.setString(3,r.player().value());s.setInt(4,r.week());s.setString(5,r.reason());s.addBatch(); }
+            s.executeBatch();
+        }
+    }
+    private static void row(PreparedStatement s,CareerId id,int ord,String contract,String kind,String subject,String club,int start,int end,long weekly,boolean ended) throws SQLException {
+        s.setString(1,id.value());s.setInt(2,ord);s.setString(3,contract);s.setString(4,kind);s.setString(5,subject);s.setString(6,club);s.setInt(7,start);s.setInt(8,end);s.setLong(9,weekly);s.setInt(10,ended?1:0);s.addBatch();
     }
     private static String kind(CareerState c) { return c.season().phase()==SeasonPhase.SEASON_FINISHED?"WINDOW":"WEEK"; }
     private void insertLedger(Connection c,CareerId id,CareerImage image) throws SQLException {

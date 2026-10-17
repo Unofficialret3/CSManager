@@ -2,7 +2,7 @@ package io.github.unofficialret3.cssim.manager.contracts;
 import io.github.unofficialret3.cssim.manager.ranking.RankingTable;
 import io.github.unofficialret3.cssim.manager.world.ClubId;
 import java.util.*;
-/** Signs and replaces sponsors at the start of a season from the ranking. Sponsors do not depend on the match result of a single week. */
+/** Signs and replaces sponsors at the start of a season from the ranking; the tier thresholds are positions among eight clubs and are scaled to the size of the world, so 50 clubs split in the same proportions. Sponsors do not depend on the match result of a single week. */
 public final class SponsorService {
     /** Statics only. */
     private SponsorService() { }
@@ -33,7 +33,7 @@ public final class SponsorService {
     public static ContractState refresh(ContractState contracts,List<ClubId> clubs,RankingTable ranking,int absoluteWeek,EconomyRules rules) {
         var tenths=rankTenths(ranking);var state=contracts;
         for(var club:clubs.stream().sorted().toList()) {
-            int rank=tenths.get(club);if(rules.tierCents(rank)==0)continue;
+            int rank=Math.max(10,(int)Math.round(tenths.get(club)*8.0/clubs.size()));if(rules.tierCents(rank)==0)continue;
             var current=state.sponsors().stream().filter(c->c.club().equals(club)&&c.effectiveAt(absoluteWeek)).findFirst();
             if(current.isPresent()&&rank<=current.get().signedRankTenths()+rules.dropToleranceRanks()*10)continue;
             current.ifPresent(c->{});

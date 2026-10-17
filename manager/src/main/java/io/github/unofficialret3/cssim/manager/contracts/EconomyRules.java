@@ -34,6 +34,12 @@ public record EconomyRules(int schemaVersion,long topCents,long midCents,long lo
         if(factor<1)throw new IllegalArgumentException("Scale must be positive");
         return new EconomyRules(schemaVersion,Math.multiplyExact(topCents,(long)factor),Math.multiplyExact(midCents,(long)factor),Math.multiplyExact(lowCents,(long)factor),topUntilRankTenths,midUntilRankTenths,sponsorWeeks,dropToleranceRanks,rebootCapitalFactor);
     }
+    /** Copies the rules with another sponsor contract length, e.g. a whole large-world season.
+     * @param weeks contract length in weeks
+     * @return rules with the new length
+     * @throws IllegalArgumentException if weeks is below one
+     */
+    public EconomyRules withSponsorWeeks(int weeks) { return new EconomyRules(schemaVersion,topCents,midCents,lowCents,topUntilRankTenths,midUntilRankTenths,weeks,dropToleranceRanks,rebootCapitalFactor); }
     /** Picks the sponsor income for a ranking position.
      * @param rankTenths ranking position in tenths (tied clubs share the average)
      * @return weekly cents

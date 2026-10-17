@@ -49,7 +49,7 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
      */
     public static CareerState initial(long seed,PrototypeRules rules,Optional<ClubId> human,DevelopmentRules developmentRules,List<String> mapIds) {
         var economy=io.github.unofficialret3.cssim.manager.contracts.EconomyRules.bundled();
-        return initial(seed,rules,human,developmentRules,mapIds,rules.world().map(w->economy.scaled(w.moneyScale())).orElse(economy));
+        return initial(seed,rules,human,developmentRules,mapIds,rules.world().map(w->economy.scaled(w.moneyScale()).withSponsorWeeks(w.seasonWeeks())).orElse(economy));
     }
     /** Starts the first season with explicit income rules.
      * @param seed world seed
@@ -78,7 +78,7 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
      */
     public static CareerState initial(long seed,PrototypeRules rules,Optional<ClubId> human,boolean devMode,DevelopmentRules developmentRules,List<String> mapIds) {
         var economy=io.github.unofficialret3.cssim.manager.contracts.EconomyRules.bundled();
-        var scaled=rules.world().map(w->economy.scaled(w.moneyScale())).orElse(economy);
+        var scaled=rules.world().map(w->economy.scaled(w.moneyScale()).withSponsorWeeks(w.seasonWeeks())).orElse(economy);
         return new CareerState(SeasonState.initial(seed,rules,human,devMode,developmentRules,mapIds,scaled),List.of(),List.of(),worldTransfers(rules));
     }
     /** Starts the first season with explicit market rules, e.g. for economy calibration.
@@ -114,7 +114,8 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
      * @return empty market */
     private static TransferState worldTransfers(PrototypeRules rules) {
         var t=TransferState.initial();
-        return rules.world().map(w->new TransferState(t.rules().scaled(w.moneyScale()),List.of(),List.of())).orElse(t);
+        if(rules.world().isEmpty())return t;
+        try { return new TransferState(io.github.unofficialret3.cssim.manager.transfer.TransferRulesJson.bundledWorld(),List.of(),List.of()); } catch(java.io.IOException failure) { throw new IllegalStateException("Cannot read the large-world market rules",failure); }
     }
     /** Returns the accepted revision, shared with the current season so it keeps running across seasons.
      * @return revision

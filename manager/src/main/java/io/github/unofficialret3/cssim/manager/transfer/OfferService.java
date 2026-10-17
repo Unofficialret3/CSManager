@@ -26,7 +26,7 @@ public final class OfferService {
      * @throws IllegalStateException if the bundled rule card is unreadable
      */
     public static long minimumWeeklyCents(CareerPlayer player) { return minimumWeeklyCents(player,TransferState.initial().rules()); }
-    /** Computes {@code round_half_up(base + mean attribute * perSkill + ambition * perAmbition)} exactly in decimals.
+    /** Computes {@code round_half_up(base + mean attribute * perSkill + ambition * perAmbition)} exactly in decimals; with a wage pivot the skill part is {@code perSkill * pivot * (1 + growth)^(mean - pivot)}.
      * @param player candidate
      * @param rules rule card
      * @return cents
@@ -36,6 +36,11 @@ public final class OfferService {
         var a=player.attributes();var sum=BigDecimal.ZERO;
         for(double v:new double[]{a.aim(),a.rifling(),a.awping(),a.reaction(),a.gameSense(),a.consistency(),a.communication(),a.discipline(),a.leadership(),a.composure()})sum=sum.add(BigDecimal.valueOf(v));
         var mean=sum.divide(BigDecimal.TEN);
+        if(rules.wageSkillPivot()>0) {
+            double factor=StrictMath.pow(1.0+rules.wageGrowthPermille()/1000.0,mean.doubleValue()-rules.wageSkillPivot());
+            var skillPart=BigDecimal.valueOf(rules.minimumWagePerSkill()).multiply(BigDecimal.valueOf(rules.wageSkillPivot())).multiply(BigDecimal.valueOf(factor));
+            return BigDecimal.valueOf(rules.minimumWageBase()).add(skillPart).add(BigDecimal.valueOf(player.personality().ambition()).multiply(BigDecimal.valueOf(rules.minimumWagePerAmbition()))).setScale(0,RoundingMode.HALF_UP).longValueExact();
+        }
         return BigDecimal.valueOf(rules.minimumWageBase()).add(mean.multiply(BigDecimal.valueOf(rules.minimumWagePerSkill()))).add(BigDecimal.valueOf(player.personality().ambition()).multiply(BigDecimal.valueOf(rules.minimumWagePerAmbition())))
             .setScale(0,RoundingMode.HALF_UP).longValueExact();
     }

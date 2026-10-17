@@ -231,7 +231,7 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
     }
     /** The bundled market rules scaled to the money of a large-world card. */
     private static io.github.unofficialret3.cssim.manager.transfer.TransferRules scaledTransfers(int factor) {
-        return io.github.unofficialret3.cssim.manager.transfer.TransferState.initial().rules().scaled(factor);
+        try { return io.github.unofficialret3.cssim.manager.transfer.TransferRulesJson.bundledWorld(); } catch(java.io.IOException failure) { throw new IllegalStateException("Cannot read the large-world market rules",failure); }
     }
     /** Returns the absolute career week; seasons are four weeks and the transfer window consumes none.
      * @return one-based career week

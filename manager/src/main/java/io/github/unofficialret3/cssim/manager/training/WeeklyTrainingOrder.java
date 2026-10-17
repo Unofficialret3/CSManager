@@ -21,7 +21,7 @@ public record WeeklyTrainingOrder(ClubId club, int absoluteWeek, TrainingPlan al
     public WeeklyTrainingOrder {
         Objects.requireNonNull(club); Objects.requireNonNull(allocation);
         targets = List.copyOf(targets);
-        if (absoluteWeek < 1 || allocation.week() != (absoluteWeek - 1) % 4 + 1)
+        if (absoluteWeek < 1 || allocation.week() != (absoluteWeek - 1) % 4 + 1 && allocation.week() != (absoluteWeek - 1) % TrainingPlan.MAX_WEEK + 1)
             throw new IllegalArgumentException("Training calendar weeks disagree");
     }
 

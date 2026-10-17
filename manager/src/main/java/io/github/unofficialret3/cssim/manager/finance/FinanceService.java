@@ -219,6 +219,21 @@ public final class FinanceService {
         }
         return current;
     }
+    /** Books the prize money of a finished large-world tournament once; repeating it changes nothing.
+     * @param state current money state
+     * @param tournamentId identity used in the booking ids
+     * @param payouts prize per club, zero amounts are skipped
+     * @param absoluteWeek career week stamped on the booking
+     * @return state with the prizes credited to club cash
+     */
+    public static FinanceState settlePayouts(FinanceState state,String tournamentId,java.util.Map<ClubId,Long> payouts,int absoluteWeek) {
+        var current=state;
+        for(var e:payouts.entrySet()) {
+            if(e.getValue()==0)continue;
+            current=current.withLedger(current.ledger(e.getKey()).post(new LedgerEntry("prize-"+tournamentId+"-"+e.getKey().value(),absoluteWeek,LedgerEntry.Kind.PRIZE,e.getValue(),"Prize "+tournamentId)));
+        }
+        return current;
+    }
     /** Prize for a placement; eliminated quarterfinalists receive nothing.
      * @param major whether the Major table applies
      * @param placement final standing

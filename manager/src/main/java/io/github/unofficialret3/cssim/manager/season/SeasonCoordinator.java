@@ -9,6 +9,7 @@ import io.github.unofficialret3.cssim.manager.contracts.*;
 import io.github.unofficialret3.cssim.manager.development.*;
 import io.github.unofficialret3.cssim.manager.training.*;
 import io.github.unofficialret3.cssim.manager.training.TrainingAllocation.Category;
+import io.github.unofficialret3.cssim.manager.calendar.InvitationService;
 import java.util.*;
 /** Single authoritative transition boundary for official month state. */
 public final class SeasonCoordinator {
@@ -36,7 +37,7 @@ public final class SeasonCoordinator {
                 if(state.controlledClub().filter(c->c.equals(p.clubB())).isPresent())throw new IllegalArgumentException("Controlled club must be A");
                 var maps=p.inputs().setup().mapPool().stream().map(m->m.map().mapId().value()).toList();
                 var development=reconcilePool(state,maps);
-                validateSnapshot(state,p,development);
+                validateSnapshot(state,p,development,fixture.bestOf()==0?state.rules().bestOf():fixture.bestOf());
                 if(state.trainingFrozen()) {
                     if(!maps.equals(state.mapIds()))throw new IllegalArgumentException("Loaded pool differs from frozen training pool");
                 } else {
@@ -56,6 +57,20 @@ public final class SeasonCoordinator {
                 yield state.replace(state.week(),SeasonPhase.MATCH_RUNNING,state.tournaments(),state.ranking(),Optional.of(p),state.results(),journal,state.finance());
             }
             case SeasonCommand.FinishMatch finish -> completeWithJournal(state,state.activeMatch().orElseThrow(()->new IllegalArgumentException("No active match")),finish.result(),journal);
+            case SeasonCommand.NextWeek ignored when state.rules().largeWorld() -> {
+                if(state.phase()!=SeasonPhase.TOURNAMENT_REPORT||state.dueFixture().isPresent()||state.week()>=state.rules().weeks())throw new IllegalArgumentException("Cannot start another week");
+                int week=state.week()+1;var opened=openWeek(state,state.rules().weeks()*(state.seasonIndex()-1)+week);
+                var tournaments=new ArrayList<>(state.tournaments());tournaments.addAll(LargeSeason.invitations(state.rules(),state.seed(),state.ranking(),state.tournaments(),state.seasonIndex(),week+1));
+                yield state.advance(week,SeasonState.phaseFor(opened.finance(),true,tournaments,week),tournaments,opened.world(),opened.contracts(),opened.finance(),journal);
+            }
+            case SeasonCommand.DeclineInvitation decline -> {
+                if(!state.rules().largeWorld()||state.phase()!=SeasonPhase.MATCH_PENDING&&state.phase()!=SeasonPhase.TOURNAMENT_REPORT||!state.controlledClub().equals(Optional.of(decline.club())))throw new IllegalArgumentException("Invitations cannot be declined now");
+                var tournament=state.tournaments().stream().filter(t->t.id().equals(decline.tournament())).findFirst().orElseThrow(()->new IllegalArgumentException("Unknown tournament"));
+                if(tournament.week()!=state.week()+1||!tournament.seeding().contains(decline.club()))throw new IllegalArgumentException("Only an invitation for next week can be declined");
+                var replaced=InvitationService.decline(tournament,decline.club(),state.ranking(),state.rules().world().orElseThrow(),LargeSeason.bookedElsewhere(state,tournament));
+                var tournaments=new ArrayList<>(state.tournaments());tournaments.set(tournaments.indexOf(tournament),replaced);
+                yield state.replace(state.week(),state.phase(),tournaments,state.ranking(),Optional.empty(),state.results(),journal,state.finance());
+            }
             case SeasonCommand.NextWeek ignored -> {
                 if(state.phase()!=SeasonPhase.TOURNAMENT_REPORT||!state.currentTournament().isFinished()||state.week()>=4)throw new IllegalArgumentException("Cannot start another week");
                 int week=state.week()+1;var tournaments=new ArrayList<>(state.tournaments());tournaments.add(week==4?TournamentPlanner.major(state.seasonIndex(),state.ranking(),state.world(),state.seed()):TournamentPlanner.regular(state.seasonIndex(),week,state.world(),state.seed()));
@@ -69,12 +84,12 @@ public final class SeasonCoordinator {
             case SeasonCommand.AcceptLoan accept -> {
                 if(state.phase()!=SeasonPhase.DEBT_DECISION)throw new IllegalArgumentException("No debt decision open");
                 var finance=FinanceService.acceptLoan(state.finance(),state.finance().debt().orElseThrow().club(),accept.offerId(),state.absoluteWeek());
-                yield state.replace(state.week(),SeasonState.phaseAfterOpen(finance),state.tournaments(),state.ranking(),Optional.empty(),state.results(),journal,finance);
+                yield state.replace(state.week(),state.resolved(finance),state.tournaments(),state.ranking(),Optional.empty(),state.results(),journal,finance);
             }
             case SeasonCommand.DeclineLoan decline -> {
                 if(state.phase()!=SeasonPhase.DEBT_DECISION)throw new IllegalArgumentException("No debt decision open");
                 var finance=FinanceService.declineLoan(state.finance(),state.finance().debt().orElseThrow().club(),decline.offerId());
-                yield state.replace(state.week(),SeasonState.phaseAfterOpen(finance),state.tournaments(),state.ranking(),Optional.empty(),state.results(),journal,finance);
+                yield state.replace(state.week(),state.resolved(finance),state.tournaments(),state.ranking(),Optional.empty(),state.results(),journal,finance);
             }
             case SeasonCommand.SetTraining set -> {
                 requireTrainingBoundary(state,set.plan().week());
@@ -112,8 +127,14 @@ public final class SeasonCoordinator {
     public static SeasonState startNextSeason(SeasonState state) {
         Objects.requireNonNull(state);
         if(state.phase()!=SeasonPhase.SEASON_FINISHED)throw new IllegalArgumentException("Season is not finished");
-        int index=state.seasonIndex()+1;int absolute=4*(index-1)+1;
+        int index=state.seasonIndex()+1;int absolute=state.rules().weeks()*(index-1)+1;
         var opened=openWeek(state,absolute,true);
+        if(state.rules().largeWorld()) {
+            var invited=LargeSeason.invitations(state.rules(),state.seed(),state.ranking(),List.of(),index,2);
+            return new SeasonState(opened.world(),state.seed(),state.rules(),state.controlledClub(),1,SeasonState.phaseFor(opened.finance(),true,invited,1),Math.incrementExact(state.revision()),
+                invited,state.ranking(),Optional.empty(),List.of(),List.of(),opened.finance(),List.of(),state.development(),state.developmentRules(),state.mapIds(),
+                state.trainingOrders(),Optional.empty(),List.of(),false,index,opened.contracts(),state.retirements(),state.economy());
+        }
         return new SeasonState(opened.world(),state.seed(),state.rules(),state.controlledClub(),1,SeasonState.phaseAfterOpen(opened.finance()),Math.incrementExact(state.revision()),
                 List.of(TournamentPlanner.regular(index,1,state.world(),state.seed())),state.ranking(),Optional.empty(),List.of(),List.of(),opened.finance(),List.of(),state.development(),state.developmentRules(),state.mapIds(),
                 state.trainingOrders(),Optional.empty(),List.of(),false,index,opened.contracts(),state.retirements(),state.economy());
@@ -173,9 +194,9 @@ public final class SeasonCoordinator {
         return new DevelopmentState(old.schemaVersion(),old.rulesHash(),old.worldSeed(),maps,players,old.reports());
     }
     /** Validates the career content against the frozen snapshot before beginning. */
-    private static void validateSnapshot(SeasonState state,PreparedMatch p,DevelopmentState development) {
+    private static void validateSnapshot(SeasonState state,PreparedMatch p,DevelopmentState development,int expectedBestOf) {
         String hash=ManagerMatchAdapter.snapshotHash(p.fixtureId(),p.seed(),p.clubA(),p.clubB(),p.playerIds(),p.inputs());
-        if(!hash.equals(p.snapshotHash())||p.inputs().setup().format().bestOf()!=state.rules().bestOf())throw new IllegalArgumentException("Invalid snapshot identity/format");
+        if(!hash.equals(p.snapshotHash())||p.inputs().setup().format().bestOf()!=expectedBestOf)throw new IllegalArgumentException("Invalid snapshot identity/format");
         if(!RosterService.ineligibleActive(state.world(),p.clubA()).isEmpty()||!RosterService.ineligibleActive(state.world(),p.clubB()).isEmpty())throw new IllegalArgumentException("Active selection contains an unregistered player");
         for(var club:List.of(p.clubA(),p.clubB()))for(var player:state.world().club(club).activeRoster())if(!ContractService.eligible(state.contracts(),club,player,state.absoluteWeek()))throw new IllegalArgumentException("Active player without an effective contract");
         var order=new ArrayList<>(state.world().club(p.clubA()).activeRoster());order.addAll(state.world().club(p.clubB()).activeRoster());
@@ -208,6 +229,28 @@ public final class SeasonCoordinator {
     private static CompletedSeries requireActive(SeasonState state,PreparedMatch p,CompletedSeries result) {
         if(state.phase()!=SeasonPhase.MATCH_RUNNING||!state.activeMatch().orElseThrow().equals(p)||!p.fixtureId().equals(result.fixtureId())||!p.snapshotHash().equals(result.snapshotHash()))throw new IllegalArgumentException("Unrelated result or snapshot");return result;
     }
+    /** Large-world completion: the series belongs to one of several tournaments; the week ends when no series is due any more, and only then is development closed. */
+    private static SeasonState completeLarge(SeasonState state,CompletedSeries result,io.github.unofficialret3.cssim.manager.ranking.RankingTable ranking,List<SeasonCommand> journal) {
+        var before=state.tournamentOf(result.fixtureId()).orElseThrow(()->new IllegalArgumentException("Result of an unknown series"));
+        var after=before.recordWinner(result.fixtureId(),result.winner());
+        var tournaments=new ArrayList<>(state.tournaments());tournaments.set(tournaments.indexOf(before),after);
+        var results=new ArrayList<>(state.results());results.add(result);var finance=state.finance();
+        if(after.isFinished()&&!before.isFinished()) {
+            var w=state.rules().world().orElseThrow();
+            finance=FinanceService.settlePayouts(finance,after.id().value(),Prizes.payouts(after,Prizes.poolCents(w,after)),state.absoluteWeek());
+        }
+        boolean due=tournaments.stream().anyMatch(t->t.nextFixture(state.week()).isPresent());
+        if(due)return state.replace(state.week(),SeasonPhase.MATCH_PENDING,tournaments,ranking,Optional.empty(),results,journal,finance);
+        var thisWeek=new LinkedHashSet<FixtureId>();
+        for(var t:tournaments)if(t.week()<=state.week()&&state.week()<=t.endWeek())for(var f:t.fixtures())if(t.weekOf(f)==state.week())thisWeek.add(f.id());
+        var weeklyResults=results.stream().filter(r->thisWeek.contains(r.fixtureId())).toList();
+        var weeklyOrders=state.trainingOrders().stream().filter(o->o.absoluteWeek()==state.absoluteWeek()).toList();
+        var development=DevelopmentService.closeWeek(state.world(),state.trainingWorld().orElseThrow(),state.development(),weeklyOrders,weeklyResults,
+                state.absoluteWeek(),state.seed(),state.developmentRules(),state.trainingCoaches(),state.retirements().stream().map(Retirement::player).collect(java.util.stream.Collectors.toSet()));
+        boolean seasonOver=state.week()==state.rules().weeks();
+        if(seasonOver&&tournaments.stream().anyMatch(t->!t.isFinished()))throw new IllegalStateException("The season's last week ended with an unfinished tournament");
+        return state.settle(seasonOver?SeasonPhase.SEASON_FINISHED:SeasonPhase.TOURNAMENT_REPORT,tournaments,ranking,results,journal,finance,development);
+    }
     /** Calculates all official updates before publishing the new state. */
     private static SeasonState completeWithJournal(SeasonState state,PreparedMatch p,CompletedSeries result,List<SeasonCommand> journal) {
         requireActive(state,p,result);var clubs=List.of(p.clubA(),p.clubB());
@@ -216,6 +259,7 @@ public final class SeasonCoordinator {
         if(!result.players().stream().map(CompletedSeries.PlayerResult::careerId).toList().equals(new ArrayList<>(p.playerIds().values())))throw new IllegalArgumentException("Wrong result roster");
         for(var player:result.players())if(!p.playerIds().get(player.stats().id()).equals(player.careerId())||player.stats().roundsPlayed()<1)throw new IllegalArgumentException("Wrong player statistics");
         var loser=result.winner().equals(p.clubA())?p.clubB():p.clubA();var ranking=state.ranking().apply(result.fixtureId(),result.winner(),loser).table();
+        if(state.rules().largeWorld())return completeLarge(state,result,ranking,journal);
         var tournament=state.currentTournament().recordWinner(result.fixtureId(),result.winner());var tournaments=new ArrayList<>(state.tournaments());tournaments.set(tournaments.size()-1,tournament);
         var results=new ArrayList<>(state.results());results.add(result);
         var phase=tournament.isFinished()?(state.week()==4?SeasonPhase.SEASON_FINISHED:SeasonPhase.TOURNAMENT_REPORT):SeasonPhase.MATCH_PENDING;

@@ -29,8 +29,12 @@ public final class AiRosterPlanner {
     }
     /** Stateless planner. */
     private AiRosterPlanner() { }
-    /** Week from which a signing must be entitled: next week in the window, otherwise the current one. */
-    private static int entitledWeek(CareerState career) { return career.season().phase()==SeasonPhase.SEASON_FINISHED?career.season().absoluteWeek()+1:career.season().absoluteWeek(); }
+    /** Week from which a signing must be entitled: next week in the window and, in the large world, between weeks (the round runs before the next week opens); otherwise the current one. */
+    private static int entitledWeek(CareerState career) {
+        var season=career.season();
+        boolean next=season.phase()==SeasonPhase.SEASON_FINISHED||season.rules().largeWorld()&&season.phase()==SeasonPhase.TOURNAMENT_REPORT;
+        return next?season.absoluteWeek()+1:season.absoluteWeek();
+    }
     /** Plans the commands that keep one club playable, in application order.
      * Each command carries the revision it will have when applied after its predecessors, so the list is applied unchanged.
      * Commands are offers (renewals, then hole fillers, then at most one upgrade) followed, if a legal lineup change exists now, by one lineup command.
@@ -187,7 +191,7 @@ public final class AiRosterPlanner {
      * @return career after the completed sale, or empty if no buyer, window or cover exists, in which case the caller releases the player
      */
     private static Optional<CareerState> sell(CareerState state,ClubId seller,CareerPlayerId player,long wage,String tag) {
-        if(state.season().phase()!=SeasonPhase.SEASON_FINISHED)return Optional.empty();
+        if(!state.season().transferWindowOpen())return Optional.empty();
         var season=state.season();var human=season.controlledClub();var rules=state.transfers().rules();var p=season.world().player(player);
         for(var buyer:season.world().clubs().stream().map(Club::id).sorted().toList()) {
             if(buyer.equals(seller)||human.filter(buyer::equals).isPresent())continue;

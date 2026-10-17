@@ -24,6 +24,16 @@ public record EconomyRules(int schemaVersion,long topCents,long midCents,long lo
      * @return rules whose tiers pay nothing
      */
     public static EconomyRules none() { return new EconomyRules(1,0,0,0,25,55,8,2,1); }
+    /** Multiplies the sponsor payments, for the large world whose card scales all legacy money by one factor.
+     * @param factor positive multiplier
+     * @return rules with scaled weekly payments; positions and durations are unchanged
+     * @throws IllegalArgumentException if factor is below one
+     * @throws ArithmeticException if an amount overflows
+     */
+    public EconomyRules scaled(int factor) {
+        if(factor<1)throw new IllegalArgumentException("Scale must be positive");
+        return new EconomyRules(schemaVersion,Math.multiplyExact(topCents,(long)factor),Math.multiplyExact(midCents,(long)factor),Math.multiplyExact(lowCents,(long)factor),topUntilRankTenths,midUntilRankTenths,sponsorWeeks,dropToleranceRanks,rebootCapitalFactor);
+    }
     /** Picks the sponsor income for a ranking position.
      * @param rankTenths ranking position in tenths (tied clubs share the average)
      * @return weekly cents

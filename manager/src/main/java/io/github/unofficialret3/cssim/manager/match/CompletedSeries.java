@@ -59,6 +59,16 @@ public final class CompletedSeries {
         for(var p:players)if(!prepared.playerIds().get(p.stats().id()).equals(p.careerId()))throw new IllegalArgumentException("Stored statline is mapped to the wrong career");
         return new CompletedSeries(prepared.fixtureId(),prepared.snapshotHash(),winner,scoreA,scoreB,players,eventHash,replayJson);
     }
+    /** Marker stored instead of the replay of a series nobody steered. */
+    public static final String COMPACT_REPLAY="{}";
+    /** Drops the replay text of a series that no human steered: its snapshot and seed reproduce it exactly, so storing it would only cost memory.
+     * @return the same result with {@link #COMPACT_REPLAY} as replay
+     */
+    public CompletedSeries compact() { return replayJson.equals(COMPACT_REPLAY)?this:new CompletedSeries(fixtureId,snapshotHash,winner,scoreA,scoreB,players,eventHash,COMPACT_REPLAY); }
+    /** Tells whether the replay text was dropped.
+     * @return true if the result carries only the marker
+     */
+    public boolean isCompact() { return replayJson.equals(COMPACT_REPLAY); }
     /** Returns the official fixture.
      * @return official fixture
      */

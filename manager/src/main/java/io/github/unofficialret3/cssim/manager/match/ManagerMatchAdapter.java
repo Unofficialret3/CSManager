@@ -14,6 +14,17 @@ import java.util.*;
 public final class ManagerMatchAdapter {
     /** Stateless adapter; runtime match ownership is in MatchSession. */
     private ManagerMatchAdapter() { }
+    /** Copies loaded content with another series length (1, 3 or 5 maps); every other limit stays as loaded.
+     * @param base loaded content
+     * @param bestOf series length
+     * @return content whose format has the given length
+     * @throws NullPointerException if base is null
+     * @throws IllegalArgumentException if bestOf is not 1, 3 or 5 or the pool has fewer maps
+     */
+    public static MatchInputs withBestOf(MatchInputs base,int bestOf) {
+        var s=base.setup();var f=s.format();if(f.bestOf()==bestOf)return base;
+        return base.withSetup(new FullMatchSetup(s.teamA(),s.teamB(),s.mapPool(),new MatchFormat(bestOf,f.regulationRoundsPerHalf(),f.overtimeRoundsPerHalf(),f.maxRoundsPerMap(),f.maxTicksPerSeries())));
+    }
     /** Prepares an explicitly neutral legacy/test snapshot, independent of career map knowledge.
      * @param world career world
      * @param fixture ready official fixture
@@ -51,6 +62,7 @@ public final class ManagerMatchAdapter {
         if(!fixture.ready())throw new IllegalArgumentException("Fixture not ready");
         controlledClub.ifPresent(world::club);
         var a=fixture.clubA().orElseThrow();var b=fixture.clubB().orElseThrow();
+        if(fixture.bestOf()!=0)base=withBestOf(base,fixture.bestOf());
         if(controlledClub.filter(b::equals).isPresent()||controlledClub.filter(a::equals).isEmpty()&&a.compareTo(b)>0){var temp=a;a=b;b=temp;}
         var clubA=world.club(a);var clubB=world.club(b);
         if(!RosterService.ineligibleActive(world,a).isEmpty()||!RosterService.ineligibleActive(world,b).isEmpty())throw new IllegalArgumentException("Active selection contains an unregistered player");

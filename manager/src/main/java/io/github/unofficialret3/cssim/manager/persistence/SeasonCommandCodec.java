@@ -26,6 +26,7 @@ public final class SeasonCommandCodec {
             case SeasonCommand.DevGrant x -> obj("type","DevGrant","id",x.id(),"revision",x.revision(),"club",x.club().value(),"cents",x.cents());
             case SeasonCommand.SetTraining x -> obj("type","SetTraining","id",x.id(),"revision",x.revision(),"plan",TrainingCodec.encodePlan(x.plan()));
             case SeasonCommand.SetTrainingOrder x -> obj("type","SetTrainingOrder","id",x.id(),"revision",x.revision(),"order",TrainingCodec.encodeOrder(x.order()));
+            case SeasonCommand.DeclineInvitation x -> obj("type","DeclineInvitation","id",x.id(),"revision",x.revision(),"club",x.club().value(),"tournament",x.tournament().value());
             case SeasonCommand.SetLineup x -> obj("type","SetLineup","id",x.id(),"revision",x.revision(),"club",x.club().value(),"order",x.order().stream().map(CareerPlayerId::value).toList(),"igl",x.igl().value());
         };
     }
@@ -49,6 +50,7 @@ public final class SeasonCommandCodec {
             case "DevGrant" -> { var m=exact(v,"type","id","revision","club","cents");yield new SeasonCommand.DevGrant(str(m,"id"),lng(m,"revision"),new ClubId(str(m,"club")),lng(m,"cents")); }
             case "SetTraining" -> { var m=exact(v,"type","id","revision","plan");yield new SeasonCommand.SetTraining(str(m,"id"),lng(m,"revision"),TrainingCodec.decodePlan(m.get("plan"))); }
             case "SetTrainingOrder" -> { var m=exact(v,"type","id","revision","order");yield new SeasonCommand.SetTrainingOrder(str(m,"id"),lng(m,"revision"),TrainingCodec.decodeOrder(m.get("order"))); }
+            case "DeclineInvitation" -> { var m=exact(v,"type","id","revision","club","tournament");yield new SeasonCommand.DeclineInvitation(str(m,"id"),lng(m,"revision"),new ClubId(str(m,"club")),new io.github.unofficialret3.cssim.manager.tournament.TournamentId(str(m,"tournament"))); }
             case "SetLineup" -> { var m=exact(v,"type","id","revision","club","order","igl");yield new SeasonCommand.SetLineup(str(m,"id"),lng(m,"revision"),new ClubId(str(m,"club")),strings(m,"order").stream().map(CareerPlayerId::new).toList(),new CareerPlayerId(str(m,"igl"))); }
             default -> throw new IllegalArgumentException("Unknown season command type: "+type);
         };

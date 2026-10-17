@@ -125,7 +125,7 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
      * @throws IllegalArgumentException for inconsistent phase, week or identities
      */
     public SeasonState {
-        final int absolute=4*(seasonIndex-1)+week;
+        final int absolute=rules.weeks()*(seasonIndex-1)+week;
         Objects.requireNonNull(world);Objects.requireNonNull(rules);Objects.requireNonNull(controlledClub);Objects.requireNonNull(phase);Objects.requireNonNull(ranking);Objects.requireNonNull(activeMatch);Objects.requireNonNull(finance);
         Objects.requireNonNull(development);Objects.requireNonNull(developmentRules);Objects.requireNonNull(trainingWorld);Objects.requireNonNull(contracts);retirements=List.copyOf(retirements);
         mapIds=List.copyOf(mapIds);trainingOrders=trainingOrders.stream().sorted(Comparator.comparingInt(WeeklyTrainingOrder::absoluteWeek).thenComparing(WeeklyTrainingOrder::club)).toList();trainingCoaches=List.copyOf(trainingCoaches);
@@ -148,7 +148,8 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
         for(var coach:contracts.coaches())world.club(coach.club());
         for(var contract:contracts.active())if(!world.ownerOf(contract.player()).equals(Optional.of(contract.club())))throw new IllegalArgumentException("Contract disagrees with registration");
         for(var club:world.clubs())for(var player:club.registeredRoster())if(contracts.active().stream().noneMatch(c->c.player().equals(player)&&c.club().equals(club.id())))throw new IllegalArgumentException("Registered player without contract");
-        if(seasonIndex<1||week<1||week>4||revision<0||tournaments.size()!=week||activeMatch.isPresent()!=(phase==SeasonPhase.MATCH_RUNNING))throw new IllegalArgumentException("Invalid season phase");
+        if(seasonIndex<1||week<1||week>rules.weeks()||revision<0||!rules.largeWorld()&&tournaments.size()!=week||activeMatch.isPresent()!=(phase==SeasonPhase.MATCH_RUNNING))throw new IllegalArgumentException("Invalid season phase");
+        if(rules.largeWorld()&&tournaments.stream().map(TournamentState::id).distinct().count()!=tournaments.size())throw new IllegalArgumentException("Duplicate tournament identity");
         if(finance.debt().isPresent()!=(phase==SeasonPhase.DEBT_DECISION)||finance.gameOver().isPresent()!=(phase==SeasonPhase.GAME_OVER)||finance.ledgers().size()!=world.clubs().size())throw new IllegalArgumentException("Finance state disagrees with phase");
         if(trainingPlans.stream().map(TrainingPlan::week).distinct().count()!=trainingPlans.size()||trainingPlans.stream().anyMatch(p->p.week()>week)||!trainingPlans.isEmpty()&&controlledClub.isEmpty())throw new IllegalArgumentException("Invalid training history");
         if(results.stream().map(CompletedSeries::fixtureId).distinct().count()!=results.size()||commands.stream().map(SeasonCommand::id).distinct().count()!=commands.size())throw new IllegalArgumentException("Duplicate season journal identity");
@@ -207,6 +208,7 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
      * @throws IllegalArgumentException if identities or map dimensions are invalid
      */
     public static SeasonState initial(long seed,PrototypeRules rules,Optional<ClubId> controlledClub,boolean devMode,DevelopmentRules developmentRules,List<String> mapIds,EconomyRules economy) {
+        if(rules.largeWorld())return initialLarge(seed,rules,controlledClub,devMode,developmentRules,mapIds,economy);
         var world=WorldGenerator.generate(seed,rules);var ranking=RankingTable.initial(world.clubs().stream().map(Club::id).toList(),RankingRules.of(rules));
         var legacyFinance=FinanceService.initial(world,rules.finance(),devMode);
         var contractsAtStart=SponsorService.refresh(ContractState.fromLegacy(legacyFinance),world.clubs().stream().map(Club::id).toList(),ranking,1,economy);
@@ -214,10 +216,27 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
         return new SeasonState(world,seed,rules,controlledClub,1,phaseAfterOpen(finance),0,List.of(TournamentPlanner.regular(1,world,seed)),ranking,Optional.empty(),List.of(),List.of(),finance,List.of(),
                 DevelopmentState.initial(world,seed,mapIds,developmentRules,PotentialModel.of(rules,seed)),developmentRules,mapIds,List.of(),Optional.empty(),List.of(),false,1,contractsAtStart,List.of(),economy);
     }
+    /** Creates the large world in its first break week: fifty clubs, spread starting ranking, minimum-wage contracts with staggered ends and no tournament yet (the first invitations go out in the week before the first tournament week).
+     * @param economy income rules already scaled to the card's money */
+    private static SeasonState initialLarge(long seed,PrototypeRules rules,Optional<ClubId> controlledClub,boolean devMode,DevelopmentRules developmentRules,List<String> mapIds,EconomyRules economy) {
+        var w=rules.world().orElseThrow();var world=WorldGenerator.generate(seed,rules);
+        var ranking=RankingTable.spread(StrengthOrder.bestToWorst(world),RankingRules.of(rules),w.rankingBottomStart());
+        var transfers=scaledTransfers(w.moneyScale());
+        var legacyFinance=FinanceService.initial(world,rules.finance(),devMode);var clubs=world.clubs().stream().map(Club::id).toList();
+        var contracts=SponsorService.refresh(LargeSeason.startingContracts(world,seed,transfers),clubs,ranking,1,economy);
+        var finance=FinanceService.openWeek(FinanceService.withIncome(FinanceService.withSalaries(legacyFinance,ContractService.wages(contracts,1)),ContractService.income(contracts,1)),1,controlledClub,rules.finance());
+        var phase=finance.debt().isPresent()?SeasonPhase.DEBT_DECISION:finance.gameOver().isPresent()?SeasonPhase.GAME_OVER:SeasonPhase.TOURNAMENT_REPORT;
+        return new SeasonState(world,seed,rules,controlledClub,1,phase,0,List.of(),ranking,Optional.empty(),List.of(),List.of(),finance,List.of(),
+                DevelopmentState.initial(world,seed,mapIds,developmentRules,PotentialModel.of(rules,seed)),developmentRules,mapIds,List.of(),Optional.empty(),List.of(),false,1,contracts,List.of(),economy);
+    }
+    /** The bundled market rules scaled to the money of a large-world card. */
+    private static io.github.unofficialret3.cssim.manager.transfer.TransferRules scaledTransfers(int factor) {
+        return io.github.unofficialret3.cssim.manager.transfer.TransferState.initial().rules().scaled(factor);
+    }
     /** Returns the absolute career week; seasons are four weeks and the transfer window consumes none.
      * @return one-based career week
      */
-    public int absoluteWeek() { return 4*(seasonIndex-1)+week; }
+    public int absoluteWeek() { return rules.weeks()*(seasonIndex-1)+week; }
     /** Lists the titles of the finished tournaments of this season: each of the five players of the winning side of a final receives one.
      * @return trophies in tournament order, five per finished tournament; empty for tournaments whose final result is not in the journal
      */
@@ -233,14 +252,59 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
         }
         return List.copyOf(out);
     }
-    /** Returns the frozen current tournament.
-     * @return current week bracket
+    /** Returns the frozen current tournament of the legacy month; in the large world several tournaments run per week, see {@link #weekTournaments()}.
+     * @return the most recently created tournament
      */
     public TournamentState currentTournament() { return tournaments.getLast(); }
+    /** Lists the tournaments that are in progress or due in the current week.
+     * @return tournaments whose weeks include this week and that are not finished, in calendar order; the legacy month yields its current tournament
+     */
+    public List<TournamentState> weekTournaments() {
+        if(!rules.largeWorld())return tournaments.isEmpty()?List.of():List.of(currentTournament());
+        return tournaments.stream().filter(t->t.week()<=week&&week<=t.endWeek()&&!t.isFinished()).toList();
+    }
+    /** Finds the tournament a series belongs to.
+     * @param fixture series identity
+     * @return the tournament, empty if the identity is unknown
+     */
+    public Optional<TournamentState> tournamentOf(FixtureId fixture) { return tournaments.stream().filter(t->t.fixtures().stream().anyMatch(f->f.id().equals(fixture))).findFirst(); }
+    /** Tells whether this week is part of the transfer break at the start of a large-world season.
+     * @return true in weeks 1 to the break length of a large-world season
+     */
+    public boolean isBreakWeek() { return rules.largeWorld()&&week<=rules.world().orElseThrow().breakWeeks(); }
+    /** Tells whether club transfers are allowed: after the season, or in a break week between series.
+     * @return true if the transfer window is open
+     */
+    public boolean transferWindowOpen() { return phase==SeasonPhase.SEASON_FINISHED||isBreakWeek()&&phase==SeasonPhase.TOURNAMENT_REPORT; }
+    /** Finds the first series that is ready and due this week, in calendar order.
+     * @return the next series, empty if none is due
+     */
+    public Optional<Fixture> dueFixture() {
+        if(!rules.largeWorld())return currentTournament().nextFixture();
+        for(var t:tournaments) { var f=t.nextFixture(week);if(f.isPresent())return f; }
+        return Optional.empty();
+    }
+    /** Phase implied by the money state and by the calendar after a week opens or a debt is settled.
+     * @param money money state with any open debt or game over
+     * @return debt decision, game over, a pending series, or in the large world a series-free week
+     */
+    SeasonPhase resolved(FinanceState money) { return phaseFor(money,rules.largeWorld(),tournaments,week); }
+    /** Phase of a week that is about to open, for a given tournament list.
+     * @param money money state
+     * @param large whether the large world applies; the legacy month always has a pending series
+     * @param ts the tournaments including any just invited
+     * @param forWeek the week that opens
+     * @return debt decision, game over, a pending series, or a series-free week */
+    static SeasonPhase phaseFor(FinanceState money,boolean large,List<TournamentState> ts,int forWeek) {
+        if(money.debt().isPresent())return SeasonPhase.DEBT_DECISION;
+        if(money.gameOver().isPresent())return SeasonPhase.GAME_OVER;
+        if(!large)return SeasonPhase.MATCH_PENDING;
+        return ts.stream().anyMatch(t->t.nextFixture(forWeek).isPresent())?SeasonPhase.MATCH_PENDING:SeasonPhase.TOURNAMENT_REPORT;
+    }
     /** Finds the next official series only at a pending boundary.
      * @return fixture if ready for start
      */
-    public Optional<Fixture> nextFixture() { return phase==SeasonPhase.MATCH_PENDING?currentTournament().nextFixture():Optional.empty(); }
+    public Optional<Fixture> nextFixture() { return phase==SeasonPhase.MATCH_PENDING?dueFixture():Optional.empty(); }
     /** Finds the frozen snapshot that was started for an official fixture.
      * @param fixture official fixture
      * @return snapshot from the accepted input journal

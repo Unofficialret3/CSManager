@@ -6,7 +6,7 @@ import io.github.unofficialret3.cssim.manager.training.TrainingPlan;
 import io.github.unofficialret3.cssim.manager.training.WeeklyTrainingOrder;
 import java.util.List;
 /** Explicit revision-checked manager input. */
-public sealed interface SeasonCommand permits SeasonCommand.BeginMatch,SeasonCommand.FinishMatch,SeasonCommand.NextWeek,SeasonCommand.Reallocate,SeasonCommand.AcceptLoan,SeasonCommand.DeclineLoan,SeasonCommand.DevGrant,SeasonCommand.SetTraining,SeasonCommand.SetTrainingOrder,SeasonCommand.SetLineup {
+public sealed interface SeasonCommand permits SeasonCommand.BeginMatch,SeasonCommand.FinishMatch,SeasonCommand.NextWeek,SeasonCommand.Reallocate,SeasonCommand.AcceptLoan,SeasonCommand.DeclineLoan,SeasonCommand.DevGrant,SeasonCommand.SetTraining,SeasonCommand.SetTrainingOrder,SeasonCommand.SetLineup,SeasonCommand.DeclineInvitation {
     /** Stable input identity for duplicate detection.
      * @return command identity
      */
@@ -80,4 +80,11 @@ public sealed interface SeasonCommand permits SeasonCommand.BeginMatch,SeasonCom
      * @param igl caller, one of the five
      */
     record SetLineup(String id,long revision,ClubId club,List<CareerPlayerId> order,CareerPlayerId igl) implements SeasonCommand { }
+    /** The human club declines an invitation to a tournament that starts next week; the next club of its tier takes the place.
+     * @param id command identity
+     * @param revision expected world revision
+     * @param club the human club
+     * @param tournament the tournament it declines
+     */
+    record DeclineInvitation(String id,long revision,ClubId club,io.github.unofficialret3.cssim.manager.tournament.TournamentId tournament) implements SeasonCommand { }
 }

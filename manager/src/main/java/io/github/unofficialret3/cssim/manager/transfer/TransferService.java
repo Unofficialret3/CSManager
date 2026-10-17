@@ -66,6 +66,6 @@ public final class TransferService {
     }
     /** Club transfers exist only between seasons, with no series running and no debt decision open. */
     private static void requireWindow(CareerState career) {
-        if(career.season().phase()!=SeasonPhase.SEASON_FINISHED)throw new IllegalArgumentException("Club transfers are only possible in the transfer window");
+        if(!career.season().transferWindowOpen())throw new IllegalArgumentException("Club transfers are only possible in the transfer window");
     }
 }

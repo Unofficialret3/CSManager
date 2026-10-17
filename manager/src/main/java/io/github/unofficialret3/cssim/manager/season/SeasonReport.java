@@ -15,9 +15,14 @@ import java.io.IOException;
 public record SeasonReport(SeasonState state) {
     /** Requires a fully finished four-week month.
      * @throws NullPointerException if state is null
-     * @throws IllegalArgumentException if month lacks its finished phase, 28 results or four completed development weeks
+     * @throws IllegalArgumentException if the season lacks its finished phase; the legacy month also needs 28 results and four completed development weeks, the large world finished tournaments
      */
-    public SeasonReport { Objects.requireNonNull(state);if(state.phase()!=SeasonPhase.SEASON_FINISHED||state.results().size()!=28||!state.development().completedWeeks().equals(java.util.stream.IntStream.rangeClosed(1,4*state.seasonIndex()).boxed().toList()))throw new IllegalArgumentException("Month not complete"); }
+    public SeasonReport {
+        Objects.requireNonNull(state);
+        if(state.phase()!=SeasonPhase.SEASON_FINISHED)throw new IllegalArgumentException("Month not complete");
+        if(state.rules().largeWorld()) { if(state.tournaments().stream().anyMatch(t->!t.isFinished()))throw new IllegalArgumentException("Season not complete"); }
+        else if(state.results().size()!=28||!state.development().completedWeeks().equals(java.util.stream.IntStream.rangeClosed(1,4*state.seasonIndex()).boxed().toList()))throw new IllegalArgumentException("Month not complete");
+    }
     /** Produces reproducible rules, world, brackets, ranking, outcomes and complete internal development evidence.
      * @return canonical JSON without wall-clock measurements
      */

@@ -22,6 +22,17 @@ public final class ScriptedMarket {
     public static PrototypeRules fundedCard() throws Exception {
         try(var in=ScriptedMarket.class.getResourceAsStream("/funded-test-card-v1.json")) { return PrototypeRulesJson.read(new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8)); }
     }
+    /** The large-world card with every club's opening cash and budget multiplied, so that a lifecycle test is not decided by the economy.
+     * @param factor multiplier of the opening cash and its three budget pots
+     * @return rules whose finance section is richer; everything else as bundled
+     * @throws Exception if the bundled card is unreadable
+     */
+    public static PrototypeRules fundedWorld(int factor) throws Exception {
+        var b=PrototypeRulesJson.bundledWorld();var f=b.finance();
+        var rich=new io.github.unofficialret3.cssim.manager.finance.FinanceRules(f.startCash()*factor,f.weeklyWage(),f.regularWinner(),f.regularFinalist(),f.regularSemifinalist(),f.majorWinner(),f.majorFinalist(),f.majorSemifinalist(),
+            f.allocTransfers()*factor,f.allocSalaries()*factor,f.allocOperations()*factor,f.loanPayout(),f.loanMaxOutstanding(),f.loanFeeBasisPoints(),f.loanTermWeeks());
+        return new PrototypeRules(b.schemaVersion(),b.generatorVersion(),b.teams(),b.weeks(),b.bestOf(),b.initialRating(),b.rankingK(),b.rankingScale(),rich,b.world());
+    }
     /** The scripted window actions; later windows only run the AI.
      * @param career career in the first transfer window
      * @return career after the scripted legal commands

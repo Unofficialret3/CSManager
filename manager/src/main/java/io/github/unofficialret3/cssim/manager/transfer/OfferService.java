@@ -91,7 +91,7 @@ public final class OfferService {
             if(world.players().stream().noneMatch(p->p.id().equals(offer.player())))return reject("unknown player",0,0);
             if(career.archivedPlayer(offer.player()).isPresent())return reject("player left the market",0,0);
             var owner=world.ownerOf(offer.player());boolean renewal=!transfer&&owner.equals(Optional.of(offer.buyer()));
-            if(transfer&&career.season().phase()!=SeasonPhase.SEASON_FINISHED)return reject("club transfers are only possible in the transfer window",0,0);
+            if(transfer&&!career.season().transferWindowOpen())return reject("club transfers are only possible in the transfer window",0,0);
             if(transfer&&!owner.equals(offer.seller()))return reject("seller does not employ the player",0,0);
             if(!transfer&&owner.isPresent()&&!renewal)return reject("player belongs to another club",0,0);
             if(offer.weeklyCents()<minimumWeeklyCents(world.player(offer.player()),rules))return reject("wage below the player's minimum",0,0);

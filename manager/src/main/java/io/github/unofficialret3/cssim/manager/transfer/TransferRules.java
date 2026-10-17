@@ -27,6 +27,17 @@ public record TransferRules(int schemaVersion,int defaultDurationWeeks,int minDu
         if(schemaVersion!=1||minDurationWeeks<1||maxDurationWeeks<minDurationWeeks||defaultDurationWeeks<minDurationWeeks||defaultDurationWeeks>maxDurationWeeks||reserveHorizonWeeks<0||freeAgentPool<0||prospectsPerWindow<0
             ||minimumWageBase<0||minimumWagePerSkill<0||minimumWagePerAmbition<0||maxRegistered<5||maxRegistered>7||offerValidityWeeks<1)throw new IllegalArgumentException("Invalid transfer rules");
     }
+    /** Multiplies the money amounts of the rule card, for the large world whose card scales all legacy money by one factor.
+     * @param factor positive multiplier
+     * @return rules with scaled minimum-wage parameters; durations and counts are unchanged
+     * @throws IllegalArgumentException if factor is below one
+     * @throws ArithmeticException if an amount overflows
+     */
+    public TransferRules scaled(int factor) {
+        if(factor<1)throw new IllegalArgumentException("Scale must be positive");
+        return new TransferRules(schemaVersion,defaultDurationWeeks,minDurationWeeks,maxDurationWeeks,reserveHorizonWeeks,freeAgentPool,prospectsPerWindow,
+            Math.multiplyExact(minimumWageBase,(long)factor),Math.multiplyExact(minimumWagePerSkill,(long)factor),Math.multiplyExact(minimumWagePerAmbition,(long)factor),maxRegistered,offerValidityWeeks);
+    }
     /** Computes a digest of the canonical rule content for provenance.
      * @return lowercase SHA-256 hex
      */

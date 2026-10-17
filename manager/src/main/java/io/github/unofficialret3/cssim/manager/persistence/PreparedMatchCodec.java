@@ -29,7 +29,7 @@ public final class PreparedMatchCodec {
         var profiles=first.tactics().profiles();
         return obj("fixture",p.fixtureId().value(),"revision",p.revision(),"seed",Long.toString(p.seed()),"clubA",p.clubA().value(),"clubB",p.clubB().value(),"slots",slots,
             "callers",callers,"profileA",WorldCodec.encodeIgl(profiles.get(first.players().getFirst().side())),"profileB",WorldCodec.encodeIgl(profiles.get(first.players().get(5).side())),
-            "knowledge",knowledge,"snapshotHash",p.snapshotHash());
+            "knowledge",knowledge,"snapshotHash",p.snapshotHash(),"bestOf",p.inputs().setup().format().bestOf());
     }
     /** Rebuilds the snapshot against loaded content and verifies its hash.
      * @param v parsed JSON
@@ -38,7 +38,9 @@ public final class PreparedMatchCodec {
      * @throws IllegalArgumentException if shape is wrong or the rebuilt snapshot does not hash to the stored value
      */
     public static PreparedMatch decode(Object v,MatchInputs base) {
-        var m=exact(v,"fixture","revision","seed","clubA","clubB","slots","callers","profileA","profileB","knowledge","snapshotHash");
+        var m=v instanceof Map<?,?> probe&&probe.containsKey("bestOf")?exact(v,"fixture","revision","seed","clubA","clubB","slots","callers","profileA","profileB","knowledge","snapshotHash","bestOf")
+            :exact(v,"fixture","revision","seed","clubA","clubB","slots","callers","profileA","profileB","knowledge","snapshotHash");
+        if(m.containsKey("bestOf"))base=ManagerMatchAdapter.withBestOf(base,integer(m,"bestOf"));
         var slots=new ArrayList<ManagerMatchAdapter.Slot>();
         for(var o:list(m,"slots")) { var x=exact(o,"id","attributes","disposition");slots.add(new ManagerMatchAdapter.Slot(new CareerPlayerId(str(x,"id")),WorldCodec.decodeAttributes(x.get("attributes")),WorldCodec.decodeDisposition(x.get("disposition")))); }
         var callers=strings(m,"callers");if(callers.size()!=2)throw new IllegalArgumentException("A series has two callers");

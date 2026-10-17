@@ -48,7 +48,8 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
      * @throws IllegalArgumentException if the club or map pool is invalid
      */
     public static CareerState initial(long seed,PrototypeRules rules,Optional<ClubId> human,DevelopmentRules developmentRules,List<String> mapIds) {
-        return initial(seed,rules,human,developmentRules,mapIds,io.github.unofficialret3.cssim.manager.contracts.EconomyRules.bundled());
+        var economy=io.github.unofficialret3.cssim.manager.contracts.EconomyRules.bundled();
+        return initial(seed,rules,human,developmentRules,mapIds,rules.world().map(w->economy.scaled(w.moneyScale())).orElse(economy));
     }
     /** Starts the first season with explicit income rules.
      * @param seed world seed
@@ -62,7 +63,7 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
      * @throws IllegalArgumentException if the club or map pool is invalid
      */
     public static CareerState initial(long seed,PrototypeRules rules,Optional<ClubId> human,DevelopmentRules developmentRules,List<String> mapIds,io.github.unofficialret3.cssim.manager.contracts.EconomyRules economy) {
-        return new CareerState(SeasonState.initial(seed,rules,human,false,developmentRules,mapIds,economy),List.of(),List.of(),TransferState.initial());
+        return new CareerState(SeasonState.initial(seed,rules,human,false,developmentRules,mapIds,economy),List.of(),List.of(),worldTransfers(rules));
     }
     /** Starts the first season with explicit market rules, e.g. for economy calibration.
      * @param seed world seed
@@ -92,6 +93,13 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
         var base=SeasonState.initial(seed,rules,human,false,developmentRules,mapIds,economy);
         return new CareerState(base,List.of(),List.of(),new TransferState(Objects.requireNonNull(transfers),List.of(),List.of()));
     }
+    /** The market state of a new career: the bundled rules, scaled to the card's money in the large world.
+     * @param rules card
+     * @return empty market */
+    private static TransferState worldTransfers(PrototypeRules rules) {
+        var t=TransferState.initial();
+        return rules.world().map(w->new TransferState(t.rules().scaled(w.moneyScale()),List.of(),List.of())).orElse(t);
+    }
     /** Returns the accepted revision, shared with the current season so it keeps running across seasons.
      * @return revision
      */
@@ -99,7 +107,7 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
     /** Returns the current career time.
      * @return clock of the current season week; unchanged during the transfer window
      */
-    public CareerClock clock() { return CareerClock.of(season.seasonIndex(),season.week()); }
+    public CareerClock clock() { return CareerClock.of(season.seasonIndex(),season.week(),season.rules().weeks()); }
     /** Derives the career decision boundary.
      * @return phase implied by the season
      */

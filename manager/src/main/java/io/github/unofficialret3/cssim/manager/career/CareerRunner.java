@@ -24,6 +24,26 @@ public final class CareerRunner {
      * @param report canonical evidence including finished seasons
      */
     public record Result(CareerState career,CareerReport report) { }
+    /** Plays one prepared series and returns its terminal result; the product always uses {@link #engine()}. */
+    @FunctionalInterface public interface SeriesPlayer {
+        /** Plays a frozen series.
+         * @param prepared frozen snapshot of the next official series
+         * @return the official terminal result
+         * @throws IllegalArgumentException if the series cannot be completed
+         */
+        CompletedSeries play(PreparedMatch prepared);
+    }
+    /** The real engine: every series is simulated tick by tick from its frozen snapshot and seed.
+     * @return a player that runs the engine to the end of the series
+     */
+    public static SeriesPlayer engine() {
+        return prepared->{
+            var session=new MatchSession(prepared.inputs(),prepared.seed());int calls=0;
+            while(!session.engine().isFinished()) { session.advance(1000,true);if(++calls>prepared.inputs().setup().format().maxTicksPerSeries()+100)throw new IllegalArgumentException("Series execution guard: "+prepared.fixtureId().value()); }
+            if(session.engine().isAborted())throw new IllegalArgumentException("Official series aborted; no winner/ranking committed: "+prepared.fixtureId().value());
+            return ManagerMatchAdapter.complete(prepared,session);
+        };
+    }
     /** Utility class. */
     private CareerRunner() { }
     /** Runs a headless career for a number of seasons.
@@ -51,12 +71,26 @@ public final class CareerRunner {
      * @throws IllegalArgumentException if the format disagrees with the rules or seasons is below one
      * @throws IllegalStateException if bundled rules are unreadable or an engine series aborts
      */
-    public static Result run(long seed,PrototypeRules rules,MatchInputs content,int seasons,Consumer<CompletedSeries> progress,java.util.function.UnaryOperator<CareerState> windowHook) {
-        Objects.requireNonNull(progress);Objects.requireNonNull(rules);Objects.requireNonNull(content);Objects.requireNonNull(windowHook);
+    public static Result run(long seed,PrototypeRules rules,MatchInputs content,int seasons,Consumer<CompletedSeries> progress,java.util.function.UnaryOperator<CareerState> windowHook) { return run(seed,rules,content,seasons,progress,windowHook,engine()); }
+    /** Runs a headless career with a chosen series player; tests use a fast deterministic stand-in where the engine is not the subject.
+     * @param seed world seed
+     * @param rules frozen prototype rules, including the money card
+     * @param content loaded engine pool; its format must match the rules
+     * @param seasons number of seasons to play, at least one
+     * @param progress read-only observer of every official result
+     * @param windowHook scripted market actions applied through the career coordinator in each window
+     * @param player plays each prepared series
+     * @return final state and canonical report
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if the format disagrees with the rules or seasons is below one
+     * @throws IllegalStateException if bundled rules are unreadable or a series aborts
+     */
+    public static Result run(long seed,PrototypeRules rules,MatchInputs content,int seasons,Consumer<CompletedSeries> progress,java.util.function.UnaryOperator<CareerState> windowHook,SeriesPlayer player) {
+        Objects.requireNonNull(progress);Objects.requireNonNull(player);Objects.requireNonNull(rules);Objects.requireNonNull(content);Objects.requireNonNull(windowHook);
         if(seasons<1||content.setup().format().bestOf()!=rules.bestOf())throw new IllegalArgumentException("Invalid seasons or content format");
         var maps=content.setup().mapPool().stream().map(m->m.map().mapId().value()).toList();CareerState career;
         try { career=CareerState.initial(seed,rules,Optional.empty(),DevelopmentRulesJson.bundled(),maps); } catch(IOException failure) { throw new IllegalStateException("Cannot read bundled development rules",failure); }
-        return play(career,content,seasons,progress,windowHook,(label,c)->{ },false);
+        return play(career,content,seasons,progress,windowHook,(label,c)->{ },false,player);
     }
     /** Receives the career at stable boundaries of a headless run, e.g. to save it. */
     @FunctionalInterface public interface Checkpoint {
@@ -83,10 +117,28 @@ public final class CareerRunner {
     public static Result resume(CareerState career,MatchInputs content,int seasons,Consumer<CompletedSeries> progress,java.util.function.UnaryOperator<CareerState> windowHook,Checkpoint checkpoint,boolean windowHandled) {
         Objects.requireNonNull(career);Objects.requireNonNull(checkpoint);
         if(content.setup().format().bestOf()!=career.season().rules().bestOf())throw new IllegalArgumentException("Content format differs from the career's rules");
-        return play(career,content,seasons,progress,windowHook,checkpoint,windowHandled);
+        return play(career,content,seasons,progress,windowHook,checkpoint,windowHandled,engine());
+    }
+    /** Continues a headless career like {@link #resume(CareerState,MatchInputs,int,Consumer,java.util.function.UnaryOperator,Checkpoint,boolean)} with a chosen series player.
+     * @param career stable career at a series boundary, a report boundary or in a transfer window
+     * @param content loaded engine content it was played with
+     * @param seasons last season to play (inclusive)
+     * @param progress read-only observer of every official result played from now on
+     * @param windowHook scripted market actions applied once in each window
+     * @param checkpoint receives stable states while playing
+     * @param windowHandled true if the career was saved in a window after the scripted actions already ran
+     * @param player plays each prepared series
+     * @return final state and canonical report
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if the content format disagrees with the career
+     */
+    public static Result resume(CareerState career,MatchInputs content,int seasons,Consumer<CompletedSeries> progress,java.util.function.UnaryOperator<CareerState> windowHook,Checkpoint checkpoint,boolean windowHandled,SeriesPlayer player) {
+        Objects.requireNonNull(career);Objects.requireNonNull(checkpoint);Objects.requireNonNull(player);
+        if(content.setup().format().bestOf()!=career.season().rules().bestOf())throw new IllegalArgumentException("Content format differs from the career's rules");
+        return play(career,content,seasons,progress,windowHook,checkpoint,windowHandled,player);
     }
     /** Shared season loop of fresh and resumed runs. */
-    private static Result play(CareerState career,MatchInputs content,int seasons,Consumer<CompletedSeries> progress,java.util.function.UnaryOperator<CareerState> windowHook,Checkpoint checkpoint,boolean windowHandled) {
+    private static Result play(CareerState career,MatchInputs content,int seasons,Consumer<CompletedSeries> progress,java.util.function.UnaryOperator<CareerState> windowHook,Checkpoint checkpoint,boolean windowHandled,SeriesPlayer player) {
         Optional<Collapse> collapse=Optional.empty();var finished=new ArrayList<SeasonReport>();
         try {
             for(int season=career.clock().seasonIndex();season<=seasons;season++) {
@@ -94,9 +146,10 @@ public final class CareerRunner {
                     var s=career.season();
                     if(s.phase()==SeasonPhase.TOURNAMENT_REPORT) {
                         career=AiRosterPlanner.round(career);
+                        if(s.rules().largeWorld())career=AiRosterPlanner.settle(career);
                         career=CareerCoordinator.apply(career,new CareerCommand.ApplySeason("c-week-"+s.absoluteWeek(),career.revision(),new SeasonCommand.NextWeek("week-"+s.absoluteWeek(),career.season().revision())));
                     } else if(s.phase()==SeasonPhase.MATCH_PENDING) {
-                        career=playNext(career,content,progress);
+                        career=playNext(career,content,progress,player);
                         checkpoint.at("series:"+career.season().results().getLast().fixtureId().value(),career);
                     } else throw new IllegalStateException("Unexpected phase "+s.phase());
                 }
@@ -117,16 +170,14 @@ public final class CareerRunner {
         return new Result(career,new CareerReport(career,finished,collapse));
     }
     /** Plays the next official series through the real engine and publishes its single result. */
-    private static CareerState playNext(CareerState career,MatchInputs content,Consumer<CompletedSeries> progress) {
+    private static CareerState playNext(CareerState career,MatchInputs content,Consumer<CompletedSeries> progress,SeriesPlayer player) {
         var s=career.season();var fixture=s.nextFixture().orElseThrow();
         for(var club:List.of(fixture.clubA().orElseThrow(),fixture.clubB().orElseThrow()))
             if(!career.rosterReady(club))throw new IllegalStateException("Club "+club.value()+" cannot field five entitled players in season "+career.clock().seasonIndex()+" week "+career.clock().weekInSeason());
         var prepared=ManagerMatchAdapter.prepare(s.world(),s.development(),fixture,s.controlledClub(),content,s.revision());
         career=CareerCoordinator.apply(career,new CareerCommand.ApplySeason("c-begin-"+fixture.id().value(),career.revision(),new SeasonCommand.BeginMatch("begin-"+fixture.id().value(),s.revision(),prepared)));
-        var session=new MatchSession(prepared.inputs(),fixture.seed());int calls=0;
-        while(!session.engine().isFinished()) { session.advance(1000,true);if(++calls>prepared.inputs().setup().format().maxTicksPerSeries()+100)throw new IllegalArgumentException("Series execution guard: "+fixture.id().value()); }
-        if(session.engine().isAborted())throw new IllegalArgumentException("Official series aborted; no winner/ranking committed: "+fixture.id().value());
-        var result=ManagerMatchAdapter.complete(prepared,session);progress.accept(result);
+        var result=player.play(prepared);progress.accept(result);
+        if(s.rules().largeWorld()&&s.controlledClub().filter(c->c.equals(prepared.clubA())||c.equals(prepared.clubB())).isEmpty())result=result.compact();
         return CareerCoordinator.apply(career,new CareerCommand.ApplySeason("c-finish-"+fixture.id().value(),career.revision(),new SeasonCommand.FinishMatch("finish-"+fixture.id().value(),career.season().revision(),result)));
     }
     /** Runs the career CLI used by {@code SeasonRunner --seasons N}.

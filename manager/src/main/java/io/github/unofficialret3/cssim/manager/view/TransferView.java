@@ -61,7 +61,7 @@ public record TransferView(ClubId club,boolean marketOpen,boolean clubTransfersO
         }
         var history=career.transfers().history();var recent=history.subList(Math.max(0,history.size()-10),history.size());
         var coaches=CoachCandidate.catalog().stream().map(c->new CoachRow(c.id(),c.specialty().name(),c.minimumWeeklyCents())).toList();
-        return new TransferView(club,open,phase==SeasonPhase.SEASON_FINISHED,free,others,mail,recent,coaches);
+        return new TransferView(club,open,career.season().transferWindowOpen(),free,others,mail,recent,coaches);
     }
     /** Checks an offer with exactly the rules acceptance uses.
      * @param career current career

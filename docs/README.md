@@ -7,5 +7,7 @@
 - [Manager Step 3 technical evidence and outstanding human acceptance](manager/STEP-3-ACCEPTANCE.md)
 - [Manager Step 4 technical evidence (contracts, free agency, transfers, multi-season)](manager/STEP-4-ACCEPTANCE.md)
 - [Manager Step 5A savegame database evidence](manager/STEP-5A-ACCEPTANCE.md)
+- [Manager Step 5B economy evidence (sponsors, AI insolvency)](manager/STEP-5B-ACCEPTANCE.md)
+- [Manager Step 5C evidence (large world, calendar, tournaments, history)](manager/STEP-5C-ACCEPTANCE.md)
 - [Map-knowledge seam verification and deferred timing/lineups](manager/map-knowledge/VERIFICATION.md)
 - [Engine J completion and outstanding Gate 6](j/THROUGH-J-COMPLETION.md)

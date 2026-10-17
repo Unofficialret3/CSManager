@@ -130,6 +130,22 @@ careers at start and autosaves every accepted revision at a stable boundary; hea
 
 Evidence: [Step 5A acceptance](../docs/manager/STEP-5A-ACCEPTANCE.md).
 
+Step 5B adds sponsors and AI insolvency handling (release, sale, reboot); Step 5C adds the
+**large world**: 50 clubs in five rank-based tiers, a 26-week season (3-week transfer break,
+20 tournament weeks, 3-week Major), standard/big/Major tournaments with Swiss stages,
+invitations, prize tables, hidden potential, value-based sale fees and a played-history
+database. The rule card is `data/manager/world-v1.json` (`PrototypeRulesJson.bundledWorld()`);
+the manager window uses it by default (`-Dcssim.legacy=true` selects the old 8-team month).
+Headless:
+
+```sh
+./gradlew :persistence:run --args="--db careers.db --rules data/manager/world-v1.json --seed 42 --seasons 2"
+```
+
+Every series of the product runs on the real engine; tests use the deterministic stand-in
+`FastSeries` (test sources only). Evidence: [Step 5B](../docs/manager/STEP-5B-ACCEPTANCE.md),
+[Step 5C](../docs/manager/STEP-5C-ACCEPTANCE.md).
+
 Step 3 technical evidence and remaining acceptance are recorded in
 [Step 3 acceptance](../docs/manager/STEP-3-ACCEPTANCE.md). The separate development-only
 harness uses actual pure calculators, with hypothetical practice inputs 0/1/3 and a

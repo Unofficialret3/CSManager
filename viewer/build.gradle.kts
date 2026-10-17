@@ -146,3 +146,13 @@ tasks.register<JavaExec>("managerDesktopSmokeCheck") {
     if (project.hasProperty("managerSnapshot")) args(project.property("managerSnapshot").toString())
     fixJavaFxModulePath()
 }
+
+// Opt-in real-window check of the large world (calendar, invitations, history tabs); needs a desktop session.
+tasks.register<JavaExec>("largeWorldDesktopSmokeCheck") {
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("io.github.unofficialret3.cssim.viewer.LargeWorldDesktopSmokeCheck")
+    systemProperty("cssim.matchPool", "diagnostic")
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    fixJavaFxModulePath()
+}

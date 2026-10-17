@@ -14,7 +14,8 @@ class LargeEconomyCalibration {
         int seasons=Integer.parseInt(System.getenv().getOrDefault("SEASONS","2"));int seeds=Integer.parseInt(System.getenv().getOrDefault("SEEDS","4"));
         var content=ScriptedMarket.shortInputs();var pool=Executors.newFixedThreadPool(Math.min(seeds,Runtime.getRuntime().availableProcessors()));
         var futures=new ArrayList<Future<String>>();
-        for(int seed=1;seed<=seeds;seed++) { final long sd=seed;futures.add(pool.submit(()->run(sd,seasons,content))); }
+        int from=Integer.parseInt(System.getenv().getOrDefault("SEED_FROM","1"));
+        for(int seed=from;seed<from+seeds;seed++) { final long sd=seed;futures.add(pool.submit(()->run(sd,seasons,content))); }
         for(var f:futures)System.out.println(f.get());pool.shutdown();
     }
     static String run(long seed,int seasons,io.github.unofficialret3.cssim.batch.MatchInputs content) throws Exception {

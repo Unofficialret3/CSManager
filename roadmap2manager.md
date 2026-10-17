@@ -30,7 +30,22 @@ Spielgefühl sind offen. Gate 6 und menschliche Abnahme bleiben unabhängig offe
 Ergebnis, Verifikation und Abfragen; Evidenz in [STEP-5A-ACCEPTANCE](docs/manager/STEP-5A-ACCEPTANCE.md).
 Teile B (Wirtschaft) und C (große Welt) des
 [Schritt-5-Plans](docs/superpowers/plans/2026-10-16-manager-step-5-persistence-economy-world.md)
-sind nicht begonnen und warten auf Ownerfreigabe der Zahlen.
+folgten (siehe unten).
+
+**Ausführungsstand Schritt 5B (2026-10-17):** Sponsorenverträge, AI-Insolvenzbehandlung
+(Freigabe, Verkauf, Neustart mit Kapitalspritze) und ein Wirtschafts-Harness sind umgesetzt;
+Evidenz in [STEP-5B-ACCEPTANCE](docs/manager/STEP-5B-ACCEPTANCE.md).
+
+**Ausführungsstand Schritt 5C (2026-10-18):** Die große Welt ist technisch umgesetzt:
+50 Clubs in fünf rangbasierten Tiers, Ranking mit Deckel 1000, 26-Wochen-Saison mit
+Wochen-Blöcken, Standard-/Groß-/Major-Turniere mit Schweizer Phasen, Einladungen mit Gästen
+und Absagen, Preisgeldtabellen, verdecktes Potenzial, wertbasierte Ablösen, 20 Extra-Free-Agents
+und eine Spielhistorie (jede Serie mit allen `MatchStatistics`-Feldern, Platzierungen, Titel).
+Jede Serie läuft im Produkt auf der echten Engine; **Optimierung später:** etwa 1 900 Serien je
+Saison (Messung mit verkürzten Serien: 100 s je 28 Serien ⇒ rund 2 h einthreadig; Hintergrundserien
+dürfen über Matches parallelisiert werden); LOD nur nach Vergleich mit Vollsimulation (Abschnitt E, M).
+Evidenz und offene Punkte in [STEP-5C-ACCEPTANCE](docs/manager/STEP-5C-ACCEPTANCE.md); menschliche
+Abnahme der Bedienung steht aus.
 
 ## 1. Spielidee und Leitplanken
 

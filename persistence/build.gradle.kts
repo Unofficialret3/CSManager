@@ -20,3 +20,6 @@ dependencies {
 }
 
 tasks.withType<Test> { jvmArgs("--enable-native-access=ALL-UNNAMED") }
+
+// The large-world save, history and resume tests keep a whole 1,800-series season in memory.
+tasks.withType<Test> { maxHeapSize = "2g" }

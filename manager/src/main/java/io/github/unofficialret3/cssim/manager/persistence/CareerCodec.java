@@ -121,7 +121,7 @@ public final class CareerCodec {
         var finance=FinanceCodec.decode(m.get("finance"),entries);
         int rankingCount=integer(counts,"ranking");var rankingRows=image.ranking().stream().sorted(Comparator.comparingInt(CareerImage.RankingRow::seq)).toList();
         if(rankingRows.size()<rankingCount||current&&rankingRows.size()!=rankingCount)throw new IllegalArgumentException("Ranking history is incomplete");
-        var ranking=RankingCodec.decode(m.get("ranking"),new RankingRules(rules.initialRating(),rules.rankingK(),rules.rankingScale()),rankingRows.subList(0,rankingCount).stream().map(r->JsonParser.parse(r.payload())).toList());
+        var ranking=RankingCodec.decode(m.get("ranking"),RankingRules.of(rules),rankingRows.subList(0,rankingCount).stream().map(r->JsonParser.parse(r.payload())).toList());
         int reportCount=integer(counts,"reports");var reportRows=image.reports().stream().sorted(Comparator.comparingInt(CareerImage.ReportRow::week)).toList();
         if(reportRows.size()<reportCount||current&&reportRows.size()!=reportCount)throw new IllegalArgumentException("Development history is incomplete");
         var development=DevelopmentCodec.decode(m.get("development"),reportRows.subList(0,reportCount).stream().map(r->DevelopmentCodec.decodeReport(JsonParser.parse(r.payload()))).toList());

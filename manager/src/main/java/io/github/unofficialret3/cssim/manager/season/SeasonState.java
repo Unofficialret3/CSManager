@@ -207,7 +207,7 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
      * @throws IllegalArgumentException if identities or map dimensions are invalid
      */
     public static SeasonState initial(long seed,PrototypeRules rules,Optional<ClubId> controlledClub,boolean devMode,DevelopmentRules developmentRules,List<String> mapIds,EconomyRules economy) {
-        var world=WorldGenerator.generate(seed,rules);var ranking=RankingTable.initial(world.clubs().stream().map(Club::id).toList(),new RankingRules(rules.initialRating(),rules.rankingK(),rules.rankingScale()));
+        var world=WorldGenerator.generate(seed,rules);var ranking=RankingTable.initial(world.clubs().stream().map(Club::id).toList(),RankingRules.of(rules));
         var legacyFinance=FinanceService.initial(world,rules.finance(),devMode);
         var contractsAtStart=SponsorService.refresh(ContractState.fromLegacy(legacyFinance),world.clubs().stream().map(Club::id).toList(),ranking,1,economy);
         var finance=FinanceService.openWeek(FinanceService.withIncome(legacyFinance,ContractService.income(contractsAtStart,1)),1,controlledClub,rules.finance());

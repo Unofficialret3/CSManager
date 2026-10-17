@@ -11,15 +11,18 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class CareerHistoryTest {
-    Database db;SqliteCareerStore store;SqliteCareerStore.CareerId id;CareerState mid,end;
+    Path dir0;Database db;SqliteCareerStore store;SqliteCareerStore.CareerId id;CareerState mid,end;
     @BeforeAll void playAndSave() throws Exception {
         var base=ScriptedMarket.shortInputs();var maps=base.setup().mapPool().stream().map(m->m.map().mapId().value()).toList();
         var start=CareerState.initial(3,ScriptedMarket.fundedWorld(40),Optional.empty(),io.github.unofficialret3.cssim.manager.development.DevelopmentRulesJson.bundled(),maps);
         int[] n={0};var captured=new CareerState[1];
         var r=CareerRunner.resume(start,base,1,x->{},c->c,(label,c)->{ if(label.startsWith("series:")&&++n[0]==600&&captured[0]==null)captured[0]=c; },false,new FastSeries());
         mid=captured[0];end=r.career();
-        db=Database.open(Files.createTempDirectory("history").resolve("history.db"));store=new SqliteCareerStore(db);id=store.create(3,ContentFingerprint.of(base));
-        store.save(id,mid);store.save(id,end);
+        dir0=Files.createTempDirectory("history");db=Database.open(dir0.resolve("history.db"));store=new SqliteCareerStore(db);id=store.create(3,ContentFingerprint.of(base));
+        long t0=System.nanoTime();var first=store.save(id,mid);long midMs=(System.nanoTime()-t0)/1_000_000;t0=System.nanoTime();var last=store.save(id,end);long endMs=(System.nanoTime()-t0)/1_000_000;
+        t0=System.nanoTime();var back=store.load(id,base);long loadMs=(System.nanoTime()-t0)/1_000_000;
+        System.out.println("MEASURED save mid-season "+midMs+" ms, save at season end "+endMs+" ms ("+end.season().results().size()+" series, hot "+last.payloadBytes()+" chars), load at season end "+loadMs+" ms, file "+Files.size(dir0.resolve("history.db"))+" bytes");
+        assertEquals(end.season().results().size(),back.season().results().size());
     }
     @AfterAll void close() { db.close(); }
     static long count(Database db,String sql) throws Exception { return db.inTransaction(c->{ try(var s=c.createStatement();var r=s.executeQuery(sql)) { r.next();return r.getLong(1); } }); }

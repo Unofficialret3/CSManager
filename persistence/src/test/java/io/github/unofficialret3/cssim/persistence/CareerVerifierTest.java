@@ -51,8 +51,8 @@ class CareerVerifierTest {
     @Test void aFutureSchemaVersionMigratesExistingDataWithoutLoss(@TempDir Path dir) throws Exception {
         var file=dir.resolve("f.db");final var s=saved(file);final long seed;try(var db=s.db()) { seed=s.store().list().getFirst().seed(); }
         try(var c=DriverManager.getConnection("jdbc:sqlite:"+file)) {
-            assertEquals(1,Migrations.migrate(c,List.of(Schema.V1,List.of("ALTER TABLE career ADD COLUMN note TEXT"))),"from version 1");
-            try(var st=c.createStatement();var r=st.executeQuery("PRAGMA user_version")) { r.next();assertEquals(2,r.getInt(1)); }
+            assertEquals(Migrations.CURRENT,Migrations.migrate(c,List.of(Schema.V1,Schema.V2,List.of("ALTER TABLE career ADD COLUMN note TEXT"))),"from the current version");
+            try(var st=c.createStatement();var r=st.executeQuery("PRAGMA user_version")) { r.next();assertEquals(Migrations.CURRENT+1,r.getInt(1)); }
             try(var st=c.createStatement();var r=st.executeQuery("SELECT seed,note FROM career")) { r.next();assertEquals(seed,r.getLong(1));assertNull(r.getString(2)); }
             try(var st=c.createStatement();var r=st.executeQuery("SELECT COUNT(*) FROM series_result")) { r.next();assertEquals(56,r.getInt(1)); }
         }

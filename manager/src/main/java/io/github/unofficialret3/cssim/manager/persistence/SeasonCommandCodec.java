@@ -37,11 +37,21 @@ public final class SeasonCommandCodec {
      * @return command
      * @throws IllegalArgumentException if shape is wrong, a referenced result is missing or a snapshot fails its hash
      */
-    public static SeasonCommand decode(Object v,MatchInputs base,Map<FixtureId,CompletedSeries> results) {
+    public static SeasonCommand decode(Object v,MatchInputs base,Map<FixtureId,CompletedSeries> results) { return decode(v,base,results,Map.of()); }
+    /** Decodes one command, reusing snapshots that were already rebuilt (and verified) so that a season journal restores each snapshot once.
+     * @param v parsed JSON
+     * @param base loaded content used to rebuild snapshots that are not in {@code known}
+     * @param results official results of the season by fixture, needed for finish commands
+     * @param known verified snapshots by fixture; a begin command for one of them uses it as is
+     * @return command
+     * @throws IllegalArgumentException if shape is wrong, a referenced result is missing or a snapshot fails its hash
+     */
+    public static SeasonCommand decode(Object v,MatchInputs base,Map<FixtureId,CompletedSeries> results,Map<FixtureId,PreparedMatch> known) {
         if(!(v instanceof Map<?,?> probe))throw new IllegalArgumentException("Expected command object");
         String type=String.valueOf(probe.get("type"));
         return switch(type) {
-            case "BeginMatch" -> { var m=exact(v,"type","id","revision","match");yield new SeasonCommand.BeginMatch(str(m,"id"),lng(m,"revision"),PreparedMatchCodec.decode(m.get("match"),base)); }
+            case "BeginMatch" -> { var m=exact(v,"type","id","revision","match");var fixture=new FixtureId(str(map(m,"match"),"fixture"));var cached=known.get(fixture);
+                yield new SeasonCommand.BeginMatch(str(m,"id"),lng(m,"revision"),cached!=null?cached:PreparedMatchCodec.decode(m.get("match"),base)); }
             case "FinishMatch" -> { var m=exact(v,"type","id","revision","fixture");var r=results.get(new FixtureId(str(m,"fixture")));if(r==null)throw new IllegalArgumentException("Missing stored result for "+str(m,"fixture"));yield new SeasonCommand.FinishMatch(str(m,"id"),lng(m,"revision"),r); }
             case "NextWeek" -> { var m=exact(v,"type","id","revision");yield new SeasonCommand.NextWeek(str(m,"id"),lng(m,"revision")); }
             case "Reallocate" -> { var m=exact(v,"type","id","revision","club","transfers","salaries","operations");yield new SeasonCommand.Reallocate(str(m,"id"),lng(m,"revision"),new ClubId(str(m,"club")),new BudgetAllocation(lng(m,"transfers"),lng(m,"salaries"),lng(m,"operations"))); }

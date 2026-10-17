@@ -130,12 +130,14 @@ public final class CareerCodec {
         var journalRows=image.journal().stream().filter(r->r.scope().equals(scope)).sorted(Comparator.comparingInt(CareerImage.JournalRow::seq)).toList();
         if(journalRows.size()!=journalCount)throw new IllegalArgumentException("Journal of season "+index+" is incomplete");
         var prepared=new LinkedHashMap<FixtureId,PreparedMatch>();
-        for(var r:journalRows) { var parsed=JsonParser.parse(r.payload());if(parsed instanceof Map<?,?> pm&&"BeginMatch".equals(pm.get("type"))) { var bm=(SeasonCommand.BeginMatch)SeasonCommandCodec.decode(parsed,base,Map.of());prepared.put(bm.match().fixtureId(),bm.match()); } }
+        // Each snapshot is rebuilt and hash-verified once, in parallel across series (independent pure rebuilds; the order of the result is the journal order).
+        var begins=journalRows.parallelStream().map(r-> { var parsed=JsonParser.parse(r.payload());return parsed instanceof Map<?,?> pm&&"BeginMatch".equals(pm.get("type"))?(SeasonCommand.BeginMatch)SeasonCommandCodec.decode(parsed,base,Map.of()):null; }).toList();
+        for(var bm:begins)if(bm!=null)prepared.put(bm.match().fixtureId(),bm.match());
         var resultRows=image.results().stream().filter(r->r.season()==index).sorted(Comparator.comparingInt(CareerImage.ResultRow::seq)).toList();
         if(resultRows.size()!=integer(counts,"results"))throw new IllegalArgumentException("Results of season "+index+" are incomplete");
         var results=new LinkedHashMap<FixtureId,CompletedSeries>();
         for(var r:resultRows) { var p=prepared.get(new FixtureId(r.fixtureId()));if(p==null)throw new IllegalArgumentException("Result without stored snapshot: "+r.fixtureId());results.put(p.fixtureId(),CompletedSeriesCodec.decode(JsonParser.parse(r.payload()),p)); }
-        var commands=new ArrayList<SeasonCommand>();for(var r:journalRows)commands.add(SeasonCommandCodec.decode(JsonParser.parse(r.payload()),base,results));
+        var commands=new ArrayList<SeasonCommand>();for(var r:journalRows)commands.add(SeasonCommandCodec.decode(JsonParser.parse(r.payload()),base,results,prepared));
         var phase=SeasonPhase.valueOf(str(m,"phase"));
         return new SeasonState(WorldCodec.decode(m.get("world")),lngString(m,"seed"),rules,optStr(m,"controlled").map(ClubId::new),integer(m,"week"),phase,lng(m,"revision"),
             list(m,"tournaments").stream().map(TournamentCodec::decode).toList(),ranking,Optional.empty(),new ArrayList<>(results.values()),commands,finance,list(m,"trainingPlans").stream().map(TrainingCodec::decodePlan).toList(),

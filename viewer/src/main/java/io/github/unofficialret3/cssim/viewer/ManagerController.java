@@ -210,7 +210,10 @@ public final class ManagerController {
         if(active==null)return state();
         var engine=active.session().engine();
         if(!engine.isFinished()||engine.isAborted()||active.session().replaying())throw new IllegalStateException("The live series has no official result");
-        var result=ManagerMatchAdapter.complete(active.prepared(),active.session());var fixture=result.fixtureId().value();
+        var finished=ManagerMatchAdapter.complete(active.prepared(),active.session());var fixture=finished.fixtureId().value();
+        // Series nobody steered keep only a marker in the large world: snapshot and seed reproduce them, and a season holds about 1,800.
+        var prepared=active.prepared();
+        var result=state().rules().largeWorld()&&state().controlledClub().filter(c->c.equals(prepared.clubA())||c.equals(prepared.clubB())).isEmpty()?finished.compact():finished;
         commit(CareerCoordinator.apply(career,new CareerCommand.ApplySeason("c-finish-"+fixture,career.revision(),new SeasonCommand.FinishMatch("finish-"+fixture,career.season().revision(),result))));active=null;return state();
     }
     /** Reports whether the next fixture involves the human club.

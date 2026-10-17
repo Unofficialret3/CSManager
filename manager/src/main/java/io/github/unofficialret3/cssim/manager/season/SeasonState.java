@@ -212,7 +212,7 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
         var contractsAtStart=SponsorService.refresh(ContractState.fromLegacy(legacyFinance),world.clubs().stream().map(Club::id).toList(),ranking,1,economy);
         var finance=FinanceService.openWeek(FinanceService.withIncome(legacyFinance,ContractService.income(contractsAtStart,1)),1,controlledClub,rules.finance());
         return new SeasonState(world,seed,rules,controlledClub,1,phaseAfterOpen(finance),0,List.of(TournamentPlanner.regular(1,world,seed)),ranking,Optional.empty(),List.of(),List.of(),finance,List.of(),
-                DevelopmentState.initial(world,seed,mapIds,developmentRules),developmentRules,mapIds,List.of(),Optional.empty(),List.of(),false,1,contractsAtStart,List.of(),economy);
+                DevelopmentState.initial(world,seed,mapIds,developmentRules,PotentialModel.of(rules,seed)),developmentRules,mapIds,List.of(),Optional.empty(),List.of(),false,1,contractsAtStart,List.of(),economy);
     }
     /** Returns the absolute career week; seasons are four weeks and the transfer window consumes none.
      * @return one-based career week

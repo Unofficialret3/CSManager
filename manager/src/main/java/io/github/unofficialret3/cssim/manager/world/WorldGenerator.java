@@ -17,7 +17,8 @@ public final class WorldGenerator {
      * @throws NullPointerException if rules is null
      */
     public static WorldState generate(long seed,PrototypeRules rules) {
-        Objects.requireNonNull(rules);var rng=new Random(SeedDerivation.derive(seed,rules.generatorVersion(),"world"));
+        Objects.requireNonNull(rules);if(rules.largeWorld())return generateLarge(seed,rules);
+        var rng=new Random(SeedDerivation.derive(seed,rules.generatorVersion(),"world"));
         var players=new ArrayList<CareerPlayer>();var clubs=new ArrayList<Club>();
         for(int c=1;c<=rules.teams();c++) {
             var ids=new ArrayList<CareerPlayerId>();
@@ -34,6 +35,32 @@ public final class WorldGenerator {
             clubs.add(new Club(new ClubId(String.format(Locale.ROOT,"club-%02d",c)),"Club "+c,ids,ids.getFirst()));
         }
         players.addAll(ProspectGenerator.freeAgents(seed,INITIAL_FREE_AGENTS));
+        return new WorldState(clubs,players);
+    }
+    /** Creates the clubs of the large world, each with a quality shift of -8 to +8 skill points so that tiers are meaningful, plus the free-agent extras.
+     * Randomness is read in a fixed order (club shift, then the legacy per-slot draws) from the {@code world-generation-v2} domain.
+     * @param seed world seed
+     * @param rules card with world rules
+     * @return immutable validated world
+     */
+    private static WorldState generateLarge(long seed,PrototypeRules rules) {
+        var w=rules.world().orElseThrow();var rng=new Random(SeedDerivation.derive(seed,rules.generatorVersion(),"world"));
+        var players=new ArrayList<CareerPlayer>();var clubs=new ArrayList<Club>();
+        for(int c=1;c<=rules.teams();c++) {
+            int shift=rng.nextInt(17)-8;var ids=new ArrayList<CareerPlayerId>();
+            for(int slot=0;slot<5;slot++) {
+                var id=new CareerPlayerId(String.format(Locale.ROOT,"player-%03d",players.size()+1));ids.add(id);
+                int age=18+rng.nextInt(11);double[] skills=new double[10];for(int i=0;i<10;i++)skills[i]=Math.clamp(50+rng.nextInt(31)+shift,20,95);
+                var attributes=new Attributes(skills[0],skills[1],skills[2],skills[3],skills[4],skills[5],skills[6],skills[7],skills[8],skills[9]);
+                var disposition=new Disposition(rng.nextDouble()*2-1,rng.nextDouble()*2-1,rng.nextDouble()*2-1);
+                var tags=new ArrayList<>(List.of(TacticArchetype.values()));
+                for(int i=tags.size()-1;i>0;i--)Collections.swap(tags,i,rng.nextInt(i+1));
+                var profile=new IglProfile(tags,rng.nextDouble()*2-1,rng.nextDouble(),rng.nextDouble());
+                players.add(new CareerPlayer(id,"Player "+(players.size()+1),age,attributes,disposition,new Personality(50,50,50),profile));
+            }
+            clubs.add(new Club(new ClubId(String.format(Locale.ROOT,"club-%02d",c)),"Club "+c,ids,ids.getFirst()));
+        }
+        players.addAll(ProspectGenerator.freeAgentsLarge(seed,w.freeAgentExtras(),w.freeAgentMinAge(),w.freeAgentMaxAge()));
         return new WorldState(clubs,players);
     }
 }

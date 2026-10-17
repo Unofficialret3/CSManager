@@ -61,9 +61,20 @@ public record DevelopmentState(int schemaVersion,String rulesHash,long worldSeed
      * @throws NullPointerException if world, maps or rules is null
      * @throws IllegalArgumentException if the map pool is incomplete or invalid
      */
-    public static DevelopmentState initial(WorldState world,long worldSeed,List<String> mapIds,DevelopmentRules rules) {
-        Objects.requireNonNull(world);Objects.requireNonNull(rules);var result=new ArrayList<PlayerDevelopment>();
-        for(var player:world.players())result.add(reference(player,1,worldSeed,rules));
+    public static DevelopmentState initial(WorldState world,long worldSeed,List<String> mapIds,DevelopmentRules rules) { return initial(world,worldSeed,mapIds,rules,PotentialModel.none()); }
+    /** Initializes all world players with soft targets including their hidden potential.
+     * @param world validated career world
+     * @param worldSeed career seed, independent of engine RNG
+     * @param mapIds complete loaded seven-map pool in content order
+     * @param rules validated development coefficients
+     * @param potential hidden headroom added to every soft target
+     * @return complete development state
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if the map pool is incomplete or invalid
+     */
+    public static DevelopmentState initial(WorldState world,long worldSeed,List<String> mapIds,DevelopmentRules rules,PotentialModel potential) {
+        Objects.requireNonNull(world);Objects.requireNonNull(rules);Objects.requireNonNull(potential);var result=new ArrayList<PlayerDevelopment>();
+        for(var player:world.players())result.add(reference(player,1,worldSeed,rules,potential));
         return new DevelopmentState(rules.schemaVersion(),rules.contentHash(),worldSeed,mapIds,result);
     }
     /** Appends exactly one development entry per new career, keeping every existing entry and report.
@@ -74,18 +85,29 @@ public record DevelopmentState(int schemaVersion,String rulesHash,long worldSeed
      * @throws NullPointerException if an argument is null
      * @throws IllegalArgumentException if an identity already has an entry or the rules differ
      */
-    public DevelopmentState withProspects(List<CareerPlayer> added,int startWeek,DevelopmentRules rules) {
-        Objects.requireNonNull(rules);if(!rules.contentHash().equals(rulesHash))throw new IllegalArgumentException("Rules differ from this state");
-        var list=new ArrayList<>(players);for(var p:added)list.add(reference(p,startWeek,worldSeed,rules));
+    public DevelopmentState withProspects(List<CareerPlayer> added,int startWeek,DevelopmentRules rules) { return withProspects(added,startWeek,rules,PotentialModel.none()); }
+    /** Appends one development entry per new career, with their hidden potential.
+     * @param added new careers, none of which may already have an entry
+     * @param startWeek absolute week from which their age counts
+     * @param rules coefficients of this state
+     * @param potential hidden headroom added to every soft target
+     * @return state with the new entries
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if an identity already has an entry or the rules differ
+     */
+    public DevelopmentState withProspects(List<CareerPlayer> added,int startWeek,DevelopmentRules rules,PotentialModel potential) {
+        Objects.requireNonNull(rules);Objects.requireNonNull(potential);if(!rules.contentHash().equals(rulesHash))throw new IllegalArgumentException("Rules differ from this state");
+        var list=new ArrayList<>(players);for(var p:added)list.add(reference(p,startWeek,worldSeed,rules,potential));
         return new DevelopmentState(schemaVersion,rulesHash,worldSeed,mapIds,list,reports);
     }
     /** Builds the initial development reference of one career. */
-    private static PlayerDevelopment reference(CareerPlayer player,int startWeek,long worldSeed,DevelopmentRules rules) {
+    private static PlayerDevelopment reference(CareerPlayer player,int startWeek,long worldSeed,DevelopmentRules rules,PotentialModel potential) {
+        double bonus=potential.bonus(player);
         var a=player.attributes();double[] values={a.aim(),a.rifling(),a.awping(),a.reaction(),a.gameSense(),a.consistency(),a.communication(),a.discipline(),a.leadership(),a.composure()};
         var targets=new ArrayList<Double>();
         for(int i=0;i<values.length;i++) {
             double u=new Random(SeedDerivation.derive(worldSeed,"development-target-v1",player.id().value()+"/"+DevelopmentRules.ATTRIBUTE_KEYS.get(i))).nextDouble();
-            targets.add(StrictMath.min(rules.valueMaximum(),values[i]+rules.targetBase()+rules.targetSpread()*u));
+            targets.add(StrictMath.min(rules.valueMaximum(),values[i]+rules.targetBase()+rules.targetSpread()*u+bonus));
         }
         return new PlayerDevelopment(player.id(),player.age(),startWeek,targets,Collections.nCopies(rules.mapCount(),rules.initialMapKnowledge()),rules.initialLoad(),rules.initialMorale());
     }

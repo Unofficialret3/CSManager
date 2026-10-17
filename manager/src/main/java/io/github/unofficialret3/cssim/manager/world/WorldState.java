@@ -1,7 +1,7 @@
 package io.github.unofficialret3.cssim.manager.world;
 import java.util.*;
-/** Validated immutable eight-club prototype world with a central register of every known career, including free agents.
- * @param clubs eight clubs in explicit order
+/** Validated immutable world of at least eight clubs (eight in the legacy card, fifty in the large world) with a central register of every known career, including free agents.
+ * @param clubs clubs in explicit order
  * @param players at least forty uniquely identified careers; ownership derives only from the clubs' registered rosters
  */
 public record WorldState(List<Club> clubs,List<CareerPlayer> players) {
@@ -11,7 +11,7 @@ public record WorldState(List<Club> clubs,List<CareerPlayer> players) {
      */
     public WorldState {
         clubs=List.copyOf(clubs);players=List.copyOf(players);
-        if(clubs.size()!=8||players.size()<40||clubs.stream().map(Club::id).distinct().count()!=8||players.stream().map(CareerPlayer::id).distinct().count()!=players.size())throw new IllegalArgumentException("World needs eight unique clubs and at least forty unique players");
+        if(clubs.size()<8||players.size()<40||clubs.stream().map(Club::id).distinct().count()!=clubs.size()||players.stream().map(CareerPlayer::id).distinct().count()!=players.size())throw new IllegalArgumentException("World needs eight unique clubs and at least forty unique players");
         var known=new TreeSet<CareerPlayerId>(players.stream().map(CareerPlayer::id).toList());
         var registered=clubs.stream().flatMap(c->c.registeredRoster().stream()).toList();
         if(registered.stream().distinct().count()!=registered.size()||!known.containsAll(registered))throw new IllegalArgumentException("Every registered player must be known and belong to exactly one club");

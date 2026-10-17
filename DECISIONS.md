@@ -5270,3 +5270,9 @@ neutral export and AI use retain their separate §13.5 gates.
 
 **Why:** the owner wants climbing chances through guests and big events, rich and poor clubs that can still survive rough patches, and a history to query. Plan: [Step 5C](docs/superpowers/plans/2026-10-18-manager-step-5c-large-world.md); spec: [world, calendar, tournaments](docs/superpowers/specs/2026-10-18-manager-step-5-world-calendar-design.md); evidence: [Step 5C acceptance](docs/manager/STEP-5C-ACCEPTANCE.md).
 
+## 2026-10-18 — Wage asks depend on titles and on the rank of the signing club
+
+**Decision (project owner):** A player's asked wage is no longer a function of his attributes alone. It rises with the titles he has won (+4 % per title point, a Major counting three, capped at ten points) because he is proven good, and it depends on the rank of the club he signs with: −10 % for the best-ranked club up to +15 % for the worst, linear by ranking position, because a good team attracts players. One rule for human and AI clubs, free agents and renewals, and for the opening contracts. Titles are entered in the career the moment a final is decided and are saved with it.
+
+**Consequence:** the extra wage cost (proven players concentrate at strong clubs; weak clubs pay more) had to be paid for in the large-world market card: the skill part of the wage is 6,400 cents per point (base 90,000) instead of 7,500 (base 100,000). When all rounds and remedies still leave an AI club without five entitled players, it is dissolved and restarted with fresh capital as the last resort (previously only a stagnation step did this). Evidence: [Step 5C acceptance](docs/manager/STEP-5C-ACCEPTANCE.md).
+

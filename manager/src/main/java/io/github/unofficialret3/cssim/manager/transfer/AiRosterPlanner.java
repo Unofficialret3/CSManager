@@ -274,6 +274,17 @@ public final class AiRosterPlanner {
                 }
             }
         }
+        // Last resort, as the owner decided: a club that still cannot field five players after all rounds and remedies is dissolved and restarted with fresh capital.
+        if(holes(state)>0) {
+            var human=state.season().controlledClub();
+            for(var club:state.season().world().clubs().stream().map(Club::id).sorted().toList()) {
+                if(human.filter(club::equals).isPresent())continue;
+                final var snapshot=state;var c=snapshot.season().world().club(club);
+                if(c.activeRoster().stream().anyMatch(p->!snapshot.season().world().ownerOf(p).equals(Optional.of(club))||!ContractService.eligible(snapshot.season().contracts(),club,p,snapshot.season().absoluteWeek())))
+                    state=CareerCoordinator.apply(state,new CareerCommand.RebootClub("ai-"+club.value()+"-w"+snapshot.season().absoluteWeek()+"-r"+state.revision()+"-final-reboot",state.revision(),club));
+            }
+            for(int i=0;i<3&&holes(state)>0;i++)state=round(state);
+        }
         return state;
     }
 }

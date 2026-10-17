@@ -25,9 +25,10 @@ plan: [Step 5C](../superpowers/plans/2026-10-18-manager-step-5c-large-world.md).
 * **Invitations** — random inside the tier one week ahead, guests always, no entry fee, clubs booked in an overlapping
   block skipped, a declined seat goes to the next club of the tier (then lower tiers) and inherits the seed slot; the human
   club declines through `SeasonCommand.DeclineInvitation`.
+* **Asked wage** — a player asks his skill wage **plus 4 % per title point** (a Major counts three, at most 10 points) and the signing club's rank changes it from **−10 % (best club) to +15 % (worst club)**, linear by ranking position; one rule for the human and the AI clubs, renewals and opening contracts. The Transfers tab shows what each free agent asks. Titles are entered the moment a final is decided and are saved with the career.
 * **Players and market** — hidden potential (headroom on the soft development targets, larger for the young and for free
   agents), 20 free-agent extras aged 16–34 with a top-up at every window after retirements, value-based AI sale fees
-  (wage, skill, age, titles), a steep wage curve (+11 % per skill point above 60).
+  (wage, skill, age, titles), a steep wage curve (+11 % per skill point above 60), and the title and club-rank effects on the asked wage.
 * **History** (`persistence`, schema 2) — per series, per player and series **every `MatchStatistics` field**, tournament
   placements with prize, titles; `CareerHistory` answers a player's whole career, titles, head-to-head, prize money.
   Contracts and fee-bearing moves are answered by the existing `CareerQueries`.
@@ -48,14 +49,15 @@ plan: [Step 5C](../superpowers/plans/2026-10-18-manager-step-5c-large-world.md).
   identically, a saved-and-loaded career finishes **exactly** like the uninterrupted one, history rows agree with the state.
 * `LargeWorldControllerTest` (viewer) — the controller through the break weeks, a decline, and the first series of a tournament
   week **on the real engine** (a BO1 group series, one map decides).
+* `WageContextTest` — the club factor runs −10 % to +15 %, titles +4 % per point capped at ten, legacy cards unaffected, the preview enforces the club-aware minimum, opening contracts follow the curve.
 * `LargeEconomyCalibration` (opt-in, `CALIBRATE=true`, `SEASONS`, `SEEDS`, `SEED_FROM`) — the economy sweep below.
 
 ## Measurements
 
-* **Economy, bundled world card, 16 seeds × 6 seasons (stand-in for the series results): 16 / 16 careers played all six seasons,
-  0 AI reboots, every tier ended in profit.** Median cash after six seasons per tier (seeds 1–8; seeds 9–16 finished without a collapse or reboot): S 6.0–10.6 M €, Tier 1 2.9–4.7 M €,
-  Tier 2 2.2–4.6 M €, Tier 3 1.6–3.9 M €, Tier 4 2.0–3.3 M €; lowest club cash ≥ 0.86 M €. Before the calibration (linear wage curve, absolute
-  sponsor ranks, 300 k € opening cash) the same world collapsed in season 1 week 8 with 25–135 reboots.
+* **Economy, bundled world card with the title and club-rank wage effects, 16 seeds × 6 seasons (stand-in for the series results): 16 / 16 careers played all six seasons, 1 AI reboot in total (seed 1), every tier ended in profit.**
+  Median cash after six seasons per tier (seeds 1–8; seeds 9–16 finished without a collapse or reboot): S 7.3–11.1 M €, Tier 1 3.1–5.0 M €, Tier 2 2.1–4.6 M €, Tier 3 1.1–3.5 M €, Tier 4 2.0–3.0 M €; lowest club cash ≥ 0.33 M €.
+  With the first parameter set for the new wage rules (skill part 7,500 per point) 6 of 8 seeds collapsed in seasons 4–6 because mid-table clubs ran out of cash and the AI repair ladder stalled; the skill part was lowered to 6,400 (base 90,000) and a club that still cannot field five players after all rounds is now restarted as the last resort.
+  Before any calibration (linear wage curve, absolute sponsor ranks, 300 k € opening cash) the same world collapsed in season 1 week 8 with 25–135 reboots.
 * Time with the stand-in engine: about 20–25 s of CPU per season (1,800 series) after the linear validation fix; before it a season took
   up to 3 minutes in later seasons because the training-order history was checked quadratically.
 * **Real engine:** only the controller test above ran real series. A season has about 1,900 series; the earlier measurement of

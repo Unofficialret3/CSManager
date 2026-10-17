@@ -15,9 +15,10 @@ public final class PrototypeRulesJson {
      */
     public static PrototypeRules read(String json) {
         Object parsed=JsonParser.parse(json);
-        if(!(parsed instanceof Map<?,?> m)||!m.keySet().equals(new LinkedHashSet<>(List.of("schemaVersion","generatorVersion","teams","weeks","bestOf","initialRating","rankingK","rankingScale","finance"))))throw new IllegalArgumentException("Unexpected rule fields");
+        var base=List.of("schemaVersion","generatorVersion","teams","weeks","bestOf","initialRating","rankingK","rankingScale","finance");var withWorld=new ArrayList<>(base);withWorld.add("world");
+        if(!(parsed instanceof Map<?,?> m)||!m.keySet().equals(new LinkedHashSet<>(base))&&!m.keySet().equals(new LinkedHashSet<>(withWorld)))throw new IllegalArgumentException("Unexpected rule fields");
         if(!(m.get("generatorVersion") instanceof String version))throw new IllegalArgumentException("Missing generator version");
-        return new PrototypeRules(integer(m,"schemaVersion"),version,integer(m,"teams"),integer(m,"weeks"),integer(m,"bestOf"),integer(m,"initialRating"),integer(m,"rankingK"),integer(m,"rankingScale"),finance(m.get("finance")));
+        return new PrototypeRules(integer(m,"schemaVersion"),version,integer(m,"teams"),integer(m,"weeks"),integer(m,"bestOf"),integer(m,"initialRating"),integer(m,"rankingK"),integer(m,"rankingScale"),finance(m.get("finance")),m.containsKey("world")?Optional.of(WorldRulesJson.read(m.get("world"))):Optional.empty());
     }
     /** JSON numbers must be exact int values; strings are never coerced. */
     private static int integer(Map<?,?> m,String key) {
@@ -47,7 +48,15 @@ public final class PrototypeRulesJson {
      * @throws NullPointerException if rules is null
      */
     public static String write(PrototypeRules rules) {
-        Objects.requireNonNull(rules);var m=new LinkedHashMap<String,Object>();m.put("schemaVersion",rules.schemaVersion());m.put("generatorVersion",rules.generatorVersion());m.put("teams",rules.teams());m.put("weeks",rules.weeks());m.put("bestOf",rules.bestOf());m.put("initialRating",rules.initialRating());m.put("rankingK",rules.rankingK());m.put("rankingScale",rules.rankingScale());m.put("finance",financeObject(rules.finance()));return JsonWriter.write(m);
+        Objects.requireNonNull(rules);var m=new LinkedHashMap<String,Object>();m.put("schemaVersion",rules.schemaVersion());m.put("generatorVersion",rules.generatorVersion());m.put("teams",rules.teams());m.put("weeks",rules.weeks());m.put("bestOf",rules.bestOf());m.put("initialRating",rules.initialRating());m.put("rankingK",rules.rankingK());m.put("rankingScale",rules.rankingScale());m.put("finance",financeObject(rules.finance()));rules.world().ifPresent(w->m.put("world",WorldRulesJson.toMap(w)));return JsonWriter.write(m);
+    }
+    /** Loads the bundled large-world card.
+     * @return validated rules with the world section
+     * @throws IOException if the bundled card is absent or unreadable
+     * @throws IllegalArgumentException if the card is invalid
+     */
+    public static PrototypeRules bundledWorld() throws IOException {
+        try(var stream=PrototypeRulesJson.class.getResourceAsStream("/manager/world-v1.json")) { if(stream==null)throw new IOException("Missing world card");return read(new String(stream.readAllBytes(),StandardCharsets.UTF_8)); }
     }
     /** Loads the bundled prototype card.
      * @return validated rules

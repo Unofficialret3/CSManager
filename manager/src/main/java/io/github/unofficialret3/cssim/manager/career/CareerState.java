@@ -65,6 +65,22 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
     public static CareerState initial(long seed,PrototypeRules rules,Optional<ClubId> human,DevelopmentRules developmentRules,List<String> mapIds,io.github.unofficialret3.cssim.manager.contracts.EconomyRules economy) {
         return new CareerState(SeasonState.initial(seed,rules,human,false,developmentRules,mapIds,economy),List.of(),List.of(),worldTransfers(rules));
     }
+    /** Starts the first season of a new game with the bundled income and market rules (scaled to the card's money in the large world).
+     * @param seed world seed
+     * @param rules validated prototype rules
+     * @param human human club if any
+     * @param devMode whether marked developer money is allowed
+     * @param developmentRules frozen development coefficients
+     * @param mapIds seven loaded map identities in content order
+     * @return career at season one, week one
+     * @throws NullPointerException if input is null
+     * @throws IllegalArgumentException if the club or map pool is invalid
+     */
+    public static CareerState initial(long seed,PrototypeRules rules,Optional<ClubId> human,boolean devMode,DevelopmentRules developmentRules,List<String> mapIds) {
+        var economy=io.github.unofficialret3.cssim.manager.contracts.EconomyRules.bundled();
+        var scaled=rules.world().map(w->economy.scaled(w.moneyScale())).orElse(economy);
+        return new CareerState(SeasonState.initial(seed,rules,human,devMode,developmentRules,mapIds,scaled),List.of(),List.of(),worldTransfers(rules));
+    }
     /** Starts the first season with explicit market rules, e.g. for economy calibration.
      * @param seed world seed
      * @param rules validated prototype rules

@@ -66,10 +66,10 @@ class SeriesCodecsTest {
             }
         }
         assertTrue(kinds.containsAll(List.of("BeginMatch","FinishMatch","NextWeek")));
-        assertEquals(10,SeasonCommand.class.getPermittedSubclasses().length,"adding a command must extend SeasonCommandCodec and this test");
+        assertEquals(11,SeasonCommand.class.getPermittedSubclasses().length,"adding a command must extend SeasonCommandCodec and this test");
         // The remaining kinds are covered by direct construction.
         var club=new io.github.unofficialret3.cssim.manager.world.ClubId("club-01");
-        for(SeasonCommand cmd:List.of(new SeasonCommand.Reallocate("r",1,club,new io.github.unofficialret3.cssim.manager.finance.BudgetAllocation(1,2,3)),new SeasonCommand.AcceptLoan("a",2,"o"),new SeasonCommand.DeclineLoan("d",3,"o"),new SeasonCommand.DevGrant("g",4,club,5),
+        for(SeasonCommand cmd:List.of(new SeasonCommand.Reallocate("r",1,club,new io.github.unofficialret3.cssim.manager.finance.BudgetAllocation(1,2,3)),new SeasonCommand.AcceptLoan("a",2,"o"),new SeasonCommand.DeclineInvitation("i",9,club,new io.github.unofficialret3.cssim.manager.tournament.TournamentId("s1/w04-std-t2")),new SeasonCommand.DeclineLoan("d",3,"o"),new SeasonCommand.DevGrant("g",4,club,5),
                 new SeasonCommand.SetTraining("t",5,io.github.unofficialret3.cssim.manager.training.TrainingPlan.empty(2)),new SeasonCommand.SetLineup("l",6,club,List.of(new io.github.unofficialret3.cssim.manager.world.CareerPlayerId("a")),new io.github.unofficialret3.cssim.manager.world.CareerPlayerId("a")))) {
             assertEquals(cmd,SeasonCommandCodec.decode(wire(SeasonCommandCodec.encode(cmd)),base,Map.of()));
         }

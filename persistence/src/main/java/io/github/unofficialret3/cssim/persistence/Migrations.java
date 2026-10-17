@@ -4,9 +4,9 @@ import java.util.List;
 /** Ordered, forward-only schema migrations tracked in {@code PRAGMA user_version}. */
 public final class Migrations {
     /** The schema version this build reads and writes. */
-    public static final int CURRENT=1;
+    public static final int CURRENT=2;
     /** Statements per version, index 0 creating version 1. */
-    private static final List<List<String>> STEPS=List.of(Schema.V1);
+    private static final List<List<String>> STEPS=List.of(Schema.V1,Schema.V2);
     /** Statics only. */
     private Migrations() { }
     /** Brings a connection to {@link #CURRENT}, atomically.

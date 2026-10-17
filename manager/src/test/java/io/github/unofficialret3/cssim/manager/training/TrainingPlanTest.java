@@ -19,7 +19,7 @@ class TrainingPlanTest {
         assertThrows(IllegalArgumentException.class,()->new TrainingPlan(2,List.of(new TrainingAllocation(Category.ATTRIBUTE,3),new TrainingAllocation(Category.RECOVERY,3))));
         assertThrows(IllegalArgumentException.class,()->new TrainingPlan(2,List.of(new TrainingAllocation(Category.ATTRIBUTE,1),new TrainingAllocation(Category.ATTRIBUTE,1))));
         assertThrows(IllegalArgumentException.class,()->new TrainingAllocation(Category.TACTICS,0));
-        assertThrows(IllegalArgumentException.class,()->TrainingPlan.empty(5));
+        assertThrows(IllegalArgumentException.class,()->TrainingPlan.empty(27));assertEquals(5,TrainingPlan.empty(5).week(),"the large-world season has 26 weeks");
     }
     @Test void planIsFixedBeforeTheFirstSeriesAndOnlyForTheCurrentWeek() throws Exception {
         var rules=PrototypeRulesJson.bundled();var probe=SeasonState.initial(4,rules,Optional.empty());var human=probe.world().clubs().get(0).id();

@@ -123,7 +123,26 @@ public final class ManagerController {
     /** Acknowledges the tournament report and opens the next week.
      * @throws IllegalArgumentException if no report awaits acknowledgement
      */
-    public void nextWeek() { if(state().phase()==SeasonPhase.TOURNAMENT_REPORT)commit(AiRosterPlanner.round(career));dispatch(r->new SeasonCommand.NextWeek(id("week"),r)); }
+    public void nextWeek() {
+        if(state().phase()==SeasonPhase.TOURNAMENT_REPORT) { var next=AiRosterPlanner.round(career);commit(state().rules().largeWorld()?AiRosterPlanner.settle(next):next); }
+        dispatch(r->new SeasonCommand.NextWeek(id("week"),r));
+    }
+    /** Declines an invitation of the human club to a tournament that starts next week; the next club of the same tier takes the place.
+     * @param tournament tournament of an open invitation
+     * @throws IllegalArgumentException if there is no such invitation or it can no longer be declined
+     */
+    public void declineInvitation(TournamentId tournament) { var club=human();dispatch(r->new SeasonCommand.DeclineInvitation(id("decline-invite"),r,club,tournament)); }
+    /** Projects the season calendar and open invitations of the human club.
+     * @return calendar view
+     * @throws IllegalArgumentException if the season has no controlled club
+     */
+    public CalendarView calendar() { return CalendarView.of(state(),human()); }
+    /** Projects one tournament for display.
+     * @param tournament tournament identity
+     * @return view with field, tables and series
+     * @throws IllegalArgumentException if the tournament is unknown
+     */
+    public TournamentView tournament(TournamentId tournament) { return TournamentView.of(state(),tournament); }
     /** Fixes this week's training plan.
      * @param plan weekly plan
      * @throws IllegalArgumentException if the week or timing is invalid

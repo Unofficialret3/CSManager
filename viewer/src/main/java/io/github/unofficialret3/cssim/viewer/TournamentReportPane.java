@@ -41,7 +41,7 @@ final class TournamentReportPane extends VBox {
     /** Re-renders from the controller. */
     void refresh() {
         var c=host.controller();var s=c.state();loading=true;
-        var done=s.tournaments().stream().filter(t->t.isFinished()).map(t->t.id()).toList();var keep=tournaments.getValue();
+        var mine=s.controlledClub();var done=s.tournaments().stream().filter(t->t.isFinished()&&(!s.rules().largeWorld()||mine.filter(t.seeding()::contains).isPresent())).map(t->t.id()).toList();var keep=tournaments.getValue();
         tournaments.getItems().setAll(done);tournaments.setValue(done.contains(keep)?keep:done.isEmpty()?null:done.getLast());loading=false;render();
         next.setDisable(s.phase()!=SeasonPhase.TOURNAMENT_REPORT);
         var sum=SeasonSummary.of(s);var sb=new StringBuilder(sum.phase().name()).append('\n');sum.champions().forEach((t,w)->sb.append(t.value()).append(": ").append(s.world().club(w).name()).append('\n'));

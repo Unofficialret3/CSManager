@@ -58,6 +58,27 @@ public final class TournamentFormats {
         } while(changed);
         return any?new TournamentState(state.id(),state.week(),state.kind(),state.tier(),state.block(),state.planningSeed(),state.seeding(),fx,state.declined()):state;
     }
+    /** One line of a Swiss table.
+     * @param club team
+     * @param seed position in the frozen field, 0 = best
+     * @param wins series won in the stage
+     * @param losses series lost in the stage
+     * @param buchholz sum of the wins of all opponents faced
+     */
+    public record Standing(ClubId club,int seed,int wins,int losses,int buchholz) { }
+    /** Lists the current Swiss table of a stage, best placed first.
+     * @param tournament group-format or Major tournament
+     * @param stagePrefix {@code gA:} to {@code gD:} for a group, {@code p1:} to {@code p3:} for a Major phase
+     * @return standings ordered by wins, Buchholz, then seed; empty if the stage has no series yet
+     * @throws NullPointerException if an argument is null
+     */
+    public static List<Standing> standings(TournamentState tournament,String stagePrefix) {
+        var played=new LinkedHashSet<ClubId>();
+        for(var f:tournament.fixtures())if(f.stage().startsWith(stagePrefix)) { f.clubA().ifPresent(played::add);f.clubB().ifPresent(played::add); }
+        var teams=tournament.seeding().stream().filter(played::contains).toList();
+        var rows=new ArrayList<>(Swiss.table(teams,tournament.seeding(),tournament.fixtures(),stagePrefix));rows.sort(Swiss.STANDING);
+        return rows.stream().map(r->new Standing(r.club(),r.seed(),r.wins(),r.losses(),r.buchholz())).toList();
+    }
     /** One group of a group format.
      * @param letter group letter
      * @param teams members, best seed first

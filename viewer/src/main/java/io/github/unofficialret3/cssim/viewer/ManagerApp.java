@@ -26,6 +26,7 @@ public final class ManagerApp extends Application implements ManagerHost {
     private ContractPane contractPane;
     private TransferPane transferPane;
     private TournamentReportPane report;
+    private CalendarPane calendar;
     private final Label status=new Label(),error=new Label();
     private final Button next=new Button("Continue");
     private MatchPane matchPane;
@@ -42,20 +43,21 @@ public final class ManagerApp extends Application implements ManagerHost {
      * @throws Exception if rules or engine content cannot be loaded
      */
     @Override public void start(Stage primaryStage) throws Exception {
-        stage=primaryStage;var rules=PrototypeRulesJson.bundled();
+        stage=primaryStage;var rules=Boolean.getBoolean("cssim.legacy")?PrototypeRulesJson.bundled():PrototypeRulesJson.bundledWorld();
         var content=MatchInputs.load(System.getProperty("cssim.matchPool",""),rules.bestOf());
         openSavegame();
         if(savegameStore!=null&&continueSaved(primaryStage,content))return;
         var seed=new TextField("42");seed.setId("new-seed");var clubs=new ComboBox<ClubId>();clubs.setId("new-club");var dev=new CheckBox("DEVELOPER MODE: allow marked cheat money");dev.setId("new-dev");
-        Runnable reload=()-> { try { var world=SeasonState.initial(Long.parseLong(seed.getText().trim()),rules,Optional.empty()).world();
-            clubs.setConverter(new javafx.util.StringConverter<>() { @Override public String toString(ClubId c) { return c==null?"":world.club(c).name(); } @Override public ClubId fromString(String s) { throw new UnsupportedOperationException(); } });
-            clubs.getItems().setAll(world.clubs().stream().map(Club::id).toList());clubs.setValue(clubs.getItems().get(0)); } catch(RuntimeException ignored) { clubs.getItems().clear(); } };
+        Runnable reload=()-> { try { var initial=SeasonState.initial(Long.parseLong(seed.getText().trim()),rules,Optional.empty());var world=initial.world();var order=initial.ranking().ordered().stream().map(e->e.club()).toList();
+            clubs.setConverter(new javafx.util.StringConverter<>() { @Override public String toString(ClubId c) { if(c==null)return "";int rank=order.indexOf(c)+1;
+                return rules.largeWorld()?"#"+rank+"  "+world.club(c).name()+"  —  "+io.github.unofficialret3.cssim.manager.calendar.Tiers.name((rank-1)/rules.world().orElseThrow().tierSize()):world.club(c).name(); } @Override public ClubId fromString(String s) { throw new UnsupportedOperationException(); } });
+            clubs.getItems().setAll(rules.largeWorld()?order:world.clubs().stream().map(Club::id).toList());clubs.setValue(clubs.getItems().get(0)); } catch(RuntimeException ignored) { clubs.getItems().clear(); } };
         seed.setOnAction(e->reload.run());seed.focusedProperty().addListener((o,a,focused)->{if(!focused)reload.run();});reload.run();
         var dialog=new Dialog<ButtonType>();dialog.setTitle("New season");dialog.getDialogPane().setId("new-season-dialog");
         dialog.getDialogPane().setContent(new VBox(10,new Label("World seed and rules are fixed once the season begins."),new HBox(8,new Label("Seed"),seed),new HBox(8,new Label("Club"),clubs),dev));
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK,ButtonType.CANCEL);
         var answer=dialog.showAndWait();if(answer.isEmpty()||answer.get()!=ButtonType.OK||clubs.getValue()==null){Platform.exit();return;}reload.run();
-        begin(primaryStage,Long.parseLong(seed.getText().trim()),clubs.getValue(),dev.isSelected(),content);
+        begin(primaryStage,rules,Long.parseLong(seed.getText().trim()),clubs.getValue(),dev.isSelected(),content);
     }
     /** Opens the manager window on a fresh season; package-local so the desktop check can skip the dialog.
      * @param primaryStage window
@@ -78,9 +80,9 @@ public final class ManagerApp extends Application implements ManagerHost {
     void begin(Stage primaryStage,PrototypeRules rules,long seed,ClubId club,boolean dev,MatchInputs content) {
         stage=primaryStage;
         try {
-            controller=new ManagerController(SeasonState.initial(seed,rules,Optional.of(club),dev,
-                io.github.unofficialret3.cssim.manager.development.DevelopmentRulesJson.bundled(),
-                content.setup().mapPool().stream().map(m->m.map().mapId().value()).toList()),content);
+            var devRules=io.github.unofficialret3.cssim.manager.development.DevelopmentRulesJson.bundled();var maps=content.setup().mapPool().stream().map(m->m.map().mapId().value()).toList();
+            controller=rules.largeWorld()?new ManagerController(io.github.unofficialret3.cssim.manager.career.CareerState.initial(seed,rules,Optional.of(club),dev,devRules,maps),content)
+                :new ManagerController(SeasonState.initial(seed,rules,Optional.of(club),dev,devRules,maps),content);
         } catch(java.io.IOException failure) {throw new IllegalStateException("Cannot read bundled development rules",failure);}
         if(savegameStore!=null)controller.attachSavegame(savegameStore,savegameStore.create(seed,ContentFingerprint.of(content)));
         showWindow(primaryStage,dev);
@@ -94,9 +96,9 @@ public final class ManagerApp extends Application implements ManagerHost {
     }
     /** Builds and shows the window for the current controller. */
     private void showWindow(Stage primaryStage,boolean dev) {
-        stage.setTitle("CS Manager — Season"+(dev?" [DEVELOPER MODE]":""));
-        office=new OfficePane(this);season=new SeasonPane(this);roster=new RosterPane(this);training=new TrainingPane(this);report=new TournamentReportPane(this);contractPane=new ContractPane(this);transferPane=new TransferPane(this);
-        var tabs=new TabPane(tab("Office",office),tab("Season",season),tab("Roster",roster),tab("Training",training),tab("Report",report),tab("Contracts",contractPane),tab("Transfers",transferPane));tabs.setId("manager-tabs");
+        stage.setTitle("CS Manager — "+(controller.state().rules().largeWorld()?"Career":"Season")+(dev?" [DEVELOPER MODE]":""));
+        office=new OfficePane(this);season=new SeasonPane(this);roster=new RosterPane(this);training=new TrainingPane(this);report=new TournamentReportPane(this);contractPane=new ContractPane(this);transferPane=new TransferPane(this);calendar=new CalendarPane(this);
+        var tabs=new TabPane(tab("Office",office),tab("Season",season),tab("Roster",roster),tab("Training",training),tab("Report",report),tab("Contracts",contractPane),tab("Transfers",transferPane),tab("Calendar",calendar));tabs.setId("manager-tabs");
         status.setId("manager-status");error.setId("manager-error");error.setStyle("-fx-text-fill: #f3ae82;");next.setId("manager-next");next.setOnAction(e->run(this::advance));
         var save=new Button("Save now");save.setId("manager-save");save.setOnAction(e->run(()->{if(!controller.saveNow())throw new IllegalStateException(controller.saveError().orElse("Nothing to save right now (a series is running or no savegame is attached)"));}));
         saveStatus.setId("manager-save-status");
@@ -148,7 +150,7 @@ public final class ManagerApp extends Application implements ManagerHost {
     @Override public ManagerController controller() { return controller; }
     /** Re-renders all panes and the continue button. */
     @Override public void changed() {
-        office.refresh();season.refresh();roster.refresh();training.refresh();report.refresh();contractPane.refresh();transferPane.refresh();
+        office.refresh();season.refresh();roster.refresh();training.refresh();report.refresh();contractPane.refresh();transferPane.refresh();calendar.refresh();
         saveStatus.setText(controller.saveError().map(e->"SAVE FAILED: "+e).orElse(controller.savegameAttached()?"Autosave on (revision "+controller.career().revision()+")":"No savegame"));
         var s=controller.state();status.setText("Season "+s.seasonIndex()+" · week "+s.week()+"/"+s.rules().weeks()+" — "+s.phase()+(controller.career().phase()==io.github.unofficialret3.cssim.manager.career.CareerPhase.ROSTER_DECISION?" — ROSTER DECISION: fix the lineup in Contracts/Roster":""));
         next.setText(switch(s.phase()) {

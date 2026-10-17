@@ -63,11 +63,11 @@ public record TournamentReport(TournamentId tournament,ClubId club,TournamentSta
             matches.add(new Match(f.id(),isA?prepared.clubB():prepared.clubA(),isA?result.scoreA():result.scoreB(),isA?result.scoreB():result.scoreA()));
             for(var p:result.players()) { var line=lines.get(p.careerId());if(line==null)continue;line[0]++;line[1]+=p.stats().roundsPlayed();line[2]+=p.stats().enemyKills();line[3]+=p.stats().deaths();line[4]+=p.stats().assists(); }
         }
-        int rating=state.rules().initialRating();Integer before=null;int after=rating;
+        int rating=state.ranking().start().stream().filter(e->e.club().equals(club)).findFirst().map(io.github.unofficialret3.cssim.manager.ranking.RankingEntry::rating).orElse(state.rules().initialRating());Integer before=null;int after=rating;
         for(var r:state.ranking().history()) {
             boolean mine=ids.contains(r.fixture())&&(r.winner().equals(club)||r.loser().equals(club));
             if(mine&&before==null)before=rating;
-            if(r.winner().equals(club))rating+=r.delta();else if(r.loser().equals(club))rating-=r.delta();
+            if(r.winner().equals(club))rating+=r.delta();else if(r.loser().equals(club))rating-=r.loss();
             if(mine)after=rating;
         }
         var ledger=state.finance().ledger(club);long prize=0,wages=0;

@@ -84,7 +84,7 @@ public final class SqliteCareerStore {
             insertLedger(c,id,image);stage("after-ledger");
             insertResults(c,id,image);stage("after-results");
             insertRest(c,id,image);
-            requireCounts(c,id,image);writeProjections(c,id,career);prune(c,id);
+            requireCounts(c,id,image);writeProjections(c,id,career);HistoryWriter.write(c,id,career);prune(c,id);
             return new SaveResult(revision,true,image.hot().length(),(System.nanoTime()-t0)/1_000_000);
         });
     }

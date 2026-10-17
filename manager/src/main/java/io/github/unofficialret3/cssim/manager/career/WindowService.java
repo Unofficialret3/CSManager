@@ -25,6 +25,11 @@ public final class WindowService {
         var added=new ArrayList<CareerPlayer>();
         for(var p:ProspectGenerator.generate(season.seed(),season.seasonIndex(),rules.prospectsPerWindow()))
             if(world.players().stream().noneMatch(x->x.id().equals(p.id())))added.add(p);
+        // Keep a surplus on the market: free agents cost no transfer fee, so insolvent or short-handed clubs can always refill from it.
+        final var before=world;long freeNow=before.players().stream().filter(x->before.ownerOf(x.id()).isEmpty()&&retirements.stream().noneMatch(r->r.player().equals(x.id()))).count()+added.size();
+        if(freeNow<rules.freeAgentPool())
+            for(var p:ProspectGenerator.topUp(season.seed(),season.seasonIndex(),(int)(rules.freeAgentPool()-freeNow)))
+                if(world.players().stream().noneMatch(x->x.id().equals(p.id())))added.add(p);
         if(!added.isEmpty()) { world=world.withAdditionalPlayers(added);development=development.withProspects(added,absoluteWeek+1,season.developmentRules()); }
         for(var player:world.players().stream().sorted(Comparator.comparing(CareerPlayer::id)).toList()) {
             if(retirements.stream().anyMatch(r->r.player().equals(player.id())))continue;

@@ -16,7 +16,7 @@ class FreeAgentOfferTest {
     }
     @Test void theRuleCardRoundTripsStrictlyAndFreezesTheSpecNumbers() throws Exception {
         var r=TransferRulesJson.bundled();
-        assertEquals(8,r.defaultDurationWeeks());assertEquals(4,r.minDurationWeeks());assertEquals(52,r.maxDurationWeeks());assertEquals(4,r.reserveHorizonWeeks());assertEquals(12,r.freeAgentPool());assertEquals(4,r.prospectsPerWindow());
+        assertEquals(8,r.defaultDurationWeeks());assertEquals(4,r.minDurationWeeks());assertEquals(52,r.maxDurationWeeks());assertEquals(4,r.reserveHorizonWeeks());assertEquals(24,r.freeAgentPool());assertEquals(4,r.prospectsPerWindow());
         assertEquals(r,TransferRulesJson.read(TransferRulesJson.write(r)));assertEquals(r.contentHash(),TransferRulesJson.read(TransferRulesJson.write(r)).contentHash());
         String json=TransferRulesJson.write(r);
         assertThrows(IllegalArgumentException.class,()->TransferRulesJson.read(json.replace("\"schemaVersion\":1","\"schemaVersion\":2")));

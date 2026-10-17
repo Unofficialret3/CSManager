@@ -23,7 +23,7 @@ class ProspectLifecycleTest {
         assertEquals(52,w.players().size());assertEquals(-1558325225,w.players().subList(0,40).toString().hashCode(),"season-one generation is frozen");
         assertEquals(1738941063,WorldGenerator.generate(7,PrototypeRulesJson.bundled()).players().subList(0,40).toString().hashCode());
         var free=w.players().subList(40,52);assertEquals("free-agent-01",free.getFirst().id().value());assertEquals("free-agent-12",free.getLast().id().value());
-        assertTrue(free.stream().allMatch(p->w.ownerOf(p.id()).isEmpty()));assertEquals(12,TransferRulesJson.bundled().freeAgentPool());
+        assertTrue(free.stream().allMatch(p->w.ownerOf(p.id()).isEmpty()));assertEquals(24,TransferRulesJson.bundled().freeAgentPool());
         assertEquals(w,WorldGenerator.generate(42,PrototypeRulesJson.bundled()));
         assertEquals(free,ProspectGenerator.freeAgents(42,12));assertNotEquals(free,ProspectGenerator.freeAgents(43,12));
     }
@@ -36,7 +36,7 @@ class ProspectLifecycleTest {
     }
     @Test void aWindowAddsFourProspectsExactlyOnceWithOneDevelopmentEntryEach() throws Exception {
         var c=fresh();var opened=WindowService.openWindow(c,4);
-        assertEquals(56,opened.season().world().players().size());assertEquals(56,opened.season().development().players().size());
+        assertEquals(64,opened.season().world().players().size());assertEquals(64,opened.season().development().players().size());
         var id=new CareerPlayerId("prospect-s1-1");var dev=opened.season().development().player(id);
         assertEquals(5,dev.startWeek(),"development starts when the prospect first exists");assertEquals(opened.season().world().player(id).age(),dev.ageAt(5));
         assertEquals(1,opened.season().development().players().stream().filter(p->p.id().equals(id)).count());

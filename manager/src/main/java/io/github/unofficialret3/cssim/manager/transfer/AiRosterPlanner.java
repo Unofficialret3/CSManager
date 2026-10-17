@@ -89,15 +89,16 @@ public final class AiRosterPlanner {
      * Order: leadership lower bound when a caller is needed, mean lower bound, then price, then career ID. */
     private static Optional<ContractOffer> bestCandidate(CareerState career,ClubId club,Set<CareerPlayerId> taken,boolean leadershipFirst) {
         var season=career.season();int now=season.absoluteWeek();var rules=career.transfers().rules();
-        record Candidate(ContractOffer offer,PlayerEstimate estimate) { }
+        record Candidate(ContractOffer offer,PlayerEstimate estimate,boolean justReleased) { }
         var list=new ArrayList<Candidate>();
         for(var player:season.world().players().stream().sorted(Comparator.comparing(CareerPlayer::id)).toList()) {
             if(season.world().ownerOf(player.id()).isPresent()||taken.contains(player.id())||career.archivedPlayer(player.id()).isPresent())continue;
             if(career.transfers().open().stream().anyMatch(o->o.player().equals(player.id())&&o.buyer().equals(club)))continue;
             var offer=new ContractOffer("ai-fa-"+club.value()+"-w"+now+"-r"+career.revision()+"-"+player.id().value(),club,player.id(),OfferService.minimumWeeklyCents(player,rules),rules.defaultDurationWeeks(),Optional.empty(),0,now,now+rules.offerValidityWeeks(),career.revision());
-            if(OfferService.preview(career,offer).accepted())list.add(new Candidate(offer,PlayerEstimate.of(player)));
+            if(OfferService.preview(career,offer).accepted())list.add(new Candidate(offer,PlayerEstimate.of(player),season.contracts().ended().stream().anyMatch(x->x.player().equals(player.id())&&x.club().equals(club)&&x.endWeek()>now)));
         }
-        Comparator<Candidate> order=Comparator.comparingDouble((Candidate x)->-(leadershipFirst?x.estimate().attribute("leadership").low():0))
+        // A player this club just let go (contract ended early, i.e. after this week) is taken back only if nobody else is affordable: otherwise the remedy would be undone.
+        Comparator<Candidate> order=Comparator.comparing(Candidate::justReleased).thenComparingDouble((Candidate x)->-(leadershipFirst?x.estimate().attribute("leadership").low():0))
             .thenComparingDouble(x->-x.estimate().lowerBoundMean()).thenComparingLong(x->x.offer().weeklyCents()).thenComparing(x->x.offer().player());
         return list.stream().min(order).map(Candidate::offer);
     }
@@ -162,8 +163,32 @@ public final class AiRosterPlanner {
             if(wage*4>cheapest*5&&(wage>worstWage||wage==worstWage&&bench&&worst!=null&&c.activeRoster().contains(worst))) { worst=p;worstWage=wage; }
         }
         String tag="ai-"+club.value()+"-w"+season.absoluteWeek()+"-r"+state.revision();
-        if(worst!=null)return CareerCoordinator.apply(state,new CareerCommand.ReleasePlayer(tag+"-release",state.revision(),club,worst));
+        if(worst!=null) {
+            var sold=sell(state,club,worst,worstWage,tag);
+            return sold.isPresent()?sold.get():CareerCoordinator.apply(state,new CareerCommand.ReleasePlayer(tag+"-release",state.revision(),club,worst));
+        }
         return CareerCoordinator.apply(state,new CareerCommand.RebootClub(tag+"-reboot",state.revision(),club));
+    }
+    /** Tries to sell a player to the first AI club (by club ID) that can pay {@value #ASKING_WEEKS} weekly wages as fee plus his minimum wage, through the ordinary transfer rules.
+     * Only possible in the transfer window; the seller must be able to cover the lineup slot. Any rule that fails means no sale.
+     * @return career after the completed sale, or empty if no buyer, window or cover exists, in which case the caller releases the player
+     */
+    private static Optional<CareerState> sell(CareerState state,ClubId seller,CareerPlayerId player,long wage,String tag) {
+        if(state.season().phase()!=SeasonPhase.SEASON_FINISHED)return Optional.empty();
+        var season=state.season();var human=season.controlledClub();var rules=state.transfers().rules();var p=season.world().player(player);
+        for(var buyer:season.world().clubs().stream().map(Club::id).sorted().toList()) {
+            if(buyer.equals(seller)||human.filter(buyer::equals).isPresent())continue;
+            var offer=new ContractOffer(tag+"-sale-"+buyer.value(),buyer,player,OfferService.minimumWeeklyCents(p,rules),rules.defaultDurationWeeks(),Optional.of(seller),Math.multiplyExact(wage,(long)ASKING_WEEKS),season.absoluteWeek(),season.absoluteWeek()+rules.offerValidityWeeks(),state.revision());
+            if(!OfferService.preview(state,offer).accepted())continue;
+            try {
+                var next=CareerCoordinator.apply(state,new CareerCommand.SubmitOffer("ai-submit-"+offer.id(),state.revision(),offer));
+                next=answerTransfers(next);
+                if(next.transfers().agreement(offer.id()).filter(TransferAgreement::ready).isEmpty())return Optional.empty();
+                next=CareerCoordinator.apply(next,new CareerCommand.CompleteTransfer("ai-complete-"+offer.id(),next.revision(),offer.id()));
+                return Optional.of(next);
+            } catch(IllegalArgumentException | IllegalStateException refused) { return Optional.empty(); }
+        }
+        return Optional.empty();
     }
     /** Runs one AI round: all AI clubs submit in club-ID order, all offers are resolved together, then lineups are checked.
      * The human club is skipped. A club that lost a contest keeps its hole and is handled by the next round.

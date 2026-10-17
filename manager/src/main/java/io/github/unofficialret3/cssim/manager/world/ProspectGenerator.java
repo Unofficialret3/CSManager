@@ -19,6 +19,18 @@ public final class ProspectGenerator {
         for(int i=1;i<=count;i++)list.add(build(new Random(SeedDerivation.derive(worldSeed,"free-agent-v1","index-"+i)),String.format(Locale.ROOT,"free-agent-%02d",i),"Free Agent "+i,20,13,45,31));
         return List.copyOf(list);
     }
+    /** Creates seasoned free agents that top the market up at a window: ages 22-33, skills 45-75.
+     * @param worldSeed career world seed
+     * @param seasonIndex one-based season whose window needs them
+     * @param count number of free agents
+     * @return players {@code free-agent-s<season>-<index>}, each from its own entity of the {@code free-agent-v1} domain
+     * @throws IllegalArgumentException if the season is below one or count is negative
+     */
+    public static List<CareerPlayer> topUp(long worldSeed,int seasonIndex,int count) {
+        if(seasonIndex<1||count<0)throw new IllegalArgumentException("Invalid top-up request");var list=new ArrayList<CareerPlayer>();
+        for(int i=1;i<=count;i++)list.add(build(new Random(SeedDerivation.derive(worldSeed,"free-agent-v1","top-s"+seasonIndex+"-"+i)),"free-agent-s"+seasonIndex+"-"+i,"Free Agent S"+seasonIndex+"-"+i,22,12,45,31));
+        return List.copyOf(list);
+    }
     /** Creates one window's prospects: ages 16-20, skills 35-65.
      * @param worldSeed career world seed
      * @param seasonIndex one-based season whose window introduces them

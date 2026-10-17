@@ -24,6 +24,16 @@ public final class ClubLifecycle {
         var world=RosterService.unregisterForRepair(season.world(),club,player);var contracts=ContractService.terminate(season.contracts(),player,club,season.absoluteWeek()+1);
         return career.withSeasonInPlace(season.withMarketInPlace(world,contracts,season.finance()));
     }
+    /** Capital multiple of the opening cash for a rebooted club: at least the configured factor, and enough that the liquidity reserve of a full roster of
+     * upper-quartile free agents is covered, so the new team can actually sign five players instead of being dissolved again. */
+    private static int capitalFactor(CareerState career) {
+        var season=career.season();var rules=career.transfers().rules();
+        var wages=season.world().players().stream().filter(p->season.world().ownerOf(p.id()).isEmpty()&&career.archivedPlayer(p.id()).isEmpty()).mapToLong(p->OfferService.minimumWeeklyCents(p,rules)).sorted().toArray();
+        long quartile=wages.length==0?0:wages[Math.min(wages.length-1,wages.length*3/4)];
+        long needed=Math.multiplyExact(Math.multiplyExact(quartile,(long)rules.maxRegistered()),(long)(rules.reserveHorizonWeeks()+2));
+        long start=Math.max(1,season.rules().finance().startCash());
+        return (int)Math.max(season.economy().rebootCapitalFactor(),(needed+start-1)/start);
+    }
     /** Dissolves an insolvent AI club and starts a new team under the same club identity: all its players become free agents, its coach and open offers end,
      * its debts are written off and one marked cash injection brings its cash to the opening cash so that it can sign new players.
      * @param career current career at a boundary where no series of the current week has begun
@@ -42,7 +52,7 @@ public final class ClubLifecycle {
         contracts=ContractService.releaseCoach(contracts,club,now+1);
         String name=world.club(club).name().replaceAll(" \\(new team, week \\d+\\)$","")+" (new team, week "+now+")";
         world=RosterService.dissolve(world,club,name);
-        var finance=FinanceService.rebootClub(season.finance(),club,now,season.rules().finance(),season.economy().rebootCapitalFactor());
+        var finance=FinanceService.rebootClub(season.finance(),club,now,season.rules().finance(),capitalFactor(career));
         var remaining=new ArrayList<ContractOffer>();var outcomes=new ArrayList<OfferOutcome>();
         for(var o:career.transfers().open()) { if(o.buyer().equals(club)||o.seller().equals(Optional.of(club)))outcomes.add(new OfferOutcome(o.id(),false,"club rebooted",now));else remaining.add(o); }
         outcomes.add(new OfferOutcome("reboot-"+club.value()+"-w"+now,false,"club rebooted after insolvency; new team with cash injection",now));

@@ -51,7 +51,7 @@ final class HistoryWriter {
                     }
                 }
             }
-            var all=new ArrayList<>(career.trophies());all.addAll(career.season().earnedTrophies());
+            var all=new ArrayList<>(career.trophies());
             for(var t:all) { trophy.setString(1,id.value());trophy.setString(2,t.tournament().value());trophy.setString(3,t.player().value());trophy.setInt(4,t.seasonIndex());trophy.setInt(5,t.points());trophy.addBatch(); }
             series.executeBatch();stat.executeBatch();tournament.executeBatch();placement.executeBatch();trophy.executeBatch();
         }

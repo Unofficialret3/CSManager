@@ -26,6 +26,41 @@ public final class OfferService {
      * @throws IllegalStateException if the bundled rule card is unreadable
      */
     public static long minimumWeeklyCents(CareerPlayer player) { return minimumWeeklyCents(player,TransferState.initial().rules()); }
+    /** Most title points that still raise the asked wage.
+     */
+    public static final int MAX_TITLE_POINTS=10;
+    /** Wage a player asks from one club: the skill-based minimum, raised by his titles (a proven player asks more) and lowered or raised by the rank of the signing club
+     * (a good team attracts players, a weak one has to pay extra). Legacy cards have neither effect.
+     * @param career current career: titles and ranking
+     * @param player candidate
+     * @param club signing or renewing club
+     * @return cents
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if the club is unknown
+     */
+    public static long minimumWeeklyCents(CareerState career,CareerPlayer player,ClubId club) {
+        var rules=career.transfers().rules();
+        if(!rules.wageDependsOnContext())return minimumWeeklyCents(player,rules);
+        var ranking=career.season().ranking();
+        return minimumWeeklyCents(player,rules,career.trophyPoints(player.id()),ranking.position(club),ranking.entries().size());
+    }
+    /** The asked wage for explicit titles and club position.
+     * @param player candidate
+     * @param rules rule card
+     * @param titlePoints title points the player has won, a Major counting three
+     * @param clubPosition zero-based ranking position of the signing club
+     * @param clubs number of ranked clubs
+     * @return cents, rounded half up
+     * @throws NullPointerException if an argument is null
+     */
+    public static long minimumWeeklyCents(CareerPlayer player,TransferRules rules,int titlePoints,int clubPosition,int clubs) {
+        long base=minimumWeeklyCents(player,rules);
+        if(!rules.wageDependsOnContext())return base;
+        int points=Math.min(Math.max(0,titlePoints),MAX_TITLE_POINTS);
+        long clubPermille=clubs<2?0:Math.round((rules.wageBestClubPermille()+(double)(rules.wageWorstClubPermille()-rules.wageBestClubPermille())*clubPosition/(clubs-1))*1000)/1000;
+        var factor=BigDecimal.valueOf(1000L+rules.wageTrophyPermille()*(long)points).multiply(BigDecimal.valueOf(1000L+clubPermille));
+        return BigDecimal.valueOf(base).multiply(factor).divide(BigDecimal.valueOf(1_000_000L),0,RoundingMode.HALF_UP).longValueExact();
+    }
     /** Computes {@code round_half_up(base + mean attribute * perSkill + ambition * perAmbition)} exactly in decimals; with a wage pivot the skill part is {@code perSkill * pivot * (1 + growth)^(mean - pivot)}.
      * @param player candidate
      * @param rules rule card
@@ -99,7 +134,7 @@ public final class OfferService {
             if(transfer&&!career.season().transferWindowOpen())return reject("club transfers are only possible in the transfer window",0,0);
             if(transfer&&!owner.equals(offer.seller()))return reject("seller does not employ the player",0,0);
             if(!transfer&&owner.isPresent()&&!renewal)return reject("player belongs to another club",0,0);
-            if(offer.weeklyCents()<minimumWeeklyCents(world.player(offer.player()),rules))return reject("wage below the player's minimum",0,0);
+            if(offer.weeklyCents()<minimumWeeklyCents(career,world.player(offer.player()),offer.buyer()))return reject("wage below the player's minimum",0,0);
             if(!renewal&&world.club(offer.buyer()).registeredRoster().size()>=rules.maxRegistered())return reject("roster is full",0,0);
             if(transfer&&offer.feeCents()>career.season().finance().ledger(offer.buyer()).allocation().transfers())return reject("fee exceeds the transfers budget",0,0);
             return liquidity(career,offer.buyer(),offer.feeCents(),offer.weeklyCents(),startWeek(career,offer),offer.durationWeeks());

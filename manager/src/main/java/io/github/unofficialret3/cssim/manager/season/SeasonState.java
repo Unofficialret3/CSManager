@@ -224,7 +224,7 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
         var ranking=RankingTable.spread(StrengthOrder.bestToWorst(world),RankingRules.of(rules),w.rankingBottomStart());
         var transfers=scaledTransfers(w.moneyScale());
         var legacyFinance=FinanceService.initial(world,rules.finance(),devMode);var clubs=world.clubs().stream().map(Club::id).toList();
-        var contracts=SponsorService.refresh(LargeSeason.startingContracts(world,seed,transfers),clubs,ranking,1,economy);
+        var contracts=SponsorService.refresh(LargeSeason.startingContracts(world,seed,transfers,ranking),clubs,ranking,1,economy);
         var finance=FinanceService.openWeek(FinanceService.withIncome(FinanceService.withSalaries(legacyFinance,ContractService.wages(contracts,1)),ContractService.income(contracts,1)),1,controlledClub,rules.finance());
         var phase=finance.debt().isPresent()?SeasonPhase.DEBT_DECISION:finance.gameOver().isPresent()?SeasonPhase.GAME_OVER:SeasonPhase.TOURNAMENT_REPORT;
         return new SeasonState(world,seed,rules,controlledClub,1,phase,0,List.of(),ranking,Optional.empty(),List.of(),List.of(),finance,List.of(),
@@ -243,14 +243,21 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
      */
     public List<Trophy> earnedTrophies() {
         var out=new ArrayList<Trophy>();
-        for(var t:tournaments) {
-            if(!t.isFinished())continue;
-            var last=t.finalFixture();
-            var result=results.stream().filter(r->r.fixtureId().equals(last.id())).findFirst();
-            if(result.isEmpty())continue;
-            var players=result.get().players();var winners=result.get().scoreA()>result.get().scoreB()?players.subList(0,5):players.subList(5,10);
-            for(var p:winners)out.add(new Trophy(p.careerId(),t.id(),seasonIndex,t.major()?3:1));
-        }
+        for(var t:tournaments)out.addAll(trophiesOf(t));
+        return List.copyOf(out);
+    }
+    /** Lists the titles of one tournament of this season: each of the five players of the winning side of the final receives one.
+     * @param tournament a tournament of this season
+     * @return five trophies once the tournament is finished and its final result is in the journal, otherwise none
+     */
+    public List<Trophy> trophiesOf(TournamentState tournament) {
+        if(!tournament.isFinished())return List.of();
+        var last=tournament.finalFixture();
+        var result=results.stream().filter(r->r.fixtureId().equals(last.id())).findFirst();
+        if(result.isEmpty())return List.of();
+        var players=result.get().players();var winners=result.get().scoreA()>result.get().scoreB()?players.subList(0,5):players.subList(5,10);
+        var out=new ArrayList<Trophy>();
+        for(var p:winners)out.add(new Trophy(p.careerId(),tournament.id(),seasonIndex,tournament.major()?3:1));
         return List.copyOf(out);
     }
     /** Returns the frozen current tournament of the legacy month; in the large world several tournaments run per week, see {@link #weekTournaments()}.

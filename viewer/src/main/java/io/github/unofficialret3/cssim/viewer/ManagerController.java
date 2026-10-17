@@ -240,6 +240,12 @@ public final class ManagerController {
      * @return contract view of the human club
      */
     public ContractView contracts() { return ContractView.of(career,human()); }
+    /** The weekly wage a player asks from the human club: his skill, raised by his titles and lowered or raised by the rank of the human club.
+     * @param player any career of the world
+     * @return cents per week
+     * @throws IllegalArgumentException if the player is unknown or there is no controlled club
+     */
+    public long askingWage(CareerPlayerId player) { return OfferService.minimumWeeklyCents(career,state().world().player(player),human()); }
     /** Projects the market as the human club sees it.
      * @return market view with estimates only for strangers
      */

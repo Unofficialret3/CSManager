@@ -21,7 +21,7 @@ class LargeWorldSaveTest {
             t0=System.nanoTime();var loaded=store.load(id,base);long loadMs=(System.nanoTime()-t0)/1_000_000;
             System.out.println("DBG large save ms="+saveMs+" load ms="+loadMs+" hotChars="+saved.payloadBytes()+" file="+Files.size(dir.resolve("large.db")));
             assertEquals(evidence(mid),evidence(loaded));assertEquals(mid.revision(),loaded.revision());
-            assertEquals(mid.season().tournaments(),loaded.season().tournaments());assertEquals(mid.season().ranking(),loaded.season().ranking());
+            assertEquals(mid.season().tournaments(),loaded.season().tournaments());assertEquals(mid.trophies(),loaded.trophies(),"titles survive a save");assertFalse(mid.trophies().isEmpty(),"some tournament was finished by series 250");assertEquals(mid.season().ranking(),loaded.season().ranking());
         }
     }
 }

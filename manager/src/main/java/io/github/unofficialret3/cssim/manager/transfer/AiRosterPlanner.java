@@ -58,7 +58,7 @@ public final class AiRosterPlanner {
             if(season.contracts().active().stream().anyMatch(x->x.player().equals(player)&&x.club().equals(club)&&x.startWeek()>=lastEnd&&x.endWeek()>lastEnd))continue;
             String id="ai-renew-"+club.value()+"-w"+now+"-"+player.value();
             if(career.transfers().knows(id)||career.transfers().open().stream().anyMatch(o->o.player().equals(player)))continue;
-            var offer=new ContractOffer(id,club,player,OfferService.minimumWeeklyCents(world.player(player),rules),Math.min(rules.maxDurationWeeks(),rules.defaultDurationWeeks()+STAGGER_WEEKS*(c.activeRoster().indexOf(player)%3)),Optional.empty(),0,now,now+rules.offerValidityWeeks(),base+out.size());
+            var offer=new ContractOffer(id,club,player,OfferService.minimumWeeklyCents(career,world.player(player),club),Math.min(rules.maxDurationWeeks(),rules.defaultDurationWeeks()+STAGGER_WEEKS*(c.activeRoster().indexOf(player)%3)),Optional.empty(),0,now,now+rules.offerValidityWeeks(),base+out.size());
             if(OfferService.preview(career,offer).accepted()) { out.add(new CareerCommand.SubmitOffer("ai-submit-"+id,base+out.size(),offer));covered.add(player); }
         }
         // 2. Holes: starters without entitlement at the relevant week who were not just renewed.
@@ -98,7 +98,7 @@ public final class AiRosterPlanner {
         for(var player:season.world().players().stream().sorted(Comparator.comparing(CareerPlayer::id)).toList()) {
             if(season.world().ownerOf(player.id()).isPresent()||taken.contains(player.id())||career.archivedPlayer(player.id()).isPresent())continue;
             if(career.transfers().open().stream().anyMatch(o->o.player().equals(player.id())&&o.buyer().equals(club)))continue;
-            var offer=new ContractOffer("ai-fa-"+club.value()+"-w"+now+"-r"+career.revision()+"-"+player.id().value(),club,player.id(),OfferService.minimumWeeklyCents(player,rules),rules.defaultDurationWeeks(),Optional.empty(),0,now,now+rules.offerValidityWeeks(),career.revision());
+            var offer=new ContractOffer("ai-fa-"+club.value()+"-w"+now+"-r"+career.revision()+"-"+player.id().value(),club,player.id(),OfferService.minimumWeeklyCents(career,player,club),rules.defaultDurationWeeks(),Optional.empty(),0,now,now+rules.offerValidityWeeks(),career.revision());
             if(OfferService.preview(career,offer).accepted())list.add(new Candidate(offer,PlayerEstimate.of(player),season.contracts().ended().stream().anyMatch(x->x.player().equals(player.id())&&x.club().equals(club)&&x.endWeek()>now)));
         }
         // A player this club just let go (contract ended early, i.e. after this week) is taken back only if nobody else is affordable: otherwise the remedy would be undone.
@@ -159,7 +159,7 @@ public final class AiRosterPlanner {
      * and when nothing is left to shed, dissolve the club and start a new team with a cash injection. */
     private static CareerState remedy(CareerState state,ClubId club) {
         var season=state.season();var c=season.world().club(club);var rules=state.transfers().rules();
-        long cheapest=season.world().players().stream().filter(p->season.world().ownerOf(p.id()).isEmpty()&&state.archivedPlayer(p.id()).isEmpty()).mapToLong(p->OfferService.minimumWeeklyCents(p,rules)).min().orElse(Long.MAX_VALUE);
+        long cheapest=season.world().players().stream().filter(p->season.world().ownerOf(p.id()).isEmpty()&&state.archivedPlayer(p.id()).isEmpty()).mapToLong(p->OfferService.minimumWeeklyCents(state,p,club)).min().orElse(Long.MAX_VALUE);
         CareerPlayerId worst=null;long worstWage=0;
         for(var p:c.registeredRoster().stream().sorted().toList()) {
             long wage=season.contracts().active().stream().filter(x->x.player().equals(p)&&x.club().equals(club)).mapToLong(PlayerContract::weeklyCents).max().orElse(0);

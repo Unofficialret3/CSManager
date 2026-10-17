@@ -48,7 +48,8 @@ class LargeWorldCareerTest {
         System.out.println("DBG two seasons: collapse="+r.report().collapse()+" season="+s.seasonIndex()+" week="+s.week()+" phase="+s.phase()+" results="+s.results().size()+" reboots="+c.transfers().history().stream().filter(h->h.offerId().startsWith("reboot")).count()+" ms="+(System.nanoTime()-t0)/1_000_000);
         assertTrue(r.report().collapse().isEmpty(),String.valueOf(r.report().collapse()));
         assertEquals(2,s.seasonIndex());assertEquals(SeasonPhase.SEASON_FINISHED,s.phase());assertEquals(52,s.absoluteWeek());
-        assertEquals(1,c.archive().size());assertEquals(5*72,c.trophies().size(),"the first season's titles are in the career");
+        assertEquals(1,c.archive().size());assertEquals(5*(c.archive().getFirst().state().tournaments().size()+s.tournaments().size()),c.trophies().size(),"every finished tournament of both seasons gave five titles");
+        assertEquals(s.earnedTrophies(),c.trophies().stream().filter(t->t.seasonIndex()==2).toList(),"the ledger holds the running season's titles as they were decided");
         assertTrue(s.tournaments().stream().allMatch(t->t.id().value().startsWith("s2/")));
         assertTrue(s.ranking().history().size()>1811,"the ranking history runs on across seasons");
         long winners=c.trophies().stream().map(t->t.player()).distinct().count();assertTrue(winners>=20,"many different players won titles: "+winners);

@@ -52,6 +52,7 @@ class LargeWorldSeasonTest {
     }
     @Test void everyFinishedTournamentGivesFivePlayersATrophyAndEveryClubPlaysManyTournaments() {
         var s=run.career().season();var trophies=s.earnedTrophies();
+        assertEquals(trophies,run.career().trophies(),"the career ledger is filled when each final is decided");
         assertEquals(5*s.tournaments().size(),trophies.size());assertEquals(3,trophies.stream().filter(t->t.tournament().value().endsWith("major")).findFirst().orElseThrow().points());
         for(var c:s.world().clubs()) { long n=s.tournaments().stream().filter(t->t.seeding().contains(c.id())).count();assertTrue(n>=5,c.id()+" plays only "+n+" tournaments"); }
     }

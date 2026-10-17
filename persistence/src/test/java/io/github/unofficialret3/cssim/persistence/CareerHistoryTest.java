@@ -22,7 +22,7 @@ class CareerHistoryTest {
         long t0=System.nanoTime();var first=store.save(id,mid);long midMs=(System.nanoTime()-t0)/1_000_000;t0=System.nanoTime();var last=store.save(id,end);long endMs=(System.nanoTime()-t0)/1_000_000;
         t0=System.nanoTime();var back=store.load(id,base);long loadMs=(System.nanoTime()-t0)/1_000_000;
         System.out.println("MEASURED save mid-season "+midMs+" ms, save at season end "+endMs+" ms ("+end.season().results().size()+" series, hot "+last.payloadBytes()+" chars), load at season end "+loadMs+" ms, file "+Files.size(dir0.resolve("history.db"))+" bytes");
-        assertEquals(end.season().results().size(),back.season().results().size());
+        assertEquals(end.season().results().size(),back.season().results().size());assertEquals(end.trophies(),back.trophies());
     }
     @AfterAll void close() { db.close(); }
     static long count(Database db,String sql) throws Exception { return db.inTransaction(c->{ try(var s=c.createStatement();var r=s.executeQuery(sql)) { r.next();return r.getLong(1); } }); }

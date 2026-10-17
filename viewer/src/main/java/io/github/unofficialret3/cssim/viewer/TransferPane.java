@@ -76,7 +76,7 @@ final class TransferPane extends VBox {
     void refresh() {
         var c=host.controller();if(c.state().controlledClub().isEmpty())return;view=c.market();
         status.setText((view.marketOpen()?"Market open":"Market closed while a series runs or the world is paused")+(view.clubTransfersOpen()?" — transfer window: club transfers with fees are possible":" — club transfers only in the transfer window"));
-        var sb=new StringBuilder();for(var e:view.freeAgents())sb.append(text(e)).append('\n');candidates.setText(sb.length()==0?"No free agents.":sb.toString());
+        var sb=new StringBuilder();for(var e:view.freeAgents())sb.append(text(e)).append("  — asks at least ").append(ManagerHost.money(host.controller().askingWage(e.id()))).append("/week\n");candidates.setText(sb.length()==0?"No free agents.":sb.toString());
         var names=new LinkedHashMap<CareerPlayerId,String>();view.freeAgents().forEach(e->names.put(e.id(),e.name()));view.clubs().forEach(k->k.players().forEach(e->names.put(e.id(),e.name())));
         loading=true;var keepFa=freeAgent.getValue();freeAgent.getItems().setAll(view.freeAgents().stream().map(PlayerEstimate::id).toList());
         freeAgent.setValue(keepFa!=null&&freeAgent.getItems().contains(keepFa)?keepFa:freeAgent.getItems().isEmpty()?null:freeAgent.getItems().getFirst());

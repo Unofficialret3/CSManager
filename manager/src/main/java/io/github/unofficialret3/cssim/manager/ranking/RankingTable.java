@@ -92,6 +92,16 @@ public final class RankingTable {
         if(rules.stable())return order.stream().map(c->entries.stream().filter(e->e.club().equals(c)).findFirst().orElseThrow()).toList();
         return entries.stream().sorted(Comparator.comparingInt(RankingEntry::rating).reversed().thenComparing(RankingEntry::club)).toList();
     }
+    /** Finds the position of a club in the current order.
+     * @param club ranked club
+     * @return zero-based position, 0 = best
+     * @throws IllegalArgumentException if the club is unknown
+     */
+    public int position(ClubId club) {
+        if(rules.stable()) { int i=order.indexOf(club);if(i<0)throw new IllegalArgumentException("Unknown ranked club");return i; }
+        var o=ordered();for(int i=0;i<o.size();i++)if(o.get(i).club().equals(club))return i;
+        throw new IllegalArgumentException("Unknown ranked club");
+    }
     /** Resolves current club value.
      * @param club identity
      * @return rating

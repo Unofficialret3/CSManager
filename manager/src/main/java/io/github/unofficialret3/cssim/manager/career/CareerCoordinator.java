@@ -25,6 +25,11 @@ public final class CareerCoordinator {
                 var base=apply.command() instanceof SeasonCommand.NextWeek&&state.season().phase()==SeasonPhase.TOURNAMENT_REPORT&&apply.command().revision()==state.revision()&&!state.transfers().open().isEmpty()?OfferService.resolve(state,state.season().absoluteWeek()):state;
                 var season=SeasonCoordinator.apply(base.season(),apply.command());
                 var next=base.withSeason(season);
+                // A title is entered the moment the final is decided, so wages and fees see it at once.
+                if(season.rules().largeWorld()&&apply.command() instanceof SeasonCommand.FinishMatch finish) {
+                    var id=finish.result().fixtureId();var was=base.season().tournamentOf(id);var now=season.tournamentOf(id);
+                    if(was.isPresent()&&now.isPresent()&&!was.get().isFinished()&&now.get().isFinished()) { var all=new ArrayList<>(next.trophies());all.addAll(season.trophiesOf(now.get()));next=next.withTrophies(all); }
+                }
                 // Reaching the end of the season opens the window in the same revision.
                 yield season==state.season()?state:state.season().phase()!=SeasonPhase.SEASON_FINISHED&&season.phase()==SeasonPhase.SEASON_FINISHED?WindowService.openWindow(next,season.absoluteWeek()):next;
             }
@@ -90,9 +95,7 @@ public final class CareerCoordinator {
                 var decided=TransferService.closeWindow(OfferService.resolve(state,state.season().absoluteWeek()),state.season().absoluteWeek());
                 var archive=new ArrayList<>(state.archive());archive.add(new SeasonReport(decided.season()));
                 var journal=new ArrayList<>(state.commands());journal.add(start);
-                var trophies=new ArrayList<>(state.trophies());
-                if(decided.season().rules().largeWorld())for(var t:decided.season().earnedTrophies())if(trophies.stream().noneMatch(old->old.player().equals(t.player())&&old.tournament().equals(t.tournament())))trophies.add(t);
-                yield new CareerState(SeasonCoordinator.startNextSeason(decided.season()),archive,journal,decided.transfers(),trophies);
+                yield new CareerState(SeasonCoordinator.startNextSeason(decided.season()),archive,journal,decided.transfers(),state.trophies());
             }
         };
     }

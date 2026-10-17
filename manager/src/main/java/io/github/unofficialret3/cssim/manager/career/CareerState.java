@@ -11,7 +11,7 @@ import java.util.*;
  * @param archive finished seasons in order; immutable evidence
  * @param commands accepted career-level commands (season changes of season commands live in the season journal)
  * @param transfers market rules, open offers and decided offers
- * @param trophies titles won in finished seasons (large world only); the running season adds its own through {@link SeasonState#earnedTrophies()}
+ * @param trophies titles won so far (large world only), entered the moment a final is decided
  */
 public record CareerState(SeasonState season,List<SeasonReport> archive,List<CareerCommand> commands,TransferState transfers,List<Trophy> trophies) {
     /** Creates a career without earlier titles.
@@ -162,7 +162,7 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
      * @return career with the new list
      */
     public CareerState withTrophies(List<Trophy> replacement) { return new CareerState(season,archive,commands,transfers,replacement); }
-    /** Sums the title points of one career over all finished seasons and the running one.
+    /** Sums the title points of one career.
      * @param player career identity
      * @return points: one per ordinary title, three per Major
      * @throws NullPointerException if player is null
@@ -170,7 +170,6 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
     public int trophyPoints(CareerPlayerId player) {
         Objects.requireNonNull(player);int sum=0;
         for(var t:trophies)if(t.player().equals(player))sum+=t.points();
-        for(var t:season.earnedTrophies())if(t.player().equals(player)&&trophies.stream().noneMatch(old->old.player().equals(player)&&old.tournament().equals(t.tournament())))sum+=t.points();
         return sum;
     }
     /** Looks up a career that has left the game.

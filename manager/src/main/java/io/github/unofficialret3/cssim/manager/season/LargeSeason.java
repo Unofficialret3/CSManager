@@ -14,13 +14,14 @@ final class LargeSeason {
     /** Starting contracts: every starter earns the minimum wage of his skill and the contracts end between 8 and 39 weeks, spread so that not every roster renews at once.
      * @param world generated world
      * @param seed career seed
-     * @param transfers market rules (already scaled to the card's money) providing the minimum wage
+     * @param transfers market rules providing the minimum wage
+     * @param ranking starting ranking, which decides how much the signing club's rank changes the wage
      * @return contracts starting in week one
      */
-    static ContractState startingContracts(WorldState world,long seed,TransferRules transfers) {
+    static ContractState startingContracts(WorldState world,long seed,TransferRules transfers,RankingTable ranking) {
         var list=new ArrayList<PlayerContract>();
         for(var club:world.clubs())for(var id:club.registeredRoster()) {
-            long wage=OfferService.minimumWeeklyCents(world.player(id),transfers);
+            long wage=OfferService.minimumWeeklyCents(world.player(id),transfers,0,ranking.position(club.id()),world.clubs().size());
             int end=8+(int)Math.floorMod(SeedDerivation.derive(seed,"starting-contract-v1",id.value()),32L);
             list.add(new PlayerContract("start-"+id.value(),id,club.id(),1,end,wage));
         }

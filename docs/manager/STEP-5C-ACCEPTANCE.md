@@ -94,3 +94,7 @@ plan: [Step 5C](../superpowers/plans/2026-10-18-manager-step-5c-large-world.md).
 * Optimisation later: the real engine for ~1,900 series per season (parallel background series across matches is allowed by the determinism rules and
   not built yet), the 3.5 s load, 64 MB per season file.
 * Human acceptance of calendar, invitation and history screens and of the money feel.
+
+## Result of the full run
+
+`./gradlew test :manager:javadoc :persistence:javadoc :viewer:javadoc` on 2026-10-18: **BUILD SUCCESSFUL**, 1,571 tests, 0 failures, 1 skipped (the opt-in economy calibration).

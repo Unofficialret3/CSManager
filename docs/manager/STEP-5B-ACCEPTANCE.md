@@ -15,5 +15,7 @@ Status: implemented on `manager/step5b`; **not merged**. Owner decisions: sponso
 - Bug found by the 6-season sweep: a club re-signed the player it had just released, which undid the remedy. A just-released player is now last choice.
 - Reboot capital is at least enough to cover the liquidity reserve of five upper-quartile free agents.
 
+Note (2026-10-18): the large world of Step 5C replaces these numbers for the 50-club card; the 8-team card above is unchanged.
+
 ## Deviations / proposals to confirm
 - `rebootCapitalFactor` 2, staggered AI renewals, sponsor tiers (6500/5000/3500 € per week) and the sale fee are proposals.

@@ -82,7 +82,7 @@ public final class CareerCoordinator {
                 if(season.phase()!=SeasonPhase.MATCH_PENDING&&season.phase()!=SeasonPhase.TOURNAMENT_REPORT&&season.phase()!=SeasonPhase.SEASON_FINISHED)throw new IllegalArgumentException("Roster cannot be changed now");
                 var world=RosterService.setActive(season.world(),set.club(),set.order(),set.igl());
                 var journal=new ArrayList<>(state.commands());journal.add(set);
-                yield new CareerState(season.withMarket(world,season.contracts(),season.finance()),state.archive(),journal,state.transfers());
+                yield new CareerState(season.withMarket(world,season.contracts(),season.finance()),state.archive(),journal,state.transfers(),state.trophies());
             }
             case CareerCommand.StartNextSeason start -> {
                 if(start.revision()!=state.revision())throw new IllegalArgumentException("Stale career revision");
@@ -90,7 +90,9 @@ public final class CareerCoordinator {
                 var decided=TransferService.closeWindow(OfferService.resolve(state,state.season().absoluteWeek()),state.season().absoluteWeek());
                 var archive=new ArrayList<>(state.archive());archive.add(new SeasonReport(decided.season()));
                 var journal=new ArrayList<>(state.commands());journal.add(start);
-                yield new CareerState(SeasonCoordinator.startNextSeason(decided.season()),archive,journal,decided.transfers());
+                var trophies=new ArrayList<>(state.trophies());
+                if(decided.season().rules().largeWorld())for(var t:decided.season().earnedTrophies())if(trophies.stream().noneMatch(old->old.player().equals(t.player())&&old.tournament().equals(t.tournament())))trophies.add(t);
+                yield new CareerState(SeasonCoordinator.startNextSeason(decided.season()),archive,journal,decided.transfers(),trophies);
             }
         };
     }
@@ -104,6 +106,6 @@ public final class CareerCoordinator {
     private static CareerState publish(CareerState state,CareerCommand command,TransferState transfers) {
         var season=state.season().withMarket(state.season().world(),state.season().contracts(),state.season().finance());
         var journal=new ArrayList<>(state.commands());journal.add(command);
-        return new CareerState(season,state.archive(),journal,transfers);
+        return new CareerState(season,state.archive(),journal,transfers,state.trophies());
     }
 }

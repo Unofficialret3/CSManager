@@ -11,8 +11,16 @@ import java.util.*;
  * @param archive finished seasons in order; immutable evidence
  * @param commands accepted career-level commands (season changes of season commands live in the season journal)
  * @param transfers market rules, open offers and decided offers
+ * @param trophies titles won in finished seasons (large world only); the running season adds its own through {@link SeasonState#earnedTrophies()}
  */
-public record CareerState(SeasonState season,List<SeasonReport> archive,List<CareerCommand> commands,TransferState transfers) {
+public record CareerState(SeasonState season,List<SeasonReport> archive,List<CareerCommand> commands,TransferState transfers,List<Trophy> trophies) {
+    /** Creates a career without earlier titles.
+     * @param season current season
+     * @param archive finished seasons
+     * @param commands accepted career commands
+     * @param transfers market state
+     */
+    public CareerState(SeasonState season,List<SeasonReport> archive,List<CareerCommand> commands,TransferState transfers) { this(season,archive,commands,transfers,List.of()); }
     /** Creates a career with an empty market under the bundled rules.
      * @param season current season
      * @param archive finished seasons
@@ -26,7 +34,7 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
      * @throws IllegalArgumentException if the archive disagrees with the season index or career command ids repeat
      */
     public CareerState {
-        Objects.requireNonNull(season);Objects.requireNonNull(transfers);archive=List.copyOf(archive);commands=List.copyOf(commands);
+        Objects.requireNonNull(season);Objects.requireNonNull(transfers);trophies=List.copyOf(trophies);archive=List.copyOf(archive);commands=List.copyOf(commands);
         if(archive.size()!=season.seasonIndex()-1||commands.stream().map(CareerCommand::id).distinct().count()!=commands.size())throw new IllegalArgumentException("Inconsistent career state");
     }
     /** Starts the first season of a career.
@@ -113,7 +121,7 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
      * @param replacement new season
      * @return career with the same archive and journal
      */
-    CareerState withSeason(SeasonState replacement) { return new CareerState(replacement,archive,commands,transfers); }
+    CareerState withSeason(SeasonState replacement) { return new CareerState(replacement,archive,commands,transfers,trophies); }
     /** Internal helper for coordinators publishing one revision for several steps; same meaning as {@code withSeason}.
      * @param replacement new season, normally with an unchanged revision
      * @return career with the same archive, journal and market
@@ -123,7 +131,23 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
      * @param replacement new market state
      * @return career with the new market
      */
-    public CareerState withTransfers(TransferState replacement) { return new CareerState(season,archive,commands,replacement); }
+    public CareerState withTransfers(TransferState replacement) { return new CareerState(season,archive,commands,replacement,trophies); }
+    /** Replaces the titles of finished seasons, keeping everything else.
+     * @param replacement titles in award order
+     * @return career with the new list
+     */
+    public CareerState withTrophies(List<Trophy> replacement) { return new CareerState(season,archive,commands,transfers,replacement); }
+    /** Sums the title points of one career over all finished seasons and the running one.
+     * @param player career identity
+     * @return points: one per ordinary title, three per Major
+     * @throws NullPointerException if player is null
+     */
+    public int trophyPoints(CareerPlayerId player) {
+        Objects.requireNonNull(player);int sum=0;
+        for(var t:trophies)if(t.player().equals(player))sum+=t.points();
+        for(var t:season.earnedTrophies())if(t.player().equals(player)&&trophies.stream().noneMatch(old->old.player().equals(player)&&old.tournament().equals(t.tournament())))sum+=t.points();
+        return sum;
+    }
     /** Looks up a career that has left the game.
      * @param player career identity
      * @return the departure reason, empty for a career still in the game

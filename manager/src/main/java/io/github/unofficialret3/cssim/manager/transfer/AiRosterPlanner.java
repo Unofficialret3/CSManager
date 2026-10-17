@@ -137,8 +137,8 @@ public final class AiRosterPlanner {
             var offer=agreement.offer();var seller=offer.seller().orElseThrow();
             if(human.filter(seller::equals).isPresent()||state.transfers().agreement(offer.id()).isEmpty())continue;
             var season=state.season();var c=season.world().club(seller);final int entitled=entitledWeek(state);
-            long wage=season.contracts().active().stream().filter(x->x.player().equals(offer.player())&&x.club().equals(seller)).mapToLong(PlayerContract::weeklyCents).max().orElse(Long.MAX_VALUE/ASKING_WEEKS);
-            if(offer.feeCents()<Math.multiplyExact(wage,(long)ASKING_WEEKS))continue;
+            boolean employed=season.contracts().active().stream().anyMatch(x->x.player().equals(offer.player())&&x.club().equals(seller));
+            if(!employed||offer.feeCents()<askingFee(state,seller,offer.player()))continue;
             if(c.activeRoster().contains(offer.player())) {
                 var spare=c.registeredRoster().stream().filter(p->!c.activeRoster().contains(p)&&!p.equals(offer.player())&&ContractService.eligible(season.contracts(),seller,p,entitled)).sorted().findFirst();
                 if(spare.isEmpty())continue;
@@ -169,6 +169,19 @@ public final class AiRosterPlanner {
         }
         return CareerCoordinator.apply(state,new CareerCommand.RebootClub(tag+"-reboot",state.revision(),club));
     }
+    /** The fee an AI club asks for one of its players: {@value #ASKING_WEEKS} weekly wages in the legacy card, the value-based {@link PlayerValue#fee} in the large world.
+     * @param career current career
+     * @param seller selling club
+     * @param player his registered player
+     * @return fee in cents
+     * @throws ArithmeticException if the amount overflows
+     */
+    static long askingFee(CareerState career,ClubId seller,CareerPlayerId player) {
+        var season=career.season();
+        long wage=season.contracts().active().stream().filter(x->x.player().equals(player)&&x.club().equals(seller)).mapToLong(PlayerContract::weeklyCents).max().orElse(0);
+        if(season.rules().largeWorld())return PlayerValue.fee(season.world().player(player),wage,career.trophyPoints(player));
+        return Math.multiplyExact(wage,(long)ASKING_WEEKS);
+    }
     /** Tries to sell a player to the first AI club (by club ID) that can pay {@value #ASKING_WEEKS} weekly wages as fee plus his minimum wage, through the ordinary transfer rules.
      * Only possible in the transfer window; the seller must be able to cover the lineup slot. Any rule that fails means no sale.
      * @return career after the completed sale, or empty if no buyer, window or cover exists, in which case the caller releases the player
@@ -178,7 +191,7 @@ public final class AiRosterPlanner {
         var season=state.season();var human=season.controlledClub();var rules=state.transfers().rules();var p=season.world().player(player);
         for(var buyer:season.world().clubs().stream().map(Club::id).sorted().toList()) {
             if(buyer.equals(seller)||human.filter(buyer::equals).isPresent())continue;
-            var offer=new ContractOffer(tag+"-sale-"+buyer.value(),buyer,player,OfferService.minimumWeeklyCents(p,rules),rules.defaultDurationWeeks(),Optional.of(seller),Math.multiplyExact(wage,(long)ASKING_WEEKS),season.absoluteWeek(),season.absoluteWeek()+rules.offerValidityWeeks(),state.revision());
+            var offer=new ContractOffer(tag+"-sale-"+buyer.value(),buyer,player,OfferService.minimumWeeklyCents(p,rules),rules.defaultDurationWeeks(),Optional.of(seller),askingFee(state,seller,player),season.absoluteWeek(),season.absoluteWeek()+rules.offerValidityWeeks(),state.revision());
             if(!OfferService.preview(state,offer).accepted())continue;
             try {
                 var next=CareerCoordinator.apply(state,new CareerCommand.SubmitOffer("ai-submit-"+offer.id(),state.revision(),offer));

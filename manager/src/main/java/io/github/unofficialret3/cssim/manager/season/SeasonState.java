@@ -218,6 +218,21 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
      * @return one-based career week
      */
     public int absoluteWeek() { return 4*(seasonIndex-1)+week; }
+    /** Lists the titles of the finished tournaments of this season: each of the five players of the winning side of a final receives one.
+     * @return trophies in tournament order, five per finished tournament; empty for tournaments whose final result is not in the journal
+     */
+    public List<Trophy> earnedTrophies() {
+        var out=new ArrayList<Trophy>();
+        for(var t:tournaments) {
+            if(!t.isFinished())continue;
+            var last=t.fixtures().getLast();
+            var result=results.stream().filter(r->r.fixtureId().equals(last.id())).findFirst();
+            if(result.isEmpty())continue;
+            var players=result.get().players();var winners=result.get().scoreA()>result.get().scoreB()?players.subList(0,5):players.subList(5,10);
+            for(var p:winners)out.add(new Trophy(p.careerId(),t.id(),seasonIndex,t.major()?3:1));
+        }
+        return List.copyOf(out);
+    }
     /** Returns the frozen current tournament.
      * @return current week bracket
      */

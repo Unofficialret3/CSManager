@@ -226,7 +226,7 @@ public final class FinanceService {
      * @return cents
      */
     public static long prize(boolean major,TournamentState.Placement placement,FinanceRules rules) {
-        return switch(placement) { case WINNER->major?rules.majorWinner():rules.regularWinner();case FINALIST->major?rules.majorFinalist():rules.regularFinalist();case SEMIFINALIST->major?rules.majorSemifinalist():rules.regularSemifinalist();case QUARTERFINALIST->0; };
+        return switch(placement) { case WINNER->major?rules.majorWinner():rules.regularWinner();case FINALIST->major?rules.majorFinalist():rules.regularFinalist();case SEMIFINALIST->major?rules.majorSemifinalist():rules.regularSemifinalist();default->0; };
     }
     /** Books marked developer money; refused outside developer mode.
      * @param state current money state

@@ -225,7 +225,7 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
         var out=new ArrayList<Trophy>();
         for(var t:tournaments) {
             if(!t.isFinished())continue;
-            var last=t.fixtures().getLast();
+            var last=t.finalFixture();
             var result=results.stream().filter(r->r.fixtureId().equals(last.id())).findFirst();
             if(result.isEmpty())continue;
             var players=result.get().players();var winners=result.get().scoreA()>result.get().scoreB()?players.subList(0,5):players.subList(5,10);

@@ -25,13 +25,6 @@ public final class WindowService {
         var added=new ArrayList<CareerPlayer>();
         for(var p:ProspectGenerator.generate(season.seed(),season.seasonIndex(),rules.prospectsPerWindow()))
             if(world.players().stream().noneMatch(x->x.id().equals(p.id())))added.add(p);
-        // Keep a surplus on the market: free agents cost no transfer fee, so insolvent or short-handed clubs can always refill from it.
-        final var before=world;long freeNow=before.players().stream().filter(x->before.ownerOf(x.id()).isEmpty()&&retirements.stream().noneMatch(r->r.player().equals(x.id()))).count()+added.size();
-        int target=season.rules().world().map(w->w.freeAgentExtras()).orElse(rules.freeAgentPool());
-        if(freeNow<target) {
-            var topUp=season.rules().world().map(w->ProspectGenerator.topUpLarge(season.seed(),season.seasonIndex(),(int)(target-freeNow),w.freeAgentMinAge(),w.freeAgentMaxAge())).orElseGet(()->ProspectGenerator.topUp(season.seed(),season.seasonIndex(),(int)(target-freeNow)));
-            for(var p:topUp)if(world.players().stream().noneMatch(x->x.id().equals(p.id())))added.add(p);
-        }
         if(!added.isEmpty()) { world=world.withAdditionalPlayers(added);development=development.withProspects(added,absoluteWeek+1,season.developmentRules(),PotentialModel.of(season.rules(),season.seed())); }
         for(var player:world.players().stream().sorted(Comparator.comparing(CareerPlayer::id)).toList()) {
             if(retirements.stream().anyMatch(r->r.player().equals(player.id())))continue;
@@ -42,7 +35,17 @@ public final class WindowService {
             if(owner.isPresent()) { world=RosterService.unregisterForRepair(world,owner.get(),player.id());contracts=ContractService.terminate(contracts,player.id(),owner.get(),absoluteWeek+1); }
             retirements.add(new Retirement(player.id(),absoluteWeek,reason));
         }
-        if(added.isEmpty()&&retirements.size()==season.retirements().size())return career;
+        // Keep a surplus on the market after the retirements: free agents cost no transfer fee, so insolvent or short-handed clubs can always refill from it.
+        final var settled=world;final var gone=retirements;
+        long freeNow=settled.players().stream().filter(x->settled.ownerOf(x.id()).isEmpty()&&gone.stream().noneMatch(r->r.player().equals(x.id()))).count();
+        int target=season.rules().world().map(w->w.freeAgentExtras()).orElse(rules.freeAgentPool());
+        var extras=new ArrayList<CareerPlayer>();
+        if(freeNow<target) {
+            var topUp=season.rules().world().map(w->ProspectGenerator.topUpLarge(season.seed(),season.seasonIndex(),(int)(target-freeNow),w.freeAgentMinAge(),w.freeAgentMaxAge())).orElseGet(()->ProspectGenerator.topUp(season.seed(),season.seasonIndex(),(int)(target-freeNow)));
+            for(var p:topUp)if(settled.players().stream().noneMatch(x->x.id().equals(p.id())))extras.add(p);
+        }
+        if(!extras.isEmpty()) { world=world.withAdditionalPlayers(extras);development=development.withProspects(extras,absoluteWeek+1,season.developmentRules(),PotentialModel.of(season.rules(),season.seed())); }
+        if(added.isEmpty()&&extras.isEmpty()&&retirements.size()==season.retirements().size())return career;
         return career.withSeasonInPlace(season.withWindow(world,contracts,development,retirements));
     }
     /** First week of the current contractless stretch: the end of the latest contract, or the week the career first existed. */

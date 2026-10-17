@@ -54,6 +54,17 @@ public final class CareerQueries {
                 s.setString(1,id.value());s.setString(2,club.value());try(var r=s.executeQuery()) { while(r.next())out.add(new ContractRowView(r.getString(1),r.getString(2),r.getString(3),new ClubId(r.getString(4)),r.getInt(5),r.getInt(6),r.getLong(7),r.getInt(8)==1)); } }
             return out; });
     }
+    /** Lists every contract of a player or coach, in the order they began.
+     * @param id stored career
+     * @param subject career player ID or coach ID
+     * @return contracts ordered by start, end, then club
+     */
+    public List<ContractRowView> contractsOf(SqliteCareerStore.CareerId id,String subject) {
+        return read(c-> { var out=new ArrayList<ContractRowView>();
+            try(var s=c.prepareStatement("SELECT kind,contract_id,subject,club,start_week,end_week,weekly,ended FROM contract_row WHERE career_id=? AND subject=? ORDER BY start_week,end_week,club,ord")) {
+                s.setString(1,id.value());s.setString(2,subject);try(var r=s.executeQuery()) { while(r.next())out.add(new ContractRowView(r.getString(1),r.getString(2),r.getString(3),new ClubId(r.getString(4)),r.getInt(5),r.getInt(6),r.getLong(7),r.getInt(8)!=0)); } }
+            return out; });
+    }
     /** Lists a club's signings: contracts created by accepted offers, current and past.
      * @param id stored career
      * @param club employer

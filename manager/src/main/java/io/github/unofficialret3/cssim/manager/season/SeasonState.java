@@ -132,9 +132,10 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
         if(!mapIds.equals(development.mapIds())||development.worldSeed()!=seed||!development.rulesHash().equals(developmentRules.contentHash())||development.schemaVersion()!=developmentRules.schemaVersion())throw new IllegalArgumentException("Development provenance disagrees with season");
         if(!development.players().stream().map(PlayerDevelopment::id).toList().equals(world.players().stream().map(CareerPlayer::id).sorted().toList()))throw new IllegalArgumentException("Development membership differs from world");
         if(trainingFrozen!=trainingWorld.isPresent()||!trainingFrozen&&!trainingCoaches.isEmpty())throw new IllegalArgumentException("Training freeze disagrees with captured context");
+        final var knownClubs=new LinkedHashSet<ClubId>();for(var c:world.clubs())knownClubs.add(c.id());final var orderKeys=new LinkedHashSet<String>();
         for(var order:trainingOrders) {
-            world.club(order.club());
-            if(order.absoluteWeek()>absolute||trainingOrders.stream().filter(o->o.absoluteWeek()==order.absoluteWeek()&&o.club().equals(order.club())).count()!=1)throw new IllegalArgumentException("Invalid training order history");
+            if(!knownClubs.contains(order.club()))throw new IllegalArgumentException("Unknown club in training orders");
+            if(order.absoluteWeek()>absolute||!orderKeys.add(order.absoluteWeek()+"|"+order.club().value()))throw new IllegalArgumentException("Invalid training order history");
             if(order.absoluteWeek()==absolute) {
                 if(trainingFrozen)order.validate(trainingWorld.orElseThrow(),mapIds);
                 else if(!controlledClub.equals(Optional.of(order.club())))throw new IllegalArgumentException("Only human orders can precede freezing");

@@ -60,6 +60,14 @@ public final class SqliteCareerStore {
             try(var s=c.createStatement();var r=s.executeQuery("SELECT k.id,k.seed,COALESCE((SELECT MAX(revision) FROM snapshot WHERE career_id=k.id),-1),k.created_utc FROM career k ORDER BY k.created_utc,k.id")) { while(r.next())out.add(new CareerSummary(new CareerId(r.getString(1)),r.getLong(2),r.getLong(3),r.getString(4))); }
             return out; });
     }
+    /** Opens the readable match and player history of the stored careers.
+     * @return query facade over the same file
+     */
+    public CareerHistory history() { return new CareerHistory(db); }
+    /** Opens the contract, transfer and money queries of the stored careers.
+     * @return query facade over the same file
+     */
+    public CareerQueries queries() { return new CareerQueries(db); }
     /** Deletes a career and all its history.
      * @param id career to delete
      */

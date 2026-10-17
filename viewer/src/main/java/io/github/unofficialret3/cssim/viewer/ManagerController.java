@@ -331,6 +331,27 @@ public final class ManagerController {
         next=AiRosterPlanner.settle(next);
         commit(next);
     }
+    /** Writes the played history of a player: his series with every statistic, his titles, his contracts and his fee-bearing moves.
+     * Needs an attached savegame, because the history lives in the database; the latest state is saved first.
+     * @param player any career of the world
+     * @return readable report, or a note that no savegame is attached
+     * @throws IllegalArgumentException if the player is unknown
+     */
+    public String playerHistory(CareerPlayerId player) {
+        var p=state().world().player(player);
+        var sb=new StringBuilder(p.name()).append(", age ").append(p.age()).append(state().world().ownerOf(player).map(c->" — "+state().world().club(c).name()).orElse(" — free agent")).append('\n');
+        if(store==null) return sb.append("The played history is stored in the savegame; no savegame is attached.\n").toString();
+        saveNow();var h=store.history();var q=store.queries();var t=h.totals(careerId,player);
+        sb.append("Series ").append(t.series()).append(" (won ").append(t.seriesWon()).append(")  rounds ").append(t.rounds()).append("  K ").append(t.kills()).append("  D ").append(t.deaths()).append("  A ").append(t.assists()).append("  damage ").append(Math.round(t.damage()))
+          .append(t.averageRating().map(r->String.format(Locale.ROOT,"  rating %.2f",r)).orElse("")).append("\nTitles: ");
+        var titles=h.titlesOfPlayer(careerId,player);if(titles.isEmpty())sb.append("none");else for(var title:titles)sb.append(title.tournamentId()).append(title.points()==3?" (Major) ":" ");
+        sb.append("\nContracts:\n");
+        for(var k:q.contractsOf(careerId,player.value()))sb.append("  ").append(k.club().value()).append(" weeks ").append(k.startWeek()).append('-').append(k.endWeek()).append("  ").append(ManagerHost.money(k.weeklyCents())).append("/week").append(k.ended()?" (ended)":"").append('\n');
+        for(var m:q.movesOfPlayer(careerId,player))sb.append("  moved ").append(m.from().value()).append(" → ").append(m.to().value()).append(" in week ").append(m.week()).append(" for ").append(ManagerHost.money(m.feeCents())).append('\n');
+        sb.append("Last series:\n");var lines=h.statLines(careerId,player);
+        for(var l:lines.subList(Math.max(0,lines.size()-15),lines.size()))sb.append("  w").append(l.week()).append(' ').append(l.tournamentId()).append(' ').append(l.stage()).append(" vs ").append(l.opponent().value()).append(l.won()?" won":" lost").append("  K ").append(l.kills()).append(" D ").append(l.deaths()).append(" A ").append(l.assists()).append(l.rating().map(r->String.format(Locale.ROOT,"  %.2f",r)).orElse("")).append('\n');
+        return sb.toString();
+    }
     /** Projects the Office of the human club.
      * @return office view
      */

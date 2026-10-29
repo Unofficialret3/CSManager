@@ -5276,3 +5276,7 @@ neutral export and AI use retain their separate §13.5 gates.
 
 **Consequence:** the extra wage cost (proven players concentrate at strong clubs; weak clubs pay more) had to be paid for in the large-world market card: the skill part of the wage is 6,400 cents per point (base 90,000) instead of 7,500 (base 100,000). When all rounds and remedies still leave an AI club without five entitled players, it is dissolved and restarted with fresh capital as the last resort (previously only a stagnation step did this). Evidence: [Step 5C acceptance](docs/manager/STEP-5C-ACCEPTANCE.md).
 
+## 2026-10-29 — Step 6: parallel series, no LOD
+
+**Decision (project owner delegated, implemented as proposed):** The real engine stays the only source of series results. Measured with full-length series, a tournament week of the large world costs 139 s sequentially (engine 99 %, manager 1 %), so the speed-up is parallelism across matches, which the determinism rules allow: ready series are simulated ahead on a pool and consumed in the canonical order, guarded by the snapshot hash, so the career is byte-identical to a sequential run. No quick result model (LOD) is built. Load time (3.5 s) and file size (64 MB per season) are accepted for now. Evidence: [Step 6 acceptance](docs/manager/STEP-6-ACCEPTANCE.md).
+

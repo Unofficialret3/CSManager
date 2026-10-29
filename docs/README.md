@@ -9,5 +9,6 @@
 - [Manager Step 5A savegame database evidence](manager/STEP-5A-ACCEPTANCE.md)
 - [Manager Step 5B economy evidence (sponsors, AI insolvency)](manager/STEP-5B-ACCEPTANCE.md)
 - [Manager Step 5C evidence (large world, calendar, tournaments, history)](manager/STEP-5C-ACCEPTANCE.md)
+- [Manager Step 6 evidence (performance: measured week, parallel series)](manager/STEP-6-ACCEPTANCE.md)
 - [Map-knowledge seam verification and deferred timing/lineups](manager/map-knowledge/VERIFICATION.md)
 - [Engine J completion and outstanding Gate 6](j/THROUGH-J-COMPLETION.md)

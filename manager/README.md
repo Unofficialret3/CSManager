@@ -142,6 +142,7 @@ Headless:
 ./gradlew :persistence:run --args="--db careers.db --rules data/manager/world-v1.json --seed 42 --seasons 2"
 ```
 
+The background series of a week are simulated on several threads (`CareerCli --threads N`, the manager window uses cores−1) with a result identical to a sequential run; see [Step 6](../docs/manager/STEP-6-ACCEPTANCE.md).
 Every series of the product runs on the real engine; tests use the deterministic stand-in
 `FastSeries` (test sources only). Evidence: [Step 5B](../docs/manager/STEP-5B-ACCEPTANCE.md),
 [Step 5C](../docs/manager/STEP-5C-ACCEPTANCE.md).

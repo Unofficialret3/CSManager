@@ -22,6 +22,8 @@ class CareerHistoryTest {
         long t0=System.nanoTime();var first=store.save(id,mid);long midMs=(System.nanoTime()-t0)/1_000_000;t0=System.nanoTime();var last=store.save(id,end);long endMs=(System.nanoTime()-t0)/1_000_000;
         t0=System.nanoTime();var back=store.load(id,base);long loadMs=(System.nanoTime()-t0)/1_000_000;
         System.out.println("MEASURED save mid-season "+midMs+" ms, save at season end "+endMs+" ms ("+end.season().results().size()+" series, hot "+last.payloadBytes()+" chars), load at season end "+loadMs+" ms, file "+Files.size(dir0.resolve("history.db"))+" bytes");
+        for(var q:java.util.List.of("SELECT SUM(LENGTH(payload)) FROM command_journal","SELECT SUM(LENGTH(payload)) FROM series_result","SELECT SUM(LENGTH(payload)) FROM development_report","SELECT SUM(LENGTH(payload)) FROM ledger_entry","SELECT SUM(LENGTH(payload)) FROM ranking_history","SELECT SUM(LENGTH(payload)) FROM snapshot","SELECT COUNT(*) FROM player_series_stat","SELECT COUNT(*) FROM series_history"))
+            System.out.println("SIZE "+q.substring(7)+" = "+count(db,q));
         assertEquals(end.season().results().size(),back.season().results().size());assertEquals(end.trophies(),back.trophies());
     }
     @AfterAll void close() { db.close(); }

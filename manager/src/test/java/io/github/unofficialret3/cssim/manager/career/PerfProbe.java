@@ -42,4 +42,10 @@ class PerfProbe {
             System.out.println("PERF scaling threads "+threads+": "+(System.nanoTime()-t0)/1_000_000+" ms");
         }
     }
+    @Test void memory() throws Exception {
+        var content=ScriptedMarket.shortInputs();var maps=content.setup().mapPool().stream().map(m->m.map().mapId().value()).toList();
+        var start=CareerState.initial(1,ScriptedMarket.fundedWorld(40),Optional.empty(),io.github.unofficialret3.cssim.manager.development.DevelopmentRulesJson.bundled(),maps);
+        var keep=new CareerState[1];
+        CareerRunner.resume(start,content,4,x->{},c->c,(label,c)->{ keep[0]=c;if(label.startsWith("window-start:")) { System.gc();var rt=Runtime.getRuntime();System.out.println("PERF memory after season "+label.substring(13)+": "+(rt.totalMemory()-rt.freeMemory())/1_048_576+" MB used"); } },false,new io.github.unofficialret3.cssim.manager.match.FastSeries());
+    }
 }

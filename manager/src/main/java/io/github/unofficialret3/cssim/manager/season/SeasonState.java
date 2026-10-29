@@ -292,6 +292,15 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
         for(var t:tournaments) { var f=t.nextFixture(week);if(f.isPresent())return f; }
         return Optional.empty();
     }
+    /** Lists every series that is ready and due this week, in the canonical order in which they will be played.
+     * @return the due series; the first one is {@link #dueFixture()}
+     */
+    public List<Fixture> dueFixtures() {
+        if(!rules.largeWorld())return currentTournament().fixtures().stream().filter(Fixture::ready).toList();
+        var out=new ArrayList<Fixture>();
+        for(var t:tournaments)for(var f:t.fixtures())if(f.ready()&&t.weekOf(f)<=week)out.add(f);
+        return List.copyOf(out);
+    }
     /** Phase implied by the money state and by the calendar after a week opens or a debt is settled.
      * @param money money state with any open debt or game over
      * @return debt decision, game over, a pending series, or in the large world a series-free week

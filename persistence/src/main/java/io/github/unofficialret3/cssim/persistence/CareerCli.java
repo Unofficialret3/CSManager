@@ -10,15 +10,15 @@ import java.util.*;
 public final class CareerCli {
     private CareerCli() { }
     /** Runs the CLI.
-     * @param args paired options: --db, --seasons, --seed, --resume, --rules, --config, --out; or --list with --db
+     * @param args paired options: --db, --seasons, --seed, --resume, --rules, --config, --threads (parallel simulation, same result as one thread), --out; or --list with --db
      * @throws Exception if rules, content, the savegame or the output cannot be handled
      */
     public static void main(String[] args) throws Exception {
         var options=new LinkedHashMap<String,String>();boolean list=false;
         for(int i=0;i<args.length;i++) {
             if(args[i].equals("--list")) { list=true;continue; }
-            if(i+1>=args.length||!List.of("--db","--seasons","--seed","--resume","--rules","--config","--out").contains(args[i])||options.put(args[i],args[i+1])!=null)
-                throw new IllegalArgumentException("Usage: --db FILE (--list | [--seed N] [--seasons N] [--resume ID] [--rules JSON] [--config POOL] [--out DIR])");
+            if(i+1>=args.length||!List.of("--db","--seasons","--seed","--resume","--rules","--config","--out","--threads").contains(args[i])||options.put(args[i],args[i+1])!=null)
+                throw new IllegalArgumentException("Usage: --db FILE (--list | [--seed N] [--seasons N] [--resume ID] [--rules JSON] [--config POOL] [--threads N] [--out DIR])");
             i++;
         }
         if(!options.containsKey("--db"))throw new IllegalArgumentException("--db is required");
@@ -34,8 +34,12 @@ public final class CareerCli {
                 start=CareerState.initial(seed,rules,Optional.empty(),DevelopmentRulesJson.bundled(),maps);id=store.create(seed,ContentFingerprint.of(content));store.save(id,start);
             }
             final var career=id;int[] count={0};
-            var result=CareerRunner.resume(start,content,seasons,r->System.out.println("Series "+(++count[0])+": "+r.fixtureId().value()+" winner="+r.winner().value()),c->c,
-                (label,c)->{ if(label.startsWith("window-start:"))store.save(career,c); },false);
+            int threads=Integer.parseInt(options.getOrDefault("--threads","1"));
+            CareerRunner.Result result;
+            try(var pool=threads>1?CareerRunner.parallel(threads):null) {
+                result=CareerRunner.resume(start,content,seasons,r->System.out.println("Series "+(++count[0])+": "+r.fixtureId().value()+" winner="+r.winner().value()),c->c,
+                    (label,c)->{ if(label.startsWith("window-start:"))store.save(career,c); },false,pool!=null?pool:CareerRunner.engine());
+            }
             store.save(career,result.career());
             System.out.println("Career "+id.value()+" saved at revision "+result.career().revision()+(result.report().collapse().map(c->"; ended early in season "+c.season()+" week "+c.week()+": "+c.reason()).orElse("")));
             if(options.containsKey("--out"))result.report().write(Path.of(options.get("--out")));

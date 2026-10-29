@@ -35,7 +35,9 @@ public final class ManagerApp extends Application implements ManagerHost {
     private boolean working;
     private Database savegameDb;
     private SqliteCareerStore savegameStore;
-    private final Label saveStatus=new Label();
+    private final Label saveStatus=new Label(),progress=new Label();
+    private final Button cancel=new Button("Stop");
+    private final java.util.concurrent.atomic.AtomicBoolean cancelRequested=new java.util.concurrent.atomic.AtomicBoolean();
 
     /** Creates the JavaFX manager application. */
     public ManagerApp() { }
@@ -103,14 +105,15 @@ public final class ManagerApp extends Application implements ManagerHost {
         status.setId("manager-status");error.setId("manager-error");error.setStyle("-fx-text-fill: #f3ae82;");next.setId("manager-next");next.setOnAction(e->run(this::advance));
         var save=new Button("Save now");save.setId("manager-save");save.setOnAction(e->run(()->{if(!controller.saveNow())throw new IllegalStateException(controller.saveError().orElse("Nothing to save right now (a series is running or no savegame is attached)"));}));
         saveStatus.setId("manager-save-status");
-        var top=new HBox(12,next,status,save,saveStatus);top.setPadding(new Insets(10));var root=new BorderPane(tabs,top,null,new VBox(error),null);
+        progress.setId("manager-progress");cancel.setId("manager-cancel");cancel.setVisible(false);cancel.setManaged(false);cancel.setOnAction(e->cancelRequested.set(true));
+        var top=new HBox(12,next,status,save,saveStatus,progress,cancel);top.setPadding(new Insets(10));var root=new BorderPane(tabs,top,null,new VBox(error),null);
         root.setStyle("-fx-base: #202b38; -fx-background: #141c26; -fx-control-inner-background: #18222e; -fx-text-fill: #e7edf5; -fx-font-size: 12px;");
         stage.setScene(new Scene(root,1100,760));stage.setOnCloseRequest(e->{if(matchPane!=null)matchPane.halt();});changed();stage.show();
     }
     /** Wraps a pane in a non-closable tab. */
     private static Tab tab(String title,javafx.scene.Node content) { var t=new Tab(title,content);t.setClosable(false);return t; }
     /** Stops any live playback when the application exits. */
-    @Override public void stop() { if(matchPane!=null)matchPane.halt();if(savegameDb!=null)savegameDb.close(); }
+    @Override public void stop() { cancelRequested.set(true);if(matchPane!=null)matchPane.halt();if(controller!=null)controller.close();if(savegameDb!=null)savegameDb.close(); }
     /** Opens the savegame file, creating its folder; a failure disables saving and is shown once. */
     private void openSavegame() {
         try {
@@ -179,10 +182,13 @@ public final class ManagerApp extends Application implements ManagerHost {
             case MATCH_PENDING -> {
                 if(controller.career().phase()==io.github.unofficialret3.cssim.manager.career.CareerPhase.ROSTER_DECISION)((TabPane)((BorderPane)stage.getScene().getRoot()).getCenter()).getSelectionModel().select(5);
                 else if(controller.humanPlaysNext())chooseMode();
-                else { working=true;changed();
+                else { working=true;cancelRequested.set(false);cancel.setVisible(true);cancel.setManaged(true);progress.setText("Playing other matches…");changed();
+                    int due=controller.state().dueFixtures().size();
                     new Thread(()-> {
-                        Throwable failure=null;try { controller.playBackground(); } catch(Throwable t) { failure=t; }
-                        var failed=failure;Platform.runLater(()->{working=false;error.setText(failed==null?"":String.valueOf(failed.getMessage()));changed();});
+                        Throwable failure=null;int played=0;
+                        try { played=controller.playBackground(n->Platform.runLater(()->progress.setText("Other matches: "+n+" played ("+due+" were ready at the start)")),cancelRequested::get); } catch(Throwable t) { failure=t; }
+                        var failed=failure;final int done=played;
+                        Platform.runLater(()->{working=false;cancel.setVisible(false);cancel.setManaged(false);progress.setText(cancelRequested.get()?"Stopped after "+done+" matches — continue to play the rest":"");error.setText(failed==null?"":String.valueOf(failed.getMessage()));changed();});
                     },"background-series").start(); }
             }
             case MATCH_RUNNING -> openMatch(controller.active().orElseThrow(()->new IllegalStateException("The live series was lost")));

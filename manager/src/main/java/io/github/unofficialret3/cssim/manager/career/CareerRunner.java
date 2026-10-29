@@ -32,7 +32,18 @@ public final class CareerRunner {
          * @throws IllegalArgumentException if the series cannot be completed
          */
         CompletedSeries play(PreparedMatch prepared);
+        /** Gives a player the chance to start simulating upcoming series ahead of time. It is called before every series and must never change a result:
+         * whatever it prepares has to be used only if the series' snapshot turns out identical.
+         * @param season current official season
+         * @param content loaded engine content
+         */
+        default void prefetch(SeasonState season,MatchInputs content) { }
     }
+    /** The real engine on several threads: series that are ready at the same time are simulated in parallel but consumed strictly in the canonical order, so the career is byte-identical to a sequential run.
+     * @param threads simulation threads, at least one
+     * @return a player that must be closed when the run is over
+     */
+    public static ParallelSeries parallel(int threads) { return new ParallelSeries(engine(),threads); }
     /** The real engine: every series is simulated tick by tick from its frozen snapshot and seed.
      * @return a player that runs the engine to the end of the series
      */
@@ -149,7 +160,7 @@ public final class CareerRunner {
                         if(s.rules().largeWorld())career=AiRosterPlanner.settle(career);
                         career=CareerCoordinator.apply(career,new CareerCommand.ApplySeason("c-week-"+s.absoluteWeek(),career.revision(),new SeasonCommand.NextWeek("week-"+s.absoluteWeek(),career.season().revision())));
                     } else if(s.phase()==SeasonPhase.MATCH_PENDING) {
-                        career=playNext(career,content,progress,player);
+                        player.prefetch(career.season(),content);career=playNext(career,content,progress,player);
                         checkpoint.at("series:"+career.season().results().getLast().fixtureId().value(),career);
                     } else throw new IllegalStateException("Unexpected phase "+s.phase());
                 }

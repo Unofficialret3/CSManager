@@ -32,6 +32,7 @@ public final class ManagerController {
     private SqliteCareerStore store;
     private SqliteCareerStore.CareerId careerId;
     private String saveError;
+    private ParallelSeries background;
 
     /** Creates a controller around a freshly generated or restored season.
      * @param initial official season
@@ -226,16 +227,40 @@ public final class ManagerController {
      * @return number of official series completed
      * @throws IllegalStateException if a series is live or aborts
      */
-    public int playBackground() {
+    public int playBackground() { return playBackground(n->{ },()->false); }
+    /** Plays the series without the human club on several threads and reports progress; the career is exactly the one a sequential run would produce.
+     * Ready series are simulated ahead on a pool, the career still takes them one by one in the canonical order ({@link ParallelSeries}).
+     * Cancelling stops after the series that is being recorded; everything recorded so far stays official and the rest can be played later.
+     * @param progress receives the number of series completed so far, after each one
+     * @param cancelled polled before each series; true stops the run
+     * @return number of official series completed
+     * @throws IllegalStateException if a series is live or a simulation fails
+     */
+    public int playBackground(java.util.function.IntConsumer progress,java.util.function.BooleanSupplier cancelled) {
         if(active!=null)throw new IllegalStateException("A series is live");
-        int played=0;
-        while(state().phase()==SeasonPhase.MATCH_PENDING&&!humanPlaysNext()) {
-            var series=startFixture(state().nextFixture().orElseThrow().id(),MatchMode.INSTANT);
-            for(int calls=0;!series.session().engine().isFinished();calls++) { series.session().advance(1000,true);if(calls>series.prepared().inputs().setup().format().maxTicksPerSeries()+100)throw new IllegalStateException("Series execution guard"); }
-            complete();played++;
-        }
+        int played=0;var pool=background();
+        try {
+            while(state().phase()==SeasonPhase.MATCH_PENDING&&!humanPlaysNext()&&!cancelled.getAsBoolean()) {
+                pool.prefetch(state(),content);
+                var next=state().nextFixture().orElseThrow();
+                var prepared=ManagerMatchAdapter.prepare(state().world(),state().development(),next,state().controlledClub(),content,state().revision());
+                dispatch(r->new SeasonCommand.BeginMatch("begin-"+next.id().value(),r,prepared));
+                var finished=pool.play(prepared);
+                var result=state().rules().largeWorld()?finished.compact():finished;
+                var fixture=result.fixtureId().value();
+                commit(CareerCoordinator.apply(career,new CareerCommand.ApplySeason("c-finish-"+fixture,career.revision(),new SeasonCommand.FinishMatch("finish-"+fixture,career.season().revision(),result))));
+                progress.accept(++played);
+            }
+        } finally { pool.cancelPending(); }
         return played;
     }
+    /** The simulation pool of background series, created on first use with one thread fewer than the machine has cores (at least one, at most eight). */
+    private ParallelSeries background() {
+        if(background==null)background=new ParallelSeries(CareerRunner.engine(),Math.max(1,Math.min(8,Integer.getInteger("cssim.threads",Runtime.getRuntime().availableProcessors()-1))));
+        return background;
+    }
+    /** Stops the simulation threads; call when the window closes. */
+    public void close() { if(background!=null) { background.close();background=null; } }
     /** Projects the own contracts, warnings and the roster repair guide.
      * @return contract view of the human club
      */

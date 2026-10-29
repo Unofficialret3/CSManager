@@ -7,12 +7,12 @@ import io.github.unofficialret3.cssim.manager.world.ClubId;
 import org.junit.jupiter.api.*;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
-class LargeWorldCareerTest {
+public class LargeWorldCareerTest {
     static CareerState start(Optional<ClubId> human) throws Exception {
         var content=ScriptedMarket.shortInputs();var maps=content.setup().mapPool().stream().map(m->m.map().mapId().value()).toList();
         return CareerState.initial(1,ScriptedMarket.fundedWorld(40),human,io.github.unofficialret3.cssim.manager.development.DevelopmentRulesJson.bundled(),maps);
     }
-    static CareerState nextWeek(CareerState c) {
+    public static CareerState nextWeek(CareerState c) {
         return CareerCoordinator.apply(c,new CareerCommand.ApplySeason("w-"+c.season().absoluteWeek(),c.revision(),new SeasonCommand.NextWeek("week-"+c.season().absoluteWeek(),c.season().revision())));
     }
     @Test void invitationsGoOutAWeekBeforeTheFirstTournamentAndTheHumanClubCanDeclineOne() throws Exception {

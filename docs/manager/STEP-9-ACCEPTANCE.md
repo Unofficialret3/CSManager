@@ -15,3 +15,5 @@ Status on 2026-10-30: implemented and passing automated checks. Technical eviden
 * **Owner decision (2026-10-30): everyone uses the same tactics for now.** No tactic selection screen and no engine change; per-team plan pools stay a later option.
 * Bonuses are paid by `ManagementService.awardBoardBonuses` from the coordinator's season-end hook; the payment rule is tested on a finished season, the hook itself could not be driven by a human club in the automated runner (a human roster must be valid every week).
 * The Solvency status shown after the season includes the bonus cash itself, so it can read MET even if the pre-bonus cash was not positive.
+
+`./gradlew test :manager:javadoc :persistence:javadoc :viewer:javadoc` on 2026-10-30: **BUILD SUCCESSFUL**, 0 failures.

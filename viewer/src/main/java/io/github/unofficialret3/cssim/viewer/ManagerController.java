@@ -151,6 +151,15 @@ public final class ManagerController {
      * @return scouting view
      */
     public ScoutingView scouting() { return ScoutingView.of(career); }
+    /** Reports on the club the human club plays next.
+     * @return report, empty if no series with a known opponent is due
+     */
+    public java.util.Optional<OpponentReportView> opponentReport() { var club=human();return OpponentReportView.next(career).map(o->OpponentReportView.of(career,club,o)); }
+    /** Projects the board's goals for the running season.
+     * @return goals view
+     * @throws IllegalArgumentException if the season has no controlled club
+     */
+    public BoardGoalsView boardGoals() { return BoardGoalsView.of(career,human()); }
     /** Projects the inbox of the human club.
      * @return inbox view
      * @throws IllegalArgumentException if the season has no controlled club

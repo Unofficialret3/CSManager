@@ -46,6 +46,8 @@ public record InboxView(ClubId club,int week,List<Item> items) {
             boolean isA=p.clubA().equals(club);var other=isA?p.clubB():p.clubA();boolean won=r.winner().equals(club);
             out.add(new Item("RESULT",(won?"Won":"Lost")+" against "+s.world().club(other).name()+" "+(isA?r.scoreA():r.scoreB())+":"+(isA?r.scoreB():r.scoreA())+" ("+r.fixtureId().value()+")."));
         }
+        OpponentReportView.next(career).ifPresent(o->{var r=OpponentReportView.of(career,club,o);out.add(new Item("OPPONENT","Next opponent: "+r.name()+" (rank "+r.rank()+", "+r.points()+" points); head-to-head "+r.wins()+":"+r.losses()+"."));});
+        for(var g:BoardGoalsView.of(career,club).goals())if(g.status()==BoardGoalsView.Status.AT_RISK||g.status()==BoardGoalsView.Status.FAILED)out.add(new Item("BOARD","Board goal "+g.status().name().toLowerCase().replace('_',' ')+": "+g.text()+" — now "+g.current()+"."));
         int rank=s.ranking().position(club)+1;
         out.add(new Item("RANKING","You are ranked "+rank+" of "+s.ranking().entries().size()+(s.rules().largeWorld()?" ("+Tiers.name(Tiers.tierOf(s.ranking(),s.rules().world().orElseThrow(),club))+")":"")+" with "+s.ranking().rating(club)+" points."));
         return new InboxView(club,now,out);

@@ -4,7 +4,7 @@ import io.github.unofficialret3.cssim.manager.world.*;
 import io.github.unofficialret3.cssim.manager.transfer.ContractOffer;
 import java.util.*;
 /** Explicit revision-checked input to the whole career. */
-public sealed interface CareerCommand permits CareerCommand.ApplySeason,CareerCommand.StartNextSeason,CareerCommand.SetActiveRoster,CareerCommand.SubmitOffer,CareerCommand.WithdrawOffer,CareerCommand.ResolveOffers,CareerCommand.AcceptSale,CareerCommand.AcceptPlayerTerms,CareerCommand.CompleteTransfer,CareerCommand.SignCoach,CareerCommand.ReleaseCoach,CareerCommand.ReleasePlayer,CareerCommand.RebootClub {
+public sealed interface CareerCommand permits CareerCommand.ApplySeason,CareerCommand.StartNextSeason,CareerCommand.SetActiveRoster,CareerCommand.SubmitOffer,CareerCommand.WithdrawOffer,CareerCommand.ResolveOffers,CareerCommand.AcceptSale,CareerCommand.AcceptPlayerTerms,CareerCommand.CompleteTransfer,CareerCommand.SignCoach,CareerCommand.ReleaseCoach,CareerCommand.ReleasePlayer,CareerCommand.RebootClub,CareerCommand.UpgradeScouting,CareerCommand.OrderScouting,CareerCommand.CancelScouting {
     /** Stable input identity for duplicate detection.
      * @return command identity
      */
@@ -166,5 +166,39 @@ public sealed interface CareerCommand permits CareerCommand.ApplySeason,CareerCo
          * @throws IllegalArgumentException if the id is blank
          */
         public RebootClub { Objects.requireNonNull(club);if(id==null||id.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
+    }
+    /** Builds the next level of the human club's scouting department.
+     * @param id command identity
+     * @param revision expected career revision
+     */
+    record UpgradeScouting(String id,long revision) implements CareerCommand {
+        /** Validates the shape.
+         * @throws IllegalArgumentException if the id is blank
+         */
+        public UpgradeScouting { if(id==null||id.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
+    }
+    /** Gives a scouting order for one player.
+     * @param id command identity
+     * @param revision expected career revision
+     * @param player player to scout
+     */
+    record OrderScouting(String id,long revision,CareerPlayerId player) implements CareerCommand {
+        /** Validates the shape.
+         * @throws NullPointerException if the player is null
+         * @throws IllegalArgumentException if the id is blank
+         */
+        public OrderScouting { Objects.requireNonNull(player);if(id==null||id.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
+    }
+    /** Stops a running scouting order.
+     * @param id command identity
+     * @param revision expected career revision
+     * @param player scouted player
+     */
+    record CancelScouting(String id,long revision,CareerPlayerId player) implements CareerCommand {
+        /** Validates the shape.
+         * @throws NullPointerException if the player is null
+         * @throws IllegalArgumentException if the id is blank
+         */
+        public CancelScouting { Objects.requireNonNull(player);if(id==null||id.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
     }
 }

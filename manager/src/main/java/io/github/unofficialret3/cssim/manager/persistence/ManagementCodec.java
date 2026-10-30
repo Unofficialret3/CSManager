@@ -1,0 +1,30 @@
+package io.github.unofficialret3.cssim.manager.persistence;
+import io.github.unofficialret3.cssim.manager.management.ManagementState;
+import io.github.unofficialret3.cssim.manager.world.CareerPlayerId;
+import java.util.*;
+import static io.github.unofficialret3.cssim.manager.persistence.JsonCodec.*;
+/** Lossless codec of the human club's scouting knowledge. A career that never scouted has no entry in its document, so documents of earlier versions and of the legacy world stay unchanged. */
+public final class ManagementCodec {
+    /** Statics only. */
+    private ManagementCodec() { }
+    /** Encodes the state.
+     * @param m state
+     * @return JSON-ready object
+     */
+    public static Map<String,Object> encode(ManagementState m) {
+        return obj("level",m.level(),"orders",m.orders().stream().map(o->obj("player",o.player().value(),"startWeek",o.startWeek(),"weeksDone",o.weeksDone())).toList(),
+            "reports",m.reports().stream().map(r->obj("player",r.player().value(),"margin",r.margin(),"week",r.week(),"complete",r.complete())).toList());
+    }
+    /** Decodes the state; a missing value is the initial state.
+     * @param v parsed JSON or null
+     * @return state
+     * @throws IllegalArgumentException on shape violations
+     */
+    public static ManagementState decode(Object v) {
+        if(v==null)return ManagementState.initial();
+        var m=exact(v,"level","orders","reports");var orders=new ArrayList<ManagementState.Order>();var reports=new ArrayList<ManagementState.Report>();
+        for(var o:list(m,"orders")) { var x=exact(o,"player","startWeek","weeksDone");orders.add(new ManagementState.Order(new CareerPlayerId(str(x,"player")),integer(x,"startWeek"),integer(x,"weeksDone"))); }
+        for(var r:list(m,"reports")) { var x=exact(r,"player","margin","week","complete");reports.add(new ManagementState.Report(new CareerPlayerId(str(x,"player")),integer(x,"margin"),integer(x,"week"),bool(x,"complete"))); }
+        return new ManagementState(integer(m,"level"),orders,reports);
+    }
+}

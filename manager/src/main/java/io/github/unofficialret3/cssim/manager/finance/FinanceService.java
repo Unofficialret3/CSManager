@@ -78,6 +78,20 @@ public final class FinanceService {
         if(state.ledger(club).entries().stream().anyMatch(e->e.id().equals(id)))return state;
         return state.withLedger(state.ledger(club).post(new LedgerEntry(id,week,LedgerEntry.Kind.WAGE,-cents,"Weekly wage "+payeeId)));
     }
+    /** Books one operations payment of a club, such as a scouting order; the same booking again changes nothing.
+     * @param state current money state
+     * @param club paying club
+     * @param week absolute week of the booking
+     * @param id unique booking identity
+     * @param cents positive amount
+     * @param memo short explanation
+     * @return state with the payment booked once
+     * @throws IllegalArgumentException if the club is unknown or the amount is not positive
+     */
+    public static FinanceState bookOperations(FinanceState state,ClubId club,int week,String id,long cents,String memo) {
+        if(cents<=0)throw new IllegalArgumentException("Operations payments are positive");
+        return state.withLedger(state.ledger(club).post(new LedgerEntry(id,week,LedgerEntry.Kind.OPERATIONS,-cents,memo)));
+    }
     /** Moves a transfer fee from the buyer to the seller; the world's total cash is unchanged.
      * A zero fee books nothing. The fee leaves the buyer's Transfers pot first.
      * @param state current money state

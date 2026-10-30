@@ -133,6 +133,29 @@ public final class ManagerController {
      * @throws IllegalArgumentException if there is no such invitation or it can no longer be declined
      */
     public void declineInvitation(TournamentId tournament) { var club=human();dispatch(r->new SeasonCommand.DeclineInvitation(id("decline-invite"),r,club,tournament)); }
+    /** Pays for the next scouting level.
+     * @throws IllegalArgumentException if scouting is unavailable, at its highest level or unaffordable
+     */
+    public void upgradeScouting() { apply(r->new CareerCommand.UpgradeScouting(cid("scout-up"),r)); }
+    /** Orders scouting of a player.
+     * @param player player to scout
+     * @throws IllegalArgumentException if the order is not allowed
+     */
+    public void orderScouting(CareerPlayerId player) { apply(r->new CareerCommand.OrderScouting(cid("scout"),r,player)); }
+    /** Cancels a running scouting order.
+     * @param player scouted player
+     * @throws IllegalArgumentException if no such order runs
+     */
+    public void cancelScouting(CareerPlayerId player) { apply(r->new CareerCommand.CancelScouting(cid("scout-cancel"),r,player)); }
+    /** Projects the scouting department.
+     * @return scouting view
+     */
+    public ScoutingView scouting() { return ScoutingView.of(career); }
+    /** Projects the inbox of the human club.
+     * @return inbox view
+     * @throws IllegalArgumentException if the season has no controlled club
+     */
+    public InboxView inbox() { return InboxView.of(career,human()); }
     /** Projects the season calendar and open invitations of the human club.
      * @return calendar view
      * @throws IllegalArgumentException if the season has no controlled club

@@ -26,7 +26,7 @@ public record ClubLedger(ClubId club,long cash,BudgetAllocation allocation,List<
      */
     public static ClubLedger open(ClubId club,long cash,BudgetAllocation allocation) { if(cash<0)throw new IllegalArgumentException("Negative opening cash");return new ClubLedger(club,cash,allocation,List.of()); }
     /** Books an entry exactly once; the same entry again is a no-op.
-     * Outflows drain the Salaries pot first, then the other pots proportionally with remainder
+     * Operations spending drains the Operations pot first when it suffices, and transfer fees the Transfers pot; other outflows drain the Salaries pot first, then the other pots proportionally with remainder
      * cents taken Transfers, Salaries, Operations. Inflows go to Operations. Negative cash zeroes the plan.
      * @param entry movement to book
      * @return new ledger, or this ledger for an identical already-booked entry
@@ -38,7 +38,7 @@ public record ClubLedger(ClubId club,long cash,BudgetAllocation allocation,List<
         for(var old:entries)if(old.id().equals(entry.id())) { if(old.equals(entry))return this;throw new IllegalArgumentException("Conflicting ledger entry id: "+entry.id()); }
         long next=Math.addExact(cash,entry.amount());var list=new ArrayList<>(entries);list.add(entry);BudgetAllocation plan;
         if(entry.amount()>0)plan=cash>=0?new BudgetAllocation(allocation.transfers(),allocation.salaries(),Math.addExact(allocation.operations(),entry.amount())):new BudgetAllocation(0,0,Math.max(next,0));
-        else plan=next<0?new BudgetAllocation(0,0,0):entry.kind()==LedgerEntry.Kind.TRANSFER_OUT&&allocation.transfers()>=-entry.amount()?new BudgetAllocation(allocation.transfers()+entry.amount(),allocation.salaries(),allocation.operations()):drain(-entry.amount());
+        else plan=next<0?new BudgetAllocation(0,0,0):entry.kind()==LedgerEntry.Kind.TRANSFER_OUT&&allocation.transfers()>=-entry.amount()?new BudgetAllocation(allocation.transfers()+entry.amount(),allocation.salaries(),allocation.operations()):entry.kind()==LedgerEntry.Kind.OPERATIONS&&allocation.operations()>=-entry.amount()?new BudgetAllocation(allocation.transfers(),allocation.salaries(),allocation.operations()+entry.amount()):drain(-entry.amount());
         return new ClubLedger(club,next,plan,list);
     }
     /** Removes a payment from the pots; the caller guarantees it does not exceed the plan total. */

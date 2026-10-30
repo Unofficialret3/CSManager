@@ -48,6 +48,7 @@ public final class CareerCodec {
         var outcomes=new ArrayList<CareerImage.OutcomeRow>();int o=0;for(var h:c.transfers().history())outcomes.add(new CareerImage.OutcomeRow(o++,h.offerId(),h.accepted(),h.reason(),h.week()));
         var hot=obj("version",VERSION,"seasons",hotSeasons,"commands",c.commands().stream().map(CareerCommandCodec::encode).toList(),"transfers",TransferCodec.encode(c.transfers(),false));
         // Titles exist only in the large world; the key is written only then, so legacy documents stay byte-identical.
+        if(!c.management().isInitial())hot.put("management",ManagementCodec.encode(c.management()));
         if(!c.trophies().isEmpty())hot.put("trophies",c.trophies().stream().map(t->obj("player",t.player().value(),"tournament",t.tournament().value(),"season",t.seasonIndex(),"points",t.points())).toList());
         return new CareerImage(JsonWriter.write(hot),ledger,results,ranking,reports,journal,outcomes);
     }
@@ -88,7 +89,9 @@ public final class CareerCodec {
     public static CareerState join(CareerImage image,MatchInputs base,boolean strict) {
         Objects.requireNonNull(base);
         var probe=JsonParser.parse(image.hot());
-        var m=probe instanceof Map<?,?> pm&&pm.containsKey("trophies")?exact(probe,"version","seasons","commands","transfers","trophies"):exact(probe,"version","seasons","commands","transfers");
+        var keys=new ArrayList<>(List.of("version","seasons","commands","transfers"));
+        if(probe instanceof Map<?,?> pm) { if(pm.containsKey("trophies"))keys.add("trophies");if(pm.containsKey("management"))keys.add("management"); }
+        var m=exact(probe,keys.toArray(new String[0]));
         if(integer(m,"version")!=VERSION)throw new IllegalArgumentException("Unsupported career document version "+integer(m,"version"));
         verifyDigests(image);
         var seasons=new ArrayList<SeasonState>();var hotSeasons=list(m,"seasons");
@@ -100,7 +103,7 @@ public final class CareerCodec {
         var commands=list(m,"commands").stream().map(CareerCommandCodec::decode).toList();
         var trophies=new ArrayList<Trophy>();
         if(m.containsKey("trophies"))for(var t:list(m,"trophies")) { var x=exact(t,"player","tournament","season","points");trophies.add(new Trophy(new CareerPlayerId(str(x,"player")),new TournamentId(str(x,"tournament")),integer(x,"season"),integer(x,"points"))); }
-        return new CareerState(seasons.getLast(),archive,commands,transfers,trophies);
+        return new CareerState(seasons.getLast(),archive,commands,transfers,trophies,ManagementCodec.decode(m.get("management")));
     }
     /** Rejects any history payload whose stored digest no longer matches. */
     private static void verifyDigests(CareerImage image) {

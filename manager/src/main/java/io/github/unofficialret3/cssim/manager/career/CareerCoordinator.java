@@ -30,6 +30,8 @@ public final class CareerCoordinator {
                     var id=finish.result().fixtureId();var was=base.season().tournamentOf(id);var now=season.tournamentOf(id);
                     if(was.isPresent()&&now.isPresent()&&!was.get().isFinished()&&now.get().isFinished()) { var all=new ArrayList<>(next.trophies());all.addAll(season.trophiesOf(now.get()));next=next.withTrophies(all); }
                 }
+                // Running scouting orders work for the week that has just opened.
+                if(apply.command() instanceof SeasonCommand.NextWeek&&season!=state.season())next=io.github.unofficialret3.cssim.manager.management.ManagementService.advance(next);
                 // Reaching the end of the season opens the window in the same revision.
                 yield season==state.season()?state:state.season().phase()!=SeasonPhase.SEASON_FINISHED&&season.phase()==SeasonPhase.SEASON_FINISHED?WindowService.openWindow(next,season.absoluteWeek()):next;
             }
@@ -87,7 +89,19 @@ public final class CareerCoordinator {
                 if(season.phase()!=SeasonPhase.MATCH_PENDING&&season.phase()!=SeasonPhase.TOURNAMENT_REPORT&&season.phase()!=SeasonPhase.SEASON_FINISHED)throw new IllegalArgumentException("Roster cannot be changed now");
                 var world=RosterService.setActive(season.world(),set.club(),set.order(),set.igl());
                 var journal=new ArrayList<>(state.commands());journal.add(set);
-                yield new CareerState(season.withMarket(world,season.contracts(),season.finance()),state.archive(),journal,state.transfers(),state.trophies());
+                yield new CareerState(season.withMarket(world,season.contracts(),season.finance()),state.archive(),journal,state.transfers(),state.trophies(),state.management());
+            }
+            case CareerCommand.UpgradeScouting up -> {
+                if(up.revision()!=state.revision())throw new IllegalArgumentException("Stale career revision");
+                yield publishManagement(io.github.unofficialret3.cssim.manager.management.ManagementService.upgrade(state),up,state);
+            }
+            case CareerCommand.OrderScouting order -> {
+                if(order.revision()!=state.revision())throw new IllegalArgumentException("Stale career revision");
+                yield publishManagement(io.github.unofficialret3.cssim.manager.management.ManagementService.order(state,order.player()),order,state);
+            }
+            case CareerCommand.CancelScouting cancel -> {
+                if(cancel.revision()!=state.revision())throw new IllegalArgumentException("Stale career revision");
+                yield publishManagement(io.github.unofficialret3.cssim.manager.management.ManagementService.cancel(state,cancel.player()),cancel,state);
             }
             case CareerCommand.StartNextSeason start -> {
                 if(start.revision()!=state.revision())throw new IllegalArgumentException("Stale career revision");
@@ -95,9 +109,15 @@ public final class CareerCoordinator {
                 var decided=TransferService.closeWindow(OfferService.resolve(state,state.season().absoluteWeek()),state.season().absoluteWeek());
                 var archive=new ArrayList<>(state.archive());archive.add(new SeasonReport(decided.season()));
                 var journal=new ArrayList<>(state.commands());journal.add(start);
-                yield new CareerState(SeasonCoordinator.startNextSeason(decided.season()),archive,journal,decided.transfers(),state.trophies());
+                yield new CareerState(SeasonCoordinator.startNextSeason(decided.season()),archive,journal,decided.transfers(),state.trophies(),state.management());
             }
         };
+    }
+    /** Publishes a scouting change as exactly one new revision and journals the command. */
+    private static CareerState publishManagement(CareerState changed,CareerCommand command,CareerState before) {
+        var s=changed.season();var season=s.withMarket(s.world(),s.contracts(),s.finance());
+        var journal=new ArrayList<>(before.commands());journal.add(command);
+        return new CareerState(season,before.archive(),journal,before.transfers(),before.trophies(),changed.management());
     }
     /** Common guard of market commands: current revision and a boundary without a running series, debt decision or game over. */
     private static void requireMarket(CareerState state,long revision) {
@@ -109,6 +129,6 @@ public final class CareerCoordinator {
     private static CareerState publish(CareerState state,CareerCommand command,TransferState transfers) {
         var season=state.season().withMarket(state.season().world(),state.season().contracts(),state.season().finance());
         var journal=new ArrayList<>(state.commands());journal.add(command);
-        return new CareerState(season,state.archive(),journal,transfers,state.trophies());
+        return new CareerState(season,state.archive(),journal,transfers,state.trophies(),state.management());
     }
 }

@@ -1,0 +1,63 @@
+package io.github.unofficialret3.cssim.manager.management;
+import io.github.unofficialret3.cssim.manager.world.CareerPlayerId;
+import java.util.*;
+/** What the human club has found out about other players: its scouting department and the orders in progress.
+ * Everything here is knowledge of the human club only; the true values of the players never change because of it.
+ * @param level department level, 0 = none built yet (one slow order at a time)
+ * @param orders running scouting orders, in the order they were given
+ * @param reports what scouting has narrowed down, one entry per player, in the order they were first scouted
+ */
+public record ManagementState(int level,List<Order> orders,List<Report> reports) {
+    /** A scouting order in progress.
+     * @param player scouted career
+     * @param startWeek absolute week in which it was given
+     * @param weeksDone weeks of work so far
+     */
+    public record Order(CareerPlayerId player,int startWeek,int weeksDone) {
+        /** Validates the order.
+         * @throws NullPointerException if the player is null
+         * @throws IllegalArgumentException if the start week is below one or the progress negative
+         */
+        public Order { Objects.requireNonNull(player);if(startWeek<1||weeksDone<0)throw new IllegalArgumentException("Invalid scouting order"); }
+    }
+    /** What is known about a scouted player: his estimate interval is the true value plus or minus this margin.
+     * @param player scouted career
+     * @param margin half-width of the interval in skill points
+     * @param week absolute week of the last improvement
+     * @param complete whether the department can narrow it no further
+     */
+    public record Report(CareerPlayerId player,int margin,int week,boolean complete) {
+        /** Validates the report.
+         * @throws NullPointerException if the player is null
+         * @throws IllegalArgumentException if the margin is negative or the week below one
+         */
+        public Report { Objects.requireNonNull(player);if(margin<0||week<1)throw new IllegalArgumentException("Invalid scouting report"); }
+    }
+    /** Copies the lists and validates uniqueness.
+     * @throws NullPointerException if a list is null
+     * @throws IllegalArgumentException if the level is negative or a player appears twice among orders or among reports
+     */
+    public ManagementState {
+        orders=List.copyOf(orders);reports=List.copyOf(reports);
+        if(level<0||orders.stream().map(Order::player).distinct().count()!=orders.size()||reports.stream().map(Report::player).distinct().count()!=reports.size())throw new IllegalArgumentException("Invalid management state");
+    }
+    /** The state of a club that has not scouted anything.
+     * @return level 0, no orders, no reports
+     */
+    public static ManagementState initial() { return new ManagementState(0,List.of(),List.of()); }
+    /** Tells whether this is the untouched initial state, which is not written to savegames.
+     * @return true for level 0 without orders or reports
+     */
+    public boolean isInitial() { return level==0&&orders.isEmpty()&&reports.isEmpty(); }
+    /** Looks up the margin the human club has for a player.
+     * @param player career
+     * @param startMargin margin of a player nobody scouted
+     * @return the narrowed margin, or {@code startMargin}
+     */
+    public int marginOf(CareerPlayerId player,int startMargin) { return reports.stream().filter(r->r.player().equals(player)).mapToInt(Report::margin).findFirst().orElse(startMargin); }
+    /** Finds a running order.
+     * @param player career
+     * @return the order, empty if none runs
+     */
+    public Optional<Order> orderFor(CareerPlayerId player) { return orders.stream().filter(o->o.player().equals(player)).findFirst(); }
+}

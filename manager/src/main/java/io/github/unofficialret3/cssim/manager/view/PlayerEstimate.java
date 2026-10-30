@@ -30,10 +30,19 @@ public record PlayerEstimate(CareerPlayerId id,String name,int age,List<Interval
      * @return estimate without any exact value beyond what the interval implies
      * @throws NullPointerException if player is null
      */
-    public static PlayerEstimate of(CareerPlayer player) {
+    public static PlayerEstimate of(CareerPlayer player) { return of(player,MARGIN); }
+    /** Derives the estimate with a narrower interval, for a player the club has scouted.
+     * @param player exact career data, which stays private to the owner
+     * @param margin half-width of every interval in skill points, not larger than {@link #MARGIN}
+     * @return estimate with intervals of true value plus or minus {@code margin}, clamped to 0 and 100
+     * @throws NullPointerException if player is null
+     * @throws IllegalArgumentException if the margin is negative
+     */
+    public static PlayerEstimate of(CareerPlayer player,double margin) {
+        if(margin<0)throw new IllegalArgumentException("Negative margin");
         var a=player.attributes();double[] v={a.aim(),a.rifling(),a.awping(),a.reaction(),a.gameSense(),a.consistency(),a.communication(),a.discipline(),a.leadership(),a.composure()};
         var list=new ArrayList<Interval>();
-        for(int i=0;i<v.length;i++)list.add(new Interval(DevelopmentRules.ATTRIBUTE_KEYS.get(i),Math.max(0,v[i]-MARGIN),Math.min(100,v[i]+MARGIN)));
+        for(int i=0;i<v.length;i++)list.add(new Interval(DevelopmentRules.ATTRIBUTE_KEYS.get(i),Math.max(0,v[i]-margin),Math.min(100,v[i]+margin)));
         return new PlayerEstimate(player.id(),player.name(),player.age(),list);
     }
     /** Looks up one interval.

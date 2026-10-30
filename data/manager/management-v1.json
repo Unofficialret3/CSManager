@@ -1,0 +1,1 @@
+{"schemaVersion":1,"maxLevel":3,"levelCostCents":[20000000,50000000,100000000],"ordersPerLevel":[1,2,3,5],"orderCostCents":5000000,"startMargin":10,"stepPerWeekByLevel":[2,3,4,5],"floorMarginByLevel":[4,3,2,1]}

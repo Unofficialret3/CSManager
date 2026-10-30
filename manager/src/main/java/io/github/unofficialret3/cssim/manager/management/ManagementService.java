@@ -1,0 +1,108 @@
+package io.github.unofficialret3.cssim.manager.management;
+import io.github.unofficialret3.cssim.manager.career.CareerState;
+import io.github.unofficialret3.cssim.manager.finance.FinanceService;
+import io.github.unofficialret3.cssim.manager.season.SeasonPhase;
+import io.github.unofficialret3.cssim.manager.transfer.OfferService;
+import io.github.unofficialret3.cssim.manager.world.*;
+import java.util.*;
+/** Scouting of the human club: building the department, giving and cancelling orders, and the weekly progress that narrows the estimate intervals of other clubs' players.
+ * The true values of the players never change; scouting only changes what the human club is shown. Every payment comes out of the Operations pot first and must leave the
+ * liquidity reserve intact, exactly like a signing. Only the large world has scouting. The methods return the career without bumping the revision; the coordinator publishes one revision per command. */
+public final class ManagementService {
+    /** Statics only. */
+    private ManagementService() { }
+    /** The bundled rules.
+     * @return rule card
+     */
+    public static ManagementRules rules() { return ManagementRules.bundled(); }
+    /** Tells whether the career has a scouting department to manage.
+     * @param career current career
+     * @return true in the large world with a controlled club
+     */
+    public static boolean available(CareerState career) { return career.season().rules().largeWorld()&&career.season().controlledClub().isPresent(); }
+    /** Margin the human club has for a player: the narrowed one, or the rule's start margin.
+     * @param career current career
+     * @param player any career of the world
+     * @return half-width of the estimate interval in skill points
+     */
+    public static int marginOf(CareerState career,CareerPlayerId player) { return career.management().marginOf(player,rules().startMargin()); }
+    /** Price of the next department level, if there is one.
+     * @param career current career
+     * @return cents, empty at the highest level
+     */
+    public static Optional<Long> nextLevelCost(CareerState career) { var r=rules();return career.management().level()>=r.maxLevel()?Optional.empty():Optional.of(r.levelCostCents().get(career.management().level())); }
+    /** Builds the next department level.
+     * @param career current career
+     * @return career with the higher level and the payment booked
+     * @throws IllegalArgumentException if there is no scouting, the level is the highest, the phase forbids it or the payment would break the liquidity reserve
+     */
+    public static CareerState upgrade(CareerState career) {
+        var club=requireManager(career);var cost=nextLevelCost(career).orElseThrow(()->new IllegalArgumentException("The scouting department is at its highest level"));
+        var paid=pay(career,club,"department-l"+(career.management().level()+1),cost,"Scouting department level "+(career.management().level()+1));
+        var m=paid.management();return paid.withManagement(new ManagementState(m.level()+1,m.orders(),m.reports()));
+    }
+    /** Gives a scouting order for one player of another club or a free agent.
+     * @param career current career
+     * @param player the player to scout
+     * @return career with the order running and its price booked
+     * @throws IllegalArgumentException if there is no scouting, the player is unknown, retired or the club's own, an order already runs, the department is fully occupied, the player is already as precise as the department can make him, or the payment would break the liquidity reserve
+     */
+    public static CareerState order(CareerState career,CareerPlayerId player) {
+        var club=requireManager(career);var r=rules();var m=career.management();var world=career.season().world();
+        world.player(player);
+        if(career.archivedPlayer(player).isPresent())throw new IllegalArgumentException("The player has left the game");
+        if(world.ownerOf(player).equals(Optional.of(club)))throw new IllegalArgumentException("Your own players are known exactly");
+        if(m.orderFor(player).isPresent())throw new IllegalArgumentException("A scouting order for this player is already running");
+        if(m.orders().size()>=r.capacity(m.level()))throw new IllegalArgumentException("Every scouting slot is busy ("+r.capacity(m.level())+" at department level "+m.level()+")");
+        if(m.marginOf(player,r.startMargin())<=r.floorMarginByLevel().get(m.level()))throw new IllegalArgumentException("The department cannot narrow this player further");
+        int n=(int)career.season().finance().ledger(club).entries().stream().filter(e->e.id().startsWith("scout-"+player.value()+"-")).count();
+        var paid=pay(career,club,"scout-"+player.value()+"-n"+n,r.orderCostCents(),"Scouting "+player.value());
+        var orders=new ArrayList<>(m.orders());orders.add(new ManagementState.Order(player,paid.season().absoluteWeek(),0));
+        return paid.withManagement(new ManagementState(m.level(),orders,m.reports()));
+    }
+    /** Stops a scouting order; the price is not refunded and what has been learned stays.
+     * @param career current career
+     * @param player scouted player
+     * @return career without that order
+     * @throws IllegalArgumentException if there is no scouting or no such order
+     */
+    public static CareerState cancel(CareerState career,CareerPlayerId player) {
+        requireManager(career);var m=career.management();
+        if(m.orderFor(player).isEmpty())throw new IllegalArgumentException("No such scouting order");
+        var orders=new ArrayList<>(m.orders());orders.removeIf(o->o.player().equals(player));
+        return career.withManagement(new ManagementState(m.level(),orders,m.reports()));
+    }
+    /** Lets every running order work for one more week: the interval of its player narrows by the department's step down to its floor; a finished order is closed.
+     * Called when a week has opened. Orders for players that left the game or joined the human club are dropped.
+     * @param career career whose week has just advanced
+     * @return career with the progress applied; the same instance when nothing runs
+     */
+    public static CareerState advance(CareerState career) {
+        var m=career.management();if(m.orders().isEmpty()||!available(career))return career;
+        var r=rules();var club=career.season().controlledClub().orElseThrow();int week=career.season().absoluteWeek();
+        int step=r.stepPerWeekByLevel().get(m.level()),floor=r.floorMarginByLevel().get(m.level());
+        var orders=new ArrayList<ManagementState.Order>();var reports=new ArrayList<>(m.reports());
+        for(var o:m.orders()) {
+            if(career.archivedPlayer(o.player()).isPresent()||career.season().world().ownerOf(o.player()).equals(Optional.of(club)))continue;
+            int before=m.marginOf(o.player(),r.startMargin());int after=Math.max(floor,before-step);
+            reports.removeIf(x->x.player().equals(o.player()));reports.add(new ManagementState.Report(o.player(),after,week,after<=floor));
+            if(after>floor)orders.add(new ManagementState.Order(o.player(),o.startWeek(),o.weeksDone()+1));
+        }
+        return career.withManagement(new ManagementState(m.level(),orders,reports));
+    }
+    /** Checks that scouting applies and the phase allows spending, and returns the human club. */
+    private static ClubId requireManager(CareerState career) {
+        if(!available(career))throw new IllegalArgumentException("Scouting exists only for a managed club in the large world");
+        var phase=career.season().phase();
+        if(phase!=SeasonPhase.MATCH_PENDING&&phase!=SeasonPhase.TOURNAMENT_REPORT&&phase!=SeasonPhase.SEASON_FINISHED)throw new IllegalArgumentException("Scouting cannot be changed now");
+        return career.season().controlledClub().orElseThrow();
+    }
+    /** Books a payment if the club keeps its liquidity reserve afterwards. */
+    private static CareerState pay(CareerState career,ClubId club,String key,long cost,String memo) {
+        var season=career.season();int now=season.absoluteWeek();
+        long reserve=OfferService.reserve(career,club,now+career.transfers().rules().reserveHorizonWeeks());
+        if(season.finance().ledger(club).cash()-cost<reserve)throw new IllegalArgumentException("Cash would not cover the liquidity reserve after this payment");
+        var finance=FinanceService.bookOperations(season.finance(),club,now,"ops-"+key+"-w"+now,cost,memo);
+        return career.withSeasonInPlace(season.withMarketInPlace(season.world(),season.contracts(),finance));
+    }
+}

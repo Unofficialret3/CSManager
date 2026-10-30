@@ -2,6 +2,7 @@ package io.github.unofficialret3.cssim.manager.career;
 import io.github.unofficialret3.cssim.manager.contracts.ContractService;
 import io.github.unofficialret3.cssim.manager.data.PrototypeRules;
 import io.github.unofficialret3.cssim.manager.development.DevelopmentRules;
+import io.github.unofficialret3.cssim.manager.management.ManagementState;
 import io.github.unofficialret3.cssim.manager.season.*;
 import io.github.unofficialret3.cssim.manager.transfer.TransferState;
 import io.github.unofficialret3.cssim.manager.world.*;
@@ -12,8 +13,17 @@ import java.util.*;
  * @param commands accepted career-level commands (season changes of season commands live in the season journal)
  * @param transfers market rules, open offers and decided offers
  * @param trophies titles won so far (large world only), entered the moment a final is decided
+ * @param management what the human club has scouted and its scouting department (large world only)
  */
-public record CareerState(SeasonState season,List<SeasonReport> archive,List<CareerCommand> commands,TransferState transfers,List<Trophy> trophies) {
+public record CareerState(SeasonState season,List<SeasonReport> archive,List<CareerCommand> commands,TransferState transfers,List<Trophy> trophies,ManagementState management) {
+    /** Creates a career that has scouted nothing.
+     * @param season current season
+     * @param archive finished seasons
+     * @param commands accepted career commands
+     * @param transfers market state
+     * @param trophies titles won so far
+     */
+    public CareerState(SeasonState season,List<SeasonReport> archive,List<CareerCommand> commands,TransferState transfers,List<Trophy> trophies) { this(season,archive,commands,transfers,trophies,ManagementState.initial()); }
     /** Creates a career without earlier titles.
      * @param season current season
      * @param archive finished seasons
@@ -34,7 +44,7 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
      * @throws IllegalArgumentException if the archive disagrees with the season index or career command ids repeat
      */
     public CareerState {
-        Objects.requireNonNull(season);Objects.requireNonNull(transfers);trophies=List.copyOf(trophies);archive=List.copyOf(archive);commands=List.copyOf(commands);
+        Objects.requireNonNull(season);Objects.requireNonNull(transfers);Objects.requireNonNull(management);trophies=List.copyOf(trophies);archive=List.copyOf(archive);commands=List.copyOf(commands);
         if(archive.size()!=season.seasonIndex()-1||commands.stream().map(CareerCommand::id).distinct().count()!=commands.size())throw new IllegalArgumentException("Inconsistent career state");
     }
     /** Starts the first season of a career.
@@ -146,7 +156,7 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
      * @param replacement new season
      * @return career with the same archive and journal
      */
-    CareerState withSeason(SeasonState replacement) { return new CareerState(replacement,archive,commands,transfers,trophies); }
+    CareerState withSeason(SeasonState replacement) { return new CareerState(replacement,archive,commands,transfers,trophies,management); }
     /** Internal helper for coordinators publishing one revision for several steps; same meaning as {@code withSeason}.
      * @param replacement new season, normally with an unchanged revision
      * @return career with the same archive, journal and market
@@ -156,12 +166,17 @@ public record CareerState(SeasonState season,List<SeasonReport> archive,List<Car
      * @param replacement new market state
      * @return career with the new market
      */
-    public CareerState withTransfers(TransferState replacement) { return new CareerState(season,archive,commands,replacement,trophies); }
+    public CareerState withTransfers(TransferState replacement) { return new CareerState(season,archive,commands,replacement,trophies,management); }
     /** Replaces the titles of finished seasons, keeping everything else.
      * @param replacement titles in award order
      * @return career with the new list
      */
-    public CareerState withTrophies(List<Trophy> replacement) { return new CareerState(season,archive,commands,transfers,replacement); }
+    public CareerState withTrophies(List<Trophy> replacement) { return new CareerState(season,archive,commands,transfers,replacement,management); }
+    /** Replaces the scouting knowledge and department, keeping everything else.
+     * @param replacement new management state
+     * @return career with the new state
+     */
+    public CareerState withManagement(ManagementState replacement) { return new CareerState(season,archive,commands,transfers,trophies,replacement); }
     /** Sums the title points of one career.
      * @param player career identity
      * @return points: one per ordinary title, three per Major

@@ -18,11 +18,12 @@ public record LedgerEntry(String id,int week,Kind kind,long amount,String memo) 
         /** Transfer fee paid by the buying club (outflow). */ TRANSFER_OUT,
         /** Transfer fee received by the selling club (inflow). */ TRANSFER_IN,
         /** Weekly sponsor income (inflow). */ SPONSOR,
-        /** Marked cash injection into a rebooted AI club (inflow); it is the only money the world does not earn. */ INJECTION;
+        /** Marked cash injection into a rebooted AI club (inflow); it is the only money the world does not earn. */ INJECTION,
+        /** Operations spending of the human club, such as scouting orders and the scouting department (outflow, drawn from the Operations pot first). */ OPERATIONS;
         /** Reports whether this kind reduces cash.
          * @return true for outflow kinds
          */
-        boolean outflow() { return this==WAGE||this==LOAN_REPAYMENT||this==TRANSFER_OUT; }
+        boolean outflow() { return this==WAGE||this==LOAN_REPAYMENT||this==TRANSFER_OUT||this==OPERATIONS; }
     }
     /** Validates identity and that the sign matches the kind.
      * @throws NullPointerException if a reference is null

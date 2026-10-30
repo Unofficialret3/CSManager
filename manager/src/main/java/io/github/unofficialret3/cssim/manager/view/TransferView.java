@@ -50,9 +50,9 @@ public record TransferView(ClubId club,boolean marketOpen,boolean clubTransfersO
         boolean open=phase==SeasonPhase.MATCH_PENDING||phase==SeasonPhase.TOURNAMENT_REPORT||phase==SeasonPhase.SEASON_FINISHED;
         var free=new ArrayList<PlayerEstimate>();
         for(var p:s.world().players().stream().sorted(Comparator.comparing(CareerPlayer::id)).toList())
-            if(s.world().ownerOf(p.id()).isEmpty()&&career.archivedPlayer(p.id()).isEmpty())free.add(PlayerEstimate.of(p));
+            if(s.world().ownerOf(p.id()).isEmpty()&&career.archivedPlayer(p.id()).isEmpty())free.add(PlayerEstimate.of(p,margin(career,p.id())));
         var others=new ArrayList<ClubRow>();
-        for(var c:s.world().clubs())if(!c.id().equals(club))others.add(new ClubRow(c.id(),c.name(),c.registeredRoster().stream().map(id->PlayerEstimate.of(s.world().player(id))).toList()));
+        for(var c:s.world().clubs())if(!c.id().equals(club))others.add(new ClubRow(c.id(),c.name(),c.registeredRoster().stream().map(id->PlayerEstimate.of(s.world().player(id),margin(career,id))).toList()));
         var mail=new ArrayList<Mail>();
         for(var o:career.transfers().open()) {
             var a=career.transfers().agreement(o.id());boolean sa=a.map(TransferAgreement::sellerAccepted).orElse(false),pa=a.map(TransferAgreement::playerAccepted).orElse(false);
@@ -62,6 +62,10 @@ public record TransferView(ClubId club,boolean marketOpen,boolean clubTransfersO
         var history=career.transfers().history();var recent=history.subList(Math.max(0,history.size()-10),history.size());
         var coaches=CoachCandidate.catalog().stream().map(c->new CoachRow(c.id(),c.specialty().name(),c.minimumWeeklyCents())).toList();
         return new TransferView(club,open,career.season().transferWindowOpen(),free,others,mail,recent,coaches);
+    }
+    /** Margin of the estimate the human club sees for a player: narrowed by scouting in the large world, otherwise the fixed margin. */
+    private static double margin(CareerState career,CareerPlayerId player) {
+        return io.github.unofficialret3.cssim.manager.management.ManagementService.available(career)?io.github.unofficialret3.cssim.manager.management.ManagementService.marginOf(career,player):PlayerEstimate.MARGIN;
     }
     /** Checks an offer with exactly the rules acceptance uses.
      * @param career current career

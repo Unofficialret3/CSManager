@@ -59,13 +59,15 @@ class ParallelSeriesTest {
     @Test void theHumansSeriesAreNeverPrefetched() throws Exception {
         var content=ScriptedMarket.shortInputs();var probe=toWeekFour(start(4,Optional.empty(),content));
         var human=probe.season().dueFixtures().getFirst().clubA().orElseThrow();
-        var c=toWeekFour(start(4,Optional.of(human),content));var s=c.season();var calls=new int[1];
-        CareerRunner.SeriesPlayer counting=p-> { calls[0]++;return new FastSeries().play(p); };
+        var c=toWeekFour(start(4,Optional.of(human),content));var s=c.season();
+        var simulated=java.util.Collections.synchronizedList(new ArrayList<PreparedMatch>());
+        CareerRunner.SeriesPlayer counting=p-> { simulated.add(p);return new FastSeries().play(p); };
         try(var parallel=new ParallelSeries(counting,4)) {
             parallel.prefetch(s,content);
             long due=s.dueFixtures().stream().filter(f->!f.clubA().equals(Optional.of(human))&&!f.clubB().equals(Optional.of(human))).count();
-            Thread.sleep(500);assertTrue(calls[0]<=Math.min(due,8),"at most the window of series is simulated ahead, none with the human club: "+calls[0]);
-            assertTrue(calls[0]>=1);
+            long end=System.nanoTime()+10_000_000_000L;while(simulated.size()<Math.min(due,4)&&System.nanoTime()<end)Thread.sleep(20);
+            assertTrue(simulated.size()>=1&&simulated.size()<=due,"series were simulated ahead: "+simulated.size()+" of "+due);
+            for(var p:List.copyOf(simulated))assertTrue(!p.clubA().equals(human)&&!p.clubB().equals(human),"the human club's series "+p.fixtureId().value()+" must not be simulated ahead");
         }
     }
 }

@@ -105,4 +105,29 @@ public final class ManagementService {
         var finance=FinanceService.bookOperations(season.finance(),club,now,"ops-"+key+"-w"+now,cost,memo);
         return career.withSeasonInPlace(season.withMarketInPlace(season.world(),season.contracts(),finance));
     }
+    /** Pays the board's cash bonus for every goal that was met when the season ended. Called once, in the revision in which the season becomes finished.
+     * @param career career whose season has just finished
+     * @return career with the bonuses booked; the same instance without a managed club in the large world
+     */
+    public static CareerState awardBoardBonuses(CareerState career) {
+        if(!available(career))return career;
+        return awardBoardBonuses(career,career.season().controlledClub().orElseThrow());
+    }
+    /** Pays the board's bonuses of one club for the finished season; split from {@link #awardBoardBonuses(CareerState)} so the payment rule can be checked on any club.
+     * @param career career whose season is finished
+     * @param club club to pay
+     * @return career with the bonuses booked; the same instance if the season is not finished or no goal was met
+     * @throws IllegalArgumentException if the club is unknown
+     */
+    public static CareerState awardBoardBonuses(CareerState career,ClubId club) {
+        if(career.season().phase()!=SeasonPhase.SEASON_FINISHED)return career;
+        var season=career.season();var bonus=rules().boardBonusCents();var finance=season.finance();int week=season.absoluteWeek();
+        var keys=List.of("RANK","WINS","SOLVENCY");
+        for(var goal:io.github.unofficialret3.cssim.manager.view.BoardGoalsView.of(career,club).goals()) {
+            int i=keys.indexOf(goal.key());
+            if(goal.status()==io.github.unofficialret3.cssim.manager.view.BoardGoalsView.Status.MET&&bonus.get(i)>0)
+                finance=FinanceService.bookBoardBonus(finance,club,week,"board-s"+season.seasonIndex()+"-"+goal.key(),bonus.get(i),"Board bonus: "+goal.text());
+        }
+        return finance==season.finance()?career:career.withSeasonInPlace(season.withMarketInPlace(season.world(),season.contracts(),finance));
+    }
 }

@@ -270,4 +270,18 @@ public final class FinanceService {
         if(!state.devMode())throw new IllegalArgumentException("Developer mode is off");
         return state.withLedger(state.ledger(club).post(new LedgerEntry(id,week,LedgerEntry.Kind.DEV_GRANT,cents,"Developer grant")));
     }
+    /** Pays the board's bonus for one met goal.
+     * @param state finance state
+     * @param club paid club
+     * @param week absolute week of payment
+     * @param id unique entry identity
+     * @param cents positive amount
+     * @param memo readable reason
+     * @return state with the inflow booked
+     * @throws IllegalArgumentException if the amount is not positive
+     */
+    public static FinanceState bookBoardBonus(FinanceState state,ClubId club,int week,String id,long cents,String memo) {
+        if(cents<=0)throw new IllegalArgumentException("A bonus is positive");
+        return state.withLedger(state.ledger(club).post(new LedgerEntry(id,week,LedgerEntry.Kind.BOARD_BONUS,cents,memo)));
+    }
 }

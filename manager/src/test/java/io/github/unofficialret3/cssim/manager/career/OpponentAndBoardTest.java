@@ -34,4 +34,19 @@ public class OpponentAndBoardTest {
         assertTrue(b.goals().stream().noneMatch(g->g.status()==BoardGoalsView.Status.MET||g.status()==BoardGoalsView.Status.FAILED));
         assertEquals(BoardGoalsView.Status.ON_TRACK,b.goals().stream().filter(g->g.key().equals("WINS")).findFirst().orElseThrow().status(),"too few series to judge");
     }
+    @Test void everyMetGoalPaysItsBonusOnceAndNothingElseDoes() throws Exception {
+        var r=CareerRunner.run(1,ScriptedMarket.fundedWorld(40),ScriptedMarket.shortInputs(),1,x->{},c->c,new FastSeries());
+        var finished=r.career();var board=BoardGoalsView.of(finished,ME);
+        var rules=io.github.unofficialret3.cssim.manager.management.ManagementService.rules().boardBonusCents();var keys=List.of("RANK","WINS","SOLVENCY");
+        long expected=0;for(var g:board.goals())if(g.status()==BoardGoalsView.Status.MET)expected+=rules.get(keys.indexOf(g.key()));
+        long before=finished.season().finance().ledger(ME).cash();
+        var paid=io.github.unofficialret3.cssim.manager.management.ManagementService.awardBoardBonuses(finished,ME);
+        assertEquals(before+expected,paid.season().finance().ledger(ME).cash(),"cash grows by exactly the met goals' bonuses");
+        var entries=paid.season().finance().ledger(ME).entries().stream().filter(e->e.kind()==io.github.unofficialret3.cssim.manager.finance.LedgerEntry.Kind.BOARD_BONUS).toList();
+        assertEquals(board.goals().stream().filter(g->g.status()==BoardGoalsView.Status.MET).count(),entries.size());
+        assertTrue(entries.stream().allMatch(e->e.id().startsWith("board-s1-")&&e.amount()>0));
+        assertSame(finished,io.github.unofficialret3.cssim.manager.management.ManagementService.awardBoardBonuses(finished),"no managed club, no bonus");
+        var running=LargeWorldCareerTest.start(Optional.of(ME));
+        assertSame(running,io.github.unofficialret3.cssim.manager.management.ManagementService.awardBoardBonuses(running,ME),"nothing is paid before the season is over");
+    }
 }

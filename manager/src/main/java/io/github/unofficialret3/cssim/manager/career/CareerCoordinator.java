@@ -33,7 +33,7 @@ public final class CareerCoordinator {
                 // Running scouting orders work for the week that has just opened.
                 if(apply.command() instanceof SeasonCommand.NextWeek&&season!=state.season())next=io.github.unofficialret3.cssim.manager.management.ManagementService.advance(next);
                 // Reaching the end of the season opens the window in the same revision.
-                yield season==state.season()?state:state.season().phase()!=SeasonPhase.SEASON_FINISHED&&season.phase()==SeasonPhase.SEASON_FINISHED?WindowService.openWindow(next,season.absoluteWeek()):next;
+                yield season==state.season()?state:state.season().phase()!=SeasonPhase.SEASON_FINISHED&&season.phase()==SeasonPhase.SEASON_FINISHED?WindowService.openWindow(io.github.unofficialret3.cssim.manager.management.ManagementService.awardBoardBonuses(next),season.absoluteWeek()):next;
             }
             case CareerCommand.SubmitOffer submit -> {
                 requireMarket(state,submit.revision());var offer=submit.offer();int now=state.season().absoluteWeek();

@@ -19,6 +19,7 @@ public record LedgerEntry(String id,int week,Kind kind,long amount,String memo) 
         /** Transfer fee received by the selling club (inflow). */ TRANSFER_IN,
         /** Weekly sponsor income (inflow). */ SPONSOR,
         /** Marked cash injection into a rebooted AI club (inflow); it is the only money the world does not earn. */ INJECTION,
+        /** Cash the board pays for a met season goal (inflow). */ BOARD_BONUS,
         /** Operations spending of the human club, such as scouting orders and the scouting department (outflow, drawn from the Operations pot first). */ OPERATIONS;
         /** Reports whether this kind reduces cash.
          * @return true for outflow kinds

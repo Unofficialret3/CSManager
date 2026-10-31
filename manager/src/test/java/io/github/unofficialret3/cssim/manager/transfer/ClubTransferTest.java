@@ -51,10 +51,23 @@ class ClubTransferTest {
         assertThrows(IllegalArgumentException.class,()->cmd(sale,new CareerCommand.CompleteTransfer("early",sale.revision(),"t1")),"the player has not agreed");
         assertThrows(IllegalArgumentException.class,()->cmd(c,new CareerCommand.CompleteTransfer("early2",c.revision(),"t1")));
     }
-    @Test void aSellerWithoutCoverForTheStarterRejectsTheCommit() throws Exception {
+    @Test void anAiSellerWithoutCoverMaySellALineupPlayerAndItsRepairRoundFillsTheSlot() throws Exception {
         var base=prepared(false);var c=accepted(offered(base,transfer(base,"t1",club(1),100_000)),"t1");
-        assertThrows(IllegalArgumentException.class,()->cmd(c,new CareerCommand.CompleteTransfer("done",c.revision(),"t1")));
-        assertEquals(Optional.of(club(2)),c.season().world().ownerOf(starter()));
+        var done=cmd(c,new CareerCommand.CompleteTransfer("done",c.revision(),"t1"));
+        assertEquals(Optional.of(club(1)),done.season().world().ownerOf(starter()));
+        assertEquals(List.of(starter()),RosterService.ineligibleActive(done.season().world(),club(2)),"the sold slot is a visible repair place");
+        var repaired=AiRosterPlanner.round(done);
+        assertEquals(6,repaired.season().world().club(club(2)).registeredRoster().size(),"the repair round signed a replacement for the sold player");
+    }
+    @Test void aSellerWithFewerThanFiveRegisteredPlayersCannotSellFromItsLineup() throws Exception {
+        var base=window();var c=accepted(offered(base,transfer(base,"t1",club(1),100_000)),"t1");
+        assertEquals(5,c.season().world().club(club(2)).registeredRoster().size());
+        var done=cmd(c,new CareerCommand.CompleteTransfer("done",c.revision(),"t1"));
+        assertEquals(Optional.of(club(1)),done.season().world().ownerOf(starter()),"five registered players is enough to sell one");
+        var again=done;
+        var second=new ContractOffer("t2",club(3),again.season().world().club(club(2)).activeRoster().get(2),200_000,8,Optional.of(club(2)),100_000,again.clock().absoluteWeek(),again.clock().absoluteWeek()+1,again.revision());
+        var o2=accepted(offered(again,second),"t2");
+        assertThrows(IllegalArgumentException.class,()->cmd(o2,new CareerCommand.CompleteTransfer("done2",o2.revision(),"t2")),"four registered players are too few to sell another from the lineup");
     }
     @Test void aChangedBuyerRosterAfterAcceptanceRejectsWithoutPartialChange() throws Exception {
         var c=accepted(offered(prepared(true),transfer(prepared(true),"t1",club(1),100_000)),"t1");

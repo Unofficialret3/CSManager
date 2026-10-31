@@ -149,8 +149,8 @@ public final class AiRosterPlanner {
         var season=career.season();var c=season.world().club(seller);final int entitled=entitledWeek(career);
         if(season.contracts().active().stream().noneMatch(x->x.player().equals(player)&&x.club().equals(seller)))return Optional.of("he has no running contract with the club");
         long ask=askingFee(career,seller,player);if(feeCents<ask)return Optional.of("the fee is below the club's asking fee");
-        if(c.activeRoster().contains(player)&&c.registeredRoster().stream().noneMatch(p->!c.activeRoster().contains(p)&&!p.equals(player)&&ContractService.eligible(season.contracts(),seller,p,entitled)))
-            return Optional.of("he is in the lineup and the club has no spare player to replace him");
+        if(c.activeRoster().contains(player)&&c.registeredRoster().size()<5&&c.registeredRoster().stream().noneMatch(p->!c.activeRoster().contains(p)&&!p.equals(player)&&ContractService.eligible(season.contracts(),seller,p,entitled)))
+            return Optional.of("the club has too few players to sell one from its lineup");
         return Optional.empty();
     }
     private static CareerState answerTransfersInternal(CareerState career) {
@@ -163,10 +163,13 @@ public final class AiRosterPlanner {
             if(!employed||offer.feeCents()<askingFee(state,seller,offer.player()))continue;
             if(c.activeRoster().contains(offer.player())) {
                 var spare=c.registeredRoster().stream().filter(p->!c.activeRoster().contains(p)&&!p.equals(offer.player())&&ContractService.eligible(season.contracts(),seller,p,entitled)).sorted().findFirst();
-                if(spare.isEmpty())continue;
+                // Without a spare the club still sells while it keeps four registered players; its next repair round signs a replacement.
+                if(spare.isEmpty()) { if(c.registeredRoster().size()<5)continue; }
+                else {
                 var order=new ArrayList<>(c.activeRoster());order.set(order.indexOf(offer.player()),spare.get());
                 var igl=order.contains(c.designatedIgl())?c.designatedIgl():order.getFirst();
                 state=CareerCoordinator.apply(state,new CareerCommand.SetActiveRoster("ai-cover-"+offer.id(),state.revision(),seller,order,igl));
+                }
             }
             if(!state.transfers().agreement(offer.id()).orElseThrow().sellerAccepted())state=CareerCoordinator.apply(state,new CareerCommand.AcceptSale("ai-sale-"+offer.id(),state.revision(),offer.id()));
             if(!state.transfers().agreement(offer.id()).orElseThrow().playerAccepted())state=CareerCoordinator.apply(state,new CareerCommand.AcceptPlayerTerms("ai-terms-"+offer.id(),state.revision(),offer.id()));

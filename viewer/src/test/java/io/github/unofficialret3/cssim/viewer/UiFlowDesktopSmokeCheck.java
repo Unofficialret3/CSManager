@@ -54,10 +54,21 @@ public final class UiFlowDesktopSmokeCheck {
         if(fx(()->((TextField)node(stage,"#transfer-fee")).getText()).equals("0,00"))throw new AssertionError("The fee is not prefilled with the club's asking fee");
         fx(()->((Button)node(stage,"#transfer-buy")).fire());
         until("club offer feedback",10,()->{var t=((Label)node(stage,"#transfer-feedback")).getText();return t.contains("sent")||t.contains("accepted")||t.contains("rejected")||t.contains("Not sent");});
-        if(!fx(()->((Label)node(stage,"#transfer-feedback")).getText()).contains("will not answer because"))throw new AssertionError("A club without a spare player must explain why it stays silent: "+fx(()->((Label)node(stage,"#transfer-feedback")).getText()));
-        System.out.println("Club offer feedback: "+fx(()->((Label)node(stage,"#transfer-feedback")).getText()));
+        var fb=fx(()->((Label)node(stage,"#transfer-feedback")).getText());
+        if(!fb.contains("Club: agreed")||!fb.contains("player: agreed"))throw new AssertionError("A club offer at the asking fee must be answered at once: "+fb);
+        System.out.println("Club offer feedback: "+fb);
+        fx(()->((TabPane)node(stage,"#transfer-tabs")).getSelectionModel().select(2));
+        fx(()->((TableView<?>)node(stage,"#transfer-mail")).getSelectionModel().select(0));
+        until("complete enabled",10,()->!((Button)node(stage,"#transfer-complete")).isDisabled());
+        fx(()->((Button)node(stage,"#transfer-complete")).fire());
+        until("transfer done",10,()->app.controller().state().world().club(app.controller().state().controlledClub().orElseThrow()).registeredRoster().size()==6);
+        // the selling AI club must be playable again once the next week has opened
+        page(stage,"reports");fx(()->((Button)node(stage,"#report-next")).fire());
+        for(var club:fx(()->app.controller().state().world().clubs()))
+            if(!fx(()->io.github.unofficialret3.cssim.manager.world.RosterService.ineligibleActive(app.controller().state().world(),club.id()).isEmpty()))throw new AssertionError("Club "+club.id().value()+" still has an unregistered player in its lineup after the week opened");
+        System.out.println("Bought a lineup player from an AI club; every club has a valid lineup again after the next week opened");
+        for(int w=0;w<2;w++) { page(stage,"reports");fx(()->((Button)node(stage,"#report-next")).fire()); }
         // 4. an Instant series closes its window and reports on the dashboard
-        for(int w=0;w<3;w++) { page(stage,"reports");fx(()->((Button)node(stage,"#report-next")).fire()); }
         page(stage,"dashboard");
         while(!fx(()->app.controller().humanPlaysNext())) {
             if(fx(()->app.controller().state().phase())==SeasonPhase.TOURNAMENT_REPORT) { page(stage,"reports");fx(()->((Button)node(stage,"#report-next")).fire());page(stage,"dashboard");continue; }

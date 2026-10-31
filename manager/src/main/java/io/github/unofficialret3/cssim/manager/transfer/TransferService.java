@@ -40,7 +40,12 @@ public final class TransferService {
         if(offer.expiresWeek()<=now)throw new IllegalArgumentException("Offer has expired");
         var verdict=OfferService.preview(career,offer);if(!verdict.accepted())throw new IllegalArgumentException("Transfer rejected: "+verdict.reason());
         var seller=offer.seller().orElseThrow();
-        if(season.world().club(seller).activeRoster().contains(offer.player()))throw new IllegalArgumentException("The selling club must replace the player in its lineup first");
+        var sellerClub=season.world().club(seller);
+        if(sellerClub.activeRoster().contains(offer.player())) {
+            // The human club must cover the slot itself; an AI club may sell a lineup player if it keeps at least four registered players, and its repair round fills the slot.
+            if(season.controlledClub().equals(Optional.of(seller)))throw new IllegalArgumentException("The selling club must replace the player in its lineup first");
+            if(sellerClub.registeredRoster().size()<5)throw new IllegalArgumentException("The selling club has too few players to sell one from its lineup");
+        }
         int start=OfferService.startWeek(career,offer);
         var world=RosterService.register(RosterService.unregisterForRepair(season.world(),seller,offer.player()),offer.buyer(),offer.player());
         var contracts=ContractService.terminate(season.contracts(),offer.player(),seller,start);

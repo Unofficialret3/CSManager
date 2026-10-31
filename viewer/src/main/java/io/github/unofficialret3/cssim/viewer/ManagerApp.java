@@ -32,6 +32,9 @@ public final class ManagerApp extends Application implements ManagerHost {
     private ClubInfoPane clubInfo;
     private HqPane hq;
     private HistoryPane history;
+    private Shell shell;
+    private Ui.Kpi cashKpi,rankKpi,weekKpi;
+    private final Label clubName=new Label();
     private final Label status=new Label(),error=new Label();
     private final Button next=new Button("Continue");
     private MatchPane matchPane;
@@ -105,15 +108,28 @@ public final class ManagerApp extends Application implements ManagerHost {
     private void showWindow(Stage primaryStage,boolean dev) {
         stage.setTitle("CS Manager — "+(controller.state().rules().largeWorld()?"Career":"Season")+(dev?" [DEVELOPER MODE]":""));
         office=new OfficePane(this);season=new SeasonPane(this);roster=new RosterPane(this);training=new TrainingPane(this);report=new TournamentReportPane(this);contractPane=new ContractPane(this);transferPane=new TransferPane(this);calendar=new CalendarPane(this);history=new HistoryPane(this);scouting=new ScoutingPane(this);inbox=new InboxPane(this);clubInfo=new ClubInfoPane(this);hq=new HqPane(this);
-        var tabs=new TabPane(tab("Office",office),tab("Season",season),tab("Roster",roster),tab("Training",training),tab("Report",report),tab("Contracts",contractPane),tab("Transfers",transferPane),tab("Calendar",calendar),tab("History",history),tab("Scouting",scouting),tab("Inbox",inbox),tab("Opponent & Board",clubInfo),tab("Headquarters",hq));tabs.setId("manager-tabs");
-        status.setId("manager-status");error.setId("manager-error");error.setStyle("-fx-text-fill: #f3ae82;");next.setId("manager-next");next.setOnAction(e->run(this::advance));
-        var save=new Button("Save now");save.setId("manager-save");save.setOnAction(e->run(()->{if(!controller.saveNow())throw new IllegalStateException(controller.saveError().orElse("Nothing to save right now (a series is running or no savegame is attached)"));}));
-        saveStatus.setId("manager-save-status");
+        var pages=new ArrayList<Page>();
+        pages.add(Page.of("dashboard","Dashboard",new VBox(12,clubInfo,inbox),()->{clubInfo.refresh();inbox.refresh();}));
+        pages.add(Page.of("squad","Squad",roster,roster::refresh));
+        pages.add(Page.of("training","Training",training,training::refresh));
+        pages.add(Page.of("transfers","Transfers",transferPane,transferPane::refresh));
+        pages.add(Page.of("club","Club",group(tab("Contracts",contractPane),tab("Scouting",scouting),tab("Headquarters",hq)),()->{contractPane.refresh();scouting.refresh();hq.refresh();}));
+        pages.add(Page.of("finances","Finances",office,office::refresh));
+        pages.add(Page.of("competition","Competition",group(tab("Standings",season),tab("Calendar",calendar)),()->{season.refresh();calendar.refresh();}));
+        pages.add(Page.of("reports","Reports",group(tab("Tournament report",report),tab("History",history)),()->{report.refresh();history.refresh();}));
+        status.setId("manager-status");error.setId("manager-error");error.getStyleClass().add("error-line");next.setId("manager-next");next.getStyleClass().addAll("primary","big-button");next.setOnAction(e->run(this::advance));
+        var save=Ui.button("Save now");save.setId("manager-save");save.setOnAction(e->run(()->{if(!controller.saveNow())throw new IllegalStateException(controller.saveError().orElse("Nothing to save right now (a series is running or no savegame is attached)"));}));
+        saveStatus.setId("manager-save-status");saveStatus.getStyleClass().add("muted");status.getStyleClass().add("muted");
         progress.setId("manager-progress");cancel.setId("manager-cancel");cancel.setVisible(false);cancel.setManaged(false);cancel.setOnAction(e->cancelRequested.set(true));
-        var top=new HBox(12,next,status,save,saveStatus,progress,cancel);top.setPadding(new Insets(10));var root=new BorderPane(tabs,top,null,new VBox(error),null);
-        root.setStyle("-fx-base: #202b38; -fx-background: #141c26; -fx-control-inner-background: #18222e; -fx-text-fill: #e7edf5; -fx-font-size: 12px;");
-        stage.setScene(new Scene(root,1100,760));stage.setOnCloseRequest(e->{if(matchPane!=null)matchPane.halt();});changed();stage.show();
+        clubName.getStyleClass().add("big");cashKpi=Ui.kpi("CASH");rankKpi=Ui.kpi("RANK");weekKpi=Ui.kpi("SEASON");
+        var identity=new VBox(0,clubName,status);
+        var top=new HBox(22,identity,rankKpi,cashKpi,weekKpi,Ui.grow(),progress,cancel,saveStatus,save,next);top.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        shell=new Shell(pages,top,error);
+        var scene=new Scene(shell,1280,820);scene.getStylesheets().add(Ui.css());
+        stage.setScene(scene);stage.setOnCloseRequest(e->{if(matchPane!=null)matchPane.halt();});changed();stage.show();
     }
+    /** Groups several panes of one page into inner tabs. */
+    private static TabPane group(Tab... tabs) { var t=new TabPane(tabs);t.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);return t; }
     /** Wraps a pane in a non-closable tab. */
     private static Tab tab(String title,javafx.scene.Node content) { var t=new Tab(title,content);t.setClosable(false);return t; }
     /** Stops any live playback when the application exits. */
@@ -158,7 +174,7 @@ public final class ManagerApp extends Application implements ManagerHost {
     @Override public ManagerController controller() { return controller; }
     /** Re-renders all panes and the continue button. */
     @Override public void changed() {
-        office.refresh();season.refresh();roster.refresh();training.refresh();report.refresh();contractPane.refresh();transferPane.refresh();calendar.refresh();history.refresh();scouting.refresh();inbox.refresh();clubInfo.refresh();hq.refresh();
+        shell.refresh();refreshTop();
         saveStatus.setText(controller.saveError().map(e->"SAVE FAILED: "+e).orElse(controller.savegameAttached()?"Autosave on (revision "+controller.career().revision()+")":"No savegame"));
         var s=controller.state();status.setText("Season "+s.seasonIndex()+" · week "+s.week()+"/"+s.rules().weeks()+" — "+s.phase()+(controller.career().phase()==io.github.unofficialret3.cssim.manager.career.CareerPhase.ROSTER_DECISION?" — ROSTER DECISION: fix the lineup in Contracts/Roster":""));
         next.setText(switch(s.phase()) {
@@ -170,6 +186,15 @@ public final class ManagerApp extends Application implements ManagerHost {
             case SEASON_FINISHED -> "Start next season";
         });
         next.setDisable(working||switch(s.phase()) { case DEBT_DECISION,GAME_OVER -> true;default -> false; });
+    }
+    /** Updates the club name and key figures in the top bar. */
+    private void refreshTop() {
+        var st=controller.state();var club=st.controlledClub();
+        if(club.isEmpty()) { clubName.setText("No club");return; }
+        var id=club.get();clubName.setText(st.world().club(id).name());int rank=st.ranking().position(id)+1;
+        rankKpi.set("#"+rank+(st.rules().largeWorld()?" · "+io.github.unofficialret3.cssim.manager.calendar.Tiers.name(io.github.unofficialret3.cssim.manager.calendar.Tiers.tierOf(st.ranking(),st.rules().world().orElseThrow(),id)):""),"");
+        long cash=st.finance().ledger(id).cash();cashKpi.set(ManagerHost.money(cash),cash<0?"bad":"");
+        weekKpi.set("Season "+st.seasonIndex()+" · week "+st.week()+"/"+st.rules().weeks(),"");
     }
     /** Runs an action, showing a failure instead of leaving anything half applied.
      * @param action action to run
@@ -184,7 +209,7 @@ public final class ManagerApp extends Application implements ManagerHost {
         var s=controller.state();
         switch(s.phase()) {
             case MATCH_PENDING -> {
-                if(controller.career().phase()==io.github.unofficialret3.cssim.manager.career.CareerPhase.ROSTER_DECISION)((TabPane)((BorderPane)stage.getScene().getRoot()).getCenter()).getSelectionModel().select(5);
+                if(controller.career().phase()==io.github.unofficialret3.cssim.manager.career.CareerPhase.ROSTER_DECISION)shell.select("club");
                 else if(controller.humanPlaysNext())chooseMode();
                 else { working=true;cancelRequested.set(false);cancel.setVisible(true);cancel.setManaged(true);progress.setText("Playing other matches…");changed();
                     int due=controller.state().dueFixtures().size();
@@ -196,7 +221,7 @@ public final class ManagerApp extends Application implements ManagerHost {
                     },"background-series").start(); }
             }
             case MATCH_RUNNING -> openMatch(controller.active().orElseThrow(()->new IllegalStateException("The live series was lost")));
-            case TOURNAMENT_REPORT -> ((TabPane)((BorderPane)stage.getScene().getRoot()).getCenter()).getSelectionModel().select(4);
+            case TOURNAMENT_REPORT -> shell.select("reports");
             case SEASON_FINISHED -> controller.startNextSeason();
             default -> { }
         }

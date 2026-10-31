@@ -156,3 +156,15 @@ tasks.register<JavaExec>("largeWorldDesktopSmokeCheck") {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     fixJavaFxModulePath()
 }
+
+// Opt-in: writes a PNG of every manager tab to build/ui-shots (or -PuiShotsDir=...), for layout review.
+tasks.register<JavaExec>("uiShots") {
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("io.github.unofficialret3.cssim.viewer.UiShots")
+    systemProperty("cssim.matchPool", "diagnostic")
+    args(if (project.hasProperty("uiShotsDir")) project.property("uiShotsDir").toString() else layout.buildDirectory.dir("ui-shots").get().asFile.absolutePath,
+         if (project.hasProperty("uiShotsWeeks")) project.property("uiShotsWeeks").toString() else "3")
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    fixJavaFxModulePath()
+}

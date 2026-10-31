@@ -1,0 +1,52 @@
+package io.github.unofficialret3.cssim.viewer;
+
+import io.github.unofficialret3.cssim.manager.data.PrototypeRulesJson;
+import javafx.application.Platform;
+import javafx.scene.control.*;
+import javafx.scene.image.WritableImage;
+import javafx.stage.Stage;
+import java.awt.image.BufferedImage;
+import java.nio.file.*;
+import java.util.concurrent.*;
+
+/** Opt-in tool: opens the real manager window, advances a few weeks and writes a PNG of every tab so the layout can be reviewed without a person at the screen. Output folder is the first argument. */
+public final class UiShots {
+    /** Static process entry point only. */
+    private UiShots() { }
+    /** Runs the tour.
+     * @param args output folder, optional number of weeks to advance
+     * @throws Exception if the platform cannot start
+     */
+    public static void main(String[] args) throws Exception {
+        Thread.setDefaultUncaughtExceptionHandler((t,e)->{e.printStackTrace();System.exit(1);});
+        CompletableFuture.delayedExecutor(600,TimeUnit.SECONDS).execute(()->{System.err.println("UiShots timed out");System.exit(1);});
+        var dir=Path.of(args.length>0?args[0]:"build/ui-shots");Files.createDirectories(dir);int weeks=args.length>1?Integer.parseInt(args[1]):3;
+        var started=new CountDownLatch(1);Platform.startup(started::countDown);started.await();Platform.setImplicitExit(false);
+        new Thread(()-> { try { run(dir,weeks);System.out.println("UiShots written to "+dir.toAbsolutePath());System.exit(0); } catch(Throwable t) { t.printStackTrace();System.exit(1); } },"ui-shots").start();
+    }
+    private static <T> T fx(Callable<T> call) throws Exception { var f=new FutureTask<>(call);Platform.runLater(f);return f.get(120,TimeUnit.SECONDS); }
+    private static void fx(Runnable action) throws Exception { fx(()->{action.run();return null;}); }
+    private static void save(Stage stage,Path file) throws Exception {
+        var image=fx(()->stage.getScene().snapshot((WritableImage)null));int w=(int)image.getWidth(),h=(int)image.getHeight();var out=new BufferedImage(w,h,BufferedImage.TYPE_INT_ARGB);
+        var reader=image.getPixelReader();for(int y=0;y<h;y++)for(int x=0;x<w;x++)out.setRGB(x,y,reader.getArgb(x,y));
+        javax.imageio.ImageIO.write(out,"png",file.toFile());
+    }
+    private static void run(Path dir,int weeks) throws Exception {
+        var holder=new ManagerApp[1];var stageRef=new Stage[1];
+        fx(()-> { try {
+            var rules=PrototypeRulesJson.bundledWorld();var stage=new Stage();var app=new ManagerApp();
+            var initial=io.github.unofficialret3.cssim.manager.season.SeasonState.initial(7,rules,java.util.Optional.empty());
+            var club=initial.ranking().ordered().get(24).club();
+            app.begin(stage,rules,7,club,false,ManagerControllerTest.content());holder[0]=app;stageRef[0]=stage; } catch(Exception e) { throw new RuntimeException(e); } });
+        var app=holder[0];var stage=stageRef[0];
+        for(int i=0;i<weeks;i++) { fx(()->app.controller().nextWeek());fx(()->app.changed()); }
+        var keys=fx(()->stage.getScene().getRoot().lookupAll(".nav-button").stream().map(n->n.getId().substring(4)).toList());int i=0;
+        for(var key:keys) {
+            fx(()->((ToggleButton)stage.getScene().lookup("#nav-"+key)).fire());Thread.sleep(250);
+            save(stage,dir.resolve(String.format("%02d-%s.png",i++,key)));
+            var inner=fx(()->stage.getScene().getRoot().lookupAll(".tab-pane").stream().map(n->(TabPane)n).findFirst().orElse(null));
+            if(inner!=null) { int count=fx(()->inner.getTabs().size());for(int t=1;t<count;t++) { final int index=t;fx(()->inner.getSelectionModel().select(index));Thread.sleep(250);save(stage,dir.resolve(String.format("%02d-%s-%s.png",i++,key,fx(()->inner.getTabs().get(index).getText()).replaceAll("[^A-Za-z0-9]+","-")))); } }
+        }
+        fx(()-> { for(var w:java.util.List.copyOf(javafx.stage.Window.getWindows()))w.hide(); });
+    }
+}

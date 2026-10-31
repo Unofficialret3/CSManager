@@ -13,3 +13,7 @@ Status on 2026-10-31: implemented, UI first, then the effect. Technical evidence
 
 ## Open
 Real-window check; whether prices/effect size feel right (all in the card); equipment/match bonuses still need an owner decision and an engine input path.
+
+## Result of the full run
+
+`./gradlew test :manager:javadoc :persistence:javadoc :viewer:javadoc` on 2026-10-31: **BUILD SUCCESSFUL**, 0 failures.

@@ -21,6 +21,7 @@ final class TrainingPane extends VBox {
     private final TextArea history=new TextArea();
     private final Button save=new Button("Fix plan for this week");
     private final Label reason=new Label();
+    private String lastKey="";
     private boolean loading;
 
     /** Internal per-player controls keep UI drafts separate from official state. */
@@ -51,7 +52,7 @@ final class TrainingPane extends VBox {
                 var s=host.controller().state();var plan=new TrainingPlan(s.week(),list);var chosen=new ArrayList<TrainingTarget>();
                 for(var p:players) {
                     if(plan.slotsFor(TrainingAllocation.Category.ATTRIBUTE)>0)chosen.add(new AttributeTarget(p.player,p.attribute.getValue()));
-                    if(plan.slotsFor(TrainingAllocation.Category.DISPOSITION)>0)chosen.add(new DispositionTarget(p.player,p.axis.getValue(),Double.parseDouble(p.preference.getText().trim())));
+                    if(plan.slotsFor(TrainingAllocation.Category.DISPOSITION)>0)chosen.add(new DispositionTarget(p.player,p.axis.getValue(),Double.parseDouble(p.preference.getText().trim().replace(',','.'))));
                     if(plan.slotsFor(TrainingAllocation.Category.MAP_KNOWLEDGE)>0)chosen.add(new MapTarget(p.player,p.map.getValue()));
                 }
                 host.controller().setTrainingOrder(new WeeklyTrainingOrder(s.controlledClub().orElseThrow(),s.absoluteWeek(),plan,chosen));reject.setText("");host.changed();
@@ -84,7 +85,11 @@ final class TrainingPane extends VBox {
     }
     /** Re-renders accepted planning and history; frozen targets remain visible. */
     void refresh() {
-        var s=host.controller().state();week.setText("Season "+s.seasonIndex()+" · week "+s.week()+" (career week "+s.absoluteWeek()+")"+(s.trainingFrozen()?" — training frozen":""));loading=true;
+        var s=host.controller().state();
+        var key=s.absoluteWeek()+"|"+s.trainingFrozen()+"|"+s.controlledClub()+"|"+s.trainingOrders().stream().filter(o->o.absoluteWeek()==s.absoluteWeek()).map(o->o.club().value()+o.allocation().total()+o.targets().size()).toList()+"|"+s.world().club(s.controlledClub().orElse(s.world().clubs().getFirst().id())).registeredRoster();
+        if(key.equals(lastKey)&&!players.isEmpty()) { updateAvailability();return; }
+        lastKey=key;
+        week.setText("Season "+s.seasonIndex()+" · week "+s.week()+" (career week "+s.absoluteWeek()+")"+(s.trainingFrozen()?" — training frozen":""));loading=true;
         var order=s.trainingOrders().stream().filter(o->o.absoluteWeek()==s.absoluteWeek()&&s.controlledClub().equals(Optional.of(o.club()))).findFirst();
         var plan=order.map(WeeklyTrainingOrder::allocation).orElseGet(()->s.trainingPlan(s.week()).orElse(TrainingPlan.empty(s.week())));
         for(var c:spinners.keySet())spinners.get(c).getValueFactory().setValue(c==TrainingAllocation.Category.TACTICS?0:plan.slotsFor(c));

@@ -17,7 +17,8 @@ public final class ParallelSeries implements CareerRunner.SeriesPlayer,AutoClose
     private final ExecutorService pool;
     private final int window;
     private final Map<FixtureId,Pending> pending=new LinkedHashMap<>();
-    private int hits,misses,stale;
+    /** Series already handed to the runner; they are never simulated ahead again while the runner waits for them. */
+    private final Set<FixtureId> taken=new LinkedHashSet<>();    private int hits,misses,stale;
     private SeasonState lastSeason;
     private MatchInputs lastContent;
     /** Creates the player.
@@ -49,10 +50,13 @@ public final class ParallelSeries implements CareerRunner.SeriesPlayer,AutoClose
                 for(var f:shadow.fixtures()) {
                     if(!f.ready()||shadow.weekOf(f)>season.week())continue;
                     if(human.isPresent()&&(f.clubA().equals(human)||f.clubB().equals(human)))continue;
+                    if(taken.contains(f.id()))continue;
                     var ahead=pending.get(f.id());
                     if(ahead==null) {
                         if(pending.size()>=window)continue;
-                        var prepared=ManagerMatchAdapter.prepare(season.world(),season.development(),f,human,content,season.revision());
+                        PreparedMatch prepared;
+                        // A club that cannot field five registered players has no snapshot; the real run reports it as a collapse when that series is reached.
+                        try { prepared=ManagerMatchAdapter.prepare(season.world(),season.development(),f,human,content,season.revision()); } catch(IllegalArgumentException notReady) { continue; }
                         pending.put(f.id(),new Pending(prepared.snapshotHash(),pool.submit(()->delegate.play(prepared))));
                     } else if(ahead.result().isDone()&&!ahead.result().isCancelled()) {
                         try { shadow=shadow.recordWinner(f.id(),ahead.result().get().winner());progressed=true;break; }
@@ -68,7 +72,7 @@ public final class ParallelSeries implements CareerRunner.SeriesPlayer,AutoClose
      * @throws IllegalArgumentException if the simulation of the series failed
      */
     @Override public CompletedSeries play(PreparedMatch prepared) {
-        var ahead=pending.remove(prepared.fixtureId());
+        var ahead=pending.remove(prepared.fixtureId());taken.add(prepared.fixtureId());
         if(ahead!=null&&ahead.snapshotHash().equals(prepared.snapshotHash())) {
             hits++;
             try {
@@ -84,12 +88,20 @@ public final class ParallelSeries implements CareerRunner.SeriesPlayer,AutoClose
         if(ahead!=null) { stale++;ahead.result().cancel(true); } else misses++;
         return delegate.play(prepared);
     }
+    /** Number of series currently simulated or waiting ahead of the runner; a test hook for the pool bound.
+     * @return pending entries
+     */
+    int pendingSize() { return pending.size(); }
+    /** The fixtures currently simulated or waiting ahead of the runner; a test hook.
+     * @return copy of the pending fixture ids
+     */
+    Set<FixtureId> pendingIds() { return new LinkedHashSet<>(pending.keySet()); }
     /** Reports how the series were obtained so far.
      * @return text with the number of series taken from the pool, simulated on the spot because nothing was prepared, and discarded because the snapshot changed
      */
     public String statistics() { return hits+" simulated ahead, "+misses+" simulated on the spot, "+stale+" discarded as stale"; }
     /** Forgets and cancels everything that was simulated ahead, e.g. when a background run is stopped. */
-    public void cancelPending() { pending.values().forEach(p->p.result().cancel(true));pending.clear(); }
+    public void cancelPending() { pending.values().forEach(p->p.result().cancel(true));pending.clear();taken.clear(); }
     /** Stops the pool and drops unused results. */
     @Override public void close() { cancelPending();pool.shutdownNow(); }
 }

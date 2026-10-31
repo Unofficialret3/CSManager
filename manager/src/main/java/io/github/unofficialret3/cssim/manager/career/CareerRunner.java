@@ -29,7 +29,7 @@ public final class CareerRunner {
         /** Plays a frozen series.
          * @param prepared frozen snapshot of the next official series
          * @return the official terminal result
-         * @throws IllegalArgumentException if the series cannot be completed
+         * @throws IllegalStateException if the series cannot be completed
          */
         CompletedSeries play(PreparedMatch prepared);
         /** Gives a player the chance to start simulating upcoming series ahead of time. It is called before every series and must never change a result:
@@ -50,8 +50,8 @@ public final class CareerRunner {
     public static SeriesPlayer engine() {
         return prepared->{
             var session=new MatchSession(prepared.inputs(),prepared.seed());int calls=0;
-            while(!session.engine().isFinished()) { session.advance(1000,true);if(++calls>prepared.inputs().setup().format().maxTicksPerSeries()+100)throw new IllegalArgumentException("Series execution guard: "+prepared.fixtureId().value()); }
-            if(session.engine().isAborted())throw new IllegalArgumentException("Official series aborted; no winner/ranking committed: "+prepared.fixtureId().value());
+            while(!session.engine().isFinished()) { session.advance(1000,true);if(++calls>prepared.inputs().setup().format().maxTicksPerSeries()+100)throw new IllegalStateException("Series execution guard: "+prepared.fixtureId().value()); }
+            if(session.engine().isAborted())throw new IllegalStateException("Official series aborted; no winner/ranking committed: "+prepared.fixtureId().value());
             return ManagerMatchAdapter.complete(prepared,session);
         };
     }

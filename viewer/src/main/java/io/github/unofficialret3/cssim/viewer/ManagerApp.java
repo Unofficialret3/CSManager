@@ -115,12 +115,12 @@ public final class ManagerApp extends Application implements ManagerHost {
         clubName.getStyleClass().add("big");cashKpi=Ui.kpi("CASH");rankKpi=Ui.kpi("RANK");weekKpi=Ui.kpi("SEASON");
         var identity=new VBox(0,clubName,status);
         var top=new HBox(22,identity,rankKpi,cashKpi,weekKpi,Ui.grow(),progress,cancel,saveStatus,save,next);top.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        notice.setId("manager-notice");notice.getStyleClass().add("tone-good");shell=new Shell(pages,top,new HBox(16,error,notice));
+        notice.setId("manager-notice");notice.getStyleClass().add("tone-good");shell=new Shell(pages,top,new HBox(16,error,notice),message->error.setText(message));
         var scene=new Scene(shell,1280,820);scene.getStylesheets().add(Ui.css());
         stage.setScene(scene);stage.setOnCloseRequest(e->{if(matchPane!=null)matchPane.halt();});changed();stage.show();
     }
     /** Stops any live playback when the application exits. */
-    @Override public void stop() { cancelRequested.set(true);if(matchPane!=null)matchPane.halt();if(controller!=null)controller.close();if(savegameDb!=null)savegameDb.close(); }
+    @Override public void stop() { cancelRequested.set(true);if(matchPane!=null)matchPane.halt();if(matchStage!=null)matchStage.close();if(controller!=null)controller.close();if(savegameDb!=null)savegameDb.close(); }
     /** Opens the savegame file, creating its folder; a failure disables saving and is shown once. */
     private void openSavegame() {
         try {
@@ -161,14 +161,14 @@ public final class ManagerApp extends Application implements ManagerHost {
     @Override public ManagerController controller() { return controller; }
     /** Re-renders all panes and the continue button. */
     @Override public void changed() {
-        shell.refresh();refreshTop();
+        shell.lock(working);shell.refresh();refreshTop();
         saveStatus.setText(controller.saveError().map(e->"SAVE FAILED: "+e).orElse(controller.savegameAttached()?"Autosave on (revision "+controller.career().revision()+")":"No savegame"));
         var s=controller.state();status.setText(switch(s.phase()) { case MATCH_PENDING -> s.isBreakWeek()?"Transfer break":"Series pending";case MATCH_RUNNING -> "Series running";case TOURNAMENT_REPORT -> "Week finished";case SEASON_FINISHED -> "Season finished — transfer window";case DEBT_DECISION -> "Debt decision needed";case GAME_OVER -> "Game over"; }+(controller.career().phase()==io.github.unofficialret3.cssim.manager.career.CareerPhase.ROSTER_DECISION?" — fix your roster in Club":""));
         next.setText(switch(s.phase()) {
-            case MATCH_PENDING -> controller.career().phase()==io.github.unofficialret3.cssim.manager.career.CareerPhase.ROSTER_DECISION?"Fix roster (Contracts)":controller.humanPlaysNext()?"Prepare next match":"Play other matches";
+            case MATCH_PENDING -> controller.career().phase()==io.github.unofficialret3.cssim.manager.career.CareerPhase.ROSTER_DECISION?"Fix roster (Club)":controller.humanPlaysNext()?"Prepare next match":"Play other matches";
             case MATCH_RUNNING -> "Resume match";
             case TOURNAMENT_REPORT -> "Open report";
-            case DEBT_DECISION -> "Decide on loan (Office)";
+            case DEBT_DECISION -> "Decide on loan (Finances)";
             case GAME_OVER -> "Game over";
             case SEASON_FINISHED -> "Start next season";
         });
@@ -201,12 +201,12 @@ public final class ManagerApp extends Application implements ManagerHost {
                 else if(controller.humanPlaysNext())chooseMode();
                 else { working=true;cancelRequested.set(false);cancel.setVisible(true);cancel.setManaged(true);progress.setText("Playing other matches…");changed();
                     int due=controller.state().dueFixtures().size();
-                    new Thread(()-> {
+                    var worker=new Thread(()-> {
                         Throwable failure=null;int played=0;
                         try { played=controller.playBackground(n->Platform.runLater(()->progress.setText("Other matches: "+n+" played ("+due+" were ready at the start)")),cancelRequested::get); } catch(Throwable t) { failure=t; }
                         var failed=failure;final int done=played;
                         Platform.runLater(()->{working=false;cancel.setVisible(false);cancel.setManaged(false);progress.setText(cancelRequested.get()?"Stopped after "+done+" matches — continue to play the rest":"");error.setText(failed==null?"":String.valueOf(failed.getMessage()));changed();});
-                    },"background-series").start(); }
+                    },"background-series");worker.setDaemon(true);worker.start(); }
             }
             case MATCH_RUNNING -> openMatch(controller.active().orElseThrow(()->new IllegalStateException("The live series was lost")));
             case TOURNAMENT_REPORT -> { shell.select("reports");reports.showReport(); }
@@ -248,7 +248,7 @@ public final class ManagerApp extends Application implements ManagerHost {
         var restart=new Button("Restart series (same seed and snapshot)");restart.setId("match-restart");
         restart.setOnAction(e->run(()->{if(pane.busy())throw new IllegalStateException("Wait for the background run to stop");var fresh=controller.restartActive();pane.replaceSession(fresh.session());}));
         var window=new Stage();windowRef[0]=window;window.setTitle("Match");var layout=new BorderPane(pane);layout.setStyle("-fx-background-color: #141c26;");var bar=new HBox(8,restart);bar.setPadding(new javafx.geometry.Insets(8));layout.setTop(bar);var matchScene=new Scene(layout,1160,880);matchScene.getStylesheets().add(Ui.css());window.setScene(matchScene);
-        window.setOnCloseRequest(e->pane.halt());if(matchStage!=null)matchStage.close();matchStage=window;matchPane=pane;window.show();
+        window.setOnCloseRequest(e->pane.halt());if(matchStage!=null) { if(matchPane!=null)matchPane.halt();matchStage.close(); }matchStage=window;matchPane=pane;window.show();
         if(series.mode()!=MatchMode.CONTROL)pane.autoStart();
     }
     /** Describes the human club's latest finished series for the footer. */

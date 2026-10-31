@@ -70,4 +70,14 @@ class ParallelSeriesTest {
             for(var p:List.copyOf(simulated))assertTrue(!p.clubA().equals(human)&&!p.clubB().equals(human),"the human club's series "+p.fixtureId().value()+" must not be simulated ahead");
         }
     }
+    @Test void waitingForASlowSeriesNeverLeavesDuplicateEntriesBehind() throws Exception {
+        var content=ScriptedMarket.shortInputs();var c=toWeekFour(start(6,Optional.empty(),content));
+        CareerRunner.SeriesPlayer slow=prepared-> { try { Thread.sleep(220); } catch(InterruptedException e) { Thread.currentThread().interrupt(); }return new FastSeries().play(prepared); };
+        try(var parallel=new ParallelSeries(slow,4)) {
+            var done=play(c,content,parallel,24);
+            assertEquals(24,done.season().results().size());
+            var played=done.season().results().stream().map(r->r.fixtureId()).collect(java.util.stream.Collectors.toSet());
+            assertTrue(parallel.pendingIds().stream().noneMatch(played::contains),"a series that was already played is not left in the pool: "+parallel.pendingIds());
+        }
+    }
 }

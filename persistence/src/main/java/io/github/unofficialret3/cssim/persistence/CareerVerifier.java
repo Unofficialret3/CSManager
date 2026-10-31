@@ -45,7 +45,7 @@ public final class CareerVerifier {
         var findings=new ArrayList<Finding>();int replayed=0;
         try {
             db.inTransaction(c-> { checks(c,id,findings);return 0; });
-        } catch(SQLException failure) { findings.add(new Finding("sqlite","-",failure.getMessage())); }
+        } catch(SQLException | RuntimeException failure) { findings.add(new Finding("sqlite","-",String.valueOf(failure.getMessage()))); }
         CareerState career=null;
         try { career=new SqliteCareerStore(db).load(id,base); }
         catch(RuntimeException failure) { findings.add(new Finding(tableOf(String.valueOf(failure.getMessage())),id.value(),String.valueOf(failure.getMessage()))); }

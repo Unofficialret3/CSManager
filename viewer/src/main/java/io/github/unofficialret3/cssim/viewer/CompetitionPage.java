@@ -75,7 +75,7 @@ final class CompetitionPage extends VBox implements Page {
         v.stages().forEach((stage,lines)->details.getChildren().addAll(Ui.label(stage.toUpperCase(),"card-title"),mono(String.join("\n",lines))));
     }
     private static List<String> numbered(List<String> names) { var out=new ArrayList<String>();for(int i=0;i<names.size();i++)out.add(String.format("%2d. %s",i+1,names.get(i)));return out; }
-    private static Label mono(String text) { var l=new Label(text);l.setFont(Font.font("Menlo",12));return l; }
+    private static Label mono(String text) { var l=new Label(text);l.setFont(Font.font("Monospaced",12));return l; }
     @Override public void refresh() {
         var c=host.controller();var s=c.state();var club=s.controlledClub();
         loading=true;

@@ -65,7 +65,7 @@ public final class UiFlowDesktopSmokeCheck {
         // the selling AI club must be playable again once the next week has opened
         page(stage,"reports");fx(()->((Button)node(stage,"#report-next")).fire());
         for(var club:fx(()->app.controller().state().world().clubs()))
-            if(!fx(()->io.github.unofficialret3.cssim.manager.world.RosterService.ineligibleActive(app.controller().state().world(),club.id()).isEmpty()))throw new AssertionError("Club "+club.id().value()+" still has an unregistered player in its lineup after the week opened");
+            if(!fx(()->io.github.unofficialret3.cssim.manager.world.RosterService.ineligibleActive(app.controller().state().world(),club.id()).isEmpty())){ var cc=app.controller().state().world().club(club.id());throw new AssertionError("Club "+club.id().value()+" still has an unregistered player in its lineup after the week opened: active "+cc.activeRoster()+" registered "+cc.registeredRoster()+" week "+app.controller().state().week()+" phase "+app.controller().state().phase()+" ready "+app.controller().career().rosterReady(club.id())); }
         System.out.println("Bought a lineup player from an AI club; every club has a valid lineup again after the next week opened");
         for(int w=0;w<2;w++) { page(stage,"reports");fx(()->((Button)node(stage,"#report-next")).fire()); }
         // 4. an Instant series closes its window and reports on the dashboard

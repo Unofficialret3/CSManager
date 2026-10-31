@@ -65,11 +65,11 @@ final class ClubPage extends VBox implements Page {
         contracts.setPrefHeight(230);contracts.getSelectionModel().selectedItemProperty().addListener((o,a,r)->{if(!loading&&r!=null){renewWage.setText(plain(host.controller().askingWage(r.player())));verdict();}});
         renewWage.setId("contracts-renew-wage");renewWeeks.setId("contracts-renew-weeks");renew.setId("contracts-renew");renewVerdict.setWrapText(true);
         for(var f:List.of(renewWage,renewWeeks))f.textProperty().addListener((o,a,b)->{if(!loading)verdict();});
-        renew.setOnAction(e->{var r=contracts.getSelectionModel().getSelectedItem();if(r!=null)host.run(()->{host.controller().offer(r.player(),Ui.euros(renewWage.getText()),Integer.parseInt(renewWeeks.getText().trim()));host.controller().resolveOffers();host.changed();});});
+        renew.setOnAction(e->{var r=contracts.getSelectionModel().getSelectedItem();if(r!=null)host.run(()->{host.controller().offer(r.player(),Ui.euros(renewWage.getText()),Ui.whole(renewWeeks.getText(),"number of weeks"));host.controller().resolveOffers();host.changed();});});
         Ui.col(coaches,"Coach",120,TransferView.CoachRow::id);Ui.col(coaches,"Specialty",160,TransferView.CoachRow::specialty);Ui.col(coaches,"Asks at least / week",160,c->ManagerHost.money(c.minimumWeeklyCents()));coaches.setPrefHeight(150);
-        coaches.getSelectionModel().selectedItemProperty().addListener((o,a,c)->{if(c!=null)coachWage.setText(plain(c.minimumWeeklyCents()));});
+        coaches.getSelectionModel().selectedItemProperty().addListener((o,a,c)->{if(!loading&&c!=null)coachWage.setText(plain(c.minimumWeeklyCents()));});
         coachWage.setId("contracts-wage");coachWeeks.setId("contracts-weeks");hire.setId("contracts-hire");release.setId("contracts-release");
-        hire.setOnAction(e->{var c=coaches.getSelectionModel().getSelectedItem();if(c!=null)host.run(()->{host.controller().signCoach(c.id(),Ui.euros(coachWage.getText()),Integer.parseInt(coachWeeks.getText().trim()));host.changed();});});
+        hire.setOnAction(e->{var c=coaches.getSelectionModel().getSelectedItem();if(c!=null)host.run(()->{host.controller().signCoach(c.id(),Ui.euros(coachWage.getText()),Ui.whole(coachWeeks.getText(),"number of weeks"));host.changed();});});
         release.setOnAction(e->host.run(()->{host.controller().releaseCoach();host.changed();}));
         var contractCard=Ui.card("Player contracts — soonest end first",contracts,Ui.row(Ui.label("Renew selected: wage € / week","muted"),renewWage,Ui.label("weeks","muted"),renewWeeks,renew),renewVerdict);
         var staffCard=Ui.card("Coach and sponsor",coachLabel,sponsorLabel,Ui.label("A coach only helps development while the paid contract is effective. Releasing ends future wages at once; the week already booked is not refunded.","muted"),coaches,Ui.row(Ui.label("Wage € / week","muted"),coachWage,Ui.label("weeks","muted"),coachWeeks,hire,release));
@@ -81,7 +81,7 @@ final class ClubPage extends VBox implements Page {
         var r=contracts.getSelectionModel().getSelectedItem();if(r==null) { renewVerdict.setText("Select a contract to renew.");return; }
         try {
             var ctl=host.controller();int now=ctl.state().absoluteWeek();
-            var o=new io.github.unofficialret3.cssim.manager.transfer.ContractOffer("preview",ctl.state().controlledClub().orElseThrow(),r.player(),Ui.euros(renewWage.getText()),Integer.parseInt(renewWeeks.getText().trim()),Optional.empty(),0,now,now+1,ctl.career().revision());
+            var o=new io.github.unofficialret3.cssim.manager.transfer.ContractOffer("preview",ctl.state().controlledClub().orElseThrow(),r.player(),Ui.euros(renewWage.getText()),Ui.whole(renewWeeks.getText(),"number of weeks"),Optional.empty(),0,now,now+1,ctl.career().revision());
             var v=TransferView.preview(ctl.career(),o);renewVerdict.setText(v.accepted()?"✔ This renewal would be accepted.":"✘ Would be rejected — "+v.reason());
             renewVerdict.getStyleClass().removeAll("tone-good","tone-bad");renewVerdict.getStyleClass().add(v.accepted()?"tone-good":"tone-bad");
         } catch(RuntimeException e) { renewVerdict.setText("Enter the wage in euros (e.g. 6.500,00) and the weeks as numbers."); }
@@ -130,7 +130,8 @@ final class ClubPage extends VBox implements Page {
         sponsorLabel.setText(v.sponsor().map(x->"Sponsor: "+ManagerHost.money(x.weeklyCents())+" per week, weeks "+x.startWeek()+"–"+(x.endWeek()-1)).orElse("No sponsor."));
         coachLabel.setText(v.coach().map(x->"Coach "+x.coachId()+": "+ManagerHost.money(x.weeklyCents())+" per week, weeks "+x.startWeek()+"–"+(x.endWeek()-1)).orElse("No coach — development has no coaching bonus."));
         release.setDisable(v.coach().isEmpty());hire.setDisable(false);
-        coaches.getItems().setAll(c.market().coaches());if(!coaches.getItems().isEmpty()&&coaches.getSelectionModel().isEmpty())coaches.getSelectionModel().select(0);
+        var keepCoach=coaches.getSelectionModel().getSelectedItem();coaches.getItems().setAll(c.market().coaches());
+        if(!coaches.getItems().isEmpty()) { var again=keepCoach==null?null:coaches.getItems().stream().filter(x->x.id().equals(keepCoach.id())).findFirst().orElse(null);coaches.getSelectionModel().select(again!=null?again:coaches.getItems().getFirst()); }
         refreshScouting();
         var hq=c.hq();
         if(!hq.available()) { hqHeader.setText("The headquarters belong to the large world.");hqEffect.setText("");hqBuild.setDisable(true);hqLevels.getItems().clear(); }

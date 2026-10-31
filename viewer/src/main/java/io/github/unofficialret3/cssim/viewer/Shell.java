@@ -15,14 +15,16 @@ final class Shell extends BorderPane {
     private final ScrollPane scroller=new ScrollPane();
     private final ToggleGroup group=new ToggleGroup();
     private Page current;
+    private final java.util.function.Consumer<String> problems;
 
     /** Builds the frame.
      * @param pages pages in navigation order
      * @param top top bar content
      * @param footer footer content
+     * @param problems receives a message when a page cannot be rendered
      */
-    Shell(List<Page> pages,Node top,Node footer) {
-        this.pages=List.copyOf(pages);getStyleClass().add("shell");
+    Shell(List<Page> pages,Node top,Node footer,java.util.function.Consumer<String> problems) {
+        this.problems=problems;this.pages=List.copyOf(pages);getStyleClass().add("shell");
         var nav=new VBox(4);nav.getStyleClass().add("shell-nav");nav.setPrefWidth(190);nav.setMinWidth(190);
         for(var p:this.pages) {
             var b=new ToggleButton(p.title());b.getStyleClass().add("nav-button");b.setToggleGroup(group);b.setMaxWidth(Double.MAX_VALUE);b.setId("nav-"+p.key());
@@ -45,7 +47,13 @@ final class Shell extends BorderPane {
         var page=pages.stream().filter(p->p.key().equals(key)).findFirst().orElseThrow(()->new IllegalArgumentException("Unknown page: "+key));
         buttons.get(key).setSelected(true);show(page);
     }
-    private void show(Page page) { current=page;scroller.setContent(page.node());page.refresh();scroller.setVvalue(0); }
+    private void show(Page page) { current=page;scroller.setContent(page.node());safeRefresh(page);scroller.setVvalue(0); }
+    /** Refreshes one page; a page that fails is reported and does not stop the others from rendering. */
+    private void safeRefresh(Page page) { try { page.refresh(); } catch(RuntimeException failure) { problems.accept(page.title()+" could not be shown: "+failure); } }
+    /** Disables the navigation while a background simulation owns the state.
+     * @param locked true to disable
+     */
+    void lock(boolean locked) { buttons.values().forEach(b->b.setDisable(locked)); }
     /** The key of the page on screen.
      * @return key
      */
@@ -53,7 +61,7 @@ final class Shell extends BorderPane {
     /** Re-renders every page and the attention badges. */
     void refresh() {
         for(var p:pages) {
-            p.refresh();int n=p.attention();var badge=badges.get(p.key());badge.setText(Integer.toString(n));badge.setVisible(n>0);badge.setManaged(n>0);
+            safeRefresh(p);int n;try { n=p.attention(); } catch(RuntimeException failure) { n=0; }var badge=badges.get(p.key());badge.setText(Integer.toString(n));badge.setVisible(n>0);badge.setManaged(n>0);
         }
     }
 }

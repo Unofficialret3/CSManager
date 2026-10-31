@@ -62,12 +62,12 @@ final class TransfersPage extends VBox implements Page {
         for(var f:List.of(buyFee,buyWage,buyWeeks))f.textProperty().addListener((o,a,b)->{var c=clubPlayers.getSelectionModel().getSelectedItem();if(!loading&&c!=null)verdict(c,c.club(),safeEuros(buyFee),buyWage,buyWeeks,buyVerdict);});
         feedback.setId("transfer-feedback");feedback.setVisible(false);feedback.setManaged(false);
         send.setId("transfer-send");send.setOnAction(e->{var c=free.getSelectionModel().getSelectedItem();if(c!=null)host.run(()->guard(()->{
-            var offer=host.controller().offer(c.estimate().id(),Ui.euros(faWage.getText()),Integer.parseInt(faWeeks.getText().trim()));
+            var offer=host.controller().offer(c.estimate().id(),Ui.euros(faWage.getText()),Ui.whole(faWeeks.getText(),"number of weeks"));
             described.put(offer.id(),c.estimate().name()+" (free agent)");
             host.controller().resolveOffers();
             report(offer.id(),c.estimate().name(),"The offer is decided at once for free agents.");host.changed();}));});
         buy.setId("transfer-buy");buy.setOnAction(e->{var c=clubPlayers.getSelectionModel().getSelectedItem();if(c!=null)host.run(()->guard(()->{
-            var offer=host.controller().offerTransfer(c.estimate().id(),c.club().orElseThrow(),Ui.euros(buyFee.getText()),Ui.euros(buyWage.getText()),Integer.parseInt(buyWeeks.getText().trim()));
+            var offer=host.controller().offerTransfer(c.estimate().id(),c.club().orElseThrow(),Ui.euros(buyFee.getText()),Ui.euros(buyWage.getText()),Ui.whole(buyWeeks.getText(),"number of weeks"));
             described.put(offer.id(),c.estimate().name()+" from "+host.controller().state().world().club(c.club().get()).name());
             host.controller().askClubs();
             report(offer.id(),c.estimate().name(),"Open the Offers tab to follow it.");host.changed();}));});
@@ -103,7 +103,7 @@ final class TransfersPage extends VBox implements Page {
         if(c==null) { out.setText("");return; }
         try {
             var ctl=host.controller();var club=ctl.state().controlledClub().orElseThrow();int now=ctl.state().absoluteWeek();
-            var o=new ContractOffer("preview",club,c.estimate().id(),Ui.euros(wage.getText()),Integer.parseInt(weeks.getText().trim()),seller,fee,now,now+1,ctl.career().revision());
+            var o=new ContractOffer("preview",club,c.estimate().id(),Ui.euros(wage.getText()),Ui.whole(weeks.getText(),"number of weeks"),seller,fee,now,now+1,ctl.career().revision());
             var v=TransferView.preview(ctl.career(),o);
             String clubHint=seller.isPresent()?ctl.sellerRefusal(seller.get(),c.estimate().id(),fee).map(r->" The club will not answer: "+r+".").orElse(" The club would agree to this fee."):"";
             out.setText((v.accepted()?"✔ This offer would be accepted by the rules.":"✘ This offer would be rejected — "+v.reason())+clubHint+"  Cash "+ManagerHost.money(ctl.office().cash())+", liquidity reserve "+ManagerHost.money(v.reserveCents())+", new wages in the horizon "+ManagerHost.money(v.commitmentCents())+".");
@@ -152,7 +152,8 @@ final class TransfersPage extends VBox implements Page {
         for(var m:view.mail()) { var o=m.offer();boolean sell=m.key().startsWith("sell:");
             String kind=o.seller().isEmpty()?(world.ownerOf(o.player()).equals(Optional.of(o.buyer()))?"Renewal":"Free agent"):sell?"Selling":"Buying";
             String other=o.seller().isEmpty()?"":world.club(sell?o.buyer():o.seller().get()).name();os.add(new Offer(m,kind,world.player(o.player()).name(),other)); }
-        offers.getItems().setAll(os);recent.getItems().setAll(view.recent());
+        var keepOffer=offers.getSelectionModel().getSelectedItem();offers.getItems().setAll(os);recent.getItems().setAll(view.recent());
+        if(keepOffer!=null)os.stream().filter(o->o.mail().key().equals(keepOffer.mail().key())).findFirst().ifPresent(o->offers.getSelectionModel().select(o));
         attention+=(int)os.stream().filter(o->o.mail().key().startsWith("sell:")&&!o.mail().sellerAccepted()).count();
         loading=false;buttons();verdict(free.getSelectionModel().getSelectedItem(),Optional.empty(),0,faWage,faWeeks,faVerdict);
     }

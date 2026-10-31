@@ -113,9 +113,11 @@ final class SquadPage extends VBox implements Page {
         }));
         for(var l:detail.getChildren())if(l instanceof Label label)label.setWrapText(true);
     }
+    private static List<CareerPlayerId> concat(List<CareerPlayerId> a,List<CareerPlayerId> b) { var l=new ArrayList<>(a);l.addAll(b);return l; }
     @Override public void refresh() {
         var c=host.controller();if(c.state().controlledClub().isEmpty())return;
         var own=c.roster();var keep=table.getSelectionModel().getSelectedItem();
+        if(dirty&&!new HashSet<>(concat(order,bench)).equals(new HashSet<>(concat(own.players().stream().map(RosterView.Line::id).toList(),own.bench().stream().map(RosterView.Line::id).toList()))))dirty=false;
         if(!dirty) { order.clear();bench.clear();own.players().forEach(l->order.add(l.id()));own.bench().forEach(l->bench.add(l.id()));igl=own.players().stream().filter(RosterView.Line::igl).findFirst().orElseThrow().id(); }
         rebuild(keep==null?null:keep.id());
     }

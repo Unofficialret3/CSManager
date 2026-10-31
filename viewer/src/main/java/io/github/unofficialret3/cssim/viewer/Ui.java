@@ -154,14 +154,25 @@ final class Ui {
     static <T> void highlight(TableView<T> table,java.util.function.Predicate<T> mine) {
         table.setRowFactory(t->new TableRow<>() { @Override protected void updateItem(T item,boolean empty) { super.updateItem(item,empty);getStyleClass().remove("you");if(!empty&&item!=null&&mine.test(item))getStyleClass().add("you"); } });
     }
-    /** Parses euros with up to two decimals (German format, e.g. {@code 6.500,00}) into cents.
+    /** Parses euros in the German format into cents: dots only as thousands separators (groups of exactly three digits), a comma for up to two decimals, e.g. {@code 6.500,50}, {@code 6500} or {@code 0,75}.
+     * Anything else, such as {@code 6.5} or {@code ,5}, is refused instead of being read as a different amount.
      * @param text user input
      * @return cents
-     * @throws IllegalArgumentException if the text is not a non-negative amount with at most two decimals
+     * @throws IllegalArgumentException if the text is not a non-negative amount in that format
      */
     static long euros(String text) {
-        var t=text.trim().replace(".","").replace(',','.');var parts=t.split("\\.");
-        if(t.isEmpty()||parts.length>2||parts.length==2&&parts[1].length()>2||t.startsWith("-"))throw new IllegalArgumentException("Enter a non-negative euro amount: "+text);
+        var t=text.trim();
+        if(!t.matches("(\\d+|\\d{1,3}(\\.\\d{3})+)(,\\d{1,2})?"))throw new IllegalArgumentException("Enter the amount in euros like 6.500,00 or 6500 (not \""+text.trim()+"\")");
+        var parts=t.replace(".","").split(",");
         return Math.addExact(Math.multiplyExact(Long.parseLong(parts[0]),100L),parts.length==2?Long.parseLong((parts[1]+"0").substring(0,2)):0L);
+    }
+    /** Parses a whole number such as a number of weeks.
+     * @param text user input
+     * @param what name used in the message
+     * @return the number
+     * @throws IllegalArgumentException if the text is not a whole number from 0 to 9999
+     */
+    static int whole(String text,String what) {
+        var t=text.trim();if(!t.matches("\\d{1,4}"))throw new IllegalArgumentException("Enter the "+what+" as a whole number, e.g. 8");return Integer.parseInt(t);
     }
 }

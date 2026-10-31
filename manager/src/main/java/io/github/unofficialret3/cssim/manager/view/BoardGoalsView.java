@@ -44,8 +44,8 @@ public record BoardGoalsView(ClubId club,int seasonIndex,boolean finished,List<G
         goals.add(new Goal("RANK",(previous==0?"Stay ranked first":"Finish ranked "+(target+1)+" or better (last season: "+(previous+1)+")")+" — bonus "+euro(bonus.get(0)),"Rank "+(now+1),result(now<=target||(!done&&s.week()*2<=s.rules().weeks()),done)));
         int played=0,won=0;
         for(var r:s.results()) { var p=s.preparedFor(r.fixtureId());if(p.isEmpty())continue;var m=p.get();if(!m.clubA().equals(club)&&!m.clubB().equals(club))continue;played++;if(r.winner().equals(club))won++; }
-        boolean fine=played<5||won>=Math.ceil(WIN_SHARE*played);
-        goals.add(new Goal("WINS","Win at least "+Math.round(WIN_SHARE*100)+" % of your series — bonus "+euro(bonus.get(1)),won+" of "+played,result(fine&&(!done||played>0),done)));
+        boolean enough=won>=Math.ceil(WIN_SHARE*played);boolean fine=done?played>0&&enough:played<5||enough;
+        goals.add(new Goal("WINS","Win at least "+Math.round(WIN_SHARE*100)+" % of your series — bonus "+euro(bonus.get(1)),won+" of "+played,result(fine,done)));
         var office=OfficeView.of(career,club);boolean solvent=office.cash()>0&&office.debt().isEmpty();
         goals.add(new Goal("SOLVENCY","End the season with positive cash and no open debt — bonus "+euro(bonus.get(2)),euro(office.cash())+(office.debt().isPresent()?" (debt open)":""),result(solvent,done)));
         return new BoardGoalsView(club,s.seasonIndex(),done,goals);

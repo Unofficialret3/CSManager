@@ -31,6 +31,7 @@ public final class Database implements AutoCloseable {
         try {
             var props=new java.util.Properties();props.setProperty("transaction_mode","IMMEDIATE");
             c=DriverManager.getConnection("jdbc:sqlite:"+file.toAbsolutePath(),props);
+            try(var s=c.createStatement()) { s.execute("PRAGMA busy_timeout=5000"); }
             try(var s=c.createStatement();var r=s.executeQuery("PRAGMA user_version")) { r.next();int v=r.getInt(1);if(v>Migrations.CURRENT)throw new IllegalStateException("Savegame "+file+" has schema "+v+", this build supports up to "+Migrations.CURRENT); }
             try(var s=c.createStatement()) { s.execute("PRAGMA journal_mode=WAL");s.execute("PRAGMA foreign_keys=ON");s.execute("PRAGMA busy_timeout=5000"); }
             Migrations.migrate(c);return new Database(c,file);

@@ -75,7 +75,7 @@ public final class ManagementService {
         if(m.orderFor(player).isPresent())throw new IllegalArgumentException("A scouting order for this player is already running");
         if(m.orders().size()>=r.capacity(m.level()))throw new IllegalArgumentException("Every scouting slot is busy ("+r.capacity(m.level())+" at department level "+m.level()+")");
         if(m.marginOf(player,r.startMargin())<=r.floorMarginByLevel().get(m.level()))throw new IllegalArgumentException("The department cannot narrow this player further");
-        int n=(int)career.season().finance().ledger(club).entries().stream().filter(e->e.id().startsWith("scout-"+player.value()+"-")).count();
+        int n=(int)career.season().finance().ledger(club).entries().stream().filter(e->e.id().startsWith("ops-scout-"+player.value()+"-")).count();
         var paid=pay(career,club,"scout-"+player.value()+"-n"+n,r.orderCostCents(),"Scouting "+player.value());
         var orders=new ArrayList<>(m.orders());orders.add(new ManagementState.Order(player,paid.season().absoluteWeek(),0));
         return paid.withManagement(new ManagementState(m.level(),orders,m.reports(),m.hqLevel()));

@@ -21,6 +21,7 @@ final class ReportsPage extends VBox implements Page {
     private final TableView<TournamentReport.PlayerLine> players=Ui.table("No player statistics");
     private final TableView<SeasonSummary.ClubLine> clubs=Ui.table("No clubs");
     private final Label summaryHeader=Ui.label("","muted");
+    private final TabPane tabs=new TabPane();
     private boolean loading;
 
     /** Builds the page.
@@ -38,12 +39,11 @@ final class ReportsPage extends VBox implements Page {
         var reportTab=new Tab("Tournament report",new VBox(12,weekCard,Ui.row(Ui.label("Tournament","muted"),tournaments),new HBox(14,tile(place),tile(prize),tile(wages),tile(rating),tile(cash)),Ui.card("Your series",series),Ui.card("Your players — statistics only, no causal claims",players)));
         var summaryTab=new Tab("Season summary",new VBox(12,summaryHeader,Ui.card("All clubs",clubs)));
         var historyTab=new Tab("History database",history);
-        var tabs=new TabPane(reportTab,summaryTab,historyTab);tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);tabs.setId("reports-tabs");VBox.setVgrow(tabs,Priority.ALWAYS);
+        tabs.getTabs().addAll(reportTab,summaryTab,historyTab);tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);tabs.setId("reports-tabs");VBox.setVgrow(tabs,Priority.ALWAYS);
         getChildren().addAll(Ui.title("Reports"),tabs);
     }
     /** Brings the tournament report tab to the front, as the Continue button does after a week. */
-    void showReport() { ((TabPane)tabsNode()).getSelectionModel().select(0); }
-    private Node tabsNode() { return lookup("#reports-tabs"); }
+    void showReport() { tabs.getSelectionModel().select(0); }
     private static Node tile(Ui.Kpi k) { var c=Ui.card("",k);HBox.setHgrow(c,Priority.ALWAYS);c.setPrefWidth(160);return c; }
     @Override public String key() { return "reports"; }
     @Override public String title() { return "Reports"; }

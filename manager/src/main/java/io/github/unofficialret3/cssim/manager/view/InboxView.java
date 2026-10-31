@@ -38,6 +38,7 @@ public record InboxView(ClubId club,int week,List<Item> items) {
         }
         var market=TransferView.of(career,club);
         for(var m:market.mail())out.add(new Item("MARKET","Open offer "+m.offer().id()+" for "+s.world().player(m.offer().player()).name()+(m.sellerAccepted()?" — club agreed":"")+(m.playerAccepted()?" — player agreed":"")+"."));
+        for(var o:market.recent())if(o.week()>=now-1)out.add(new Item("MARKET","A market offer was "+(o.accepted()?"accepted":"rejected — "+o.reason())+" (week "+o.week()+")."));
         for(var rep:career.management().reports())if(rep.week()>=now-1)out.add(new Item("SCOUTING",s.world().player(rep.player()).name()+" is now known to ±"+rep.margin()+(rep.complete()?" (finished)":"")+"."));
         for(var r:s.results()) {
             var fixture=s.preparedFor(r.fixtureId());if(fixture.isEmpty())continue;var p=fixture.get();

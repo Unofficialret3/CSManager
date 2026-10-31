@@ -178,3 +178,13 @@ tasks.register<JavaExec>("startupDesktopSmokeCheck") {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     fixJavaFxModulePath()
 }
+
+// Opt-in real-window check of the first things a player does (training reason, offers with feedback, an Instant series).
+tasks.register<JavaExec>("uiFlowDesktopSmokeCheck") {
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("io.github.unofficialret3.cssim.viewer.UiFlowDesktopSmokeCheck")
+    systemProperty("cssim.matchPool", "diagnostic")
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    fixJavaFxModulePath()
+}

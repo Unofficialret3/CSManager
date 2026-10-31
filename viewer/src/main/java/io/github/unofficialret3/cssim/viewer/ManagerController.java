@@ -320,6 +320,19 @@ public final class ManagerController {
         int now=state().absoluteWeek();
         return new ContractOffer(cid("offer"),human(),player,weekly,weeks,seller,fee,now,now+career.transfers().rules().offerValidityWeeks(),career.revision());
     }
+    /** The fee below which an AI club does not even answer an offer for one of its players.
+     * @param seller selling club
+     * @param player its registered player
+     * @return fee in cents
+     */
+    public long askingFee(ClubId seller,CareerPlayerId player) { return AiRosterPlanner.askingFee(career,seller,player); }
+    /** Why an AI club would ignore an offer, if it would.
+     * @param seller selling club
+     * @param player its registered player
+     * @param feeCents offered fee
+     * @return reason, empty if the club would agree
+     */
+    public Optional<String> sellerRefusal(ClubId seller,CareerPlayerId player,long feeCents) { return AiRosterPlanner.refusalReason(career,seller,player,feeCents); }
     /** Offers a free agent a contract, or the own player a renewal; it becomes a contract only when resolved.
      * @param player free agent or own player
      * @param weeklyCents wage per week in cents

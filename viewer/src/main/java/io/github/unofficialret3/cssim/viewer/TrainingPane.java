@@ -20,6 +20,7 @@ final class TrainingPane extends VBox {
     private final GridPane targets=new GridPane();
     private final TextArea history=new TextArea();
     private final Button save=new Button("Fix plan for this week");
+    private final Label reason=new Label();
     private boolean loading;
 
     /** Internal per-player controls keep UI drafts separate from official state. */
@@ -56,15 +57,26 @@ final class TrainingPane extends VBox {
                 host.controller().setTrainingOrder(new WeeklyTrainingOrder(s.controlledClub().orElseThrow(),s.absoluteWeek(),plan,chosen));reject.setText("");host.changed();
             } catch(RuntimeException failure) {reject.setText("Training rejected: "+failure.getMessage());throw failure;}
         }));
-        var targetScroll=new ScrollPane(targets);targetScroll.setFitToWidth(true);targetScroll.setPrefViewportHeight(205);
+        var targetScroll=new ScrollPane(targets);targetScroll.setFitToWidth(true);targetScroll.setPrefViewportHeight(260);targetScroll.setMinViewportHeight(260);
         var instructions=new Label("Five club-wide slots; one target per player in each booked category. Preference targets: -1 to +1. Freeze: first series of the week.");instructions.setWrapText(true);
         targetScroll.setPrefViewportHeight(260);note.setMinHeight(Region.USE_PREF_SIZE);history.setPrefRowCount(16);note.getStyleClass().add("muted");week.getStyleClass().add("strong");slots.getStyleClass().add("muted");reject.getStyleClass().add("tone-bad");instructions.getStyleClass().add("muted");
-        getChildren().addAll(Ui.title("Training"),Ui.card("Weekly plan",week,instructions,row,slots),Ui.card("Targets per player",targetScroll,Ui.row(save),reject),Ui.card("Plans and development history",history),note);
+        reason.setId("training-reason");reason.setWrapText(true);reason.setMinHeight(Region.USE_PREF_SIZE);
+        getChildren().addAll(Ui.title("Training"),Ui.card("Weekly plan",reason,week,instructions,row,slots),Ui.card("Targets per player",targetScroll,Ui.row(save),reject),Ui.card("Plans and development history",history),note);
         refresh();
     }
     /** Internal draft availability follows the controller freeze and booked categories. */
     private void updateAvailability() {
-        boolean editable=host.controller().trainingEditable();int total=spinners.values().stream().mapToInt(Spinner::getValue).sum();
+        boolean editable=host.controller().trainingEditable();
+        var st=host.controller().state();
+        if(editable) { reason.setText("You can plan this week's training now. It is fixed when your first series of the week begins.");reason.getStyleClass().removeAll("tone-warn","tone-bad");reason.getStyleClass().add("tone-good"); }
+        else {
+            reason.setText(st.controlledClub().isEmpty()?"No club is controlled."
+                :st.trainingFrozen()?"This week's training is fixed: the first series of the week has begun. You can plan again next week."
+                :st.isBreakWeek()?"Transfer break: there are no series this week, so nothing is trained and nothing can be planned. Training starts in the first week with series."
+                :st.phase()==io.github.unofficialret3.cssim.manager.season.SeasonPhase.TOURNAMENT_REPORT?"This week is over. Open the next week to plan its training."
+                :"Training can only be planned while a week's series are still pending.");
+            reason.getStyleClass().removeAll("tone-good","tone-bad");reason.getStyleClass().add("tone-warn");
+        }int total=spinners.values().stream().mapToInt(Spinner::getValue).sum();
         slots.setText("Booked: "+total+" / 5; recovery: "+spinners.get(TrainingAllocation.Category.RECOVERY).getValue()+"; unused: "+Math.max(0,5-total)+(total>5?" — reduce allocation before saving":""));
         for(var entry:spinners.entrySet())entry.getValue().setDisable(!editable||entry.getKey()==TrainingAllocation.Category.TACTICS);
         save.setDisable(!editable);

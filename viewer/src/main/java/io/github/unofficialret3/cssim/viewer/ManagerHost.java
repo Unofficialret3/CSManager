@@ -12,6 +12,10 @@ interface ManagerHost {
      * @param action action to run
      */
     void run(Action action);
+    /** Shows a confirmation or result message in the footer until the next action.
+     * @param text message
+     */
+    void notice(String text);
     /** Does what the Continue button does now: moves to the next visible decision point. */
     void advance();
     /** Starts the human club's next series in the given mode and opens the match window.

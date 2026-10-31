@@ -20,6 +20,8 @@ final class TransfersPage extends VBox implements Page {
     private final TableView<Offer> offers=Ui.table("No open offers");
     private final TableView<io.github.unofficialret3.cssim.manager.transfer.OfferOutcome> recent=Ui.table("Nothing decided yet");
     private final Button send=Ui.primary("Send offer"),buy=Ui.primary("Offer to buy"),withdraw=Ui.button("Withdraw"),sale=Ui.button("Accept sale"),terms=Ui.button("Player agrees"),complete=Ui.primary("Complete transfer");
+    private final Label feedback=Ui.para("","strong");
+    private final Map<String,String> described=new HashMap<>();
     private TransferView view;
     private boolean loading;
     private int attention;
@@ -50,16 +52,25 @@ final class TransfersPage extends VBox implements Page {
     TransfersPage(ManagerHost host) {
         super(14);this.host=host;getStyleClass().add("page");setPadding(new Insets(16));
         marketState.setId("transfer-status");
-        candidateColumns(free,true);candidateColumns(clubPlayers,false);free.setId("transfer-candidates");clubPlayers.setId("transfer-club-players");
+        candidateColumns(free,true);candidateColumns(clubPlayers,false);Ui.col(clubPlayers,"Will sell?",200,c->host.controller().sellerRefusal(c.club().orElseThrow(),c.estimate().id(),host.controller().askingFee(c.club().orElseThrow(),c.estimate().id())).map(r->"no — "+r.replace("he is in the lineup and the club has no spare player to replace him","no spare player")).orElse("yes, at the asking fee"));Ui.col(clubPlayers,"Club asks (fee)",130,c->ManagerHost.money(host.controller().askingFee(c.club().orElseThrow(),c.estimate().id())));free.setId("transfer-candidates");clubPlayers.setId("transfer-club-players");
         search.setPromptText("Search by name");search.setId("transfer-search");search.textProperty().addListener((o,a,b)->{if(!loading)refresh();});
         faWage.setId("transfer-wage");faWeeks.setId("transfer-weeks");buyFee.setId("transfer-fee");buyWage.setId("transfer-buy-wage");buyWeeks.setId("transfer-buy-weeks");faVerdict.setId("transfer-preview");buyVerdict.setId("transfer-buy-preview");
         faVerdict.setWrapText(true);buyVerdict.setWrapText(true);
         free.getSelectionModel().selectedItemProperty().addListener((o,a,c)->{if(!loading&&c!=null){faSelected.setText(c.estimate().name()+" · "+c.estimate().age()+" years · asks at least "+ManagerHost.money(c.asks())+" / week");faWage.setText(plain(c.asks()));verdict(c,Optional.empty(),0,faWage,faWeeks,faVerdict);}});
-        clubPlayers.getSelectionModel().selectedItemProperty().addListener((o,a,c)->{if(!loading&&c!=null){buySelected.setText(c.estimate().name()+" · "+c.estimate().age()+" years · asks at least "+ManagerHost.money(c.asks())+" / week");buyWage.setText(plain(c.asks()));verdict(c,c.club(),safeEuros(buyFee),buyWage,buyWeeks,buyVerdict);}});
+        clubPlayers.getSelectionModel().selectedItemProperty().addListener((o,a,c)->{if(!loading&&c!=null){buySelected.setText(c.estimate().name()+" · "+c.estimate().age()+" years · asks at least "+ManagerHost.money(c.asks())+" / week");buyWage.setText(plain(c.asks()));buyFee.setText(plain(host.controller().askingFee(c.club().orElseThrow(),c.estimate().id())));verdict(c,c.club(),safeEuros(buyFee),buyWage,buyWeeks,buyVerdict);}});
         for(var f:List.of(faWage,faWeeks))f.textProperty().addListener((o,a,b)->{if(!loading)verdict(free.getSelectionModel().getSelectedItem(),Optional.empty(),0,faWage,faWeeks,faVerdict);});
         for(var f:List.of(buyFee,buyWage,buyWeeks))f.textProperty().addListener((o,a,b)->{var c=clubPlayers.getSelectionModel().getSelectedItem();if(!loading&&c!=null)verdict(c,c.club(),safeEuros(buyFee),buyWage,buyWeeks,buyVerdict);});
-        send.setId("transfer-send");send.setOnAction(e->{var c=free.getSelectionModel().getSelectedItem();if(c!=null)host.run(()->{host.controller().offer(c.estimate().id(),Ui.euros(faWage.getText()),Integer.parseInt(faWeeks.getText().trim()));host.changed();});});
-        buy.setId("transfer-buy");buy.setOnAction(e->{var c=clubPlayers.getSelectionModel().getSelectedItem();if(c!=null)host.run(()->{host.controller().offerTransfer(c.estimate().id(),c.club().orElseThrow(),Ui.euros(buyFee.getText()),Ui.euros(buyWage.getText()),Integer.parseInt(buyWeeks.getText().trim()));host.changed();});});
+        feedback.setId("transfer-feedback");feedback.setVisible(false);feedback.setManaged(false);
+        send.setId("transfer-send");send.setOnAction(e->{var c=free.getSelectionModel().getSelectedItem();if(c!=null)host.run(()->guard(()->{
+            var offer=host.controller().offer(c.estimate().id(),Ui.euros(faWage.getText()),Integer.parseInt(faWeeks.getText().trim()));
+            described.put(offer.id(),c.estimate().name()+" (free agent)");
+            host.controller().resolveOffers();
+            report(offer.id(),c.estimate().name(),"The offer is decided at once for free agents.");host.changed();}));});
+        buy.setId("transfer-buy");buy.setOnAction(e->{var c=clubPlayers.getSelectionModel().getSelectedItem();if(c!=null)host.run(()->guard(()->{
+            var offer=host.controller().offerTransfer(c.estimate().id(),c.club().orElseThrow(),Ui.euros(buyFee.getText()),Ui.euros(buyWage.getText()),Integer.parseInt(buyWeeks.getText().trim()));
+            described.put(offer.id(),c.estimate().name()+" from "+host.controller().state().world().club(c.club().get()).name());
+            host.controller().askClubs();
+            report(offer.id(),c.estimate().name(),"Open the Offers tab to follow it.");host.changed();}));});
         clubBox.setId("transfer-seller");clubBox.valueProperty().addListener((o,a,b)->{if(!loading)showClub();});
         var resolve=Ui.button("Resolve free-agent offers now");resolve.setId("transfer-resolve");resolve.setOnAction(e->host.run(()->{host.controller().resolveOffers();host.changed();}));
         var faTab=new Tab("Free agents",new VBox(10,Ui.row(search,Ui.grow(),resolve),free,Ui.card("Make an offer",faSelected,Ui.row(Ui.label("Wage € / week","muted"),faWage,Ui.label("Weeks","muted"),faWeeks,send),faVerdict)));
@@ -72,10 +83,10 @@ final class TransfersPage extends VBox implements Page {
         withdraw.setId("transfer-withdraw");sale.setId("transfer-sale");terms.setId("transfer-terms");complete.setId("transfer-complete");
         withdraw.setOnAction(e->act(id->host.controller().withdrawOffer(id)));sale.setOnAction(e->act(id->host.controller().acceptSale(id)));terms.setOnAction(e->act(id->host.controller().acceptPlayerTerms(id)));complete.setOnAction(e->act(id->host.controller().completeTransfer(id)));
         var ask=Ui.button("Ask clubs for answers");ask.setId("transfer-ask");ask.setOnAction(e->host.run(()->{host.controller().askClubs();host.changed();}));
-        Ui.col(recent,"Week",60,o->Integer.toString(o.week()));Ui.col(recent,"Offer",200,io.github.unofficialret3.cssim.manager.transfer.OfferOutcome::offerId);Ui.col(recent,"Result",90,o->o.accepted()?"accepted":"rejected");Ui.col(recent,"Reason",400,o->o.accepted()?"":o.reason());recent.setId("transfer-outcomes");recent.setPrefHeight(180);
+        Ui.col(recent,"Week",60,o->Integer.toString(o.week()));Ui.col(recent,"Offer",260,o->described.getOrDefault(o.offerId(),o.offerId()));Ui.col(recent,"Result",90,o->o.accepted()?"accepted":"rejected");Ui.col(recent,"Reason",400,o->o.accepted()?"":o.reason());recent.setId("transfer-outcomes");recent.setPrefHeight(180);
         var offersTab=new Tab("Offers",new VBox(10,offers,Ui.row(withdraw,sale,terms,complete,Ui.grow(),ask),Ui.label("Free-agent offers are decided when you press “Resolve”. Club transfers need both the selling club and the player to agree, then you complete them.","muted"),Ui.label("RECENT DECISIONS","card-title"),recent));
         var tabs=new TabPane(faTab,clubsTab,offersTab);tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);tabs.setId("transfer-tabs");VBox.setVgrow(tabs,Priority.ALWAYS);
-        getChildren().addAll(Ui.title("Transfers"),marketState,tabs);
+        getChildren().addAll(Ui.title("Transfers"),marketState,feedback,tabs);
     }
     @Override public String key() { return "transfers"; }
     @Override public String title() { return "Transfers"; }
@@ -94,9 +105,27 @@ final class TransfersPage extends VBox implements Page {
             var ctl=host.controller();var club=ctl.state().controlledClub().orElseThrow();int now=ctl.state().absoluteWeek();
             var o=new ContractOffer("preview",club,c.estimate().id(),Ui.euros(wage.getText()),Integer.parseInt(weeks.getText().trim()),seller,fee,now,now+1,ctl.career().revision());
             var v=TransferView.preview(ctl.career(),o);
-            out.setText((v.accepted()?"✔ This offer would be accepted.":"✘ This offer would be rejected — "+v.reason())+"  Cash "+ManagerHost.money(ctl.office().cash())+", liquidity reserve "+ManagerHost.money(v.reserveCents())+", new wages in the horizon "+ManagerHost.money(v.commitmentCents())+".");
+            String clubHint=seller.isPresent()?ctl.sellerRefusal(seller.get(),c.estimate().id(),fee).map(r->" The club will not answer: "+r+".").orElse(" The club would agree to this fee."):"";
+            out.setText((v.accepted()?"✔ This offer would be accepted by the rules.":"✘ This offer would be rejected — "+v.reason())+clubHint+"  Cash "+ManagerHost.money(ctl.office().cash())+", liquidity reserve "+ManagerHost.money(v.reserveCents())+", new wages in the horizon "+ManagerHost.money(v.commitmentCents())+".");
             out.getStyleClass().removeAll("tone-good","tone-bad");out.getStyleClass().add(v.accepted()?"tone-good":"tone-bad");
         } catch(RuntimeException e) { out.setText("Enter the wage in euros (e.g. 6.500,00) and the weeks as numbers.");out.getStyleClass().removeAll("tone-good","tone-bad"); }
+    }
+    /** Runs an offer action; a rule that refuses it is shown here, next to the form, and then rethrown for the footer. */
+    private void guard(Runnable action) {
+        try { action.run(); }
+        catch(RuntimeException failure) { feedback.setText("✘ Not sent — "+failure.getMessage());feedback.getStyleClass().removeAll("tone-good","tone-bad","tone-warn");feedback.getStyleClass().add("tone-bad");feedback.setVisible(true);feedback.setManaged(true);throw failure; }
+    }
+    /** Tells the player what became of an offer just made: decided (with the reason) or still open (with who must still agree). */
+    private void report(String offerId,String player,String hint) {
+        var m=host.controller().market();var outcome=m.recent().stream().filter(o->o.offerId().equals(offerId)).findFirst();
+        String text;String tone;
+        if(outcome.isPresent()) { var o=outcome.get();text=o.accepted()?"✔ "+player+" accepted — the contract is signed.":"✘ "+player+" rejected the offer — "+o.reason();tone=o.accepted()?"tone-good":"tone-bad"; }
+        else { var open=m.mail().stream().filter(x->x.offer().id().equals(offerId)).findFirst();
+            text=open.map(x->"Offer for "+player+" sent. Club: "+(x.sellerAccepted()?"agreed":"no answer yet")+" · player: "+(x.playerAccepted()?"agreed":"no answer yet")+". "+hint).orElse("Offer for "+player+" sent. "+hint);tone="tone-warn";
+            if(open.isPresent()&&open.get().offer().seller().isPresent()&&!open.get().sellerAccepted()) {
+                var why=host.controller().sellerRefusal(open.get().offer().seller().get(),open.get().offer().player(),open.get().offer().feeCents());
+                text+=why.map(r->" The club will not answer because "+r+". Withdraw the offer in the Offers tab or try another player.").orElse(" The club answers shortly."); } }
+        feedback.setText(text);feedback.getStyleClass().removeAll("tone-good","tone-bad","tone-warn");feedback.getStyleClass().add(tone);feedback.setVisible(true);feedback.setManaged(true);host.notice(text);
     }
     private void act(java.util.function.Consumer<String> action) {
         var o=offers.getSelectionModel().getSelectedItem();if(o==null)return;host.run(()->{action.accept(o.mail().offer().id());host.changed();});

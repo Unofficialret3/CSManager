@@ -136,6 +136,24 @@ public final class AiRosterPlanner {
      * @throws NullPointerException if career is null
      */
     public static CareerState answerTransfers(CareerState career) {
+        return answerTransfersInternal(career);
+    }
+    /** Says why an AI club would not answer an offer for one of its players; mirrors the checks of {@link #answerTransfers}.
+     * @param career current career
+     * @param seller selling AI club
+     * @param player its registered player
+     * @param feeCents offered fee
+     * @return the reason, empty if the club would agree
+     */
+    public static Optional<String> refusalReason(CareerState career,ClubId seller,CareerPlayerId player,long feeCents) {
+        var season=career.season();var c=season.world().club(seller);final int entitled=entitledWeek(career);
+        if(season.contracts().active().stream().noneMatch(x->x.player().equals(player)&&x.club().equals(seller)))return Optional.of("he has no running contract with the club");
+        long ask=askingFee(career,seller,player);if(feeCents<ask)return Optional.of("the fee is below the club's asking fee");
+        if(c.activeRoster().contains(player)&&c.registeredRoster().stream().noneMatch(p->!c.activeRoster().contains(p)&&!p.equals(player)&&ContractService.eligible(season.contracts(),seller,p,entitled)))
+            return Optional.of("he is in the lineup and the club has no spare player to replace him");
+        return Optional.empty();
+    }
+    private static CareerState answerTransfersInternal(CareerState career) {
         var human=career.season().controlledClub();var state=career;
         for(var agreement:career.transfers().agreements()) {
             var offer=agreement.offer();var seller=offer.seller().orElseThrow();
@@ -180,7 +198,7 @@ public final class AiRosterPlanner {
      * @return fee in cents
      * @throws ArithmeticException if the amount overflows
      */
-    static long askingFee(CareerState career,ClubId seller,CareerPlayerId player) {
+    public static long askingFee(CareerState career,ClubId seller,CareerPlayerId player) {
         var season=career.season();
         long wage=season.contracts().active().stream().filter(x->x.player().equals(player)&&x.club().equals(seller)).mapToLong(PlayerContract::weeklyCents).max().orElse(0);
         if(season.rules().largeWorld())return PlayerValue.fee(season.world().player(player),wage,career.trophyPoints(player));

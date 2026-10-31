@@ -23,6 +23,7 @@ public final class ManagerApp extends Application implements ManagerHost {
     private InboxPage inbox;
     private HistoryPane history;
     private Shell shell;
+    private final Label notice=new Label();
     private DashboardPage dashboard;
     private SquadPage squad;
     private TransfersPage transfers;
@@ -114,7 +115,7 @@ public final class ManagerApp extends Application implements ManagerHost {
         clubName.getStyleClass().add("big");cashKpi=Ui.kpi("CASH");rankKpi=Ui.kpi("RANK");weekKpi=Ui.kpi("SEASON");
         var identity=new VBox(0,clubName,status);
         var top=new HBox(22,identity,rankKpi,cashKpi,weekKpi,Ui.grow(),progress,cancel,saveStatus,save,next);top.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        shell=new Shell(pages,top,error);
+        notice.setId("manager-notice");notice.getStyleClass().add("tone-good");shell=new Shell(pages,top,new HBox(16,error,notice));
         var scene=new Scene(shell,1280,820);scene.getStylesheets().add(Ui.css());
         stage.setScene(scene);stage.setOnCloseRequest(e->{if(matchPane!=null)matchPane.halt();});changed();stage.show();
     }
@@ -187,6 +188,7 @@ public final class ManagerApp extends Application implements ManagerHost {
      */
     @Override public void run(Action action) {
         if(working){error.setText("Please wait until the background simulation has finished.");return;}
+        notice.setText("");
         try { action.run();error.setText(""); } catch(Exception failure) { error.setText(String.valueOf(failure.getMessage())); }
         if(controller!=null)changed();
     }
@@ -216,6 +218,10 @@ public final class ManagerApp extends Application implements ManagerHost {
      * @param mode series mode
      */
     @Override public void playNext(MatchMode mode) { run(()->openMatch(controller.startFixture(controller.state().nextFixture().orElseThrow().id(),mode))); }
+    /** Shows a message in the footer.
+     * @param text message
+     */
+    @Override public void notice(String text) { notice.setText(text); }
     /** Switches page.
      * @param key page key
      */
@@ -234,12 +240,23 @@ public final class ManagerApp extends Application implements ManagerHost {
     /** Opens (or reopens) the match window for the live series; closing it keeps the series. */
     private void openMatch(ManagerController.ActiveSeries series) {
         if(matchPane!=null&&matchPane.busy())throw new IllegalStateException("The previous background run is still stopping");
-        var pane=new MatchPane(series.session(),series.mode(),finished->run(()->{controller.complete();error.setText("Series finished — official result recorded once.");}));
+        var windowRef=new Stage[1];
+        var pane=new MatchPane(series.session(),series.mode(),finished->run(()->{
+            controller.complete();notice(resultText());
+            if(series.mode()==MatchMode.INSTANT&&windowRef[0]!=null) { var w=windowRef[0];Platform.runLater(()-> { if(matchStage==w)matchStage=null;w.close(); });shell.select("dashboard"); }
+        }));
         var restart=new Button("Restart series (same seed and snapshot)");restart.setId("match-restart");
         restart.setOnAction(e->run(()->{if(pane.busy())throw new IllegalStateException("Wait for the background run to stop");var fresh=controller.restartActive();pane.replaceSession(fresh.session());}));
-        var window=new Stage();window.setTitle("Match");var layout=new BorderPane(pane);layout.setTop(new HBox(8,restart));var matchScene=new Scene(layout,1160,880);window.setScene(matchScene);
+        var window=new Stage();windowRef[0]=window;window.setTitle("Match");var layout=new BorderPane(pane);layout.setStyle("-fx-background-color: #141c26;");var bar=new HBox(8,restart);bar.setPadding(new javafx.geometry.Insets(8));layout.setTop(bar);var matchScene=new Scene(layout,1160,880);matchScene.getStylesheets().add(Ui.css());window.setScene(matchScene);
         window.setOnCloseRequest(e->pane.halt());if(matchStage!=null)matchStage.close();matchStage=window;matchPane=pane;window.show();
         if(series.mode()!=MatchMode.CONTROL)pane.autoStart();
+    }
+    /** Describes the human club's latest finished series for the footer. */
+    private String resultText() {
+        var s=controller.state();var club=s.controlledClub();if(club.isEmpty()||s.results().isEmpty())return "Series finished — official result recorded.";
+        var r=s.results().getLast();var p=s.preparedFor(r.fixtureId());if(p.isEmpty())return "Series finished — official result recorded.";
+        var m=p.get();boolean a=m.clubA().equals(club.get());var other=a?m.clubB():m.clubA();boolean won=r.winner().equals(club.get());
+        return "Series finished: "+(won?"you won ":"you lost ")+(a?r.scoreA():r.scoreB())+" : "+(a?r.scoreB():r.scoreA())+" against "+s.world().club(other).name()+".";
     }
     /** Read-only seams for the real desktop check, not player UI.
      * @return live match pane, if any

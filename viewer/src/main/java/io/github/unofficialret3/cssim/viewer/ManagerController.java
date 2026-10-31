@@ -147,6 +147,14 @@ public final class ManagerController {
      * @throws IllegalArgumentException if no such order runs
      */
     public void cancelScouting(CareerPlayerId player) { apply(r->new CareerCommand.CancelScouting(cid("scout-cancel"),r,player)); }
+    /** Pays for the next headquarters level.
+     * @throws IllegalArgumentException if headquarters are unavailable, at their highest level or unaffordable
+     */
+    public void upgradeHq() { apply(r->new CareerCommand.UpgradeHq(cid("hq-up"),r)); }
+    /** Projects the headquarters.
+     * @return headquarters view
+     */
+    public HqView hq() { return HqView.of(career); }
     /** Projects the scouting department.
      * @return scouting view
      */

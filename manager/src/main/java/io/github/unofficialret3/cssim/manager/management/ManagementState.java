@@ -6,8 +6,15 @@ import java.util.*;
  * @param level department level, 0 = none built yet (one slow order at a time)
  * @param orders running scouting orders, in the order they were given
  * @param reports what scouting has narrowed down, one entry per player, in the order they were first scouted
+ * @param hqLevel level of the headquarters training facility, 0 = none built
  */
-public record ManagementState(int level,List<Order> orders,List<Report> reports) {
+public record ManagementState(int level,List<Order> orders,List<Report> reports,int hqLevel) {
+    /** A state without headquarters.
+     * @param level department level
+     * @param orders running orders
+     * @param reports known reports
+     */
+    public ManagementState(int level,List<Order> orders,List<Report> reports) { this(level,orders,reports,0); }
     /** A scouting order in progress.
      * @param player scouted career
      * @param startWeek absolute week in which it was given
@@ -35,11 +42,11 @@ public record ManagementState(int level,List<Order> orders,List<Report> reports)
     }
     /** Copies the lists and validates uniqueness.
      * @throws NullPointerException if a list is null
-     * @throws IllegalArgumentException if the level is negative or a player appears twice among orders or among reports
+     * @throws IllegalArgumentException if a level is negative or a player appears twice among orders or among reports
      */
     public ManagementState {
         orders=List.copyOf(orders);reports=List.copyOf(reports);
-        if(level<0||orders.stream().map(Order::player).distinct().count()!=orders.size()||reports.stream().map(Report::player).distinct().count()!=reports.size())throw new IllegalArgumentException("Invalid management state");
+        if(level<0||hqLevel<0||orders.stream().map(Order::player).distinct().count()!=orders.size()||reports.stream().map(Report::player).distinct().count()!=reports.size())throw new IllegalArgumentException("Invalid management state");
     }
     /** The state of a club that has not scouted anything.
      * @return level 0, no orders, no reports
@@ -48,7 +55,7 @@ public record ManagementState(int level,List<Order> orders,List<Report> reports)
     /** Tells whether this is the untouched initial state, which is not written to savegames.
      * @return true for level 0 without orders or reports
      */
-    public boolean isInitial() { return level==0&&orders.isEmpty()&&reports.isEmpty(); }
+    public boolean isInitial() { return level==0&&orders.isEmpty()&&reports.isEmpty()&&hqLevel==0; }
     /** Looks up the margin the human club has for a player.
      * @param player career
      * @param startMargin margin of a player nobody scouted

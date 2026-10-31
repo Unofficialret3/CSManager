@@ -30,6 +30,7 @@ public final class ManagerApp extends Application implements ManagerHost {
     private ScoutingPane scouting;
     private InboxPane inbox;
     private ClubInfoPane clubInfo;
+    private HqPane hq;
     private HistoryPane history;
     private final Label status=new Label(),error=new Label();
     private final Button next=new Button("Continue");
@@ -103,8 +104,8 @@ public final class ManagerApp extends Application implements ManagerHost {
     /** Builds and shows the window for the current controller. */
     private void showWindow(Stage primaryStage,boolean dev) {
         stage.setTitle("CS Manager — "+(controller.state().rules().largeWorld()?"Career":"Season")+(dev?" [DEVELOPER MODE]":""));
-        office=new OfficePane(this);season=new SeasonPane(this);roster=new RosterPane(this);training=new TrainingPane(this);report=new TournamentReportPane(this);contractPane=new ContractPane(this);transferPane=new TransferPane(this);calendar=new CalendarPane(this);history=new HistoryPane(this);scouting=new ScoutingPane(this);inbox=new InboxPane(this);clubInfo=new ClubInfoPane(this);
-        var tabs=new TabPane(tab("Office",office),tab("Season",season),tab("Roster",roster),tab("Training",training),tab("Report",report),tab("Contracts",contractPane),tab("Transfers",transferPane),tab("Calendar",calendar),tab("History",history),tab("Scouting",scouting),tab("Inbox",inbox),tab("Opponent & Board",clubInfo));tabs.setId("manager-tabs");
+        office=new OfficePane(this);season=new SeasonPane(this);roster=new RosterPane(this);training=new TrainingPane(this);report=new TournamentReportPane(this);contractPane=new ContractPane(this);transferPane=new TransferPane(this);calendar=new CalendarPane(this);history=new HistoryPane(this);scouting=new ScoutingPane(this);inbox=new InboxPane(this);clubInfo=new ClubInfoPane(this);hq=new HqPane(this);
+        var tabs=new TabPane(tab("Office",office),tab("Season",season),tab("Roster",roster),tab("Training",training),tab("Report",report),tab("Contracts",contractPane),tab("Transfers",transferPane),tab("Calendar",calendar),tab("History",history),tab("Scouting",scouting),tab("Inbox",inbox),tab("Opponent & Board",clubInfo),tab("Headquarters",hq));tabs.setId("manager-tabs");
         status.setId("manager-status");error.setId("manager-error");error.setStyle("-fx-text-fill: #f3ae82;");next.setId("manager-next");next.setOnAction(e->run(this::advance));
         var save=new Button("Save now");save.setId("manager-save");save.setOnAction(e->run(()->{if(!controller.saveNow())throw new IllegalStateException(controller.saveError().orElse("Nothing to save right now (a series is running or no savegame is attached)"));}));
         saveStatus.setId("manager-save-status");
@@ -157,7 +158,7 @@ public final class ManagerApp extends Application implements ManagerHost {
     @Override public ManagerController controller() { return controller; }
     /** Re-renders all panes and the continue button. */
     @Override public void changed() {
-        office.refresh();season.refresh();roster.refresh();training.refresh();report.refresh();contractPane.refresh();transferPane.refresh();calendar.refresh();history.refresh();scouting.refresh();inbox.refresh();clubInfo.refresh();
+        office.refresh();season.refresh();roster.refresh();training.refresh();report.refresh();contractPane.refresh();transferPane.refresh();calendar.refresh();history.refresh();scouting.refresh();inbox.refresh();clubInfo.refresh();hq.refresh();
         saveStatus.setText(controller.saveError().map(e->"SAVE FAILED: "+e).orElse(controller.savegameAttached()?"Autosave on (revision "+controller.career().revision()+")":"No savegame"));
         var s=controller.state();status.setText("Season "+s.seasonIndex()+" · week "+s.week()+"/"+s.rules().weeks()+" — "+s.phase()+(controller.career().phase()==io.github.unofficialret3.cssim.manager.career.CareerPhase.ROSTER_DECISION?" — ROSTER DECISION: fix the lineup in Contracts/Roster":""));
         next.setText(switch(s.phase()) {

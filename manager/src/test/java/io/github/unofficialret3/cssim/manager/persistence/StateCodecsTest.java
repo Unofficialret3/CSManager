@@ -81,7 +81,7 @@ class StateCodecsTest {
             new io.github.unofficialret3.cssim.manager.career.CareerCommand.AcceptSale("f",6,"o"),new io.github.unofficialret3.cssim.manager.career.CareerCommand.AcceptPlayerTerms("g",7,"o"),
             new io.github.unofficialret3.cssim.manager.career.CareerCommand.CompleteTransfer("h",8,"o"),new io.github.unofficialret3.cssim.manager.career.CareerCommand.SignCoach("i",9,club,"coach-1",50_000,8),
             new io.github.unofficialret3.cssim.manager.career.CareerCommand.ReleaseCoach("j",10,club),new io.github.unofficialret3.cssim.manager.career.CareerCommand.ReleasePlayer("k",11,club,p),new io.github.unofficialret3.cssim.manager.career.CareerCommand.RebootClub("l",12,club),
-            new io.github.unofficialret3.cssim.manager.career.CareerCommand.UpgradeScouting("m",13),new io.github.unofficialret3.cssim.manager.career.CareerCommand.OrderScouting("n",14,p),new io.github.unofficialret3.cssim.manager.career.CareerCommand.CancelScouting("o",15,p));
+            new io.github.unofficialret3.cssim.manager.career.CareerCommand.UpgradeHq("p",16),new io.github.unofficialret3.cssim.manager.career.CareerCommand.UpgradeScouting("m",13),new io.github.unofficialret3.cssim.manager.career.CareerCommand.OrderScouting("n",14,p),new io.github.unofficialret3.cssim.manager.career.CareerCommand.CancelScouting("o",15,p));
         for(var c:all)assertEquals(c,CareerCommandCodec.decode(wire(CareerCommandCodec.encode(c))));
         assertEquals(all.size()+1,io.github.unofficialret3.cssim.manager.career.CareerCommand.class.getPermittedSubclasses().length,"ApplySeason is journaled by its season; every other kind needs a codec branch and a line here");
     }

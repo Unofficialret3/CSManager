@@ -30,6 +30,8 @@ public final class CareerCoordinator {
                     var id=finish.result().fixtureId();var was=base.season().tournamentOf(id);var now=season.tournamentOf(id);
                     if(was.isPresent()&&now.isPresent()&&!was.get().isFinished()&&now.get().isFinished()) { var all=new ArrayList<>(next.trophies());all.addAll(season.trophiesOf(now.get()));next=next.withTrophies(all); }
                 }
+                // The headquarters add their training bonus the moment the week's training is frozen.
+                if(!state.season().trainingFrozen()&&season.trainingFrozen())next=io.github.unofficialret3.cssim.manager.management.ManagementService.applyHqToFrozenTraining(next);
                 // Running scouting orders work for the week that has just opened.
                 if(apply.command() instanceof SeasonCommand.NextWeek&&season!=state.season())next=io.github.unofficialret3.cssim.manager.management.ManagementService.advance(next);
                 // Reaching the end of the season opens the window in the same revision.
@@ -90,6 +92,10 @@ public final class CareerCoordinator {
                 var world=RosterService.setActive(season.world(),set.club(),set.order(),set.igl());
                 var journal=new ArrayList<>(state.commands());journal.add(set);
                 yield new CareerState(season.withMarket(world,season.contracts(),season.finance()),state.archive(),journal,state.transfers(),state.trophies(),state.management());
+            }
+            case CareerCommand.UpgradeHq hq -> {
+                if(hq.revision()!=state.revision())throw new IllegalArgumentException("Stale career revision");
+                yield publishManagement(io.github.unofficialret3.cssim.manager.management.ManagementService.upgradeHq(state),hq,state);
             }
             case CareerCommand.UpgradeScouting up -> {
                 if(up.revision()!=state.revision())throw new IllegalArgumentException("Stale career revision");

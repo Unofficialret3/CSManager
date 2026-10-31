@@ -39,8 +39,28 @@ public final class ManagementService {
     public static CareerState upgrade(CareerState career) {
         var club=requireManager(career);var cost=nextLevelCost(career).orElseThrow(()->new IllegalArgumentException("The scouting department is at its highest level"));
         var paid=pay(career,club,"department-l"+(career.management().level()+1),cost,"Scouting department level "+(career.management().level()+1));
-        var m=paid.management();return paid.withManagement(new ManagementState(m.level()+1,m.orders(),m.reports()));
+        var m=paid.management();return paid.withManagement(new ManagementState(m.level()+1,m.orders(),m.reports(),m.hqLevel()));
     }
+    /** Price of the next headquarters level.
+     * @param career current career
+     * @return cents, empty at the highest level
+     */
+    public static Optional<Long> nextHqCost(CareerState career) { var r=rules();return career.management().hqLevel()>=r.hqMaxLevel()?Optional.empty():Optional.of(r.hqCostCents().get(career.management().hqLevel())); }
+    /** Builds the next level of the headquarters training facility.
+     * @param career current career
+     * @return career with the higher level and the payment booked
+     * @throws IllegalArgumentException if there is no managed club, the level is the highest, the phase forbids it or the payment would break the liquidity reserve
+     */
+    public static CareerState upgradeHq(CareerState career) {
+        var club=requireManager(career);var cost=nextHqCost(career).orElseThrow(()->new IllegalArgumentException("The headquarters is at its highest level"));
+        var paid=pay(career,club,"hq-l"+(career.management().hqLevel()+1),cost,"Headquarters training facility level "+(career.management().hqLevel()+1));
+        var m=paid.management();return paid.withManagement(new ManagementState(m.level(),m.orders(),m.reports(),m.hqLevel()+1));
+    }
+    /** Training quality points the headquarters adds to the human club's coaching.
+     * @param career current career
+     * @return points, 0 without headquarters
+     */
+    public static int hqQualityBonus(CareerState career) { return career.management().hqLevel()*rules().hqQualityPerLevel(); }
     /** Gives a scouting order for one player of another club or a free agent.
      * @param career current career
      * @param player the player to scout
@@ -58,7 +78,7 @@ public final class ManagementService {
         int n=(int)career.season().finance().ledger(club).entries().stream().filter(e->e.id().startsWith("scout-"+player.value()+"-")).count();
         var paid=pay(career,club,"scout-"+player.value()+"-n"+n,r.orderCostCents(),"Scouting "+player.value());
         var orders=new ArrayList<>(m.orders());orders.add(new ManagementState.Order(player,paid.season().absoluteWeek(),0));
-        return paid.withManagement(new ManagementState(m.level(),orders,m.reports()));
+        return paid.withManagement(new ManagementState(m.level(),orders,m.reports(),m.hqLevel()));
     }
     /** Stops a scouting order; the price is not refunded and what has been learned stays.
      * @param career current career
@@ -70,7 +90,7 @@ public final class ManagementService {
         requireManager(career);var m=career.management();
         if(m.orderFor(player).isEmpty())throw new IllegalArgumentException("No such scouting order");
         var orders=new ArrayList<>(m.orders());orders.removeIf(o->o.player().equals(player));
-        return career.withManagement(new ManagementState(m.level(),orders,m.reports()));
+        return career.withManagement(new ManagementState(m.level(),orders,m.reports(),m.hqLevel()));
     }
     /** Lets every running order work for one more week: the interval of its player narrows by the department's step down to its floor; a finished order is closed.
      * Called when a week has opened. Orders for players that left the game or joined the human club are dropped.
@@ -88,7 +108,7 @@ public final class ManagementService {
             reports.removeIf(x->x.player().equals(o.player()));reports.add(new ManagementState.Report(o.player(),after,week,after<=floor));
             if(after>floor)orders.add(new ManagementState.Order(o.player(),o.startWeek(),o.weeksDone()+1));
         }
-        return career.withManagement(new ManagementState(m.level(),orders,reports));
+        return career.withManagement(new ManagementState(m.level(),orders,reports,m.hqLevel()));
     }
     /** Checks that scouting applies and the phase allows spending, and returns the human club. */
     private static ClubId requireManager(CareerState career) {
@@ -129,5 +149,21 @@ public final class ManagementService {
                 finance=FinanceService.bookBoardBonus(finance,club,week,"board-s"+season.seasonIndex()+"-"+goal.key(),bonus.get(i),"Board bonus: "+goal.text());
         }
         return finance==season.finance()?career:career.withSeasonInPlace(season.withMarketInPlace(season.world(),season.contracts(),finance));
+    }
+    /** Adds the headquarters bonus to the human club's frozen coaching: its coach gets more quality (at most 100), a club without a coach receives a plain assignment.
+     * @param career career whose training week has just been frozen
+     * @return career with the adjusted assignments; the same instance without headquarters or managed club
+     */
+    public static CareerState applyHqToFrozenTraining(CareerState career) {
+        int bonus=hqQualityBonus(career);var season=career.season();
+        if(bonus==0||!available(career)||!season.trainingFrozen())return career;
+        var club=season.controlledClub().orElseThrow();var list=new ArrayList<io.github.unofficialret3.cssim.manager.development.DevelopmentService.CoachAssignment>();boolean found=false;
+        for(var c:season.trainingCoaches()) {
+            if(c.club().equals(club)) { found=true;list.add(new io.github.unofficialret3.cssim.manager.development.DevelopmentService.CoachAssignment(club,Math.min(100,c.quality()+bonus),c.specialty(),c.specialtyQuality())); }
+            else list.add(c);
+        }
+        if(!found)list.add(new io.github.unofficialret3.cssim.manager.development.DevelopmentService.CoachAssignment(club,Math.min(100,bonus),Optional.empty(),0));
+        list.sort(Comparator.comparing(c->c.club().value()));
+        return career.withSeasonInPlace(season.withTrainingCoachesInPlace(list));
     }
 }

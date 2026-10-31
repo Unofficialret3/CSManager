@@ -372,6 +372,16 @@ public record SeasonState(WorldState world,long seed,PrototypeRules rules,Option
     public SeasonState withMarketInPlace(WorldState newWorld,ContractState newContracts,FinanceState newFinance) {
         return new SeasonState(newWorld,seed,rules,controlledClub,week,phase,revision,tournaments,ranking,activeMatch,results,commands,newFinance,trainingPlans,development,developmentRules,mapIds,trainingOrders,trainingWorld,trainingCoaches,trainingFrozen,seasonIndex,newContracts,retirements,economy);
     }
+    /** Replaces the coach assignments frozen for the running training week without a new revision.
+     * Used by the career coordinator at the freeze to add the headquarters bonus of the human club.
+     * @param newCoaches assignments, one per club at most
+     * @return state with the same revision and the new frozen assignments
+     * @throws IllegalStateException if training is not frozen
+     */
+    public SeasonState withTrainingCoachesInPlace(List<DevelopmentService.CoachAssignment> newCoaches) {
+        if(!trainingFrozen)throw new IllegalStateException("Training is not frozen");
+        return new SeasonState(world,seed,rules,controlledClub,week,phase,revision,tournaments,ranking,activeMatch,results,commands,finance,trainingPlans,development,developmentRules,mapIds,trainingOrders,trainingWorld,newCoaches,trainingFrozen,seasonIndex,contracts,retirements,economy);
+    }
     /** Publishes the market-window changes of world, contracts, development and retirements without a new revision.
      * Used by the career coordinator inside the transition that finishes a season.
      * @param newWorld world with new prospects and unregistered retirees

@@ -13,7 +13,7 @@ class ManagementSaveTest {
         var me=new ClubId("club-25");
         var start=CareerState.initial(5,ScriptedMarket.fundedWorld(40),Optional.of(me),io.github.unofficialret3.cssim.manager.development.DevelopmentRulesJson.bundled(),maps);
         var target=start.season().world().players().stream().map(p->p.id()).filter(id->start.season().world().ownerOf(id).filter(o->!o.equals(me)).isPresent()).findFirst().orElseThrow();
-        var c=ManagementService.upgrade(start);c=ManagementService.order(c,target);c=ManagementService.advance(c);
+        var c=ManagementService.upgradeHq(ManagementService.upgrade(start));c=ManagementService.order(c,target);c=ManagementService.advance(c);
         assertFalse(c.management().isInitial());
         try(var db=Database.open(dir.resolve("m.db"))) {
             var store=new SqliteCareerStore(db);var id=store.create(5,ContentFingerprint.of(base));store.save(id,c);var loaded=store.load(id,base);

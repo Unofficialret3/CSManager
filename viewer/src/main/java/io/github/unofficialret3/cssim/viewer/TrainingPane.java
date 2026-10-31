@@ -41,7 +41,7 @@ final class TrainingPane extends VBox {
      * @param host window services
      */
     TrainingPane(ManagerHost host) {
-        super(10);this.host=host;setPadding(new Insets(12));note.setWrapText(true);note.setId("training-note");reject.setId("training-reject");reject.setWrapText(true);reject.setStyle("-fx-text-fill: #f3ae82;");
+        super(14);this.host=host;getStyleClass().add("page");setPadding(new Insets(16));note.setWrapText(true);note.setId("training-note");reject.setId("training-reject");reject.setWrapText(true);
         week.setId("training-week");slots.setId("training-slots");targets.setId("training-targets");targets.setHgap(8);targets.setVgap(6);history.setId("training-history");history.setEditable(false);history.setPrefRowCount(14);
         var row=new FlowPane(8,8);
         for(var c:TrainingAllocation.Category.values()) {var sp=new Spinner<Integer>(0,TrainingPlan.MAX_SLOTS,0);sp.setId("training-"+c.name());sp.setPrefWidth(70);spinners.put(c,sp);row.getChildren().addAll(new Label(c.name()),sp);sp.valueProperty().addListener((o,a,b)->{if(!loading)updateAvailability();});}
@@ -58,7 +58,8 @@ final class TrainingPane extends VBox {
         }));
         var targetScroll=new ScrollPane(targets);targetScroll.setFitToWidth(true);targetScroll.setPrefViewportHeight(205);
         var instructions=new Label("Five club-wide slots; one target per player in each booked category. Preference targets: -1 to +1. Freeze: first series of the week.");instructions.setWrapText(true);
-        getChildren().addAll(week,instructions,row,slots,targetScroll,save,reject,note,new Label("Plans and development history"),history);
+        targetScroll.setPrefViewportHeight(260);note.setMinHeight(Region.USE_PREF_SIZE);history.setPrefRowCount(16);note.getStyleClass().add("muted");week.getStyleClass().add("strong");slots.getStyleClass().add("muted");reject.getStyleClass().add("tone-bad");instructions.getStyleClass().add("muted");
+        getChildren().addAll(Ui.title("Training"),Ui.card("Weekly plan",week,instructions,row,slots),Ui.card("Targets per player",targetScroll,Ui.row(save),reject),Ui.card("Plans and development history",history),note);
         refresh();
     }
     /** Internal draft availability follows the controller freeze and booked categories. */

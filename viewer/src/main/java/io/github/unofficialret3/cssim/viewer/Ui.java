@@ -21,6 +21,12 @@ final class Ui {
      * @return label
      */
     static Label label(String text,String... styles) { var l=new Label(text);l.getStyleClass().addAll(styles);return l; }
+    /** A paragraph that wraps and never clips its last line.
+     * @param text content
+     * @param styles style classes
+     * @return wrapping label
+     */
+    static Label para(String text,String... styles) { var l=label(text,styles);l.setWrapText(true);l.setMinHeight(Region.USE_PREF_SIZE);return l; }
     /** A page title.
      * @param text title
      * @return label
@@ -98,7 +104,7 @@ final class Ui {
      * @param nodes children
      * @return row, children vertically centred
      */
-    static HBox row(Node... nodes) { var r=new HBox(10,nodes);r.setAlignment(Pos.CENTER_LEFT);return r; }
+    static HBox row(Node... nodes) { for(var n:nodes)if(n instanceof Label l&&!l.isWrapText())l.setMinWidth(Region.USE_PREF_SIZE);var r=new HBox(10,nodes);r.setAlignment(Pos.CENTER_LEFT);return r; }
     /** A page body with the standard padding.
      * @param nodes children
      * @return vertical box

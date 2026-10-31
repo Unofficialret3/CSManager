@@ -164,7 +164,8 @@ tasks.register<JavaExec>("uiShots") {
     mainClass.set("io.github.unofficialret3.cssim.viewer.UiShots")
     systemProperty("cssim.matchPool", "diagnostic")
     args(if (project.hasProperty("uiShotsDir")) project.property("uiShotsDir").toString() else layout.buildDirectory.dir("ui-shots").get().asFile.absolutePath,
-         if (project.hasProperty("uiShotsWeeks")) project.property("uiShotsWeeks").toString() else "3")
+         if (project.hasProperty("uiShotsWeeks")) project.property("uiShotsWeeks").toString() else "3",
+         if (project.hasProperty("uiShotsPlay")) project.property("uiShotsPlay").toString() else "0")
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     fixJavaFxModulePath()
 }

@@ -75,19 +75,26 @@ final class DashboardPage extends VBox implements Page {
                     var control=Ui.primary("Control");control.setId("dash-control");control.setOnAction(e->host.playNext(MatchMode.CONTROL));
                     var watch=Ui.button("Watch");watch.setId("dash-watch");watch.setOnAction(e->host.playNext(MatchMode.WATCH));
                     var instant=Ui.button("Instant");instant.setId("dash-instant");instant.setOnAction(e->host.playNext(MatchMode.INSTANT));
-                    kids.addAll(Ui.row(control,watch,instant),Ui.label("Control: you decide veto, side, buy and tactics · Watch: recommendations accepted, paced view · Instant: fast run in the background.","muted"));
+                    kids.addAll(Ui.row(control,watch,instant),Ui.para("Control: you decide veto, side, buy and tactics · Watch: recommendations accepted, paced view · Instant: fast run in the background.","muted"));
                     attention++;
                 } else {
                     int due=s.dueFixtures().size();
-                    kids.addAll(Ui.label(s.isBreakWeek()?"Transfer break":"Your club has no series now","big"),Ui.label(due>0?due+" other series are ready to be played.":"Nothing is due.","muted"),action(due>0?"Play other matches":"Continue",host::advance));
+                    var breakTitle=Ui.label(s.isBreakWeek()?"Transfer break":"Your club has no series now","big");breakTitle.setId("dashboard-next-title");
+                    kids.addAll(breakTitle,Ui.label(due>0?due+" other series are ready to be played.":"Nothing is due.","muted"),action(due>0?"Play other matches":"Continue",host::advance));
                 }
             }
             case MATCH_RUNNING -> kids.addAll(Ui.label("A series is in progress","big"),action("Resume match",host::advance));
             case TOURNAMENT_REPORT -> {
-                kids.addAll(Ui.label(s.isBreakWeek()?"Transfer break — week "+s.week():"Week "+s.week()+" is over","big"),Ui.label(s.isBreakWeek()?"No series this week. Use the market and your roster, then open the next week.":"Read the report, then open the next week.","muted"),Ui.row(action("Open report",host::advance),Ui.button("Skip to next week")));
+                var weekTitle=Ui.label(s.isBreakWeek()?"Transfer break — week "+s.week():"Week "+s.week()+" is over","big");weekTitle.setId("dashboard-next-title");
+                kids.addAll(weekTitle,Ui.label(s.isBreakWeek()?"No series this week. Use the market and your roster, then open the next week.":"Read the report, then open the next week.","muted"),Ui.row(action("Open report",host::advance),Ui.button("Skip to next week")));
                 ((Button)((HBox)kids.getLast()).getChildren().get(1)).setOnAction(e->host.run(c::nextWeek));
             }
-            case SEASON_FINISHED -> kids.addAll(Ui.label("Season "+s.seasonIndex()+" is finished","big"),Ui.label("Check the market window, then start the next season.","muted"),action("Start next season",host::advance));
+            case SEASON_FINISHED -> {
+                long bonus=s.finance().ledger(club).entries().stream().filter(e->e.kind()==io.github.unofficialret3.cssim.manager.finance.LedgerEntry.Kind.BOARD_BONUS&&e.id().startsWith("board-s"+s.seasonIndex()+"-")).mapToLong(e->e.amount()).sum();
+                kids.addAll(Ui.label("Season "+s.seasonIndex()+" is finished","big"),Ui.para(bonus>0?"The board paid "+ManagerHost.money(bonus)+" for the goals you met.":"The board paid no bonus this season.",bonus>0?"tone-good":"muted"),
+                    Ui.para("The transfer window is open: renew contracts, sign players and fix your roster. When you are ready, start the next season.","muted"),Ui.row(action("Start next season",host::advance),Ui.button("Open transfers")));
+                ((Button)((HBox)kids.getLast()).getChildren().get(1)).setOnAction(e->host.goTo("transfers"));
+            }
             case DEBT_DECISION -> { kids.addAll(Ui.label("Your club is in debt","big"),Ui.label("Accept a loan or decline it (which ends the career).","muted"),action("Open finances",()->host.goTo("finances")));attention++; }
             case GAME_OVER -> kids.addAll(Ui.label("Game over","big"),Ui.label(SeasonSummary.of(s).gameOver().orElse("The career has ended."),"muted"));
         }

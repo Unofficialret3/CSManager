@@ -19,16 +19,16 @@ import java.util.*;
 public final class ManagerApp extends Application implements ManagerHost {
     private Stage stage;
     private ManagerController controller;
-    private OfficePane office;
     private TrainingPane training;
-    private TournamentReportPane report;
-    private InboxPane inbox;
+    private InboxPage inbox;
     private HistoryPane history;
     private Shell shell;
     private DashboardPage dashboard;
     private SquadPage squad;
     private TransfersPage transfers;
     private ClubPage club;
+    private FinancesPage finances;
+    private ReportsPage reports;
     private CompetitionPage competition;
     private Ui.Kpi cashKpi,rankKpi,weekKpi;
     private final Label clubName=new Label();
@@ -54,17 +54,9 @@ public final class ManagerApp extends Application implements ManagerHost {
         var content=MatchInputs.load(System.getProperty("cssim.matchPool",""),rules.bestOf());
         openSavegame();
         if(savegameStore!=null&&continueSaved(primaryStage,content))return;
-        var seed=new TextField("42");seed.setId("new-seed");var clubs=new ComboBox<ClubId>();clubs.setId("new-club");var dev=new CheckBox("DEVELOPER MODE: allow marked cheat money");dev.setId("new-dev");
-        Runnable reload=()-> { try { var initial=SeasonState.initial(Long.parseLong(seed.getText().trim()),rules,Optional.empty());var world=initial.world();var order=initial.ranking().ordered().stream().map(e->e.club()).toList();
-            clubs.setConverter(new javafx.util.StringConverter<>() { @Override public String toString(ClubId c) { if(c==null)return "";int rank=order.indexOf(c)+1;
-                return rules.largeWorld()?"#"+rank+"  "+world.club(c).name()+"  —  "+io.github.unofficialret3.cssim.manager.calendar.Tiers.name((rank-1)/rules.world().orElseThrow().tierSize()):world.club(c).name(); } @Override public ClubId fromString(String s) { throw new UnsupportedOperationException(); } });
-            clubs.getItems().setAll(rules.largeWorld()?order:world.clubs().stream().map(Club::id).toList());clubs.setValue(clubs.getItems().get(0)); } catch(RuntimeException ignored) { clubs.getItems().clear(); } };
-        seed.setOnAction(e->reload.run());seed.focusedProperty().addListener((o,a,focused)->{if(!focused)reload.run();});reload.run();
-        var dialog=new Dialog<ButtonType>();dialog.setTitle("New season");dialog.getDialogPane().setId("new-season-dialog");
-        dialog.getDialogPane().setContent(new VBox(10,new Label("World seed and rules are fixed once the season begins."),new HBox(8,new Label("Seed"),seed),new HBox(8,new Label("Club"),clubs),dev));
-        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK,ButtonType.CANCEL);
-        var answer=dialog.showAndWait();if(answer.isEmpty()||answer.get()!=ButtonType.OK||clubs.getValue()==null){Platform.exit();return;}reload.run();
-        begin(primaryStage,rules,Long.parseLong(seed.getText().trim()),clubs.getValue(),dev.isSelected(),content);
+        var choice=NewCareerDialog.show(primaryStage,rules);
+        if(choice.isEmpty()) { Platform.exit();return; }
+        begin(primaryStage,rules,choice.get().seed(),choice.get().club(),choice.get().dev(),content);
     }
     /** Opens the manager window on a fresh season; package-local so the desktop check can skip the dialog.
      * @param primaryStage window
@@ -104,17 +96,17 @@ public final class ManagerApp extends Application implements ManagerHost {
     /** Builds and shows the window for the current controller. */
     private void showWindow(Stage primaryStage,boolean dev) {
         stage.setTitle("CS Manager — "+(controller.state().rules().largeWorld()?"Career":"Season")+(dev?" [DEVELOPER MODE]":""));
-        office=new OfficePane(this);training=new TrainingPane(this);report=new TournamentReportPane(this);history=new HistoryPane(this);inbox=new InboxPane(this);
+        training=new TrainingPane(this);history=new HistoryPane(this);
         var pages=new ArrayList<Page>();
         dashboard=new DashboardPage(this);pages.add(dashboard);
         squad=new SquadPage(this);pages.add(squad);
         pages.add(Page.of("training","Training",training,training::refresh));
         transfers=new TransfersPage(this);pages.add(transfers);
         club=new ClubPage(this);pages.add(club);
-        pages.add(Page.of("finances","Finances",office,office::refresh));
+        finances=new FinancesPage(this);pages.add(finances);
         competition=new CompetitionPage(this);pages.add(competition);
-        pages.add(Page.of("inbox","Inbox",inbox,inbox::refresh));
-        pages.add(Page.of("reports","Reports",group(tab("Tournament report",report),tab("History",history)),()->{report.refresh();history.refresh();}));
+        inbox=new InboxPage(this);pages.add(inbox);
+        reports=new ReportsPage(this,history);pages.add(reports);
         status.setId("manager-status");error.setId("manager-error");error.getStyleClass().add("error-line");next.setId("manager-next");next.getStyleClass().addAll("primary","big-button");next.setOnAction(e->run(this::advance));
         var save=Ui.button("Save now");save.setId("manager-save");save.setOnAction(e->run(()->{if(!controller.saveNow())throw new IllegalStateException(controller.saveError().orElse("Nothing to save right now (a series is running or no savegame is attached)"));}));
         saveStatus.setId("manager-save-status");saveStatus.getStyleClass().add("muted");status.getStyleClass().add("muted");
@@ -126,10 +118,6 @@ public final class ManagerApp extends Application implements ManagerHost {
         var scene=new Scene(shell,1280,820);scene.getStylesheets().add(Ui.css());
         stage.setScene(scene);stage.setOnCloseRequest(e->{if(matchPane!=null)matchPane.halt();});changed();stage.show();
     }
-    /** Groups several panes of one page into inner tabs. */
-    private static TabPane group(Tab... tabs) { var t=new TabPane(tabs);t.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);return t; }
-    /** Wraps a pane in a non-closable tab. */
-    private static Tab tab(String title,javafx.scene.Node content) { var t=new Tab(title,content);t.setClosable(false);return t; }
     /** Stops any live playback when the application exits. */
     @Override public void stop() { cancelRequested.set(true);if(matchPane!=null)matchPane.halt();if(controller!=null)controller.close();if(savegameDb!=null)savegameDb.close(); }
     /** Opens the savegame file, creating its folder; a failure disables saving and is shown once. */
@@ -149,7 +137,7 @@ public final class ManagerApp extends Application implements ManagerHost {
             var saved=savegameStore.list();if(saved.isEmpty())return false;
             var choices=new ComboBox<SqliteCareerStore.CareerSummary>();choices.setId("saved-careers");choices.getItems().setAll(saved);choices.setValue(saved.getLast());
             choices.setConverter(new javafx.util.StringConverter<>() { @Override public String toString(SqliteCareerStore.CareerSummary c) { return c==null?"":"Seed "+c.seed()+" · revision "+c.revision()+" · created "+c.createdUtc(); } @Override public SqliteCareerStore.CareerSummary fromString(String x) { throw new UnsupportedOperationException(); } });
-            var dialog=new Dialog<ButtonType>();dialog.setTitle("Saved careers");dialog.getDialogPane().setId("saved-dialog");
+            var dialog=new Dialog<ButtonType>();dialog.setTitle("Saved careers");dialog.getDialogPane().setId("saved-dialog");dialog.getDialogPane().getStylesheets().add(Ui.css());
             var open=new ButtonType("Continue",ButtonBar.ButtonData.OK_DONE);var fresh=new ButtonType("New career",ButtonBar.ButtonData.OTHER);var delete=new ButtonType("Delete selected",ButtonBar.ButtonData.LEFT);
             dialog.getDialogPane().getButtonTypes().addAll(open,fresh,delete);
             dialog.getDialogPane().setContent(new VBox(10,new Label("Continue a saved career or start a new one."),choices));
@@ -234,7 +222,7 @@ public final class ManagerApp extends Application implements ManagerHost {
     @Override public void goTo(String key) { shell.select(key); }
     /** Lets the player pick how the next series of their club is consumed. */
     private void chooseMode() {
-        var dialog=new Dialog<MatchMode>();dialog.setTitle("Next match");dialog.initOwner(stage);dialog.getDialogPane().setId("mode-dialog");
+        var dialog=new Dialog<MatchMode>();dialog.setTitle("Next match");dialog.initOwner(stage);dialog.getDialogPane().setId("mode-dialog");dialog.getDialogPane().getStylesheets().add(Ui.css());
         dialog.getDialogPane().setContent(new Label("Control: you decide veto, side, buy and tactics.\nWatch: recommendations are accepted, paced view.\nInstant: recommendations are accepted, fast background run."));
         var types=new LinkedHashMap<ButtonType,MatchMode>();
         for(var m:MatchMode.values()) { var t=new ButtonType(m.name().charAt(0)+m.name().substring(1).toLowerCase(Locale.ROOT),ButtonBar.ButtonData.OK_DONE);types.put(t,m);dialog.getDialogPane().getButtonTypes().add(t); }
@@ -249,7 +237,7 @@ public final class ManagerApp extends Application implements ManagerHost {
         var pane=new MatchPane(series.session(),series.mode(),finished->run(()->{controller.complete();error.setText("Series finished — official result recorded once.");}));
         var restart=new Button("Restart series (same seed and snapshot)");restart.setId("match-restart");
         restart.setOnAction(e->run(()->{if(pane.busy())throw new IllegalStateException("Wait for the background run to stop");var fresh=controller.restartActive();pane.replaceSession(fresh.session());}));
-        var window=new Stage();window.setTitle("Match");var layout=new BorderPane(pane);layout.setTop(new HBox(8,restart));window.setScene(new Scene(layout,1160,880));
+        var window=new Stage();window.setTitle("Match");var layout=new BorderPane(pane);layout.setTop(new HBox(8,restart));var matchScene=new Scene(layout,1160,880);window.setScene(matchScene);
         window.setOnCloseRequest(e->pane.halt());if(matchStage!=null)matchStage.close();matchStage=window;matchPane=pane;window.show();
         if(series.mode()!=MatchMode.CONTROL)pane.autoStart();
     }

@@ -34,7 +34,10 @@ public record BoardGoalsView(ClubId club,int seasonIndex,boolean finished,List<G
     public static BoardGoalsView of(CareerState career,ClubId club) {
         var s=career.season();s.world().club(club);var bonus=io.github.unofficialret3.cssim.manager.management.ManagementService.rules().boardBonusCents();boolean done=s.phase()==SeasonPhase.SEASON_FINISHED;var goals=new ArrayList<Goal>();
         int previous;
-        if(career.archive().isEmpty()) { previous=0;var start=s.ranking().start();for(int i=0;i<start.size();i++)if(start.get(i).club().equals(club))previous=i; }
+        if(career.archive().isEmpty()) {
+            var start=s.ranking().start();int mine=start.stream().filter(e->e.club().equals(club)).findFirst().orElseThrow().rating();previous=0;boolean seen=false;
+            for(var e:start) { if(e.club().equals(club)) { seen=true;continue; } if(e.rating()>mine||e.rating()==mine&&!seen)previous++; }
+        }
         else previous=career.archive().getLast().state().ranking().position(club);
         int target=previous==0?0:previous-1;
         int now=s.ranking().position(club);

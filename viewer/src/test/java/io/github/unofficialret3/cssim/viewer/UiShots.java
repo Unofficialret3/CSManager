@@ -20,9 +20,9 @@ public final class UiShots {
     public static void main(String[] args) throws Exception {
         Thread.setDefaultUncaughtExceptionHandler((t,e)->{e.printStackTrace();System.exit(1);});
         CompletableFuture.delayedExecutor(600,TimeUnit.SECONDS).execute(()->{System.err.println("UiShots timed out");System.exit(1);});
-        var dir=Path.of(args.length>0?args[0]:"build/ui-shots");Files.createDirectories(dir);int weeks=args.length>1?Integer.parseInt(args[1]):3;
+        var dir=Path.of(args.length>0?args[0]:"build/ui-shots");Files.createDirectories(dir);int weeks=args.length>1?Integer.parseInt(args[1]):3;int play=args.length>2?Integer.parseInt(args[2]):0;
         var started=new CountDownLatch(1);Platform.startup(started::countDown);started.await();Platform.setImplicitExit(false);
-        new Thread(()-> { try { run(dir,weeks);System.out.println("UiShots written to "+dir.toAbsolutePath());System.exit(0); } catch(Throwable t) { t.printStackTrace();System.exit(1); } },"ui-shots").start();
+        new Thread(()-> { try { run(dir,weeks,play);System.out.println("UiShots written to "+dir.toAbsolutePath());System.exit(0); } catch(Throwable t) { t.printStackTrace();System.exit(1); } },"ui-shots").start();
     }
     private static <T> T fx(Callable<T> call) throws Exception { var f=new FutureTask<>(call);Platform.runLater(f);return f.get(120,TimeUnit.SECONDS); }
     private static void fx(Runnable action) throws Exception { fx(()->{action.run();return null;}); }
@@ -31,7 +31,7 @@ public final class UiShots {
         var reader=image.getPixelReader();for(int y=0;y<h;y++)for(int x=0;x<w;x++)out.setRGB(x,y,reader.getArgb(x,y));
         javax.imageio.ImageIO.write(out,"png",file.toFile());
     }
-    private static void run(Path dir,int weeks) throws Exception {
+    private static void run(Path dir,int weeks,int play) throws Exception {
         var holder=new ManagerApp[1];var stageRef=new Stage[1];
         fx(()-> { try {
             var rules=PrototypeRulesJson.bundledWorld();var stage=new Stage();var app=new ManagerApp();
@@ -47,6 +47,29 @@ public final class UiShots {
             var inner=fx(()->stage.getScene().getRoot().lookupAll(".tab-pane").stream().map(n->(TabPane)n).findFirst().orElse(null));
             if(inner!=null) { int count=fx(()->inner.getTabs().size());for(int t=1;t<count;t++) { final int index=t;fx(()->inner.getSelectionModel().select(index));Thread.sleep(250);save(stage,dir.resolve(String.format("%02d-%s-%s.png",i++,key,fx(()->inner.getTabs().get(index).getText()).replaceAll("[^A-Za-z0-9]+","-")))); } }
         }
+        if(play>0)playthrough(app,stage,dir,play);
         fx(()-> { for(var w:java.util.List.copyOf(javafx.stage.Window.getWindows()))w.hide(); });
+    }
+    private static void shot(Stage stage,Path dir,String name,String page) throws Exception {
+        fx(()->((ToggleButton)stage.getScene().lookup("#nav-"+page)).fire());Thread.sleep(300);save(stage,dir.resolve(name+".png"));
+    }
+    /** Plays real series (instant mode) and weeks, with a screenshot of the dashboard and reports after every step. */
+    private static void playthrough(ManagerApp app,Stage stage,Path dir,int steps) throws Exception {
+        for(int i=0;i<steps;i++) {
+            var s=fx(()->app.controller().state());var phase=s.phase();String tag=String.format("play-%02d-",i);
+            System.out.println("step "+i+": week "+s.week()+" "+phase+" humanNext="+fx(()->app.controller().humanPlaysNext()));
+            if(phase==io.github.unofficialret3.cssim.manager.season.SeasonPhase.MATCH_PENDING) {
+                shot(stage,dir,tag+"dashboard","dashboard");
+                if(fx(()->app.controller().humanPlaysNext())) { fx(()->app.playNext(MatchMode.INSTANT));waitFor(app,()->app.controller().state().phase()!=io.github.unofficialret3.cssim.manager.season.SeasonPhase.MATCH_RUNNING); }
+                else { fx(()->app.advance());waitFor(app,()->app.controller().state().dueFixtures().isEmpty()||app.controller().humanPlaysNext()); }
+                fx(()->app.changed());shot(stage,dir,tag+"after","dashboard");
+            } else if(phase==io.github.unofficialret3.cssim.manager.season.SeasonPhase.TOURNAMENT_REPORT) {
+                shot(stage,dir,tag+"reports","reports");fx(()->app.run(()->app.controller().nextWeek()));
+            } else break;
+            var err=fx(()->((Label)stage.getScene().lookup("#manager-error")).getText());if(!err.isBlank())System.out.println("  error line: "+err);
+        }
+    }
+    private static void waitFor(ManagerApp app,Callable<Boolean> done) throws Exception {
+        long end=System.nanoTime()+500_000_000_000L;while(!fx(done)){ if(System.nanoTime()>end)throw new AssertionError("timeout");Thread.sleep(200); }
     }
 }

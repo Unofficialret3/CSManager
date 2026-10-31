@@ -44,7 +44,7 @@ public record InboxView(ClubId club,int week,List<Item> items) {
             if(!p.clubA().equals(club)&&!p.clubB().equals(club))continue;
             var t=s.tournamentOf(r.fixtureId());if(t.isEmpty()||t.get().weekOf(t.get().fixture(r.fixtureId()))<s.week()-1)continue;
             boolean isA=p.clubA().equals(club);var other=isA?p.clubB():p.clubA();boolean won=r.winner().equals(club);
-            out.add(new Item("RESULT",(won?"Won":"Lost")+" against "+s.world().club(other).name()+" "+(isA?r.scoreA():r.scoreB())+":"+(isA?r.scoreB():r.scoreA())+" ("+r.fixtureId().value()+")."));
+            out.add(new Item("RESULT",(won?"Won":"Lost")+" against "+s.world().club(other).name()+" "+(isA?r.scoreA():r.scoreB())+":"+(isA?r.scoreB():r.scoreA())+"."));
         }
         OpponentReportView.next(career).ifPresent(o->{var r=OpponentReportView.of(career,club,o);out.add(new Item("OPPONENT","Next opponent: "+r.name()+" (rank "+r.rank()+", "+r.points()+" points); head-to-head "+r.wins()+":"+r.losses()+"."));});
         for(var g:BoardGoalsView.of(career,club).goals())if(g.status()==BoardGoalsView.Status.AT_RISK||g.status()==BoardGoalsView.Status.FAILED)out.add(new Item("BOARD","Board goal "+g.status().name().toLowerCase().replace('_',' ')+": "+g.text()+" — now "+g.current()+"."));

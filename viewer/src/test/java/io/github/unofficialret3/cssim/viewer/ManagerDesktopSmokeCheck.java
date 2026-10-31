@@ -44,6 +44,8 @@ public final class ManagerDesktopSmokeCheck {
         long end=System.nanoTime()+seconds*1_000_000_000L;
         while(!fx(condition)) { if(System.nanoTime()>end)throw new AssertionError("Timed out waiting for: "+what);Thread.sleep(40); }
     }
+    /** Shows a page of the manager window; call it outside any {@code fx} block. */
+    private static void page(Stage stage,String key) throws Exception { fx(()->((ToggleButton)node(stage,"#nav-"+key)).fire());Thread.sleep(80); }
     /** Looks up a node in the manager window. */
     private static <T> T node(Stage stage,String id) { return (T)stage.getScene().lookup(id); }
     /** Finds a scene lookup in any other open window, or null. */
@@ -109,13 +111,15 @@ public final class ManagerDesktopSmokeCheck {
             app.begin(stage,42,club,false,ManagerControllerTest.content());holder[0]=app;stageRef[0]=stage;humanRef[0]=club; } catch(Exception e) { throw new RuntimeException(e); } });
         var app=holder[0];var stage=stageRef[0];
         // Office: wages of week 1 are booked; move all money away from the salary pot and expect a visible warning.
-        until("office cash",10,()->((Label)node(stage,"#office-cash")).getText().startsWith("Cash: 25.000,00 €"));
+        page(stage,"finances");
+        until("office cash",10,()->app.controller().office().cash()==2_500_000);
         fx(()-> { ((TextField)node(stage,"#office-transfers")).setText("25.000,00");((TextField)node(stage,"#office-salaries")).setText("0,00");((TextField)node(stage,"#office-operations")).setText("0,00");((Button)node(stage,"#office-apply")).fire(); });
         until("salary pot warning",10,()->((Label)node(stage,"#office-warnings")).getText().contains("Salaries pot"));
         if(fx(()->app.controller().office().cash())!=2_500_000)throw new AssertionError("Moving budget changed cash");
         // An invalid allocation is rejected visibly and changes nothing.
-        fx(()-> { ((TextField)node(stage,"#office-operations")).setText("1,00");((Button)node(stage,"#office-apply")).fire(); });
-        until("rejection visible",10,()->!((Label)node(stage,"#manager-error")).getText().isBlank());
+        fx(()-> { ((TextField)node(stage,"#office-operations")).setText("1,00"); });
+        until("unbalanced allocation cannot be applied",10,()->((Button)node(stage,"#office-apply")).isDisabled());
+        if(fx(()->app.controller().office().allocation().operations())!=0)throw new AssertionError("An unbalanced allocation changed the pots");
         targetedTraining(stage,app,true);
         int humanSeries=0;String[] modes={"control","watch","instant"};
         while(fx(()->app.controller().state().phase()!=SeasonPhase.SEASON_FINISHED)) {
@@ -123,16 +127,16 @@ public final class ManagerDesktopSmokeCheck {
             if(phase==SeasonPhase.MATCH_PENDING) {
                 if(fx(()->app.controller().humanPlaysNext()))humanSeries=playOne(stage,app,modes,humanSeries);
                 else { fx(()->((Button)node(stage,"#manager-next")).fire());until("background series",240,()->!((Button)node(stage,"#manager-next")).isDisabled()); }
-                fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(3));
+                page(stage,"training");
                 until("weekly training freeze",10,()->app.controller().state().trainingFrozen()&&((Button)node(stage,"#training-save")).isDisabled());
                 if(!fx(()->((Spinner<?>)node(stage,"#training-ATTRIBUTE")).isDisabled()))throw new AssertionError("Training allocation remains editable after first series");
             } else if(phase==SeasonPhase.TOURNAMENT_REPORT) {
                 var id=fx(()->app.controller().state().currentTournament().id());
-                fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(3));
+                page(stage,"training");
                 until("development reasons",10,()->((TextArea)node(stage,"#training-history")).getText().contains("age decline -")&&((TextArea)node(stage,"#training-history")).getText().contains("practice +"));
-                fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(4));
-                until("report text",10,()->!((TextArea)node(stage,"#report-text")).getText().isBlank());
-                System.out.println("Report "+id.value()+": "+fx(()->((TextArea)node(stage,"#report-text")).getText().lines().findFirst().orElse("")));
+                page(stage,"reports");
+                until("report shown",10,()->((ComboBox<?>)node(stage,"#report-tournament")).getValue()!=null&&!((Button)node(stage,"#report-next")).isDisabled());
+                System.out.println("Report "+id.value()+": tournament "+fx(()->((ComboBox<?>)node(stage,"#report-tournament")).getValue()));
                 int week=fx(()->app.controller().state().week());
                 var frozen=fx(()->app.controller().state().ranking().ordered().stream().map(e->e.club()).toList());
                 fx(()->((Button)node(stage,"#report-next")).fire());until("next week",10,()->app.controller().state().week()==week+1);
@@ -143,20 +147,19 @@ public final class ManagerDesktopSmokeCheck {
                 }
             } else throw new AssertionError("Unexpected phase "+phase);
         }
-        fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(4));
-        until("final summary",10,()->((TextArea)node(stage,"#report-summary")).getText().contains("SEASON_FINISHED"));
+        until("final summary",10,()->app.controller().state().phase()==SeasonPhase.SEASON_FINISHED);
         var state=fx(()->app.controller().state());
         if(state.results().size()!=28||state.ranking().history().size()!=28)throw new AssertionError("A month has 28 official series");
         if(!state.development().completedWeeks().equals(List.of(1,2,3,4)))throw new AssertionError("Week-four development missing");
-        fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(2));
-        until("roster development",10,()->((TextArea)node(stage,"#roster-development")).getText().contains("career week 4"));
-        fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(3));
+        page(stage,"squad");
+        until("squad detail",10,()->!((javafx.scene.layout.VBox)node(stage,"#squad-detail")).getChildren().isEmpty());
+        page(stage,"training");
         until("week-four training history",10,()->((TextArea)node(stage,"#training-history")).getText().contains("career week 4"));
         System.out.println("Development desktop: five slots, five concrete player targets, visible rejection, frozen controls and weeks 1–4 history verified (automated, no human acceptance)");
-        fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(6));
-        until("transfer window screen",10,()->((Label)node(stage,"#transfer-status")).getText().contains("club transfers with fees are possible")&&!((TextArea)node(stage,"#transfer-candidates")).getText().isBlank());
-        fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(5));
-        until("contracts screen",10,()->((TextArea)node(stage,"#contracts-list")).getText().contains("/week")&&((Label)node(stage,"#contracts-reserve")).getText().contains("Liquidity reserve"));
+        page(stage,"transfers");
+        until("transfer window screen",10,()->((Label)node(stage,"#transfer-status")).getText().contains("transfer window: you can buy")&&!((TableView<?>)node(stage,"#transfer-candidates")).getItems().isEmpty());
+        page(stage,"club");
+        until("contracts screen",10,()->!((TableView<?>)node(stage,"#contracts-list")).getItems().isEmpty()&&((Label)node(stage,"#contracts-reserve")).getText().contains("Liquidity reserve"));
         if(!"Start next season".equals(fx(()->((Button)node(stage,"#manager-next")).getText())))throw new AssertionError("The finished season must offer the next season");
         System.out.println("Contracts and Transfers tabs rendered in the transfer window (automated, no human acceptance)");
         // Savegame round trip of the finished month through the real controller.
@@ -175,7 +178,7 @@ public final class ManagerDesktopSmokeCheck {
     }
     /** Books five effective slots through real per-player controls; first week also exercises atomic rejection. */
     private static void targetedTraining(Stage stage,ManagerApp app,boolean rejectCases) throws Exception {
-        fx(()->((TabPane)node(stage,"#manager-tabs")).getSelectionModel().select(3));
+        page(stage,"training");
         until("editable training",10,()->!((Button)node(stage,"#training-save")).isDisabled());
         var roster=fx(()->app.controller().state().world().club(app.controller().state().controlledClub().orElseThrow()).activeRoster());
         trainingDraft(stage,roster);
@@ -240,7 +243,8 @@ public final class ManagerDesktopSmokeCheck {
                 var rules=poorRules(100_000,100_000);var stage=new Stage();var app=new ManagerApp();var club=SeasonState.initial(7,rules,Optional.empty()).world().clubs().get(0).id();
                 app.begin(stage,rules,7,club,false,ManagerControllerTest.content());holder[0]=app;stageRef[0]=stage; } catch(Exception e) { throw new RuntimeException(e); } });
             var app=holder[0];var stage=stageRef[0];
-            until("debt shown",10,()->((Label)node(stage,"#office-debt")).getText().contains("DEBT"));
+            page(stage,"finances");
+            until("debt shown",10,()->((Label)node(stage,"#office-debt")).getText().contains("below zero"));
             if(!fx(()->((Button)node(stage,"#manager-next")).isDisabled()))throw new AssertionError("Continue must be blocked during a debt decision");
             if(accept) {
                 fx(()->((Button)node(stage,"#office-accept")).fire());

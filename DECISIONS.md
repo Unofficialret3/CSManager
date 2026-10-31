@@ -5312,3 +5312,9 @@ neutral export and AI use retain their separate §13.5 gates.
 **Decision (project owner asked for a complete, playable manager UI):** The prototype tab dump is replaced by a shell with left navigation (Dashboard, Squad, Training, Transfers, Club, Finances, Competition, Inbox, Reports), a top bar with one Continue button, tables instead of text areas and a dark theme. The three match modes sit on the dashboard. View layer only: no rule, state, engine, save or journal changed.
 
 **Why:** the owner wants to play and test. A real-window screenshot tool (`:viewer:uiShots`) makes layout reviewable without a person at the screen. Evidence: [UI-OVERHAUL](docs/manager/UI-OVERHAUL.md).
+
+## 2026-10-31 — Review follow-up: scouting noise, frozen management card, severance, AI sale repair
+
+**Decisions (project owner):** (1) Scouting intervals shown to the human club are off-centre by a seeded shift (≤ 60 % of the margin; true value inside; zero when fully scouted). (2) The AI "sell instead of release" remedy uses the club-aware minimum wage; the real cause of remedy-sale chains and reboots after a sale was the repair counter judging contracts for the wrong week, now fixed; calibration re-run 16 × 6 seasons without any AI reboot. (3) The management rule card is frozen into the career at its first decision. (4) AI clubs consent to a sale only on their own terms (large world). (5) Club-rank wage factor stays exact and only the final wage is rounded. (6) The human club pays up to four weeks of wage as severance when releasing a player; AI releases stay free.
+
+**Why:** see [CODE-REVIEW-2026-10-31](docs/manager/CODE-REVIEW-2026-10-31.md).

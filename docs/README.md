@@ -22,6 +22,7 @@ Active phase: **Roadmap 2 — Manager / K+**, since 2026-10-10.
 - [Manager Step 7/8 evidence](manager/STEP-7-8-ACCEPTANCE.md): scouting department, paid scouting orders with narrowing estimates, derived weekly inbox.
 - [Manager Step 9 evidence](manager/STEP-9-ACCEPTANCE.md): opponent report, board goals with cash bonuses.
 - [Manager Step 10 evidence](manager/STEP-10-ACCEPTANCE.md): headquarters training facility.
+- [Code review 2026-10-31](manager/CODE-REVIEW-2026-10-31.md): bugs fixed, owner decisions, remaining proposals.
 - [Manager UI overhaul](manager/UI-OVERHAUL.md): the playable shell, pages, how it was checked (screenshot tool, desktop smoke checks).
 - [Step 5C world, calendar and tournament design](superpowers/specs/2026-10-18-manager-step-5-world-calendar-design.md) and [plan](superpowers/plans/2026-10-18-manager-step-5c-large-world.md).
 - [Engine roadmap](../roadmap.md): architecture, determinism, module boundaries and original backlog.

@@ -151,8 +151,8 @@ public final class PlaceholderAi implements RoundDriver {
             Position current = player.mover().position();
             double dx = current.x() - lastPosition.x();
             double dy = current.y() - lastPosition.y();
-            if (Math.hypot(dx, dy) > 1e-6) {
-                facingDegrees = Math.toDegrees(Math.atan2(dy, dx));
+            if (StrictMath.hypot(dx, dy) > 1e-6) {
+                facingDegrees = Math.toDegrees(StrictMath.atan2(dy, dx));
             }
             lastPosition = current;
         }

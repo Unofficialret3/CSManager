@@ -19,6 +19,6 @@ public final class HealthConfidenceConsideration implements Consideration {
     @Override
     public double score(TacticalContext ctx, TacticalAction candidate) {
         double missingFraction = 1 - ctx.player().health() / Player.FULL_HEALTH;
-        return 1 - Math.pow(missingFraction, 2);
+        return 1 - StrictMath.pow(missingFraction, 2);
     }
 }

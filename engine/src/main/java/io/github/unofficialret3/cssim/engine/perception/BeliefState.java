@@ -169,7 +169,7 @@ public final class BeliefState {
             return belief.confidence();
         }
         double halfLife = MAX_HALF_LIFE_TICKS - (MAX_HALF_LIFE_TICKS - MIN_HALF_LIFE_TICKS) * (gameSense / 100.0);
-        return belief.confidence() * Math.pow(0.5, elapsed / halfLife);
+        return belief.confidence() * StrictMath.pow(0.5, elapsed / halfLife);
     }
 
     /**

@@ -81,7 +81,7 @@ final class EncounterTrace {
     private Side side(int index) { return index < 5 ? scenario.aSide() : scenario.aSide() == Side.T ? Side.CT : Side.T; }
 
     /** Continuous distance uses game units, matching the engine geometry. */
-    private static double distance(Position a, Position b) { return Math.hypot(a.x()-b.x(), a.y()-b.y()); }
+    private static double distance(Position a, Position b) { return StrictMath.hypot(a.x()-b.x(), a.y()-b.y()); }
 
     /** Common CSV writer supports undefined times as blank, never artificial zeroes. */
     private static void row(Writer output, Object... values) throws IOException { output.write(Csv.row(Arrays.asList(values))); }

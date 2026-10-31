@@ -1193,10 +1193,10 @@ public final class TacticalAi implements RoundDriver {
                 continue;
             }
             double factor = Math.max(MIN_FACTOR, Math.min(1.0, consideration.score(ctx, candidate)));
-            weightedLogSum += weight * Math.log(factor);
+            weightedLogSum += weight * StrictMath.log(factor);
             totalWeight += weight;
         }
-        double base = totalWeight == 0 ? MIN_FACTOR : Math.exp(weightedLogSum / totalWeight);
+        double base = totalWeight == 0 ? MIN_FACTOR : StrictMath.exp(weightedLogSum / totalWeight);
         // Expected resource outcome is not a preference vote: zero evidence can have
         // zero value without a spawn timer or hard eligibility gate. Noise still applies.
         Double utilityValue = utilityValues.get(candidate);
@@ -1227,7 +1227,7 @@ public final class TacticalAi implements RoundDriver {
      */
     static double scoreNoiseSigma(Attributes attributes, double pressure) {
         double consistencyFraction = attributes.consistency() / 100.0;
-        double baseline = SCORE_SIGMA_BASE + SCORE_SIGMA_SCALE * Math.pow(1 - consistencyFraction, SCORE_SIGMA_EXPONENT);
+        double baseline = SCORE_SIGMA_BASE + SCORE_SIGMA_SCALE * StrictMath.pow(1 - consistencyFraction, SCORE_SIGMA_EXPONENT);
         double gameSenseFraction = attributes.gameSense() / 100.0;
         double gameSenseFactor = GAME_SENSE_NOISE_FLOOR + (1 - GAME_SENSE_NOISE_FLOOR) * (1 - gameSenseFraction);
         return baseline * gameSenseFactor + pressure * PRESSURE_SIGMA_SLOPE * (2 - attributes.composure() / 50.0);
@@ -2331,17 +2331,17 @@ public final class TacticalAi implements RoundDriver {
         Position pos = player.mover().position();
         Position centerA = map.zoneCenter(siteA);
         Position centerB = map.zoneCenter(siteB);
-        double distanceA = Math.hypot(pos.x() - centerA.x(), pos.y() - centerA.y());
-        double distanceB = Math.hypot(pos.x() - centerB.x(), pos.y() - centerB.y());
+        double distanceA = StrictMath.hypot(pos.x() - centerA.x(), pos.y() - centerA.y());
+        double distanceB = StrictMath.hypot(pos.x() - centerB.x(), pos.y() - centerB.y());
         return distanceA <= distanceB ? siteA : siteB;
     }
 
     private static double gridDistance(GridPosition a, GridPosition b) {
-        return Math.hypot(a.x() - b.x(), a.y() - b.y());
+        return StrictMath.hypot(a.x() - b.x(), a.y() - b.y());
     }
 
     private static double distanceBetween(Position a, Position b) {
-        return Math.hypot(a.x() - b.x(), a.y() - b.y());
+        return StrictMath.hypot(a.x() - b.x(), a.y() - b.y());
     }
 
     private void commit(Execution exec, TacticalAction action, int now) {
@@ -2369,8 +2369,8 @@ public final class TacticalAi implements RoundDriver {
         Position previous = lastPosition.get(player.id());
         double dx = current.x() - previous.x();
         double dy = current.y() - previous.y();
-        if (Math.hypot(dx, dy) > 1e-6) {
-            facing.put(player.id(), Math.toDegrees(Math.atan2(dy, dx)));
+        if (StrictMath.hypot(dx, dy) > 1e-6) {
+            facing.put(player.id(), Math.toDegrees(StrictMath.atan2(dy, dx)));
         }
         lastPosition.put(player.id(), current);
     }

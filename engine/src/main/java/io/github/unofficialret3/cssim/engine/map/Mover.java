@@ -94,7 +94,7 @@ public final class Mover {
             Position target = map.cellCenter(path.get(nextWaypointIndex));
             double dx = target.x() - position.x();
             double dy = target.y() - position.y();
-            double distanceToTarget = Math.hypot(dx, dy);
+            double distanceToTarget = StrictMath.hypot(dx, dy);
 
             if (distanceToTarget <= remainingDistance) {
                 position = target;

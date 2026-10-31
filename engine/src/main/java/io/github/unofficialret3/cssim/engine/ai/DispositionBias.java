@@ -66,7 +66,7 @@ final class DispositionBias {
             return baseWeight;
         }
         double axisValue = biasAxisValue(actionName, considerationName, disposition);
-        return axisValue == 0 ? baseWeight : baseWeight * Math.exp(axisValue * STRENGTH);
+        return axisValue == 0 ? baseWeight : baseWeight * StrictMath.exp(axisValue * STRENGTH);
     }
 
     /** The signed axis value driving one cell's bias, or {@code 0} for every

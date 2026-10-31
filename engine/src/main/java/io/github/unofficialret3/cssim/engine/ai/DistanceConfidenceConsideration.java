@@ -26,7 +26,7 @@ public final class DistanceConfidenceConsideration implements Consideration {
         }
         Position from = ctx.player().mover().position();
         Position to = ctx.map().zoneCenter(objective.zone());
-        double distance = Math.hypot(from.x() - to.x(), from.y() - to.y());
-        return Math.exp(-distance / SATURATION_UNITS);
+        double distance = StrictMath.hypot(from.x() - to.x(), from.y() - to.y());
+        return StrictMath.exp(-distance / SATURATION_UNITS);
     }
 }

@@ -73,7 +73,7 @@ public final class Trade {
             GridMap map, Position killerPosition, Position traderPosition, List<SightBlocker> blockers) {
         double dx = traderPosition.x() - killerPosition.x();
         double dy = traderPosition.y() - killerPosition.y();
-        if (Math.hypot(dx, dy) > TRADE_RANGE_UNITS) {
+        if (StrictMath.hypot(dx, dy) > TRADE_RANGE_UNITS) {
             return false;
         }
         return LineOfSight.isVisible(

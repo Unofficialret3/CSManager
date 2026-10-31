@@ -34,6 +34,6 @@ public final class FuseUrgencyConsideration implements Consideration {
         if (fuseRemaining == null) {
             return 0.0;
         }
-        return Math.exp(-fuseRemaining / SATURATION_TICKS);
+        return StrictMath.exp(-fuseRemaining / SATURATION_TICKS);
     }
 }

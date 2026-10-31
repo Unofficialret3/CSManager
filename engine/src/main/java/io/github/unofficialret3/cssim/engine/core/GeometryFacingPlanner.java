@@ -555,7 +555,7 @@ final class GeometryFacingPlanner {
     }
 
     private Candidate candidate(GridPosition observer, GridPosition target, boolean boundary) {
-        double angle = Math.toDegrees(Math.atan2(target.y() - observer.y(), target.x() - observer.x()));
+        double angle = Math.toDegrees(StrictMath.atan2(target.y() - observer.y(), target.x() - observer.x()));
         int bin = Math.floorMod((int)Math.floor((normalize(angle) + 180.0) / (360.0 / ANGULAR_BINS)), ANGULAR_BINS);
         return new Candidate(target, target.y() * map.width() + target.x(), bin, boundary, distance(observer, target));
     }
@@ -630,10 +630,10 @@ final class GeometryFacingPlanner {
                 && map.cellAt(fromX, fromY + dy).walkable();
     }
 
-    private static double alignment(double a, double b) { return Math.max(0.0, Math.cos(Math.toRadians(angularDistance(a, b)))); }
+    private static double alignment(double a, double b) { return Math.max(0.0, StrictMath.cos(Math.toRadians(angularDistance(a, b)))); }
     private static double angularDistance(double a, double b) { return Math.abs(normalize(a - b)); }
-    private static double distance(GridPosition a, GridPosition b) { return Math.hypot(a.x() - b.x(), a.y() - b.y()); }
-    private static double bearing(Position from, Position to) { return Math.toDegrees(Math.atan2(to.y() - from.y(), to.x() - from.x())); }
+    private static double distance(GridPosition a, GridPosition b) { return StrictMath.hypot(a.x() - b.x(), a.y() - b.y()); }
+    private static double bearing(Position from, Position to) { return Math.toDegrees(StrictMath.atan2(to.y() - from.y(), to.x() - from.x())); }
     private static double normalize(double degrees) {
         double result = degrees % 360.0;
         if (result <= -180.0) result += 360.0;

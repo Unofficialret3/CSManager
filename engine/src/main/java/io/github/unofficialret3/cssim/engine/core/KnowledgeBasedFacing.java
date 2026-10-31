@@ -266,7 +266,7 @@ public final class KnowledgeBasedFacing implements RoundDriver {
     }
 
     private static double bearing(Position from, Position to) {
-        return Math.toDegrees(Math.atan2(to.y() - from.y(), to.x() - from.x()));
+        return Math.toDegrees(StrictMath.atan2(to.y() - from.y(), to.x() - from.x()));
     }
 
     /** Turns {@code current} toward {@code desired} by at most {@code maxStep} degrees, via the shorter arc. */

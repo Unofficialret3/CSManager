@@ -869,7 +869,7 @@ public final class RoundSimulator {
     /** Internal continuous-position distance between two arbitrary points - also used by
      * {@link #detonateFlash} for a point (the detonation) that isn't a player. */
     private static double distanceBetween(Position a, Position b) {
-        return Math.hypot(a.x() - b.x(), a.y() - b.y());
+        return StrictMath.hypot(a.x() - b.x(), a.y() - b.y());
     }
 
     /**

@@ -560,7 +560,7 @@ final class SpatialEvaluator {
                 cy /= cells.size();
                 final double fcx = cx, fcy = cy;
                 int bestStatic = best(cells, id -> staticScore(byId.get(id), threatPresent));
-                int central = best(cells, id -> -Math.hypot(atlas.cell(id).x() - fcx, atlas.cell(id).y() - fcy));
+                int central = best(cells, id -> -StrictMath.hypot(atlas.cell(id).x() - fcx, atlas.cell(id).y() - fcy));
                 int bestCover = best(cells, id -> cover(byId.get(id), threatPresent));
                 int bestAngle = best(cells, id -> angles(byId.get(id), threatPresent) + 0.01 * cover(byId.get(id), threatPresent));
                 List<Integer> reps = new ArrayList<>(new LinkedHashSet<>(List.of(bestStatic, central, bestCover, bestAngle)));
@@ -587,7 +587,7 @@ final class SpatialEvaluator {
         List<Integer> nearestTileRepresentatives(GridPosition observer, int count) {
             List<Tile> sorted = new ArrayList<>(tiles);
             sorted.sort(Comparator.comparingDouble(
-                    (Tile t) -> Math.hypot(t.centerX - observer.x(), t.centerY - observer.y())));
+                    (Tile t) -> StrictMath.hypot(t.centerX - observer.x(), t.centerY - observer.y())));
             List<Integer> result = new ArrayList<>();
             for (int i = 0; i < Math.min(count, sorted.size()); i++) {
                 result.addAll(sorted.get(i).reps);

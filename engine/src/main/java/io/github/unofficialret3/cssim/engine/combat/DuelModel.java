@@ -179,13 +179,13 @@ public final class DuelModel {
     }
 
     static double tReact(Combatant self) {
-        double surprise = Math.pow(1 - self.expectation(), 2);
+        double surprise = StrictMath.pow(1 - self.expectation(), 2);
         double base = MIN_REACT_MS + (BASE_REACT_MS - MIN_REACT_MS) * surprise;
         double effectiveGameSense = self.designatedIgl()
                 ? self.attributes().gameSense() * (1 - iglAttentionCost(self))
                 : self.attributes().gameSense();
         double reactSkill = (self.attributes().reaction() + effectiveGameSense) / 200.0;
-        return base * (1 - Math.pow(reactSkill, 1.5) * REACT_SKILL_MAX_REDUCTION)
+        return base * (1 - StrictMath.pow(reactSkill, 1.5) * REACT_SKILL_MAX_REDUCTION)
                 * (1 + FLASH_REACT_PENALTY_MAX * self.flashPenalty());
     }
 
@@ -211,13 +211,13 @@ public final class DuelModel {
         double preAimFactor = self.expectation()
                 * (PRE_AIM_GAME_SENSE_FLOOR + (1 - PRE_AIM_GAME_SENSE_FLOOR) * gameSenseFraction);
         double aimFraction = effectiveAim(self);
-        double distanceFactor = 1 + DISTANCE_MAX_FACTOR * (1 - Math.exp(-self.distance() / DISTANCE_SATURATION_UNITS));
+        double distanceFactor = 1 + DISTANCE_MAX_FACTOR * (1 - StrictMath.exp(-self.distance() / DISTANCE_SATURATION_UNITS));
         double movementFactor = movementPenalty(self.movementState());
         double scopeInMs = self.weapon().category() == WeaponCategory.SNIPER ? SCOPE_IN_MS : 0.0;
 
         return BASE_FLICK_MS
                 * (1 - preAimFactor * PRE_AIM_MAX_REDUCTION)
-                * (1 - Math.pow(aimFraction, 1.5) * AIM_SKILL_MAX_REDUCTION)
+                * (1 - StrictMath.pow(aimFraction, 1.5) * AIM_SKILL_MAX_REDUCTION)
                 * distanceFactor
                 * movementFactor
                 + scopeInMs;
@@ -281,19 +281,19 @@ public final class DuelModel {
      * property that makes them what they are, not just a smoothly reduced average.
      */
     static double effectiveDamagePerShot(Combatant self, Combatant opponent) {
-        double fallOff = Math.pow(self.weapon().rangeModifier(), self.distance() / 500.0);
+        double fallOff = StrictMath.pow(self.weapon().rangeModifier(), self.distance() / 500.0);
         double armorFactor = opponent.armored() ? self.weapon().armorPenetration() : 1.0;
         double aimFraction = effectiveAim(self);
-        double headshotChance = HEADSHOT_CHANCE_BASE + HEADSHOT_CHANCE_SCALE * Math.pow(aimFraction, HEADSHOT_CHANCE_EXPONENT);
+        double headshotChance = HEADSHOT_CHANCE_BASE + HEADSHOT_CHANCE_SCALE * StrictMath.pow(aimFraction, HEADSHOT_CHANCE_EXPONENT);
         double expectedMultiplier = headshotChance * self.weapon().headshotMultiplier() + (1 - headshotChance);
         return self.weapon().baseDamage() * expectedMultiplier * armorFactor * fallOff;
     }
 
     /** Internal finite-armor extension shares the existing expectation curve without RNG draws. */
     static CombatTiming.ArmorHit expectedArmorHit(Combatant self, int armor, boolean helmet) {
-        double fallOff = Math.pow(self.weapon().rangeModifier(), self.distance() / 500.0);
+        double fallOff = StrictMath.pow(self.weapon().rangeModifier(), self.distance() / 500.0);
         double headChance = HEADSHOT_CHANCE_BASE + HEADSHOT_CHANCE_SCALE
-                * Math.pow(effectiveAim(self), HEADSHOT_CHANCE_EXPONENT);
+                * StrictMath.pow(effectiveAim(self), HEADSHOT_CHANCE_EXPONENT);
         double multiplier = headChance * self.weapon().headshotMultiplier() + (1 - headChance);
         double raw = self.weapon().baseDamage() * multiplier * fallOff;
         double eligible = self.weapon().baseDamage()
@@ -335,7 +335,7 @@ public final class DuelModel {
      */
     static double missChance(Combatant self, double effectiveAim) {
         double skillFactor = 1 - effectiveAim * MISS_CHANCE_SKILL_REDUCTION;
-        double distanceFactor = 1 + DISTANCE_MAX_FACTOR * (1 - Math.exp(-self.distance() / DISTANCE_SATURATION_UNITS));
+        double distanceFactor = 1 + DISTANCE_MAX_FACTOR * (1 - StrictMath.exp(-self.distance() / DISTANCE_SATURATION_UNITS));
         double movementFactor = switch (self.movementState()) {
             case STANDING, JUST_STOPPED -> 1.0;
             case WALKING -> 1.3;
@@ -346,6 +346,6 @@ public final class DuelModel {
 
     static double sigma(double consistency) {
         double consistencyFraction = consistency / 100.0;
-        return SIGMA_BASE_MS + SIGMA_SCALE_MS * Math.pow(1 - consistencyFraction, SIGMA_EXPONENT);
+        return SIGMA_BASE_MS + SIGMA_SCALE_MS * StrictMath.pow(1 - consistencyFraction, SIGMA_EXPONENT);
     }
 }

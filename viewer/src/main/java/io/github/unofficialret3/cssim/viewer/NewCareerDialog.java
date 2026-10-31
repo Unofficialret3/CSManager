@@ -52,7 +52,7 @@ final class NewCareerDialog {
             } catch(RuntimeException ignored) { table.getItems().clear(); }
         };
         seed.setOnAction(e->reload.run());seed.focusedProperty().addListener((o,a,focused)->{if(!focused)reload.run();});reload.run();
-        var dialog=new Dialog<ButtonType>();dialog.setTitle("New career");dialog.initOwner(owner);dialog.getDialogPane().setId("new-season-dialog");
+        var dialog=new Dialog<ButtonType>();dialog.setTitle("New career");if(owner!=null&&owner.getScene()!=null)dialog.initOwner(owner);dialog.getDialogPane().setId("new-season-dialog");
         var box=new VBox(12,Ui.title("New career"),Ui.label("The world seed fixes every player, club and random draw: the same seed always starts the same world.","muted"),Ui.row(Ui.label("World seed","muted"),seed),Ui.label("Choose your club","strong"),table,hint,dev);
         box.setPadding(new Insets(16));box.setPrefWidth(640);dialog.getDialogPane().setContent(box);dialog.getDialogPane().getStylesheets().add(Ui.css());
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK,ButtonType.CANCEL);

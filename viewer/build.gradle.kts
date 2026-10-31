@@ -169,3 +169,12 @@ tasks.register<JavaExec>("uiShots") {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     fixJavaFxModulePath()
 }
+
+// Opt-in real-window check of the first screen (new-career dialog on a primary stage without a scene).
+tasks.register<JavaExec>("startupDesktopSmokeCheck") {
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("io.github.unofficialret3.cssim.viewer.StartupDesktopSmokeCheck")
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    fixJavaFxModulePath()
+}

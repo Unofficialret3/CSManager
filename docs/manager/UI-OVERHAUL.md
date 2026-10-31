@@ -1,0 +1,29 @@
+# Manager UI overhaul — the playable shell (technical evidence)
+
+Status on 2026-10-31. Plan: [manager UI overhaul](../superpowers/plans/2026-10-31-manager-ui-overhaul.md). Start it with `./gradlew :viewer:managerRun`. This replaces the prototype tab dump; **no rule, state, engine, save or journal changed** — every action still goes through `ManagerController`. Human acceptance of look and feel is the owner's.
+
+## What the player sees
+* **Frame:** left navigation (with red badges for things that need attention), top bar with club name, rank and tier, cash, season/week and phase, save status, and one **Continue** button whose label always names the next decision. Dark theme in `ui.css`.
+* **Dashboard:** what happens next with the **Control / Watch / Instant** buttons right on it (opponent rank, tier, form, head-to-head, caller), your latest series, board goals with status badges, messages, money, and the standing around your club. After a season it shows the board bonus paid and offers the next season.
+* **Squad:** all players in one table (slot, name, age, skills, overall, wage, contract), a detail card with skill bars, playstyle, contract, form and map knowledge, and lineup editing (move, caller, swap with bench, apply, reset).
+* **Training:** the existing slot and per-player target controls in cards.
+* **Transfers:** free agents (search, estimates, asking wage, **live verdict** of the offer), other clubs' players with a buy form, **Offers** table with per-row buttons (withdraw, accept sale, player agrees, complete) and recent decisions.
+* **Club:** contracts with renewal and live verdict, coach hire/release, sponsor, scouting (search players, order, running orders, what you know) and the headquarters.
+* **Finances:** cash, after-next-week, due, reserve; the three pots with a sum check and a bar; payments table; loans; the debt decision card.
+* **Competition:** standings with tier filter (your club highlighted, points since start) and the calendar with tournament details and invitations.
+* **Inbox:** derived messages with an Open button to the right page. **Reports:** tournament report (placement, prize, series, player statistics) with the **Open next week** button, season summary, history database.
+* **New career:** seed field and a club table (rank, tier, points, squad rating).
+
+## How it was checked
+* `./gradlew :viewer:uiShots [-PuiShotsDir=… -PuiShotsWeeks=n -PuiShotsPlay=n]` opens the real window and writes a PNG of every page (and plays real series in Instant mode for the play-through shots); every page was reviewed from those images.
+* `largeWorldDesktopSmokeCheck` (50 clubs: break weeks, invitation and decline, every page opens without an error, history) and `managerDesktopSmokeCheck` (a whole legacy month with the real engine in Control, Watch and Instant, Major seeding, reports, savegame round trip, a rescuing loan and a game over) both **pass** against the new shell.
+* `./gradlew test :manager:javadoc :persistence:javadoc :viewer:javadoc`: see the end of this file.
+
+## Not done / open
+* Player names are generated placeholders ("Player 191", "Club 39").
+* The live match window was not redesigned. The new-career dialog was not screenshotted (it blocks the FX thread); its table follows the same components.
+* Board goals: the rank goal is counted as on track during the first half of the season, then at risk until met.
+
+## Result of the full run
+
+`./gradlew test :manager:javadoc :persistence:javadoc :viewer:javadoc` on 2026-10-31: **BUILD SUCCESSFUL**, 0 failures.

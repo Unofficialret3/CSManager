@@ -41,6 +41,9 @@ final class ReportsPage extends VBox implements Page {
         var tabs=new TabPane(reportTab,summaryTab,historyTab);tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);tabs.setId("reports-tabs");VBox.setVgrow(tabs,Priority.ALWAYS);
         getChildren().addAll(Ui.title("Reports"),tabs);
     }
+    /** Brings the tournament report tab to the front, as the Continue button does after a week. */
+    void showReport() { ((TabPane)tabsNode()).getSelectionModel().select(0); }
+    private Node tabsNode() { return lookup("#reports-tabs"); }
     private static Node tile(Ui.Kpi k) { var c=Ui.card("",k);HBox.setHgrow(c,Priority.ALWAYS);c.setPrefWidth(160);return c; }
     @Override public String key() { return "reports"; }
     @Override public String title() { return "Reports"; }

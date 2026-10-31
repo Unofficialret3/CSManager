@@ -162,7 +162,7 @@ public final class ManagerApp extends Application implements ManagerHost {
     @Override public void changed() {
         shell.refresh();refreshTop();
         saveStatus.setText(controller.saveError().map(e->"SAVE FAILED: "+e).orElse(controller.savegameAttached()?"Autosave on (revision "+controller.career().revision()+")":"No savegame"));
-        var s=controller.state();status.setText("Season "+s.seasonIndex()+" · week "+s.week()+"/"+s.rules().weeks()+" — "+s.phase()+(controller.career().phase()==io.github.unofficialret3.cssim.manager.career.CareerPhase.ROSTER_DECISION?" — ROSTER DECISION: fix the lineup in Contracts/Roster":""));
+        var s=controller.state();status.setText(switch(s.phase()) { case MATCH_PENDING -> s.isBreakWeek()?"Transfer break":"Series pending";case MATCH_RUNNING -> "Series running";case TOURNAMENT_REPORT -> "Week finished";case SEASON_FINISHED -> "Season finished — transfer window";case DEBT_DECISION -> "Debt decision needed";case GAME_OVER -> "Game over"; }+(controller.career().phase()==io.github.unofficialret3.cssim.manager.career.CareerPhase.ROSTER_DECISION?" — fix your roster in Club":""));
         next.setText(switch(s.phase()) {
             case MATCH_PENDING -> controller.career().phase()==io.github.unofficialret3.cssim.manager.career.CareerPhase.ROSTER_DECISION?"Fix roster (Contracts)":controller.humanPlaysNext()?"Prepare next match":"Play other matches";
             case MATCH_RUNNING -> "Resume match";
@@ -207,7 +207,7 @@ public final class ManagerApp extends Application implements ManagerHost {
                     },"background-series").start(); }
             }
             case MATCH_RUNNING -> openMatch(controller.active().orElseThrow(()->new IllegalStateException("The live series was lost")));
-            case TOURNAMENT_REPORT -> shell.select("reports");
+            case TOURNAMENT_REPORT -> { shell.select("reports");reports.showReport(); }
             case SEASON_FINISHED -> controller.startNextSeason();
             default -> { }
         }

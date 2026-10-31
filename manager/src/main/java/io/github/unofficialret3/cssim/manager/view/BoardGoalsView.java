@@ -41,7 +41,7 @@ public record BoardGoalsView(ClubId club,int seasonIndex,boolean finished,List<G
         else previous=career.archive().getLast().state().ranking().position(club);
         int target=previous==0?0:previous-1;
         int now=s.ranking().position(club);
-        goals.add(new Goal("RANK",(previous==0?"Stay ranked first":"Finish ranked "+(target+1)+" or better (last season: "+(previous+1)+")")+" — bonus "+euro(bonus.get(0)),"Rank "+(now+1),result(now<=target,done)));
+        goals.add(new Goal("RANK",(previous==0?"Stay ranked first":"Finish ranked "+(target+1)+" or better (last season: "+(previous+1)+")")+" — bonus "+euro(bonus.get(0)),"Rank "+(now+1),result(now<=target||(!done&&s.week()*2<=s.rules().weeks()),done)));
         int played=0,won=0;
         for(var r:s.results()) { var p=s.preparedFor(r.fixtureId());if(p.isEmpty())continue;var m=p.get();if(!m.clubA().equals(club)&&!m.clubB().equals(club))continue;played++;if(r.winner().equals(club))won++; }
         boolean fine=played<5||won>=Math.ceil(WIN_SHARE*played);

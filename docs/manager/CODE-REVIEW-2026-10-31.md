@@ -20,15 +20,19 @@ Four read-only reviewers covered (1) season/tournament/career core, (2) money, t
 ## Checked and left alone
 Determinism (no HashMap/wall-clock/shared RNG in decision code), idempotence of bonus and HQ payments, save/restore of the HQ bonus, calendar arithmetic, Swiss/prize tables, parallel snapshot decode, SQL injection, resource handling.
 
-## Needs the owner's decision
-1. **Scouting hides nothing** — estimate intervals are centred on the true value, and the free offer preview reveals the exact minimum wage and asking fee. Make intervals noisy (seeded) and/or hide the thresholds? (changes the scouting design)
-2. **AI "sell instead of release" remedy never works in the large world** (its offer ignores the club-aware minimum wage). Fixing it makes AI clubs sell in distress; in a real-window run this produced a dissolved club in week 1, so it needs a re-run of the economy calibration. Not applied.
-3. **Management rule card is not frozen in the save** — editing `management-v1.json` changes costs of existing careers and can break a save. Freeze it in the career (format change).
-4. **Domain layer does not check who submits an offer or consent** — only the UI does. Only reachable by editing a command journal, but the replay promise suggests moving the check into the coordinator.
-5. **Wage factor truncates instead of rounds** (`-92` instead of `-93` permille) — shifts all large-world minimum wages by up to 1 permille.
-6. Release-and-resign at the minimum wage has no severance (design question).
+## Owner decisions on the open points (2026-10-31) and what was done
+1. **Scouting noise — done.** Intervals shown to the human club are off-centre by a seeded shift of at most 60 % of the margin (`PlayerEstimate.noisy`), the true value stays inside, the shift shrinks with scouting and is zero when fully scouted. The AI still uses exact-centred estimates (calibration unchanged). Asking wages also depend on the hidden ambition value, so they cannot be inverted exactly.
+2. **AI remedy wage — done, with the real root cause found.** `AiRosterPlanner.holes()` measured contract eligibility for the current week while a replacement signed in a break week only starts next week, so every filled hole still counted as a hole and the settle loop kept selling players and finally rebooted the club. One purchase from an AI club caused about 40 remedy sales and several reboots in week 1; the counter now uses the week the lineup is judged for. The remedy offer uses the club-aware minimum wage, and AI clubs refuse a sale they could not replace (`canAffordReplacement`). Regression test `AiSaleRepairTest`. **Economy calibration re-run: 16 seeds x 6 seasons, 16/16 played to the end, 0 AI reboots (the earlier card had 1).**
+3. **Management card frozen — done.** `ManagementState.frozen`; the card is fixed at the first scouting or headquarters decision and saved as an optional `rules` key (older saves load unchanged).
+4. **Domain checks — done where reachable.** In the large world an AI seller's consent is valid only if the club would answer itself (`refusalReason`), so a command stream cannot force a sale below the asking fee. (Legacy 8-team fixtures keep their old behaviour.)
+5. **Wage rounding — done.** The club-rank factor is kept exact and only the final wage is rounded half up (before: integer division truncated -92.857 to -92 permille). Effect on any wage at most about 1 permille.
+6. **Severance — done.** Releasing a player of the human club in the large world costs the weekly wage times min(4, weeks left); refused if cash cannot pay it; AI releases (only in distress) stay free. Club page: "Release player…" with a confirmation that names the amount.
 
-## Proposed improvements (nothing applied)
+## Improvements applied
+* Controller views are computed once per career state (memo), the redundant second refresh after every action is gone, the "Will sell?" column is computed once per club selection, the management rule card is read once, `answerTransfers` wrapper and unused UI helpers removed, only the three newest season-end snapshots are kept.
+* **Not applied (measured first):** incremental save and per-table digests — a save takes 20-85 ms in the test careers (0.7 s load for 750 k characters), so the quadratic growth is not yet a problem and the format risk is not justified; state-construction validation — the real engine costs over a second per series against about 12 ms of state overhead. Both stay on the list if a long career ever gets slow.
+
+## Remaining proposals
 * **Saves are O(n²) over a career** (every save re-encodes and re-binds the whole history; WINDOW snapshots never pruned; history tables have no digest) — incremental save, per-table digests, pruning.
 * **State construction and journal copying are quadratic per season** (`SeasonState` constructor validation, `commands` duplicate scans) — id sets, validate only where an invariant can break.
 * **AI candidate search recomputes the reserve per free agent**; rule cards (`ManagementRules`, default transfer rules) are re-parsed from JSON on every call (hundreds per view).

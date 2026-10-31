@@ -83,3 +83,5 @@
 .label.muted { -fx-text-fill: #8fa3b8; } .label.card-title { -fx-text-fill: #8fa3b8; } .label.kpi-label { -fx-text-fill: #8fa3b8; }
 .label.tone-good { -fx-text-fill: #4cc38a; } .label.tone-warn { -fx-text-fill: #f0b429; } .label.tone-bad { -fx-text-fill: #ef6b6b; }
 .label.badge-good { -fx-text-fill: #4cc38a; } .label.badge-warn { -fx-text-fill: #f0b429; } .label.badge-bad { -fx-text-fill: #ef6b6b; } .label.badge-accent { -fx-text-fill: #4aa3ff; }
+.table-cell { -fx-border-color: transparent; }
+.text-field { -fx-text-fill: #e8eef5; -fx-prompt-text-fill: #6f8297; }

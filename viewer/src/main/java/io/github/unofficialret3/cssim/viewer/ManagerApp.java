@@ -21,17 +21,14 @@ public final class ManagerApp extends Application implements ManagerHost {
     private ManagerController controller;
     private OfficePane office;
     private TrainingPane training;
-    private ContractPane contractPane;
-    private TransferPane transferPane;
     private TournamentReportPane report;
-    private ScoutingPane scouting;
     private InboxPane inbox;
-    private ClubInfoPane clubInfo;
-    private HqPane hq;
     private HistoryPane history;
     private Shell shell;
     private DashboardPage dashboard;
     private SquadPage squad;
+    private TransfersPage transfers;
+    private ClubPage club;
     private CompetitionPage competition;
     private Ui.Kpi cashKpi,rankKpi,weekKpi;
     private final Label clubName=new Label();
@@ -107,13 +104,13 @@ public final class ManagerApp extends Application implements ManagerHost {
     /** Builds and shows the window for the current controller. */
     private void showWindow(Stage primaryStage,boolean dev) {
         stage.setTitle("CS Manager — "+(controller.state().rules().largeWorld()?"Career":"Season")+(dev?" [DEVELOPER MODE]":""));
-        office=new OfficePane(this);training=new TrainingPane(this);report=new TournamentReportPane(this);contractPane=new ContractPane(this);transferPane=new TransferPane(this);history=new HistoryPane(this);scouting=new ScoutingPane(this);inbox=new InboxPane(this);clubInfo=new ClubInfoPane(this);hq=new HqPane(this);
+        office=new OfficePane(this);training=new TrainingPane(this);report=new TournamentReportPane(this);history=new HistoryPane(this);inbox=new InboxPane(this);
         var pages=new ArrayList<Page>();
         dashboard=new DashboardPage(this);pages.add(dashboard);
         squad=new SquadPage(this);pages.add(squad);
         pages.add(Page.of("training","Training",training,training::refresh));
-        pages.add(Page.of("transfers","Transfers",transferPane,transferPane::refresh));
-        pages.add(Page.of("club","Club",group(tab("Contracts",contractPane),tab("Scouting",scouting),tab("Headquarters",hq)),()->{contractPane.refresh();scouting.refresh();hq.refresh();}));
+        transfers=new TransfersPage(this);pages.add(transfers);
+        club=new ClubPage(this);pages.add(club);
         pages.add(Page.of("finances","Finances",office,office::refresh));
         competition=new CompetitionPage(this);pages.add(competition);
         pages.add(Page.of("inbox","Inbox",inbox,inbox::refresh));

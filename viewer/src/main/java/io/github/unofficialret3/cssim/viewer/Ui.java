@@ -148,4 +148,14 @@ final class Ui {
     static <T> void highlight(TableView<T> table,java.util.function.Predicate<T> mine) {
         table.setRowFactory(t->new TableRow<>() { @Override protected void updateItem(T item,boolean empty) { super.updateItem(item,empty);getStyleClass().remove("you");if(!empty&&item!=null&&mine.test(item))getStyleClass().add("you"); } });
     }
+    /** Parses euros with up to two decimals (German format, e.g. {@code 6.500,00}) into cents.
+     * @param text user input
+     * @return cents
+     * @throws IllegalArgumentException if the text is not a non-negative amount with at most two decimals
+     */
+    static long euros(String text) {
+        var t=text.trim().replace(".","").replace(',','.');var parts=t.split("\\.");
+        if(t.isEmpty()||parts.length>2||parts.length==2&&parts[1].length()>2||t.startsWith("-"))throw new IllegalArgumentException("Enter a non-negative euro amount: "+text);
+        return Math.addExact(Math.multiplyExact(Long.parseLong(parts[0]),100L),parts.length==2?Long.parseLong((parts[1]+"0").substring(0,2)):0L);
+    }
 }

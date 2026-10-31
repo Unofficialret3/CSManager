@@ -52,7 +52,7 @@ final class SquadPage extends VBox implements Page {
         var actions=Ui.row(up,down,caller,swap,Ui.grow(),dirtyHint,reset,apply);
         detail.setId("squad-detail");var detailScroll=new ScrollPane(detail);detailScroll.setFitToWidth(true);
         var detailCard=Ui.card("Selected player",detailScroll);detailCard.setPrefWidth(340);detailCard.setMinWidth(340);VBox.setVgrow(detailScroll,Priority.ALWAYS);
-        var left=new VBox(10,table,actions,Ui.label("Slot order and the caller are frozen into the next series. Skills are your exact values; scouting only matters for other clubs.","muted"));VBox.setVgrow(table,Priority.ALWAYS);
+        var left=new VBox(10,table,actions,Ui.label("Slot order and the caller are frozen into the next series. Skills are your exact values; scouting only matters for other clubs.","muted"));
         var body=new HBox(14,left,detailCard);HBox.setHgrow(left,Priority.ALWAYS);VBox.setVgrow(body,Priority.ALWAYS);
         getChildren().addAll(Ui.title("Squad"),body);
     }
@@ -88,7 +88,7 @@ final class SquadPage extends VBox implements Page {
         var rows=new ArrayList<Row>();int slot=1;
         for(var id:order)rows.add(new Row(id,slot++,lines.get(id),Optional.ofNullable(contracts.get(id)),id.equals(igl)));
         for(var id:bench)rows.add(new Row(id,0,lines.get(id),Optional.ofNullable(contracts.get(id)),false));
-        loading=true;table.getItems().setAll(rows);
+        loading=true;table.getItems().setAll(rows);int h=Math.max(190,32*rows.size()+36);table.setPrefHeight(h);table.setMinHeight(h);table.setMaxHeight(h);
         rows.stream().filter(r->r.id().equals(select)).findFirst().ifPresentOrElse(r->table.getSelectionModel().select(r),()->{if(!rows.isEmpty())table.getSelectionModel().select(0);});
         loading=false;showDetail(table.getSelectionModel().getSelectedItem());buttons();
     }

@@ -67,3 +67,19 @@
 .bar-fg { -fx-background-radius: 3; -fx-background-color: #4aa3ff; }
 .bar-fg.good { -fx-background-color: #4cc38a; } .bar-fg.warn { -fx-background-color: #f0b429; } .bar-fg.bad { -fx-background-color: #ef6b6b; }
 .separator *.line { -fx-border-color: #2e3f54; }
+
+.combo-box { -fx-background-color: #263547; -fx-background-radius: 6; -fx-border-color: #2e3f54; -fx-border-radius: 6; }
+.combo-box:hover { -fx-background-color: #31455c; }
+.combo-box .list-cell { -fx-text-fill: #e8eef5; -fx-background-color: transparent; }
+.combo-box .arrow-button { -fx-background-color: transparent; }
+.combo-box .arrow { -fx-background-color: #8fa3b8; }
+.combo-box-popup .list-view { -fx-background-color: #1e2a39; }
+.combo-box-popup .list-cell:hover { -fx-background-color: #31455c; }
+.table-row-cell:selected .table-cell:focused, .table-cell:focused { -fx-border-color: transparent; -fx-background-color: transparent; }
+.table-view:focused { -fx-background-insets: 0; }
+.spinner .increment-arrow-button, .spinner .decrement-arrow-button { -fx-background-color: #263547; }
+.check-box .box { -fx-background-color: #263547; }
+.label { -fx-text-fill: #e8eef5; }
+.label.muted { -fx-text-fill: #8fa3b8; } .label.card-title { -fx-text-fill: #8fa3b8; } .label.kpi-label { -fx-text-fill: #8fa3b8; }
+.label.tone-good { -fx-text-fill: #4cc38a; } .label.tone-warn { -fx-text-fill: #f0b429; } .label.tone-bad { -fx-text-fill: #ef6b6b; }
+.label.badge-good { -fx-text-fill: #4cc38a; } .label.badge-warn { -fx-text-fill: #f0b429; } .label.badge-bad { -fx-text-fill: #ef6b6b; } .label.badge-accent { -fx-text-fill: #4aa3ff; }

@@ -121,7 +121,7 @@ final class Ui {
      * @return the column
      */
     static <T> TableColumn<T,String> col(TableView<T> table,String title,double width,Function<T,String> value) {
-        var c=new TableColumn<T,String>(title);c.setPrefWidth(width);c.setCellValueFactory(d->new javafx.beans.property.SimpleStringProperty(value.apply(d.getValue())));table.getColumns().add(c);return c;
+        var c=new TableColumn<T,String>(title);c.setPrefWidth(width);if(width<=100)c.setMaxWidth(width*1.5);c.setCellValueFactory(d->new javafx.beans.property.SimpleStringProperty(value.apply(d.getValue())));table.getColumns().add(c);return c;
     }
     /** Adds a right-aligned numeric column that sorts by the number.
      * @param table table

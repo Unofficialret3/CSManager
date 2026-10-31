@@ -20,19 +20,19 @@ public final class ManagerApp extends Application implements ManagerHost {
     private Stage stage;
     private ManagerController controller;
     private OfficePane office;
-    private SeasonPane season;
-    private RosterPane roster;
     private TrainingPane training;
     private ContractPane contractPane;
     private TransferPane transferPane;
     private TournamentReportPane report;
-    private CalendarPane calendar;
     private ScoutingPane scouting;
     private InboxPane inbox;
     private ClubInfoPane clubInfo;
     private HqPane hq;
     private HistoryPane history;
     private Shell shell;
+    private DashboardPage dashboard;
+    private SquadPage squad;
+    private CompetitionPage competition;
     private Ui.Kpi cashKpi,rankKpi,weekKpi;
     private final Label clubName=new Label();
     private final Label status=new Label(),error=new Label();
@@ -107,15 +107,16 @@ public final class ManagerApp extends Application implements ManagerHost {
     /** Builds and shows the window for the current controller. */
     private void showWindow(Stage primaryStage,boolean dev) {
         stage.setTitle("CS Manager — "+(controller.state().rules().largeWorld()?"Career":"Season")+(dev?" [DEVELOPER MODE]":""));
-        office=new OfficePane(this);season=new SeasonPane(this);roster=new RosterPane(this);training=new TrainingPane(this);report=new TournamentReportPane(this);contractPane=new ContractPane(this);transferPane=new TransferPane(this);calendar=new CalendarPane(this);history=new HistoryPane(this);scouting=new ScoutingPane(this);inbox=new InboxPane(this);clubInfo=new ClubInfoPane(this);hq=new HqPane(this);
+        office=new OfficePane(this);training=new TrainingPane(this);report=new TournamentReportPane(this);contractPane=new ContractPane(this);transferPane=new TransferPane(this);history=new HistoryPane(this);scouting=new ScoutingPane(this);inbox=new InboxPane(this);clubInfo=new ClubInfoPane(this);hq=new HqPane(this);
         var pages=new ArrayList<Page>();
-        pages.add(Page.of("dashboard","Dashboard",new VBox(12,clubInfo,inbox),()->{clubInfo.refresh();inbox.refresh();}));
-        pages.add(Page.of("squad","Squad",roster,roster::refresh));
+        dashboard=new DashboardPage(this);pages.add(dashboard);
+        squad=new SquadPage(this);pages.add(squad);
         pages.add(Page.of("training","Training",training,training::refresh));
         pages.add(Page.of("transfers","Transfers",transferPane,transferPane::refresh));
         pages.add(Page.of("club","Club",group(tab("Contracts",contractPane),tab("Scouting",scouting),tab("Headquarters",hq)),()->{contractPane.refresh();scouting.refresh();hq.refresh();}));
         pages.add(Page.of("finances","Finances",office,office::refresh));
-        pages.add(Page.of("competition","Competition",group(tab("Standings",season),tab("Calendar",calendar)),()->{season.refresh();calendar.refresh();}));
+        competition=new CompetitionPage(this);pages.add(competition);
+        pages.add(Page.of("inbox","Inbox",inbox,inbox::refresh));
         pages.add(Page.of("reports","Reports",group(tab("Tournament report",report),tab("History",history)),()->{report.refresh();history.refresh();}));
         status.setId("manager-status");error.setId("manager-error");error.getStyleClass().add("error-line");next.setId("manager-next");next.getStyleClass().addAll("primary","big-button");next.setOnAction(e->run(this::advance));
         var save=Ui.button("Save now");save.setId("manager-save");save.setOnAction(e->run(()->{if(!controller.saveNow())throw new IllegalStateException(controller.saveError().orElse("Nothing to save right now (a series is running or no savegame is attached)"));}));
@@ -205,7 +206,7 @@ public final class ManagerApp extends Application implements ManagerHost {
         if(controller!=null)changed();
     }
     /** The single "Continue": always moves to the next visible decision point and never skips one. */
-    private void advance() {
+    @Override public void advance() {
         var s=controller.state();
         switch(s.phase()) {
             case MATCH_PENDING -> {
@@ -226,6 +227,14 @@ public final class ManagerApp extends Application implements ManagerHost {
             default -> { }
         }
     }
+    /** Starts the human club's next series in a mode chosen on the dashboard.
+     * @param mode series mode
+     */
+    @Override public void playNext(MatchMode mode) { run(()->openMatch(controller.startFixture(controller.state().nextFixture().orElseThrow().id(),mode))); }
+    /** Switches page.
+     * @param key page key
+     */
+    @Override public void goTo(String key) { shell.select(key); }
     /** Lets the player pick how the next series of their club is consumed. */
     private void chooseMode() {
         var dialog=new Dialog<MatchMode>();dialog.setTitle("Next match");dialog.initOwner(stage);dialog.getDialogPane().setId("mode-dialog");

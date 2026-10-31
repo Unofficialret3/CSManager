@@ -12,6 +12,16 @@ interface ManagerHost {
      * @param action action to run
      */
     void run(Action action);
+    /** Does what the Continue button does now: moves to the next visible decision point. */
+    void advance();
+    /** Starts the human club's next series in the given mode and opens the match window.
+     * @param mode how the series is consumed
+     */
+    void playNext(MatchMode mode);
+    /** Switches to another page.
+     * @param key page key such as {@code finances}
+     */
+    void goTo(String key);
     /** Checked UI action. */
     @FunctionalInterface interface Action {
         /** Runs the action.

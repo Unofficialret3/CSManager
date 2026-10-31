@@ -4,7 +4,7 @@ Scope: this is a controlled check of the current integrated simulator plus an ex
 probe of extracted professional demo telemetry. It does **not** fit grenade constants to
 external ground truth. The project owner accepted the tested assumptions for
 [`THROUGH-J-COMPLETION.md` §3](THROUGH-J-COMPLETION.md) on 2026-09-29, superseding
-the controlled effect-fitting requirement of [`IGL-prework.md` §13.5](../../IGL-prework.md)
+the controlled effect-fitting requirement of [`IGL-prework.md` §13.5](../archive/IGL-prework.md)
 for Gate 3 only. CS2 effect fidelity remains unverified.
 
 ## Accepted simulator assumptions

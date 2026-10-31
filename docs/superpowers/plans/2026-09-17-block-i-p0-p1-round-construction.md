@@ -21,7 +21,7 @@ directly, exactly as today.
 **Tech Stack:** Java 21+, Gradle multi-module (`engine` / `batch` / `viewer`), JUnit 5.
 
 **Spec:** [roadmap.md](../../../roadmap.md) Block I (line 1758) and
-[IGL-prework.md](../../../IGL-prework.md) — this plan implements exactly the P0/P1 slice
+[IGL-prework.md](../../archive/IGL-prework.md) — this plan implements exactly the P0/P1 slice
 described there (§1 "Block I order", §12 "P1: shared round construction", §17 "Suggested
 first implementation session"). IGL-prework.md §2's table names the current parity gap
 this plan fixes: *"Standard `LiveRound` constructs players without roster dispositions,

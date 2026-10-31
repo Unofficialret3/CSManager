@@ -1,5 +1,7 @@
 # Block J — Full-match implementation plan
 
+**Documentation location (2026-10-10):** Archived engine implementation/design document. Historical status below is retained; current manager work follows [roadmap2manager.md](../../roadmap2manager.md), and remaining A–J acceptance is tracked in [THROUGH-J-COMPLETION.md](../j/THROUGH-J-COMPLETION.md).
+
 Status: accepted by the user; implementation started 2026-09-24. J-00 design snapshot
 and J-01–J-10 foundation/equipment/buy-planner/regulation/series-veto/replay-stats/pressure/consumers
 slices are implemented; a full BO1/BO3/BO5 series with veto, halftime, overtime,
@@ -14,7 +16,7 @@ Read `roadmap.md` first; it remains authoritative.
 `data/match-pools/active-v1.json`; the user deferred map verification. Maps 2–7 still
 need authored tactics. Diagnostic acceptance tooling explicitly retains the old pool.
 The consolidated remaining work for **all of A–J**, including F7/G3/H5 and armor
-calibration gates, is [THROUGH-J-COMPLETION.md](docs/j/THROUGH-J-COMPLETION.md).
+calibration gates, is [THROUGH-J-COMPLETION.md](../j/THROUGH-J-COMPLETION.md).
 
 
 This plan is intended both as a human review document and as a sequence of bounded
@@ -25,7 +27,7 @@ equipment and match state must cause real behavior rather than exist only in rep
 ## 1. Starting point and scope
 
 The pre-J foundation is accepted in
-[data/calibration/2026-09-22-pre-j/ACCEPTANCE.md](data/calibration/2026-09-22-pre-j/ACCEPTANCE.md).
+[data/calibration/2026-09-22-pre-j/ACCEPTANCE.md](../../data/calibration/2026-09-22-pre-j/ACCEPTANCE.md).
 Commit `796a748` is the planning baseline. It has 787 passing Java tests, 41 passing
 Python tests and one optional skip. These are baseline evidence, not results for J.
 

@@ -71,6 +71,12 @@ restricted (see `MatchState.advanceTick()` for the pattern).
 
 ## Source of truth
 
+Active work is **Roadmap 2 — Manager / K+** as of 2026-10-10. Read
+`roadmap2manager.md` for the manager backlog and current order. `roadmap.md` retains
+engine architecture and determinism requirements. Gate 6 human acceptance remains
+outstanding in `docs/j/THROUGH-J-COMPLETION.md`; the phase transition is not its sign-off.
+Supporting documentation is indexed in `docs/README.md`.
+
 `roadmap.md` is authoritative for architecture, module structure, the attribute
 model, the backlog, and all Definition-of-Done criteria. When in doubt, it wins over
 this file.

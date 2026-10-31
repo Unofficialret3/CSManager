@@ -1,5 +1,7 @@
 # Geometry-based facing — implementation plan
 
+**Documentation location (2026-10-10):** Archived engine implementation/design document. Historical status below is retained; current manager work follows [roadmap2manager.md](../../roadmap2manager.md), and remaining A–J acceptance is tracked in [THROUGH-J-COMPLETION.md](../j/THROUGH-J-COMPLETION.md).
+
 Status: implemented first production version on 2026-09-15 and retained as its design
 and extension guide. This implements option 2: **no authored watch areas, fixed map-specific
 angles, or tactic files containing look-at coordinates**. All spatial candidates are
@@ -47,11 +49,11 @@ five-player clearing or a full probabilistic occupancy map.
 - Confirmed deaths now invalidate positional beliefs. Facing consumes that knowledge,
   including the absence of any possible living enemy, rather than recreating old targets.
 
-Relevant code: [facing](engine/src/main/java/io/github/unofficialret3/cssim/engine/core/KnowledgeBasedFacing.java),
-[grid](engine/src/main/java/io/github/unofficialret3/cssim/engine/map/GridMap.java),
-[LOS](engine/src/main/java/io/github/unofficialret3/cssim/engine/map/LineOfSight.java),
-[round scheduler](engine/src/main/java/io/github/unofficialret3/cssim/engine/core/RoundSimulator.java).
-The [roadmap](roadmap.md) and [decisions](DECISIONS.md) remain authoritative for B7/F1,
+Relevant code: [facing](../../engine/src/main/java/io/github/unofficialret3/cssim/engine/core/KnowledgeBasedFacing.java),
+[grid](../../engine/src/main/java/io/github/unofficialret3/cssim/engine/map/GridMap.java),
+[LOS](../../engine/src/main/java/io/github/unofficialret3/cssim/engine/map/LineOfSight.java),
+[round scheduler](../../engine/src/main/java/io/github/unofficialret3/cssim/engine/core/RoundSimulator.java).
+The [roadmap](../../roadmap.md) and [decisions](../../DECISIONS.md) remain authoritative for B7/F1,
 perception, turn timing, map knowledge, and later H/I behavior.
 
 ## 3. Architecture: separate geometry, knowledge, choice and turning

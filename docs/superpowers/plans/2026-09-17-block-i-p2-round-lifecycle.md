@@ -25,7 +25,7 @@ legacy constructor, untouched.
 
 **Spec:** [docs/superpowers/specs/2026-09-17-block-i-p2-round-lifecycle-design.md](../specs/2026-09-17-block-i-p2-round-lifecycle-design.md)
 (approved design), grounded against [roadmap.md](../../../roadmap.md) 1.9 and
-[IGL-prework.md](../../../IGL-prework.md) §3.2/§3.3/§12/§15/§16. This plan implements
+[IGL-prework.md](../../archive/IGL-prework.md) §3.2/§3.3/§12/§15/§16. This plan implements
 IGL-prework's P2 row in full (the "P2a+P2b combined" and "migrate batch and viewer
 both" scope explicitly chosen when the spec was approved).
 

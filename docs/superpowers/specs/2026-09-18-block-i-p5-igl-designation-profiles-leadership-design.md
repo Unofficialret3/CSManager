@@ -5,7 +5,7 @@ Status: approved design for Block I's P5 slice, authored 2026-09-18 on branch
 branch. Temporary working document; fold outcomes into `roadmap.md`/`DECISIONS.md`
 once P5 lands.
 
-[roadmap.md](../../../roadmap.md) Block I and [IGL-prework.md](../../../IGL-prework.md)
+[roadmap.md](../../../roadmap.md) Block I and [IGL-prework.md](../../archive/IGL-prework.md)
 (§5 "I3 and I5 — Designation, profile and quality", §6 "I6 — Recommendation and
 assignment", §12's P5 row) remain authoritative. This document is the concrete
 engineering translation of those sections, grounded against the actual current

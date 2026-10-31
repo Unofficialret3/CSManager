@@ -1,5 +1,7 @@
 # September 8, 2026: side-bias investigation and trade correction
 
+**Documentation location (2026-10-10):** Retained balance and calibration history. Current manager work follows [roadmap2manager.md](../../roadmap2manager.md).
+
 These are independent C5 rounds, not full matches or CS balance estimates. Inputs:
 bundled average rosters, arena_01, shared AK-47, no armor, default rules, parallel
 runner. Seeds start at 42. No combat coefficients were tuned.
@@ -136,14 +138,14 @@ and meaningful calibration comparisons remain pending those files and extraction
 
 The user supplied all three Cologne final demos, resolving the earlier download blocker.
 All 63 rounds were accepted; reconstructed scores are 8:13 on every map.
-[The extraction report](data/reference/cologne-final-mirage-v1/REPORT.md) records actual
+[The extraction report](../../data/reference/cologne-final-mirage-v1/REPORT.md) records actual
 side wins, live durations, exclusions, hashes and reproduction commands. The first
 versioned Mirage snapshot is descriptive only, with 21 rounds; other maps are kept
 separate. No calibration or actual-vs-sim fit is claimed. D6 remains partially open.
 
 ## Expanded Mirage cohort (2026-09-08)
 
-[Mirage v2](data/reference/cologne-mirage-v2/REPORT.md) covers 12 maps / 15 files /
+[Mirage v2](../../data/reference/cologne-mirage-v2/REPORT.md) covers 12 maps / 15 files /
 287 complete rounds from the Cologne Major, including Swiss and playoff matches.
 All reconstructed scores match the recorded match-page expectations. Multipart
 recordings have contiguous, non-overlapping game round numbers; persistent Steam IDs
@@ -159,7 +161,7 @@ cohort improves coverage but does not resolve full-buy filters or clustered unce
 **Outcome:** G1, G2 and G4 have measured results. F7's tuning experiment was completed,
 but no candidate qualified for adoption; F7/G3's full calibration acceptance remains
 open. No AI weights, combat coefficients, role rules, attribute anchors or map geometry
-were changed. The full [report](data/calibration/2026-09-15/REPORT.md) contains every
+were changed. The full [report](../../data/calibration/2026-09-15/REPORT.md) contains every
 nine-point curve, confidence interval, candidate, reference comparison and verdict.
 
 ### Inputs and reference
@@ -205,7 +207,7 @@ Aim/Rifling/Awping; 80 on the remaining axes is an explicit experimental convent
 not an inferred professional profile. Awping uses AWP; other curves
 use AK-47. Discipline uses Support assignments with conflicting dispositions on both
 teams; other curves use neutral, unassigned players. Full values and Wilson intervals:
-[curves.csv](data/calibration/2026-09-15/curves.csv).
+[curves.csv](../../data/calibration/2026-09-15/curves.csv).
 
 | Attribute | Arena T: Δ50→90, percentage points | Arena CT | Control T | Control CT |
 |---|---:|---:|---:|---:|
@@ -294,7 +296,7 @@ by having a CSV or by fitting a gated target.
 
 ### Reproduction and validation
 
-See [the calibration commands](tools/refstats/README.md#f7--g-calibration-audit).
+See [the calibration commands](../../tools/refstats/README.md#f7--g-calibration-audit).
 The retained primary experiments total **688,000 independent rounds** (576k main
 sweeps + 90k role sweeps + 8k training + 2k validation + 12k confirmation), excluding
 smoke tests and interrupted attempts. Raw results remain in
@@ -307,7 +309,7 @@ Python's shared metrics/golden/manifest/archive/calibration tests pass (32 passe
 one optional CSV-writer integration test is skipped because pandas is unavailable).
 Default 200-round outcomes and event hashes before/after the measurement changes are
 identical. AI-weight keys are now sorted before hashing, fixing JVM-dependent setup
-fingerprints; role content and per-scenario weights are fingerprinted as well. The retained [reproducibility audit](data/calibration/2026-09-15/reproducibility.json)
+fingerprints; role content and per-scenario weights are fingerprinted as well. The retained [reproducibility audit](../../data/calibration/2026-09-15/reproducibility.json)
 also verifies 40,000 event-hash comparisons between the different AK sweeps at their
 identical all-80 point and records the input-only fingerprint-label transition.
 
@@ -333,7 +335,7 @@ opening victims remain blind, and timeouts increase. The arena fixture's CT wins
 shift from 34 to 61 per 100; control shifts 52 to 48. Small maps are regression
 fixtures, not required Mirage distribution fits.
 
-The [full report](data/calibration/2026-09-15-encounters/REPORT.md) contains contact
+The [full report](../../data/calibration/2026-09-15-encounters/REPORT.md) contains contact
 stages, Trade-action context, seed traces, hashes, before/after runtimes and exact
 reproduction commands. G1/G2/G4 remain completed; F7/G3 acceptance stays open.
 
@@ -360,12 +362,12 @@ Fresh matched Map1 seeds 700042–700241, all attributes 80, A=T, AK-47:
 The first-kill clock is stable while visual preparedness changes materially, matching
 the intended mechanism. This does not close F7/G3: CT outcomes shift substantially,
 Map1 remains a custom geometry, and H5 will require recalibration after utility.
-Design, limitations and future H/I seams are in [FACING-prework.md](FACING-prework.md).
+Design, limitations and future H/I seams are in [FACING-prework.md](../archive/FACING-prework.md).
 
 ## H5 post-utility calibration — 2026-09-16
 
 Rerun G after H1–H4 and live-utility facing, using the existing extracted Mirage
-cohort. The [protocol](data/calibration/2026-09-16-utility/PROTOCOL.md) fixes the
+cohort. The [protocol](../../data/calibration/2026-09-16-utility/PROTOCOL.md) fixes the
 sample sizes, seed splits, candidate set, reference gates and promotion rule.
 Simulation base: `2a1641f`; fingerprint `H5-v1-utility`. The measurement changes add
 raw utility diagnostics and accurate provenance, with no engine behavior change.
@@ -374,8 +376,8 @@ Completed on 2026-09-17: 32 attribute curves (576,000 rounds), two role curves
 (90,000), training/validation (12,000), and independent confirmation (12,000):
 690,000 calibration rounds, plus 2,000 Consistency diagnostic rounds and a
 200-round encounter audit. All 40,000 comparable all-80 event-hash pairs match.
-See the [complete G report](data/calibration/2026-09-16-utility/REPORT.md) and
-[utility/timing report](data/calibration/2026-09-16-utility/UTILITY.md).
+See the [complete G report](../../data/calibration/2026-09-16-utility/REPORT.md) and
+[utility/timing report](../../data/calibration/2026-09-16-utility/UTILITY.md).
 Validation: 472 Java tests without failures; Python suite ran 38 tests with
 37 passing and one optional skip; engine/batch Javadocs passed.
 
@@ -437,7 +439,7 @@ candidate or a reason to reverse the Consistency mechanic.
 H5 therefore does **not** close the full professional-distribution acceptance.
 Useful utility opportunity/target scoring, conditional grenade-effect extraction,
 and the existing I/J dependencies remain explicit follow-up work. See
-[FOLLOW-UP.md](data/calibration/2026-09-16-utility/FOLLOW-UP.md). Historical G numbers
+[FOLLOW-UP.md](../../data/calibration/2026-09-16-utility/FOLLOW-UP.md). Historical G numbers
 also predate spacing/facing changes, so they do not isolate utility's causal effect.
 
 ## Local utility prerequisite for Block I — 2026-09-17
@@ -475,7 +477,7 @@ still open. Map1's trade-delay shape and opening remain far from the demo refere
 Arena's five-second trades rise from 28.81% to 47.18%. No combat coefficient is tuned
 to hide those shifts. Full protocol repetition belongs at I P10 and after J.
 
-[Report and reproduction](data/calibration/2026-09-17-local-utility/REPORT.md):
+[Report and reproduction](../../data/calibration/2026-09-17-local-utility/REPORT.md):
 479 Java tests passed; Python 37 passed, one optional skip; engine/batch Javadocs
 passed. All 5,000 final parallel-summary rounds agree with their serial exports on
 seed, winner, duration ticks and scenario hash. Raw exposures can overlap and do not
@@ -532,21 +534,21 @@ hazard-routing, controlled effect-fitting and full-match gates remain in
 `IGL-prework.md` §13.5. Verification: 787 Java tests, 41 Python tests passed plus one
 optional skip, all three Javadocs, and configured/legacy desktop smoke checks.
 
-[Acceptance and remaining limits](data/calibration/2026-09-22-pre-j/ACCEPTANCE.md),
-[complete protocol](data/calibration/2026-09-22-pre-j/PROTOCOL.md),
-[all G/H5 curves and candidates](data/calibration/2026-09-22-pre-j/REPORT.md),
-[active IGL](data/calibration/2026-09-22-pre-j/IGL.md),
-[learning](data/calibration/2026-09-22-pre-j/LEARNING.md).
+[Acceptance and remaining limits](../../data/calibration/2026-09-22-pre-j/ACCEPTANCE.md),
+[complete protocol](../../data/calibration/2026-09-22-pre-j/PROTOCOL.md),
+[all G/H5 curves and candidates](../../data/calibration/2026-09-22-pre-j/REPORT.md),
+[active IGL](../../data/calibration/2026-09-22-pre-j/IGL.md),
+[learning](../../data/calibration/2026-09-22-pre-j/LEARNING.md).
 
 ## 2026-09-30 — Gate 4 frozen active-pool control complete
 
 The Gate 3 implementation and its limited-scope technical acceptance are closed;
 post-J behavioral distribution acceptance remains open. The [Gate 4 control
-protocol](data/calibration/2026-09-29-gate4/CONTROL.md) freezes seven 500-match
+protocol](../../data/calibration/2026-09-29-gate4/CONTROL.md) freezes seven 500-match
 forced-map BO1 arms and 200 active-pool BO3s on disjoint seeds. All 3,700 event
 exports have zero aborts, matching serial/one-tick-replay/parallel signatures,
 and independent Python event reconciliation. The [full control
-report](data/calibration/2026-09-29-gate4/CONTROL-REPORT.md) reverified all
+report](../../data/calibration/2026-09-29-gate4/CONTROL-REPORT.md) reverified all
 3,700 same-seed spatial captures and records whole-match/series intervals.
 It retains all seven maps, including adverse cells: Map5 has 1,703 defuses
 among 10,123 plants [16.14%, 17.49%], whereas Map3 has 6,836/9,421
@@ -555,16 +557,16 @@ explosion rates, 1,281/1,874 [66.12%, 70.41%] and 1,871/2,763
 [65.72%, 69.53%]. These map-specific control observations do not establish
 why defenders failed to reach the bomb.
 
-The separate [complete Map4/Map6 action-zone diagnostic](data/calibration/2026-09-29-gate4/ACTION-ZONE-REPORT.md)
+The separate [complete Map4/Map6 action-zone diagnostic](../../data/calibration/2026-09-29-gate4/ACTION-ZONE-REPORT.md)
 replayed 1,000 matches with identical event hashes. All CTs initially held
 non-bomb zones in 2,757/3,485 eligible Map4 plants and 2,651/4,084 Map6
 plants, but 539/1,281 and 810/1,871 no-six explosions respectively had a
 planted-site `Hold` within ten seconds. Off-site initial holds are therefore
-an incomplete cause. The [C1 planted-bomb call candidate](data/calibration/2026-09-29-gate4/candidates/2026-09-30-ct-postplant-calls.md)
+an incomplete cause. The [C1 planted-bomb call candidate](../../data/calibration/2026-09-29-gate4/candidates/2026-09-30-ct-postplant-calls.md)
 was predeclared for paired training; its later rejected result is recorded
 below.
 
-The [Map5 investigation](data/calibration/2026-09-29-gate4/INVESTIGATIONS.md)
+The [Map5 investigation](../../data/calibration/2026-09-29-gate4/INVESTIGATIONS.md)
 separates that sparse-defuse cell from the Map4/Map6 rotation question:
 only 648/8,220 eligible Map5 explosions lack a CT within six bomb cells,
 and the adverse CT-win/defuse rates persist even in the all-ten armored
@@ -576,23 +578,23 @@ The independent untreated C1 training seed block now confirms this lead across
 all 500 Map3 and 500 Map5 BO1s: four or five CTs are alive at plant in
 6,957/9,223 (75.43%) versus 3,675/10,253 (35.84%) planted rounds. Within
 that survivor-count stratum, defuses remain 5,532/6,957 (79.52%) versus
-915/3,675 (24.90%). [Exact counts and match-level intervals](data/calibration/2026-09-29-gate4/MAP5-ATTRITION.json.txt)
+915/3,675 (24.90%). [Exact counts and match-level intervals](../../data/calibration/2026-09-29-gate4/MAP5-ATTRITION.json.txt)
 show that earlier attrition alone cannot explain the gap; map/plan/entry-fight
 causes remain unresolved.
-The exact [placeholder inventory](data/calibration/2026-09-29-gate4/PLACEHOLDER-AUDIT.md)
+The exact [placeholder inventory](../../data/calibration/2026-09-29-gate4/PLACEHOLDER-AUDIT.md)
 records the spatial/facing/defuse constants without promoting any value.
 
-The preselected [20-round trace review](data/calibration/2026-09-29-gate4/TRACE-REVIEW.md)
+The preselected [20-round trace review](../../data/calibration/2026-09-29-gate4/TRACE-REVIEW.md)
 retains exact event and sidecar hashes. It exposes late successful retakes,
 failed rotations with CT deaths, no-inventory utility requests, and limits on
 support/crossfire and role-style interpretation. These are case observations,
-not a fitted coefficient. The [200-BO3 reference overlap audit](data/calibration/2026-09-29-gate4/CONTROL.md)
+not a fitted coefficient. The [200-BO3 reference overlap audit](../../data/calibration/2026-09-29-gate4/CONTROL.md)
 finds only 37 regulation non-opening rounds with all ten players armored and
 holding a rifle/sniper after buy among 9,932 gear-eligible rounds. All
 custom-map-versus-Mirage fit verdicts remain `N/A (cohort unmatched)`; CS2
 mechanics absent from the simulator are also `N/A`.
 
-The [metric dictionary](data/calibration/2026-09-29-gate4/METRICS.md) identifies
+The [metric dictionary](../../data/calibration/2026-09-29-gate4/METRICS.md) identifies
 exact event/loadout/pressure observations, whole-series intervals and fields
 that cannot yet be measured. Candidate root-cause checks, J-equipment sweeps,
 an accepted paired treatment and held-out confirmation are still pending. No Gate 4
@@ -600,7 +602,7 @@ behavioral checkbox is signed off by the untreated control.
 
 ## 2026-10-01 — C1 paired training rejected, treatment rolled back
 
-The [C1 decision](data/calibration/2026-09-29-gate4/C1-TRAINING-DECISION.md)
+The [C1 decision](../../data/calibration/2026-09-29-gate4/C1-TRAINING-DECISION.md)
 preserves two fresh 500-pair target comparisons after complete baseline and
 treatment event/spatial verification. Map4's conditional no-six explosion
 rate fell from 1,331/1,995 to 1,217/1,874, paired delta −1.78 percentage
@@ -609,7 +611,7 @@ points with 95% interval [−4.71, +0.83]. Map6 fell from 1,845/2,748 to
 required resolved improvement on **both** maps; Map4 is unresolved. C1 is
 rejected, and its three CT tactic templates and mechanism test are restored
 to the untreated baseline. The complete raw campaign and exact [primary
-rows](data/calibration/2026-09-29-gate4/C1-TRAINING-PRIMARY.json.txt) remain
+rows](../../data/calibration/2026-09-29-gate4/C1-TRAINING-PRIMARY.json.txt) remain
 retained. Other-map nonregression, validation and confirmation were not run
 after that target failure and are not marked as passes.
 
@@ -622,7 +624,7 @@ No C1 parameter is promoted, and Gate 4 remains open.
 
 ## 2026-10-02 — Physical survivor equipment measured in untreated control
 
-The [read-only end-round observer](data/calibration/2026-09-29-gate4/EQUIPMENT-REPORT.md)
+The [read-only end-round observer](../../data/calibration/2026-09-29-gate4/EQUIPMENT-REPORT.md)
 replayed all 3,700 frozen control series with exact event hashes, zero aborts
 and per-player survivor counts matching the independent event reducer. Map5
 CTs survive 7,537/56,900 player-rounds (13.25%) versus Ts 30,347/56,900
@@ -632,7 +634,7 @@ physical inventory at round end. It does not explain Map5 attrition or
 measure armor at impact, utility effectiveness, visibility or coverage.
 No balance parameter is promoted; Gate 4 remains open.
 
-The [post-loss buy-state extension](data/calibration/2026-09-29-gate4/POST-LOSS-REPORT.md)
+The [post-loss buy-state extension](../../data/calibration/2026-09-29-gate4/POST-LOSS-REPORT.md)
 reconciles all recovery counts across the same 3,700 series. Map5 CTs win
 the round immediately after a loss in 1,843/7,621 cases (24.18%) with
 0–1 current armored-rifle players and 110/353 (31.16%) with 2–5.
@@ -641,24 +643,24 @@ buy-policy effect or close the causal recovery investigation.
 
 ## Gate 4 rifle/armor budget exposure — 2026-10-02
 
-The [complete untreated-control budget diagnostic](data/calibration/2026-09-29-gate4/BUY-BUDGET-REPORT.md)
+The [complete untreated-control budget diagnostic](../../data/calibration/2026-09-29-gate4/BUY-BUDGET-REPORT.md)
 reverified all 3,700 complete series and froze original catalog/rules identity.
 Map5 CT's 31,390/49,137 qualifying first self-paid rifle purchases (63.88%, whole-match
 95% interval [62.88,64.88]) demonstrate that ordinary weapon priority often spends
 an otherwise affordable full armor package. This is not a combat/defuse treatment
-effect or professional-policy fit. The [C2 card](data/calibration/2026-09-29-gate4/candidates/2026-10-02-ct-affordable-armor.md)
+effect or professional-policy fit. The [C2 card](../../data/calibration/2026-09-29-gate4/candidates/2026-10-02-ct-affordable-armor.md)
 predeclares CT package reservation, fresh three-stage seed blocks, survival/defuse
 primary gates and all-map nonregression. Current policy is unchanged; C2 has no
 accepted treatment or confirmation outcome.
 
 
-Gate 4 impact measurement update (2026-10-02): [complete report](data/calibration/2026-09-29-gate4/IMPACT-REPORT.md) retains all 3,700 exact control replays with pre-impact armor and firearm opening visibility/support. No policy or frozen CS2/map evidence changed. This resolves those control measurement gaps; useful utility/coverage and behavioral acceptance remain open.
+Gate 4 impact measurement update (2026-10-02): [complete report](../../data/calibration/2026-09-29-gate4/IMPACT-REPORT.md) retains all 3,700 exact control replays with pre-impact armor and firearm opening visibility/support. No policy or frozen CS2/map evidence changed. This resolves those control measurement gaps; useful utility/coverage and behavioral acceptance remain open.
 
 
-C2 (2026-10-02) rejected after [complete 500-pair fresh Map5 training](data/calibration/2026-09-29-gate4/C2-TARGET-REPORT.md): survival −0.6123 pp [−1.2241,+0.0198]; defuses/plant +0.2726 pp [−0.6945,+1.2664]. Armor rose from 8.76% to 65.29%, but neither primary gain resolves. No accepted policy change or later-stage/held-out run. The rejected patch and all 1,000 signatures are retained.
+C2 (2026-10-02) rejected after [complete 500-pair fresh Map5 training](../../data/calibration/2026-09-29-gate4/C2-TARGET-REPORT.md): survival −0.6123 pp [−1.2241,+0.0198]; defuses/plant +0.2726 pp [−0.6945,+1.2664]. Armor rose from 8.76% to 65.29%, but neither primary gain resolves. No accepted policy change or later-stage/held-out run. The rejected patch and all 1,000 signatures are retained.
 
 
-Gate 4 execution update (2026-10-02): verified [dynamic sight](data/calibration/2026-09-29-gate4/SIGHT-PILOT.md), [marginal flash-window](data/calibration/2026-09-29-gate4/FLASH-INCREMENTAL-PILOT.md) and [across-match scheduling](data/calibration/2026-09-29-gate4/SWEEP-PARALLEL-PILOT.md) pilots are retained. Full sight/flash controls and unchanged full attribute budgets are running; no policy is promoted. The [trace-2 survival follow-up](docs/superpowers/plans/2026-10-02-gate4-trace2-survival.md) begins with a red/green isolated route-preview ablation fixture. Population comparisons and intentional semantic test differences still need verification.
+Gate 4 execution update (2026-10-02): verified [dynamic sight](../../data/calibration/2026-09-29-gate4/SIGHT-PILOT.md), [marginal flash-window](../../data/calibration/2026-09-29-gate4/FLASH-INCREMENTAL-PILOT.md) and [across-match scheduling](../../data/calibration/2026-09-29-gate4/SWEEP-PARALLEL-PILOT.md) pilots are retained. Full sight/flash controls and unchanged full attribute budgets are running; no policy is promoted. The [trace-2 survival follow-up](../superpowers/plans/2026-10-02-gate4-trace2-survival.md) begins with a red/green isolated route-preview ablation fixture. Population comparisons and intentional semantic test differences still need verification.
 
 Trace-2 execution freeze (2026-10-02): the four excluded diagnostic pilots pass
 exact serial/parallel/replay and independent verification. The retained

@@ -1,5 +1,7 @@
 # Block I — implementation plan
 
+**Documentation location (2026-10-10):** Archived engine implementation/design document. Historical status below is retained; current manager work follows [roadmap2manager.md](../../roadmap2manager.md), and remaining A–J acceptance is tracked in [THROUGH-J-COMPLETION.md](../j/THROUGH-J-COMPLETION.md).
+
 Status: agreed conceptual plan (2026-09-16), not yet implemented. Temporary working
 document, mirroring `FACING-prework.md`'s role for F1: read before touching anything in
 `engine.tactics` or the round lifecycle. `IGL-prework.md` (2026-09-15) remains the full

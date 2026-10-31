@@ -6,7 +6,7 @@ built to **full P6 scope** per the user's explicit choice (not a reduced vertica
 slice). Temporary working document; fold outcomes into `roadmap.md`/`DECISIONS.md`
 once P6 lands.
 
-[roadmap.md](../../../roadmap.md) Block I and [IGL-prework.md](../../../IGL-prework.md)
+[roadmap.md](../../../roadmap.md) Block I and [IGL-prework.md](../../archive/IGL-prework.md)
 (§7 "I2 — Conditional calls and knowledge", §7.4, §12's P6 row) remain authoritative.
 This document is the concrete engineering translation, grounded against the actual
 current codebase: `engine.core.Engine`/`RoundSimulator`/`RoundDriver`/

@@ -1,8 +1,10 @@
-# Roadmap 2 – CS-Manager
+oka# Roadmap 2 – CS-Manager
 
-**Stand:** erste Ideensammlung, ergänzt um die Repo-Anbindung am 10. Oktober 2026  
-**Basis:** die beigefügte Roadmap, besonders Block K–Q und die Entscheidungen zu Attributen, Maps und IGL.  
+**Stand:** aktive Manager-Roadmap ab 10. Oktober 2026; offene Regeln werden schrittweise konkretisiert.
+**Basis:** [roadmap.md](roadmap.md), besonders Block K–Q und die Entscheidungen zu Attributen, Maps und IGL.
 **Ziel dieser Datei:** Ideen sammeln, Zusammenhänge sichtbar machen und eine vorläufige Reihenfolge festhalten. Zahlen und Formeln sind Vorschläge, keine beschlossenen Balancewerte.
+
+**Phasenwechsel (Projektinhaber, 2026-10-10):** Wir arbeiten jetzt in Roadmap 2 / Manager (K+). Diese Datei konkretisiert den Manager-Backlog; die ursprüngliche Roadmap bleibt die Quelle für Engine-Architektur, Determinismus und Modulgrenzen. Gate 4 wurde mit dokumentierten Einschränkungen akzeptiert, Gate 5 lokal auf macOS geschlossen. Gate 6 (menschliche Spielgefühl-Abnahme) bleibt im [A–J-Abnahmeprotokoll](docs/j/THROUGH-J-COMPLETION.md) offen; der Phasenwechsel ist kein Nachweis dieser Abnahme. Erster Arbeitsbereich ist die Manager-Anbindung und der Acht-Team-/Vier-Wochen-Prototyp aus §3 und §5.
 
 **Ausführungsstand Schritt 3 (2026-10-13):** Die 3A-Tasks einschließlich Task 9
 sind technisch geprüft und unabhängig reviewed. Die historische Evidenz bleibt in
@@ -47,6 +49,14 @@ dürfen über Matches parallelisiert werden); LOD nur nach Vergleich mit Vollsim
 Evidenz und offene Punkte in [STEP-5C-ACCEPTANCE](docs/manager/STEP-5C-ACCEPTANCE.md); menschliche
 Abnahme der Bedienung steht aus.
 
+**Ausführungsstand Schritt 6 (2026-10-30):** Gemessen mit der echten, volllangen Engine: eine Turnierwoche
+der großen Welt (92 Serien) kostet 139 s einthreadig, davon Engine 99 %, Manager 1 %. Hintergrundserien laufen
+jetzt parallel (`ParallelSeries`) mit **identischem** Ergebnis wie sequentiell (Snapshot-Hash als Wächter,
+Verbrauch in kanonischer Reihenfolge): 58–72 s auf 8 Threads, begrenzt durch die Abhängigkeiten der Runden.
+Fortschrittsanzeige und Stopp im Manager, `CareerCli --threads`. Kein LOD (Owner-Entscheidung „du entscheidest“:
+die Vollsimulation bleibt einzige Ergebnisquelle). Laden 3,5 s und 64 MB je Saison bleiben, Kosten stecken im
+Replay-Hash der Engine. Evidenz: [STEP-6-ACCEPTANCE](docs/manager/STEP-6-ACCEPTANCE.md).
+
 ## 1. Spielidee und Leitplanken
 
 Du leitest einen fiktiven CS-Club durch mehrere sechsmonatige Saisons. Die zentrale Schleife ist: Gelder auf Bereiche verteilen → Kader und Entwicklung planen → Turniere auswählen → Matches steuern, ansehen oder simulieren → Einnahmen, Ranking und Entwicklung auswerten → nächste Woche. Jede Saison endet mit einem Major; danach folgen Transferphase und neue Saison. Clubleitung und wirtschaftliche Entscheidungen stehen im Vordergrund, Training und Taktiken bleiben bedeutsam.
@@ -55,7 +65,7 @@ Du leitest einen fiktiven CS-Club durch mehrere sechsmonatige Saisons. Die zentr
 - **Können, Stil und Karriere trennen.** Match-Attribute bleiben intern 0–100. `Disposition` beschreibt Spielerneigungen, Rollen sind Zuweisungen, `Personality` steuert Entwicklung und Karriere. Ein neuer Zahlenwert bekommt nur dann einen Platz, wenn er eine nachvollziehbare Mechanik hat.
 - **Fiktive Szene zuerst.** Generierte Spieler und Teams; reale Demos dienen der Kalibrierung. Reale Namen/Roster sind wie in der alten Roadmap ein optionales spätes Thema.
 - **Eine kleine, spielbare Saison zuerst.** Zum Testen ist die erste Saison **ein Monat mit acht Teams**; die angestrebte Endfassung bleibt bei sechs Monaten und zunächst 50 Teams. Der volle Umfang mit Sponsoren, Staff, Gebäude, Editor und komplexer Transfer-KI folgt schrittweise.
-- **J-Stand prüfen.** Laut Repo-README ist die räumliche AI implementierungsbereit; Verhaltenskalibrierung und menschliche Spielgefühl-Abnahme (Gates 4–6) sind noch offen. Vor der Manager-Integration die tatsächliche Engine-Schnittstelle, Replay/Seed und gemessene Vollmatch-Kosten prüfen.
+- **J-Stand berücksichtigen.** Gate 4 ist mit Einschränkungen akzeptiert; Gate 5 ist lokal geschlossen, Cross-OS-Abnahme bleibt zurückgestellt. Der [Gate-5-Bericht](docs/j/gate5/REPORT.md) dokumentiert Messungen und Grenzen. Gate 6 bleibt offen. Die Manager-Integration prüft ihre konkreten Snapshots, Replay/Seed und Laufzeit auf dieser Basis.
 
 ## 2. Gesammelte Features
 
@@ -124,6 +134,10 @@ Du leitest einen fiktiven CS-Club durch mehrere sechsmonatige Saisons. Die zentr
 
 ## 3. Vorläufige Arbeitsreihenfolge
 
+**Detailplan für Schritt 1 und 2:** [Weltmodell, Wochenablauf und kleinste spielbare Saison](docs/superpowers/plans/2026-10-10-manager-step-1-2.md). Etappen A–C / Schritt 1 sind implementiert und technisch geprüft: [Abnahme und Messungen](docs/manager/STEP-1-ABC-ACCEPTANCE.md). Verwendete Prototypdefaults: BO3, Ranking 1000/K24/400, Club-ID-Tie-Break. Etappen D–F / Schritt 2 sind ebenfalls implementiert; ihre technische und lokale macOS-Abnahme sowie die verwendeten Finanzregeln sind in [Schritt-2-Abnahme](docs/manager/STEP-1-2-ACCEPTANCE.md) dokumentiert. Spielgefühl und langfristige Balance bleiben separat zu prüfen.
+
+**Detailplanung für Schritt 3 und 4 (2026-10-11, zur Review):** [Gemeinsamer Designentwurf](docs/superpowers/specs/2026-10-11-manager-step-3-4-design.md), [Schritt 3 — Entwicklung und Training](docs/superpowers/plans/2026-10-11-manager-step-3-development-training.md) und [Schritt 4 — Verträge, Free Agents und Transfers](docs/superpowers/plans/2026-10-11-manager-step-4-contracts-transfers.md). Ausführungsmethode: **Superpowers SDD**. Die Pläne enthalten Aufgaben, Schnittstellen, Tests und Abnahmekriterien. Schritt 3A und der separat freigegebene begrenzte 3B-Scope sind implementiert und technisch reviewed; die menschliche Abnahme bleibt offen. Schritt 4 bleibt unbegonnen. Balancezahlen sind Reviewvorschläge. Map-Wissensentwicklung im Manager und die separat freizugebende Matchwirkung sind ausdrücklich getrennte Etappen.
+
 | Schritt | Wozu? | Erstes prüfbares Ergebnis |
 |---|---|---|
 | 0. J-Gates und Manager-Anbindung prüfen | Stabile Eingaben und Ausgaben für den Manager | Ein fiktives BO mit gewähltem Roster/Plan liefert reproduzierbar Ergebnis und Statistiken; Kosten sind gemessen |
@@ -132,11 +146,43 @@ Du leitest einen fiktiven CS-Club durch mehrere sechsmonatige Saisons. Die zentr
 | 3. K: Entwicklung und Training | Spielerentscheidungen erhalten langfristige Folgen | Attribut-, Dispositions- und Map-Wissensentwicklung mit sichtbarem Saisonverlauf |
 | 4. L: Verträge, Free Agents, Transfers | Kaderplanung wird zur Managerentscheidung | Vertragsenden, Angebote, AI-Kaderpflege und Budget wirken über mehrere Saisons |
 | 5. L: Große Welt und Turnier-/Sponsorentiefe | Belohnungs- und Risikokreislauf vertiefen | 50 Teams, 26-Wochen-Saison mit Blöcken, Tier-Einladungen (zufällig im Tier, Gäste), Standard-/große Turniere, Major mit Schweizer System, Preisgelder, Sponsoren und Spielhistorie |
-| 6. M: Performance nach Messung | Wochenvorschub bleibt angenehm | Batchvergleich voller Engine gegen eventuelles validiertes LOD |
+| 6. M: Performance nach Messung | Wochenvorschub bleibt angenehm | Messung einer volllangen Woche der großen Welt; parallele Hintergrundserien mit identischem Ergebnis; danach erst ein eventuelles validiertes LOD — [Plan Schritt 6](#plan-schritt-6--performance-nach-messung) |
 | 7. N/O: Savegames und UI | Längere Spielstände bedienbar machen | Speichern/Laden und kompakte Manageransichten ohne verlorene Weltzustände |
 | 8. P/Q: Content, Staff-Ausbau, HQ, Datenbanken | Tiefe und Wiederspielbarkeit | Spielerische Abnahme über mehrere Startseeds und Saisons |
 
 **Reihenfolge als Abhängigkeit, nicht als starres Gesetz:** Die drei Budgettöpfe, Warnungen, negative Kasse und ein einfacher Office-Screen gehören bereits zu Schritt 2. In diesem Testformat spielen alle acht Teams die vier Turniere; Turnierwahl und Einladungen werden erst mit der größeren Welt nötig. Eine einfache Trainingsentscheidung gehört früh dazu, auch wenn das volle Entwicklungssystem in Schritt 3 folgt. Die schnelle Matchsimulation darf die Match Engine zunächst vollständig durchlaufen; M beginnt mit Messung in Schritt 0 und optimiert nur bei Bedarf. N beginnt mit sauberen IDs und versionierten Daten, obwohl SQLite später kommen kann. Der vollständige Taktik-Editor ist kein Gate für die erste Saison.
+
+### Plan Schritt 6 — Performance nach Messung
+
+**Ergebnis (geplant 2026-10-18, umgesetzt 2026-10-29/30):** 6.0 gemessen, 6.1 gebaut (parallele Hintergrundserien, identisches Ergebnis), 6.4 gebaut (Fortschritt und Stopp), 6.2 und 6.3 nicht nötig bzw. zurückgestellt (Manager-Anteil 1 %, Speicher 27 MB je Saison), 6.5 (LOD) entfällt. Zahlen und Entscheidungen: [STEP-6-ACCEPTANCE](docs/manager/STEP-6-ACCEPTANCE.md). Der ursprüngliche Plan unten bleibt als Begründung stehen; die vier Owner-Fragen wurden so entschieden: Zielzeit unter 60 s je Woche (erreicht knapp, 58–72 s), kein LOD, Zielhardware 8 Kerne/16 GB, alle Serien bleiben in der Datenbank.
+
+
+**Ziel:** Eine Spielwoche der großen Welt (rund 90 Serien, davon höchstens ein paar mit dem eigenen Club) bleibt bedienbar, **ohne** dass sich Matchausgänge, Determinismus oder Savegame-Inhalt ändern. Jede Verbesserung beweist ihre Gleichheit gegen den bisherigen Weg; ein schnelleres Ersatzmodell für Ergebnisse (LOD) kommt erst zuletzt und nur nach Vergleich mit der Vollsimulation (Leitplanke aus Abschnitt 1 und E, M).
+
+**Ausgangslage (gemessen, Stand 2026-10-18):**
+
+| Größe | Wert | Quelle |
+|---|---|---|
+| Serien je Saison | rund 1 800–1 900 (72 Turniere), je Woche etwa 90 | `LargeWorldSeasonTest` |
+| Engine je Serie | 100 s je 28 **verkürzte** Serien ⇒ rund 3,6 s je Serie, rund 2 h einthreadig je Saison; volllange Serien der großen Welt **nicht gemessen** | Schritt 1/2, nur `LargeWorldControllerTest` lief auf der echten Engine |
+| Manager-Aufwand je Serie ohne Engine | 12–16 ms (Snapshot bauen und hashen, Validierung); Saison mit Ersatzspieler 20–25 s CPU | Wirtschafts-Sweep |
+| Speichern / Laden | 0,35 s / 3,5 s am Saisonende (Ziel Laden: 2 s); 64 MB Datei je Saison; Laden = Hash-Prüfung jedes Serien-Snapshots (jetzt parallel, einmal) | `CareerHistoryTest` |
+| Speicher | acht Karrieren à sechs Saisons gleichzeitig brauchten über 2 GB; eine Karriere hält alle Serien und Journalbefehle der laufenden Saison sowie vollständige Staaten abgeschlossener Saisons | Wirtschafts-Sweep |
+
+**Arbeitspakete (Reihenfolge = Abhängigkeit):**
+
+1. **6.0 Messung zuerst (Gate M0).** `PerformanceHarness`: eine echte volllange Woche der großen Welt (alle ~90 Serien auf der echten Engine, 1/2/4/8 Threads), Zeit je Serie als Verteilung, Spitzenspeicher, Anteil Manager-Aufwand; Ergebnisse in `docs/manager/STEP-6-ACCEPTANCE.md`. Daraus folgt, welche der folgenden Pakete überhaupt nötig sind. Keine Änderung am Produktverhalten.
+2. **6.1 Parallele Hintergrundserien mit exakt gleichem Ergebnis.** Die Determinismusregeln erlauben Parallelität **über Matches**. Spekulativ vorab simulieren: für alle aktuell bereiten, fälligen Serien ohne den eigenen Club werden Snapshot und Engine-Session auf einem Thread-Pool gerechnet; der Zustand verbraucht sie **streng in der kanonischen Reihenfolge** (zuerst fälliges Turnier, dann Serie), nimmt ein Vorabergebnis nur an, wenn der frisch gebaute Snapshot denselben Hash hat, und rechnet sonst inline nach. Damit sind Rankingreihenfolge, Journal und Ergebnisse byte-identisch zum sequentiellen Weg. Begrenztes Fenster (2× Kerne) wegen Ereignisströmen im Speicher. Abnahme: `FastSeries`-freier Vergleich Woche sequentiell gegen parallel (gleiche Hashes), Wanduhrzeit je Woche gemessen.
+3. **6.2 Manager-Aufwand je Serie senken.** Nur Rechenweg, kein anderes Ergebnis: Snapshot-Hash ohne erneutes Serialisieren unveränderter Karten-Vorlagen (identischer Hash als Abnahme), `ManagerMatchAdapter.prepare`/`validateSnapshot` einmal je Woche für unveränderte Kader teilen, Journal- und Ergebnislisten ohne quadratische Kopien (Persistente Listen oder Block-Anhängen). Messziel: unter 5 ms je Serie.
+4. **6.3 Savegame-Größe und Ladezeit.** Abgeschlossene Saisons als kompakter Archivzustand (Evidenz liegt in der Historien-Datenbank: Serien, Statistikzeilen, Platzierungen, Titel), nur die laufende Saison hält Journal und Ergebnisse im Speicher; Snapshot-Zeilen älterer Saisons nur auf Abruf wiederherstellen (lazy, Hash weiterhin bei erster Nutzung und im DEEP-Verifier geprüft); Rundenjournal-Verdichtung. Ziel: Laden unter 2 s am Saisonende, Datei unter 20 MB je Saison, Speicher einer Sechs-Saisons-Karriere unter 1 GB. Abnahme: `LargeWorldResumeTest` bleibt grün (gespeichert-und-geladen = ununterbrochen), `CareerVerifier` DEEP weiterhin möglich.
+5. **6.4 Wochenvorschub in der Bedienung.** Fortschrittsanzeige und Abbruch/Fortsetzen für „andere Matches spielen“, Hintergrund-Thread bleibt UI-unabhängig; „Woche überspringen“ für Wochen ohne eigene Serie; Anzeige, wie viele Serien noch laufen. Abnahme: Desktopcheck mit Latenzmessung wie beim Instant-Modus (UI-Antwort unter 1,5 s während der Simulation) — braucht eine Desktop-Sitzung.
+6. **6.5 LOD-Studie (nur wenn 6.0–6.4 nicht reichen).** Vergleich eines schnellen Serienmodells (z. B. kürzere Taktik-/Kampfauflösung für Serien ohne eigenen Club) gegen die Vollsimulation: Gewinnerverteilung nach Stärkeabstand, Rundenverteilung, **alle** `MatchStatistics`-Felder, Karten- und Teamkonstellationen, über Tausende Seeds, Batch-Ergebnis als Bericht. Ein LOD wird erst eingeschaltet, wenn die Abweichung gegen Schwellen aus Abschnitt E liegt und der Owner zustimmt; Änderungen an `combat/`, `perception/`, `ai/` brauchen ohnehin ausdrückliche Freigabe (CLAUDE.md). Bis dahin bleibt die Vollsimulation Standard und LOD wäre schaltbar (Option je Karriere, im Savegame vermerkt).
+
+**Reihenfolge und Gates:** 6.0 → (6.1 und 6.2 unabhängig) → 6.3 → 6.4 → 6.5 nur bei Bedarf. Nach jedem Paket die vollständige Testsuite plus die Savegame-Gleichheit (Wochenhash sequentiell = parallel = geladen). Kein Paket darf den Weltzustand, Preisgelder, Ranking oder Statistiken verändern; jede Abweichung ist ein Fehler, kein Kompromiss.
+
+**Nicht Teil von Schritt 6:** Spielbalance, neue Features, Änderungen der Engine-Regeln, neue Turnierformate. Menschliche Abnahme der Bedienung (Kalender, Einladungen, Historie) bleibt ein eigener, noch offener Punkt aus Schritt 5C.
+
+**Offene Fragen an den Owner:** (a) Zielzeit für „andere Matches einer Woche spielen“ auf deiner Maschine (Vorschlag: unter 60 s bei 8 Kernen für volllange Serien); (b) darf ein späteres LOD überhaupt für Serien ohne den eigenen Club eingesetzt werden, oder bleibt die Vollsimulation Pflicht und nur Parallelität zählt; (c) Mindest-Hardware, für die Speicher und Wartezeit gelten sollen (Kerne, RAM); (d) soll die Historien-Datenbank mit der Zeit verdichtet werden dürfen (ältere Saisons nur noch Aggregate) oder bleiben alle Serien erhalten.
 
 ## 4. Technische Kandidaten und Arbeitsmittel
 
@@ -166,7 +212,7 @@ Du leitest einen fiktiven CS-Club durch mehrere sechsmonatige Saisons. Die zentr
 
 **Modulwahl für den Anfang:** Ein `manager`-Modul mit einem `ManagerMatchAdapter` kann die bestehenden `batch`-Bausteine `MatchInputs`, `MatchSession` und `MatchStatistics` verwenden; `batch` hängt bereits von `engine` ab, `viewer` von beiden. Erst wenn der Manager stabil läuft, lohnt sich gegebenenfalls das Herauslösen dieser gemeinsam genutzten Match-Bausteine aus dem CLI-orientierten `batch`-Modul. UI-Technik bleibt separat entscheidbar; Figma kann Screens entwerfen, ohne die Engine-Schnittstelle zu ändern.
 
-**Erste überprüfbare Integration:** Ein einziges BO mit zwei generierten Clubs vorbereiten → dieselbe Serie einmal automatisch und einmal mit Zuschauer-Tempo/identischen Eingaben ausführen → Sieger, Serienstand, zehn Spielerstatistiken und Event-Hash vergleichen → Rangliste nur nach abgeschlossenem BO einmal aktualisieren → gespeichertes Replay mit dem damaligen Snapshot wiederholen. Danach die vier Acht-Team-K.-o.-Turniere des Monats durch denselben Adapter laufen lassen (bei sieben Serien pro Turnier insgesamt 28 BOs) und Laufzeit messen. Das Repo-README hält die J-Gates 4–6 weiterhin offen; diese Integration behauptet ihre Abnahme nicht.
+**Erste überprüfbare Integration:** Ein einziges BO mit zwei generierten Clubs vorbereiten → dieselbe Serie einmal automatisch und einmal mit Zuschauer-Tempo/identischen Eingaben ausführen → Sieger, Serienstand, zehn Spielerstatistiken und Event-Hash vergleichen → Rangliste nur nach abgeschlossenem BO einmal aktualisieren → gespeichertes Replay mit dem damaligen Snapshot wiederholen. Danach die vier Acht-Team-K.-o.-Turniere des Monats durch denselben Adapter laufen lassen (bei sieben Serien pro Turnier insgesamt 28 BOs) und Laufzeit messen. Gate 4 ist mit Einschränkungen akzeptiert und Gate 5 lokal geschlossen; diese Integration ersetzt die offene menschliche Gate-6-Abnahme nicht.
 
 ## 6. Entscheidungsstand und Fragen für die nächste Runde
 
@@ -184,3 +230,19 @@ Du leitest einen fiktiven CS-Club durch mehrere sechsmonatige Saisons. Die zentr
 8. **Matchtag/Performance:** Wie lange darf eine sechsmonatige Saison beim schnellen Simulieren technisch dauern? Welche Unterschiede zwischen Zuschauer- und Schnellmodus wären akzeptabel?
 
 **Nächste gemeinsame Vertiefung:** erst die Regeln für Geldtöpfe und die wirtschaftlich tragfähige Saison festlegen; danach Scouting/Potenzial und die konkrete Trainingswirkung getrennt entwerfen. Diese Datei bleibt eine erweiterbare Sammlung, kein eingefrorener Implementierungsplan.
+
+## Ausführungsstand Schritt 7/8 (2026-10-30)
+
+Scouting-Abteilung (Stufen 0–3), bezahlte Scoutaufträge mit wöchentlich enger werdenden Schätzintervallen, abgeleiteter Posteingang und zwei neue Tabs sind umgesetzt und auf `main` (Nachweis: `docs/manager/STEP-7-8-ACCEPTANCE.md`, Regeln: `data/manager/management-v1.json`). Offen: HQ-/Ausrüstungsboni, Club-Profil/Ziele, Taktik-Auswahlbildschirm, Fenster-Abnahme durch den Menschen.
+
+## Ausführungsstand Schritt 9 (2026-10-30)
+
+Gegnerbericht, Vorstandsziele (Rang, Siegquote, Zahlungsfähigkeit) mit Geldbonus bei Erfüllung und Tab „Opponent & Board“ sind auf `main` (`docs/manager/STEP-9-ACCEPTANCE.md`). Entscheidung des Owners: alle Teams nutzen vorerst dieselben Taktiken; keine Taktikauswahl, keine Engine-Änderung. Offen: HQ-/Ausrüstungsboni, Club-Profil, Fenster-Abnahme durch den Menschen.
+
+## Ausführungsstand Schritt 10 (2026-10-31)
+
+Headquarters als Trainingsanlage (4 Stufen, +10 Coaching-Qualität je Stufe, Tab „Headquarters“) sind auf `main` (`docs/manager/STEP-10-ACCEPTANCE.md`). Keine Matchwirkung. Offen: Ausrüstungs-/Matchboni (Owner-Entscheidung plus Engine-Eingabeweg), Fenster-Abnahme durch den Menschen.
+
+## Ausführungsstand Manager-UI (2026-10-31)
+
+Komplette Manager-Oberfläche (Shell mit Navigation, Dashboard mit Matchmodi, Kader, Training, Transfers, Club, Finanzen, Wettbewerb, Posteingang, Berichte, Neue-Karriere-Dialog) ist auf `main` (`docs/manager/UI-OVERHAUL.md`). Start: `./gradlew :viewer:managerRun`. Offen: echte Spieler-/Clubnamen, Match-Fenster-Redesign, menschliche Abnahme.

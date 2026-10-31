@@ -4,7 +4,7 @@ Status: approved design for Block I's P3 slice, reviewed 2026-09-17 on branch
 `worktree-block-i-p0-p1-round-construction` after P0/P1/P2 landed on the same branch.
 Temporary working document; fold outcomes into `roadmap.md`/`DECISIONS.md` once P3 lands.
 
-[roadmap.md](../../../roadmap.md) Block I and [IGL-prework.md](../../../IGL-prework.md)
+[roadmap.md](../../../roadmap.md) Block I and [IGL-prework.md](../../archive/IGL-prework.md)
 (§3.1, §4, §12's P3 row, §13.2) remain authoritative. This document is the concrete
 engineering translation of §4's already-settled recommendations, grounded against the
 actual current `engine.ai` code (`TacticalAi`, `Push`/`Hold`/`ZoneObjective`,

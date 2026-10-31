@@ -5,7 +5,7 @@ Status: approved design for Block I's P4 slice, reviewed 2026-09-18 on branch
 branch. Temporary working document; fold outcomes into `roadmap.md`/`DECISIONS.md`
 once P4 lands.
 
-[roadmap.md](../../../roadmap.md) Block I and [IGL-prework.md](../../../IGL-prework.md)
+[roadmap.md](../../../roadmap.md) Block I and [IGL-prework.md](../../archive/IGL-prework.md)
 (§8 "I7 — Discipline and local autonomy", §12's P4 row) remain authoritative. This
 document is the concrete engineering translation of §8's already-settled
 recommendations, grounded against the actual current `engine.ai` code (`RoleRule`,

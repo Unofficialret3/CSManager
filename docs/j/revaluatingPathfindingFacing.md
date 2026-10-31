@@ -128,7 +128,7 @@ The dense contact field cannot answer “where should I look now?” directly. I
 
 ## What fits the roadmap, and what needs an explicit revision
 
-This direction supports [roadmap](../../roadmap.md) §§1.5–1.10: grid maps, belief-driven intelligence, mechanistic attributes, map knowledge and one deterministic engine. It also develops the extension points in [FACING-prework.md](../../FACING-prework.md).
+This direction supports [roadmap](../../roadmap.md) §§1.5–1.10: grid maps, belief-driven intelligence, mechanistic attributes, map knowledge and one deterministic engine. It also develops the extension points in [FACING-prework.md](../archive/FACING-prework.md).
 
 There are four changes I would **not** import from the generic framework unchanged:
 
@@ -245,7 +245,7 @@ My preferred first behavioral change is **better tactical destinations using dir
 - [Roadmap](../../roadmap.md): §§1.1, 1.5, 1.7–1.10; Blocks J and K–M.
 - [Completion gates and accepted retake limitation](THROUGH-J-COMPLETION.md).
 - [Decisions](../../DECISIONS.md): F3 noise, September 15 geometry-facing decision, September 26 dense-contact research decision.
-- [Facing prework](../../FACING-prework.md): information boundary, attention stability and caching contracts.
+- [Facing prework](../archive/FACING-prework.md): information boundary, attention stability and caching contracts.
 - [TacticalAi](../../engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/TacticalAi.java): `advanceOneTick`, `moveToZoneAndStop`, `pathTo`, `nearestCellInZone`, `pickRepositionCell`.
 - [Pathfinder](../../engine/src/main/java/io/github/unofficialret3/cssim/engine/map/Pathfinder.java).
 - [GeometryFacingPlanner](../../engine/src/main/java/io/github/unofficialret3/cssim/engine/core/GeometryFacingPlanner.java) and [KnowledgeBasedFacing](../../engine/src/main/java/io/github/unofficialret3/cssim/engine/core/KnowledgeBasedFacing.java).

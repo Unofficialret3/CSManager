@@ -7,7 +7,7 @@ fold outcomes into `roadmap.md`/`DECISIONS.md` per this repo's own convention (s
 `IGL-prework.md`'s own header).
 
 The [roadmap](../../../roadmap.md) (1.9, Teil 2) and
-[IGL-prework.md](../../../IGL-prework.md) (§3.2, §3.3, §12's P2 row, §15, §16) remain
+[IGL-prework.md](../../archive/IGL-prework.md) (§3.2, §3.3, §12's P2 row, §15, §16) remain
 authoritative. This document is the concrete engineering translation of their
 already-settled recommendations into real types and call sequences, grounded against
 the actual current code (P0/P1's `RoundSetup`/`StandardRound`, and every existing

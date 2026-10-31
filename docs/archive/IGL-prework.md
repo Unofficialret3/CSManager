@@ -1,11 +1,13 @@
 # Block I — IGL implementation prework
 
+**Documentation location (2026-10-10):** Archived engine implementation/design document. Historical status below is retained; current manager work follows [roadmap2manager.md](../../roadmap2manager.md), and remaining A–J acceptance is tracked in [THROUGH-J-COMPLETION.md](../j/THROUGH-J-COMPLETION.md).
+
 Status: proposed Block I implementation plan, reviewed on 2026-09-15;
 pre-I utility prerequisites and deferred-work placement updated on 2026-09-17.
 Temporary working document; Block I itself is not implemented.
 The initial placeholder was committed as `17da1bd` before the review.
 
-The [roadmap](roadmap.md) remains authoritative. Recommendations below are proposals,
+The [roadmap](../../roadmap.md) remains authoritative. Recommendations below are proposals,
 not silently accepted changes to the roadmap. Once a design is accepted and implemented,
 move its rationale to `DECISIONS.md`, its results to `BALANCE.md`, and update roadmap
 acceptance explicitly. Names below describe responsibilities; they are not a demand
@@ -15,8 +17,8 @@ for one Java class per name.
 
 **2026-09-17 prerequisite update:** H5's measurement pass and the local utility repair
 with focused validation are complete; see
-[the H5 follow-up review](data/calibration/2026-09-16-utility/FOLLOW-UP.md) and
-[the measured baseline](data/calibration/2026-09-17-local-utility/REPORT.md).
+[the H5 follow-up review](../../data/calibration/2026-09-16-utility/FOLLOW-UP.md) and
+[the measured baseline](../../data/calibration/2026-09-17-local-utility/REPORT.md).
 The sequence below can start. Shared execute/utility coordination belongs in P3–P6;
 repeat the full calibration protocol at P10. Open professional timing/economy gaps
 do not create a circular prerequisite for implementing the layers that address them.
@@ -26,7 +28,7 @@ do not create a circular prerequisite for implementing the layers that address t
 This checklist covers the H5 follow-up prerequisites, not Block I's own P0/P1 work.
 
 - [x] Repeat H5 against the extracted D6 cohort and preserve the weight decision:
-  [H5 report](data/calibration/2026-09-16-utility/REPORT.md), committed as `1c4228a`.
+  [H5 report](../../data/calibration/2026-09-16-utility/REPORT.md), committed as `1c4228a`.
 - [x] Implement local flash/smoke opportunity and procedural landing-cell selection,
   with friendly-exposure, inventory and overlapping-friendly-throw costs.
 - [x] Preserve information boundaries: decayed zone beliefs, no hidden enemy position
@@ -35,7 +37,7 @@ This checklist covers the H5 follow-up prerequisites, not Block I's own P0/P1 wo
   hidden-state invariance; 479 Java tests passed, plus 37 Python tests and one skip.
 - [x] Measure the repaired policy and Consistency interaction on fresh paired seeds;
   preserve both the rejected development pass and final 5,000-round comparison in
-  [the local utility report](data/calibration/2026-09-17-local-utility/REPORT.md).
+  [the local utility report](../../data/calibration/2026-09-17-local-utility/REPORT.md).
 - [x] Record remaining limits without claiming professional-distribution acceptance.
   The repaired Consistency endpoint is unresolved; opening/trade timing still needs work.
 
@@ -101,17 +103,17 @@ persistent session state.
 
 Source entry points:
 
-- [Engine](engine/src/main/java/io/github/unofficialret3/cssim/engine/core/Engine.java),
-  [RoundSimulator](engine/src/main/java/io/github/unofficialret3/cssim/engine/core/RoundSimulator.java),
-  [MatchSetup](engine/src/main/java/io/github/unofficialret3/cssim/engine/core/MatchSetup.java).
-- [BatchRunner](batch/src/main/java/io/github/unofficialret3/cssim/batch/BatchRunner.java),
-  [LiveRound](viewer/src/main/java/io/github/unofficialret3/cssim/viewer/LiveRound.java).
-- [TacticalAi](engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/TacticalAi.java),
-  [TacticalContext](engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/TacticalContext.java),
-  [RoleAssignment](engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/RoleAssignment.java).
-- [BeliefState](engine/src/main/java/io/github/unofficialret3/cssim/engine/perception/BeliefState.java),
-  [Comms](engine/src/main/java/io/github/unofficialret3/cssim/engine/perception/Comms.java),
-  [DuelModel](engine/src/main/java/io/github/unofficialret3/cssim/engine/combat/DuelModel.java).
+- [Engine](../../engine/src/main/java/io/github/unofficialret3/cssim/engine/core/Engine.java),
+  [RoundSimulator](../../engine/src/main/java/io/github/unofficialret3/cssim/engine/core/RoundSimulator.java),
+  [MatchSetup](../../engine/src/main/java/io/github/unofficialret3/cssim/engine/core/MatchSetup.java).
+- [BatchRunner](../../batch/src/main/java/io/github/unofficialret3/cssim/batch/BatchRunner.java),
+  [LiveRound](../../viewer/src/main/java/io/github/unofficialret3/cssim/viewer/LiveRound.java).
+- [TacticalAi](../../engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/TacticalAi.java),
+  [TacticalContext](../../engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/TacticalContext.java),
+  [RoleAssignment](../../engine/src/main/java/io/github/unofficialret3/cssim/engine/ai/RoleAssignment.java).
+- [BeliefState](../../engine/src/main/java/io/github/unofficialret3/cssim/engine/perception/BeliefState.java),
+  [Comms](../../engine/src/main/java/io/github/unofficialret3/cssim/engine/perception/Comms.java),
+  [DuelModel](../../engine/src/main/java/io/github/unofficialret3/cssim/engine/combat/DuelModel.java).
 
 ## 3. Boundaries and invariants
 
@@ -574,7 +576,7 @@ A call supplies objectives and priorities, not a second movement controller.
   means another action won the existing competition, not a guessed disobedience
   event. Exported counts are decision-review events, not unique requests.
 - [x] Final held-out useful/poor-call comparisons across Discipline and Consistency
-  are complete: [acceptance and limits](data/calibration/2026-09-22-pre-j/ACCEPTANCE.md).
+  are complete: [acceptance and limits](../../data/calibration/2026-09-22-pre-j/ACCEPTANCE.md).
 
 Measure adherence opportunities, compliance and deviations by reason. Higher Discipline
 should increase adherence under matched conditions; it need not increase win rate when
@@ -844,9 +846,9 @@ separately reviewed and corrected before a fresh final acceptance run.
   not pooled dependent rounds. The corrected experiment produces actual A→B
   plants and shifts CT selections accordingly.
 
-[Acceptance review](data/calibration/2026-09-22-pre-j/ACCEPTANCE.md),
-[protocol](data/calibration/2026-09-22-pre-j/PROTOCOL.md),
-[implementation plan and amendments](docs/pre-j-completion-plan.md).
+[Acceptance review](../../data/calibration/2026-09-22-pre-j/ACCEPTANCE.md),
+[protocol](../../data/calibration/2026-09-22-pre-j/PROTOCOL.md),
+[implementation plan and amendments](../superpowers/plans/pre-j-completion-plan.md).
 J implementation can start; full professional-distribution acceptance is still
 open. Map1 does not establish a Leadership win benefit or useful utility release
 for these fixtures. The 2026-09-21 coding-only P10 status is superseded by this

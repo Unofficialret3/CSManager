@@ -27,7 +27,7 @@ IGL selector actually produces one.
 
 **Spec:** [docs/superpowers/specs/2026-09-17-block-i-p3-gameplan-vertical-slice-design.md](../specs/2026-09-17-block-i-p3-gameplan-vertical-slice-design.md)
 (approved design), grounded against [roadmap.md](../../../roadmap.md) Block I and
-[IGL-prework.md](../../../IGL-prework.md) §3.1, §4, §12's P3 row, §13.2.
+[IGL-prework.md](../../archive/IGL-prework.md) §3.1, §4, §12's P3 row, §13.2.
 
 **Two refinements found while grounding this plan in the actual `TacticalAi`/
 `UtilityPlanner` source, both documented here rather than silently applied:**

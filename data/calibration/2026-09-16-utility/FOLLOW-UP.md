@@ -7,7 +7,7 @@ H5's measurement pass is complete. Its open professional-distribution acceptance
 must not become a circular prerequisite for the IGL/tempo and economy mechanisms
 needed to address those distributions.
 
-**Pre-I handoff complete:** [IGL-prework.md](../../../IGL-prework.md) now contains
+**Pre-I handoff complete:** [IGL-prework.md](../../../docs/archive/IGL-prework.md) now contains
 the completed readiness checklist (§1), in-stage utility tasks (§4.4/P3, §8/P4,
 §7.4/P6, §13.4/P10) and the explicitly gated post-I backlog (§13.5).
 No remaining item in this follow-up requires further implementation before I-P0/P1.

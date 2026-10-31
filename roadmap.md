@@ -1,8 +1,10 @@
-# CS Match Engine — Roadmap
+/# CS Match Engine — Roadmap
 
 **Ziel:** Lernprojekt/Portfolio. Kein Release-Druck, keine Deadline.
 **Stack:** Engine headless in Java, UI-Entscheidung bewusst offen.
 **Leitsatz:** Das Backlog ist geordnet. Du machst immer das oberste offene Item. Wenn du nicht weißt, was als Nächstes dran ist, war das Item zu groß geschnitten — zerlege es.
+
+**Aktuelle Phase (2026-10-10): Roadmap 2 — Manager / Block K+.** Der Projektinhaber hat den Wechsel zur [Manager-Roadmap](roadmap2manager.md) beauftragt. Sie konkretisiert K–Q und bestimmt die aktuelle Manager-Arbeitsreihenfolge. Diese Roadmap bleibt für Engine-Architektur, Determinismus und Modulgrenzen maßgeblich. Gate 4 ist mit dokumentierten Einschränkungen akzeptiert, Gate 5 lokal auf macOS geschlossen; Gate 6 bleibt im [A–J-Abnahmeprotokoll](docs/j/THROUGH-J-COMPLETION.md) offen. Der Phasenwechsel behauptet keine erfolgte menschliche Abnahme.
 
 ---
 
@@ -2021,7 +2023,7 @@ Policy-Änderungen verlangen neue betroffene Verhaltens-/Hash-/Performance-Nachw
 aber heben die bisherige menschliche Map-Freigabe nicht pauschal auf.
 
 **Implementierung begonnen (2026-09-24):**
-[`J-prework.md`](J-prework.md) beschreibt Architektur, Regel-Snapshot, Umsetzungsschritte,
+[`J-prework.md`](docs/archive/J-prework.md) beschreibt Architektur, Regel-Snapshot, Umsetzungsschritte,
 Abnahmekriterien und die kritische Prüfung des Ansatzes. J-00s Regel-Snapshot und die
 ersten J-01-Verträge (stabile Teams, Seitenzuordnung, validiertes Setup und
 inhaltsgeprüftes Setup-Manifest) sind vorhanden. J-02 führt jetzt mehrere diagnostische Runden in derselben Engine mit einem RNG
@@ -2186,6 +2188,8 @@ J6 ist übrigens der eine Block, den du jederzeit vorziehen darfst, wenn du Moti
 
 ### Block K+ — Manager (erst nach der Entscheidung bei J)
 
+**Aktiv seit 2026-10-10:** Die konkrete Manager-Planung und Arbeitsreihenfolge stehen in [roadmap2manager.md](roadmap2manager.md). Die folgende Übersicht bleibt als Architekturrahmen erhalten.
+
 Grob, bewusst noch nicht ausgeplant:
 
 - **K** Spielerentwicklung: **drei Pfade** — Attribute (Alter, Potential, Entwicklungsrate, Peak, Decline), Disposition (Rollen-Coaching, altersabhängige Formbarkeit, kann scheitern) und Map-Wissen (Trainingszeit pro Map). Gesteuert vom `Personality`-Layer aus 1.8. Dazu Form und Moral. Siehe F-C.
@@ -2277,7 +2281,7 @@ Drei Dinge dagegen:
 2. **`DECISIONS.md` pflegen.** Über Jahre vergisst du sonst, warum du dich für das Grid statt Polygone entschieden hast, und drehst es aus Versehen zurück.
 3. **`BALANCE.md` pflegen.** Jede Kalibrierungsänderung mit Zahlen davor/danach. Das ist bei einem Sim-Projekt bares Geld und nebenbei die beste Portfolio-Story, die du haben kannst.
 
-**Nächster Schritt:** A1 delegieren, A2/A3 selbst schreiben. Ziel der ersten Sitzung: ein Repo, das 100 leere Ticks simuliert und dabei zweimal denselben Hash produziert.
+**Historischer Startschritt (Block A):** A1 delegieren, A2/A3 selbst schreiben. Ziel der ersten Sitzung: ein Repo, das 100 leere Ticks simuliert und dabei zweimal denselben Hash produziert.
 
 ---
 

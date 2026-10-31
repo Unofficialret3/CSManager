@@ -1,5 +1,7 @@
 # What remains before roadmap A–J can be called complete
 
+**Current phase — 2026-10-10:** The project owner has moved active work to [Roadmap 2 — Manager](../../roadmap2manager.md), expanding roadmap K+. Gate 4 is accepted with documented limitations (§4); Gate 5 is closed locally under owner-revised scope (§5), with cross-OS verification deferred. Gate 6 human review remains unchecked (§6). This handoff does not assert that A–J has received final human sign-off. Historical status and campaign updates below describe their recorded dates; this notice governs the current work priority.
+
 Status: 2026-09-27; §2.1 implementation-readiness update 2026-09-29 (see §2.1 and
 "Next work"): implementation readiness is closed, while its behavioral residuals stay open
 and are routed to gate 4 by explicit scope decision. This is the consolidated closure checklist for **everything through
@@ -680,7 +682,7 @@ grenade constants were fitted to the new spatial behavior.
 - [x] Accept the integrated flash/smoke model as an explicit manager-game
   approximation, with controlled simulator tests for LOS, facing, distance,
   overlap and effective exposure. **Owner decision, 2026-09-29:** this revises
-  [`IGL-prework.md` §13.5](../../IGL-prework.md) for Gate 3; a conditional CS2
+  [`IGL-prework.md` §13.5](../archive/IGL-prework.md) for Gate 3; a conditional CS2
   fit and paired controlled recording are optional future fidelity work, not
   evidence of present accuracy ([decision](../../DECISIONS.md),
   [effect report](gate-3-effects.md)). **Follow-up audit:** all 40 raw demos yielded zero `player_blind` events under
@@ -948,6 +950,10 @@ Any claim of *literal* completion that includes an excluded capability first nee
 scope reconciled with the authoritative roadmap. Do not turn a deferral into a success.
 
 ## Next work
+
+**Current priority (2026-10-10):** Follow [roadmap2manager.md](../../roadmap2manager.md) §3/§5 for the manager adapter and eight-team, four-week prototype. Retain §6 human review as outstanding engine acceptance work. The gate-4/5 closures above supersede the earlier next-work snapshot below.
+
+### Historical next-work snapshot (before the 2026-10-10 closures)
 
 Gate 1 remains closed. Gate 2's original tactical library remains completed. **§2.1
 (`revaluatingPathfindingFacing`) implementation readiness is closed as of 2026-09-29** on

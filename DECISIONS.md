@@ -3118,7 +3118,7 @@ role compliance and hidden attributes are not inferred from telemetry. See
 The user explicitly requested F7 and all of G against existing extracted demos,
 authorizing the calibration work despite the roadmap's historical S-only labels.
 The result is a reproducible measurement pass, not a claim that the full realism
-acceptance criteria have been met: [BALANCE.md](BALANCE.md#f7--g-calibration-audit-2026-09-15)
+acceptance criteria have been met: [BALANCE.md](docs/balance/BALANCE.md#f7--g-calibration-audit-2026-09-15)
 and [the full evidence](data/calibration/2026-09-15/REPORT.md).
 
 **Measurement inputs belong to Scenario/Roster.** F7 needs alternate weights without
@@ -3243,7 +3243,7 @@ sample is actually inside the current 90-degree cone with static LOS, not merely
 it was selected. Cached geometry is non-semantic: warm/cold cache state returns the same
 stable angular order. Future smoke-aware attention must depend on observed smoke state;
 an unseen dynamic blocker cannot become information. IGL calls may later supply intent,
-never coordinates. Full design and extension plan: [FACING-prework.md](FACING-prework.md).
+never coordinates. Full design and extension plan: [FACING-prework.md](docs/archive/FACING-prework.md).
 
 Fresh 200-round Map1 seeds (700042–700241, all skills 80, A=T, AK-47) shift A wins
 184→156, opening wins 95.0%→26.0%, and mean duration 61.8→60.3s versus the retained
@@ -5252,6 +5252,14 @@ neutral export and AI use retain their separate §13.5 gates.
 
 **Final evidence:** Local checks and unchanged spatial budgets passed; closure evidence and remaining viewer responsiveness limits are recorded in [Gate 5 report](docs/j/gate5/REPORT.md). No cross-OS or obsolete throughput result is claimed.
 
+## 2026-10-10 — Active roadmap moves to Manager (K+)
+
+**Decision (project owner):** Continue in [roadmap2manager.md](roadmap2manager.md), which expands the original roadmap K–Q. Begin with the existing-engine adapter and an eight-team, four-week season prototype. The original [roadmap](roadmap.md) retains authority for engine architecture, determinism and module boundaries; manager planning does not add dependencies to `engine`.
+
+**Acceptance boundary:** Gate 4 is accepted with limitations and Gate 5 closed locally on macOS. Cross-OS verification remains deferred; Gate 6 human review remains outstanding in the [A–J checklist](docs/j/THROUGH-J-COMPLETION.md). Moving the active roadmap does not constitute that review or a blanket A–J completion claim.
+
+**Documentation:** Supporting balance history moves to `docs/balance/`; former Block I/J and facing prework moves to `docs/archive/`, with historical content retained. Root roadmaps, README, operational rules and this decision log remain discoverable. [Documentation index](docs/README.md).
+
 ## 2026-10-16 — SQLite savegames in a separate `persistence` module
 
 **Decision (project owner):** Pull the savegame database forward (Step 5, Part A) instead of waiting for Step 7. SQLite is stored through `org.xerial:sqlite-jdbc` 3.47.1.0, and **only the Gradle module `persistence`** depends on it. `engine` stays dependency-free and `manager` gets no JDBC; the in-memory immutable `CareerState` remains the runtime truth and the database is only its atomic, versioned, queryable store. This lifts the earlier "no new library / no SQLite" constraint of the Step 3/4 plans for that module alone. Rule cards and canonical evidence exports stay JSON.
@@ -5280,3 +5288,27 @@ neutral export and AI use retain their separate §13.5 gates.
 
 **Decision (project owner delegated, implemented as proposed):** The real engine stays the only source of series results. Measured with full-length series, a tournament week of the large world costs 139 s sequentially (engine 99 %, manager 1 %), so the speed-up is parallelism across matches, which the determinism rules allow: ready series are simulated ahead on a pool and consumed in the canonical order, guarded by the snapshot hash, so the career is byte-identical to a sequential run. No quick result model (LOD) is built. Load time (3.5 s) and file size (64 MB per season) are accepted for now. Evidence: [Step 6 acceptance](docs/manager/STEP-6-ACCEPTANCE.md).
 
+
+## 2026-10-30 — Step 7/8: scouting department, scouting orders, inbox
+
+**Decision (project owner delegated, implemented as proposed):** Other clubs' players are shown as estimate intervals (±10 at the start). The human club buys a scouting department (levels 0–3) and pays for orders (50 k € each, Operations pot); each week an order narrows the interval to a floor set by the level (±4 … ±1). The real value is never revealed exactly, and nothing about scouting reaches the engine. Own players stay exact. The inbox is derived from state, not stored.
+
+**Why:** it gives Operations money a use, keeps hidden information meaningful, and stays out of the deterministic engine. All numbers live in `data/manager/management-v1.json`. HQ/equipment match bonuses remain an open owner question. Evidence: [STEP-7-8-ACCEPTANCE](docs/manager/STEP-7-8-ACCEPTANCE.md).
+
+## 2026-10-30 — Step 9: opponent report, board goals with cash bonuses, one tactic set for all
+
+**Decision (project owner):** The board sets three season goals (finish one rank better than last season, win ≥ 40 % of series, end with positive cash and no debt); each goal met when the season ends pays a cash bonus (150 k / 100 k / 50 k €, `management-v1.json`). Every club uses the same tactics for now: no tactic selection and no engine change (the engine picks plans per side, not per team). A derived opponent report shows the next opponent's standing, form, head-to-head and scouted roster.
+
+**Why:** rewards the managing decisions without touching the calibrated AI economy or the deterministic engine. Evidence: [STEP-9-ACCEPTANCE](docs/manager/STEP-9-ACCEPTANCE.md).
+
+## 2026-10-31 — Step 10: headquarters training facility
+
+**Decision (project owner accepted the proposal):** The headquarters are a four-level training facility of the human club (300 k / 600 k / 1.2 M / 2 M €, Operations). Each level adds +10 coaching quality to the club's frozen training week (≈ +2 % development gain per level, +8 % at the top, on top of a coach). They have no effect on matches; match bonuses from equipment stay undecided and would need an engine input path.
+
+**Why:** gives Operations money a lasting use without touching the deterministic engine. The bonus is added where the training week freezes, so saves and development digests stay consistent. Evidence: [STEP-10-ACCEPTANCE](docs/manager/STEP-10-ACCEPTANCE.md).
+
+## 2026-10-31 — Manager UI overhaul: one playable shell
+
+**Decision (project owner asked for a complete, playable manager UI):** The prototype tab dump is replaced by a shell with left navigation (Dashboard, Squad, Training, Transfers, Club, Finances, Competition, Inbox, Reports), a top bar with one Continue button, tables instead of text areas and a dark theme. The three match modes sit on the dashboard. View layer only: no rule, state, engine, save or journal changed.
+
+**Why:** the owner wants to play and test. A real-window screenshot tool (`:viewer:uiShots`) makes layout reviewable without a person at the screen. Evidence: [UI-OVERHAUL](docs/manager/UI-OVERHAUL.md).

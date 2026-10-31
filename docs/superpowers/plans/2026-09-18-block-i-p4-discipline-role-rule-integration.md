@@ -29,7 +29,7 @@ soften.
 
 **Spec:** [docs/superpowers/specs/2026-09-18-block-i-p4-discipline-role-rule-integration-design.md](../specs/2026-09-18-block-i-p4-discipline-role-rule-integration-design.md)
 (approved design), grounded against [roadmap.md](../../../roadmap.md) Block I and
-[IGL-prework.md](../../../IGL-prework.md) §8 ("I7 — Discipline and local autonomy"),
+[IGL-prework.md](../../archive/IGL-prework.md) §8 ("I7 — Discipline and local autonomy"),
 §12's P4 row.
 
 ## Global Constraints

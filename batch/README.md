@@ -24,7 +24,7 @@ The second example runs nine rounds total (one at each of nine attribute values)
 Batch size is adjustable with `--n` or **Rounds / point** in the workbench, from 1 to
 100,000. `--n` is per sweep point: a nine-point sweep with `--n 10` runs 90 rounds.
 Larger diagnostic batches are now authorized. Side-bias measurements and their limits
-are recorded in [BALANCE.md](../BALANCE.md); full-match performance remains a Block J dependency.
+are recorded in [BALANCE.md](../docs/balance/BALANCE.md); full-match performance remains a Block J dependency.
 
 Use `--help` for all options. `--serial` disables the default parallel execution;
 `--parallel` is also explicit. `--seed` accepts signed 64-bit seeds, using seed+i
@@ -173,7 +173,7 @@ ongoing-round tests verify damage conservation, cancellation, trades and determi
 The D5 follow-up fixes label-dependent command assignment: T slots always receive
 GO_A/GO_B/HOLD/GO_A/GO_B, CT slots HOLD/GO_A/GO_B/HOLD/GO_A. The first T carries the
 bomb and now always receives GO_A. Geometry and tactics can still favor a side;
-bomb pickup remains unimplemented. See [the diagnosis and follow-up](../BALANCE.md).
+bomb pickup remains unimplemented. See [the diagnosis and follow-up](../docs/balance/BALANCE.md).
 
 Small batches are for checking the tools, not tuning balance. D6's real-data targets
 remain to be extracted, as does the 10,000-match performance validation. The rules that

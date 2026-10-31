@@ -1,6 +1,37 @@
 # CSManager
 a try to build a better game for me which fixes things that annoy me
 
+## Current phase: Roadmap 2 — Manager (K+)
+
+The deterministic match engine (`engine`, A–J) is finished apart from the outstanding Gate 6 human
+review in the [A–J checklist](docs/j/THROUGH-J-COMPLETION.md). On top of it the **manager game** is
+playable: a 50-club world in five tiers, a 26-week season with standard, big and Major tournaments,
+invitations, contracts, free agents and transfers, training and hidden potential, finances with
+loans, scouting, a headquarters training facility, board goals with cash bonuses, a history database
+and SQLite savegames. Active planning is in [roadmap2manager.md](roadmap2manager.md); design history
+and evidence are indexed in [docs/README.md](docs/README.md) (latest: [UI overhaul](docs/manager/UI-OVERHAUL.md)).
+
+## Play the manager game
+
+```
+./gradlew :viewer:managerRun
+```
+
+Needs Java 25 and a graphical desktop. The first window offers saved careers (autosaved to
+`~/.cssim/careers.db`) or a new career: pick a world seed and a club. Then play from the
+**Dashboard** — it shows what happens next and lets you play your series in **Control** (you decide
+veto, side, buy and tactics), **Watch** or **Instant** mode; the **Continue** button in the top bar
+always names the next step. Pages: Squad, Training, Transfers, Club (contracts, scouting,
+headquarters), Finances, Competition, Inbox, Reports.
+
+* `./gradlew :viewer:managerRun -PmatchPool=diagnostic` uses the shorter diagnostic match pool (faster series).
+* `./gradlew :persistence:run` starts `CareerCli`, which plays a whole career headlessly (`--threads` for parallel series; see the manager README).
+* `./gradlew :viewer:uiShots -PuiShotsDir=<folder>` writes a PNG of every manager page (add `-PuiShotsPlay=8` to play real series first).
+* Real-window checks: `./gradlew :viewer:largeWorldDesktopSmokeCheck` and `:viewer:managerDesktopSmokeCheck`.
+* Full verification: `./gradlew test :manager:javadoc :persistence:javadoc :viewer:javadoc`.
+
+Module overview and rules: [manager/README.md](manager/README.md).
+
 ## Live round debugger
 
 Run `./gradlew :viewer:run` (Java 25 and a graphical desktop required).
@@ -93,8 +124,8 @@ The active default pool is **Map1–Map7**. The maps were reviewed and frozen on
 2026-09-25 (content hashes are in [THROUGH-J-COMPLETION.md](docs/j/THROUGH-J-COMPLETION.md)),
 and each map's T/CT tactics are instantiated from templates against that map's analyzed
 geometry. The spatial AI (scored positions, risk-aware routes, route-aware facing)
-reached implementation readiness on 2026-09-29; behavioral calibration and human
-play-feel review (gates 4–6) are still open.
+reached implementation readiness on 2026-09-29. Gate 4 was accepted with limitations
+and Gate 5 closed locally on 2026-10-10; Gate 6 human play-feel review remains open.
 The historical diagnostic pool remains available with `--config diagnostic` or
 `./gradlew :viewer:matchRun -PmatchPool=diagnostic`. Pool configuration is documented in
 [data/match-pools/README.md](data/match-pools/README.md). The complete remaining

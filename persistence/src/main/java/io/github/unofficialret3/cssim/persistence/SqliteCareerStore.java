@@ -29,6 +29,8 @@ public final class SqliteCareerStore {
     public record CareerSummary(CareerId id,long seed,long revision,String createdUtc) { }
     /** Number of recent stable snapshots kept besides every season-end snapshot. */
     static final int KEEP_RECENT=8;
+    /** Season-end snapshots kept; only the newest snapshot is ever loaded, the rest are restore points. */
+    static final int KEEP_WINDOWS=3;
     private final Database db;
     private String failAfter;
     /** Creates a store over an open database.
@@ -146,6 +148,7 @@ public final class SqliteCareerStore {
     }
     private void prune(Connection c,CareerId id) throws SQLException {
         try(var s=c.prepareStatement("DELETE FROM snapshot WHERE career_id=? AND kind<>'WINDOW' AND revision NOT IN (SELECT revision FROM snapshot WHERE career_id=? ORDER BY revision DESC LIMIT "+KEEP_RECENT+")")) { s.setString(1,id.value());s.setString(2,id.value());s.executeUpdate(); }
+        try(var s=c.prepareStatement("DELETE FROM snapshot WHERE career_id=? AND kind='WINDOW' AND revision NOT IN (SELECT revision FROM snapshot WHERE career_id=? AND kind='WINDOW' ORDER BY revision DESC LIMIT "+KEEP_WINDOWS+")")) { s.setString(1,id.value());s.setString(2,id.value());s.executeUpdate(); }
     }
     /** Loads the latest stored revision.
      * @param id stored career

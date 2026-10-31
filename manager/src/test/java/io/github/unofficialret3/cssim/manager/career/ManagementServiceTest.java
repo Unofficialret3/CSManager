@@ -19,7 +19,7 @@ public class ManagementServiceTest {
         assertThrows(IllegalArgumentException.class,()->ManagementService.upgrade(noClub));
     }
     @Test void anOrderCostsMoneyNarrowsTheEstimateEachWeekAndEndsAtTheFloor() throws Exception {
-        var c=start();var p=stranger(c);var rules=ManagementService.rules();
+        var c=start();var p=stranger(c);var rules=ManagementService.rules(c);
         assertEquals(rules.startMargin(),ManagementService.marginOf(c,p));
         var second=c.season().world().players().stream().map(x->x.id()).filter(id->!id.equals(p)&&c.season().world().ownerOf(id).filter(o->!o.equals(ME)).isPresent()).findFirst().orElseThrow();
         assertThrows(IllegalArgumentException.class,()->ManagementService.order(ManagementService.order(c,p),second),"level 0 has one slot");
@@ -60,6 +60,20 @@ public class ManagementServiceTest {
         assertThrows(IllegalArgumentException.class,()->CareerCoordinator.apply(up,new CareerCommand.UpgradeScouting("u2",c.revision())),"stale revision");
         var p=stranger(up);var ordered=CareerCoordinator.apply(up,new CareerCommand.OrderScouting("o1",up.revision(),p));
         var next=LargeWorldCareerTest.nextWeek(ordered);
-        assertTrue(ManagementService.marginOf(next,p)<ManagementService.rules().startMargin(),"NextWeek lets the order work");
+        assertTrue(ManagementService.marginOf(next,p)<ManagementService.rules(next).startMargin(),"NextWeek lets the order work");
+    }
+    @Test void theRuleCardIsFrozenAtTheFirstDecisionAndSurvivesASaveEvenIfTheBundledFileChanges() throws Exception {
+        var c=start();assertNull(c.management().frozen(),"nothing decided yet: the bundled card applies");
+        var up=ManagementService.upgrade(c);assertNotNull(up.management().frozen());assertEquals(ManagementRules.bundled(),up.management().frozen());
+        var wire=JsonParser.parse(JsonWriter.write(ManagementCodec.encode(up.management())));
+        var back=ManagementCodec.decode(wire);assertEquals(up.management(),back);
+        // a card that differs from the bundled one stays the career's card
+        var other=ManagementRules.read(ManagementRules.bundled().write().replace("\"orderCostCents\":5000000","\"orderCostCents\":9000000"));
+        var frozenOther=new ManagementState(0,List.of(),List.of(),0,other);
+        var career=c.withManagement(frozenOther);
+        assertEquals(9_000_000,ManagementService.rules(career).orderCostCents());
+        var dec=ManagementCodec.decode(JsonParser.parse(JsonWriter.write(ManagementCodec.encode(frozenOther))));
+        assertEquals(9_000_000,dec.rules().orderCostCents(),"the frozen card is what is saved, not the bundled one");
+        assertTrue(ManagementCodec.decode(JsonParser.parse(JsonWriter.write(ManagementCodec.encode(ManagementState.initial())))).isInitial());
     }
 }

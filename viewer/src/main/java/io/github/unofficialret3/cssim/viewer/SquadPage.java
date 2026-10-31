@@ -47,7 +47,7 @@ final class SquadPage extends VBox implements Page {
         up.setOnAction(e->move(-1));down.setOnAction(e->move(1));caller.setOnAction(e->{var r=table.getSelectionModel().getSelectedItem();if(r!=null&&r.slot()>0){igl=r.id();markDirty();rebuild(r.id());}});
         swap.setOnAction(e->swapDialog());
         apply.setId("squad-apply");apply.setOnAction(e->host.run(()->{var club=host.controller().state().world().club(host.controller().state().controlledClub().orElseThrow());
-            if(new HashSet<>(club.activeRoster()).equals(new HashSet<>(order)))host.controller().setLineup(List.copyOf(order),igl);else host.controller().setActiveRoster(List.copyOf(order),igl);dirty=false;host.changed();}));
+            if(new HashSet<>(club.activeRoster()).equals(new HashSet<>(order)))host.controller().setLineup(List.copyOf(order),igl);else host.controller().setActiveRoster(List.copyOf(order),igl);dirty=false;}));
         reset.setOnAction(e->{dirty=false;refresh();});
         var actions=Ui.row(up,down,caller,swap,Ui.grow(),dirtyHint,reset,apply);
         detail.setId("squad-detail");var detailScroll=new ScrollPane(detail);detailScroll.setFitToWidth(true);

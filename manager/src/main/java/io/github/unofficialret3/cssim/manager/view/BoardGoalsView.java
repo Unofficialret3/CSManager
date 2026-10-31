@@ -32,7 +32,7 @@ public record BoardGoalsView(ClubId club,int seasonIndex,boolean finished,List<G
      * @throws IllegalArgumentException if the club is unknown
      */
     public static BoardGoalsView of(CareerState career,ClubId club) {
-        var s=career.season();s.world().club(club);var bonus=io.github.unofficialret3.cssim.manager.management.ManagementService.rules().boardBonusCents();boolean done=s.phase()==SeasonPhase.SEASON_FINISHED;var goals=new ArrayList<Goal>();
+        var s=career.season();s.world().club(club);var bonus=io.github.unofficialret3.cssim.manager.management.ManagementService.rules(career).boardBonusCents();boolean done=s.phase()==SeasonPhase.SEASON_FINISHED;var goals=new ArrayList<Goal>();
         int previous;
         if(career.archive().isEmpty()) {
             var start=s.ranking().start();int mine=start.stream().filter(e->e.club().equals(club)).findFirst().orElseThrow().rating();previous=0;boolean seen=false;

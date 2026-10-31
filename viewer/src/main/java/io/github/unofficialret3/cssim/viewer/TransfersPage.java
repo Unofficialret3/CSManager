@@ -31,7 +31,8 @@ final class TransfersPage extends VBox implements Page {
      * @param asks minimum weekly wage in cents
      * @param club employer or empty
      */
-    private record Cand(PlayerEstimate estimate,long asks,Optional<ClubId> club) {
+    private record Cand(PlayerEstimate estimate,long asks,Optional<ClubId> club,long askFee,Optional<String> refusal) {
+        Cand(PlayerEstimate estimate,long asks,Optional<ClubId> club) { this(estimate,asks,club,0,Optional.empty()); }
         double low() { return estimate.attributes().stream().mapToDouble(PlayerEstimate.Interval::low).average().orElse(0); }
         double high() { return estimate.attributes().stream().mapToDouble(PlayerEstimate.Interval::high).average().orElse(0); }
         String range(int i) { var a=estimate.attributes().get(i);return Math.round(a.low())+"–"+Math.round(a.high()); }
@@ -52,7 +53,7 @@ final class TransfersPage extends VBox implements Page {
     TransfersPage(ManagerHost host) {
         super(14);this.host=host;getStyleClass().add("page");setPadding(new Insets(16));
         marketState.setId("transfer-status");
-        candidateColumns(free,true);candidateColumns(clubPlayers,false);Ui.col(clubPlayers,"Will sell?",200,c->host.controller().sellerRefusal(c.club().orElseThrow(),c.estimate().id(),host.controller().askingFee(c.club().orElseThrow(),c.estimate().id())).map(r->"no — "+r).orElse("yes, at the asking fee"));Ui.col(clubPlayers,"Club asks (fee)",130,c->ManagerHost.money(host.controller().askingFee(c.club().orElseThrow(),c.estimate().id())));free.setId("transfer-candidates");clubPlayers.setId("transfer-club-players");
+        candidateColumns(free,true);candidateColumns(clubPlayers,false);Ui.col(clubPlayers,"Will sell?",200,c->c.refusal().map(r->"no — "+r).orElse("yes, at the asking fee"));Ui.col(clubPlayers,"Club asks (fee)",130,c->ManagerHost.money(c.askFee()));free.setId("transfer-candidates");clubPlayers.setId("transfer-club-players");
         search.setPromptText("Search by name");search.setId("transfer-search");search.textProperty().addListener((o,a,b)->{if(!loading)refresh();});
         faWage.setId("transfer-wage");faWeeks.setId("transfer-weeks");buyFee.setId("transfer-fee");buyWage.setId("transfer-buy-wage");buyWeeks.setId("transfer-buy-weeks");faVerdict.setId("transfer-preview");buyVerdict.setId("transfer-buy-preview");
         faVerdict.setWrapText(true);buyVerdict.setWrapText(true);
@@ -65,14 +66,14 @@ final class TransfersPage extends VBox implements Page {
             var offer=host.controller().offer(c.estimate().id(),Ui.euros(faWage.getText()),Ui.whole(faWeeks.getText(),"number of weeks"));
             described.put(offer.id(),c.estimate().name()+" (free agent)");
             host.controller().resolveOffers();
-            report(offer.id(),c.estimate().name(),"The offer is decided at once for free agents.");host.changed();}));});
+            report(offer.id(),c.estimate().name(),"The offer is decided at once for free agents.");}));});
         buy.setId("transfer-buy");buy.setOnAction(e->{var c=clubPlayers.getSelectionModel().getSelectedItem();if(c!=null)host.run(()->guard(()->{
             var offer=host.controller().offerTransfer(c.estimate().id(),c.club().orElseThrow(),Ui.euros(buyFee.getText()),Ui.euros(buyWage.getText()),Ui.whole(buyWeeks.getText(),"number of weeks"));
             described.put(offer.id(),c.estimate().name()+" from "+host.controller().state().world().club(c.club().get()).name());
             host.controller().askClubs();
-            report(offer.id(),c.estimate().name(),"Open the Offers tab to follow it.");host.changed();}));});
+            report(offer.id(),c.estimate().name(),"Open the Offers tab to follow it.");}));});
         clubBox.setId("transfer-seller");clubBox.valueProperty().addListener((o,a,b)->{if(!loading)showClub();});
-        var resolve=Ui.button("Resolve free-agent offers now");resolve.setId("transfer-resolve");resolve.setOnAction(e->host.run(()->{host.controller().resolveOffers();host.changed();}));
+        var resolve=Ui.button("Resolve free-agent offers now");resolve.setId("transfer-resolve");resolve.setOnAction(e->host.run(()->{host.controller().resolveOffers();}));
         var faTab=new Tab("Free agents",new VBox(10,Ui.row(search,Ui.grow(),resolve),free,Ui.card("Make an offer",faSelected,Ui.row(Ui.label("Wage € / week","muted"),faWage,Ui.label("Weeks","muted"),faWeeks,send),faVerdict)));
         VBox.setVgrow(free,Priority.ALWAYS);
         var clubsTab=new Tab("Other clubs",new VBox(10,Ui.row(Ui.label("Club","muted"),clubBox),clubPlayers,Ui.card("Buy a player (transfer window only)",buySelected,Ui.row(Ui.label("Fee €","muted"),buyFee,Ui.label("Wage € / week","muted"),buyWage,Ui.label("Weeks","muted"),buyWeeks,buy),buyVerdict)));
@@ -82,7 +83,7 @@ final class TransfersPage extends VBox implements Page {
         Ui.col(offers,"Status",230,Offer::status);offers.getSelectionModel().selectedItemProperty().addListener((o,a,b)->{if(!loading)buttons();});offers.setPrefHeight(230);
         withdraw.setId("transfer-withdraw");sale.setId("transfer-sale");terms.setId("transfer-terms");complete.setId("transfer-complete");
         withdraw.setOnAction(e->act(id->host.controller().withdrawOffer(id)));sale.setOnAction(e->act(id->host.controller().acceptSale(id)));terms.setOnAction(e->act(id->host.controller().acceptPlayerTerms(id)));complete.setOnAction(e->act(id->host.controller().completeTransfer(id)));
-        var ask=Ui.button("Ask clubs for answers");ask.setId("transfer-ask");ask.setOnAction(e->host.run(()->{host.controller().askClubs();host.changed();}));
+        var ask=Ui.button("Ask clubs for answers");ask.setId("transfer-ask");ask.setOnAction(e->host.run(()->{host.controller().askClubs();}));
         Ui.col(recent,"Week",60,o->Integer.toString(o.week()));Ui.col(recent,"Offer",260,o->described.getOrDefault(o.offerId(),o.offerId()));Ui.col(recent,"Result",90,o->o.accepted()?"accepted":"rejected");Ui.col(recent,"Reason",400,o->o.accepted()?"":o.reason());recent.setId("transfer-outcomes");recent.setPrefHeight(180);
         var offersTab=new Tab("Offers",new VBox(10,offers,Ui.row(withdraw,sale,terms,complete,Ui.grow(),ask),Ui.label("Free-agent offers are decided when you press “Resolve”. Club transfers need both the selling club and the player to agree, then you complete them.","muted"),Ui.label("RECENT DECISIONS","card-title"),recent));
         var tabs=new TabPane(faTab,clubsTab,offersTab);tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);tabs.setId("transfer-tabs");VBox.setVgrow(tabs,Priority.ALWAYS);
@@ -128,7 +129,7 @@ final class TransfersPage extends VBox implements Page {
         feedback.setText(text);feedback.getStyleClass().removeAll("tone-good","tone-bad","tone-warn");feedback.getStyleClass().add(tone);feedback.setVisible(true);feedback.setManaged(true);host.notice(text);
     }
     private void act(java.util.function.Consumer<String> action) {
-        var o=offers.getSelectionModel().getSelectedItem();if(o==null)return;host.run(()->{action.accept(o.mail().offer().id());host.changed();});
+        var o=offers.getSelectionModel().getSelectedItem();if(o==null)return;host.run(()->{action.accept(o.mail().offer().id());});
     }
     private void buttons() {
         var o=offers.getSelectionModel().getSelectedItem();boolean sel=o!=null;
@@ -137,7 +138,7 @@ final class TransfersPage extends VBox implements Page {
     }
     private void showClub() {
         if(view==null)return;var id=clubBox.getValue();clubPlayers.getItems().clear();if(id==null)return;
-        view.clubs().stream().filter(k->k.club().equals(id)).findFirst().ifPresent(k->clubPlayers.getItems().setAll(k.players().stream().map(p->new Cand(p,host.controller().askingWage(p.id()),Optional.of(id))).toList()));
+        view.clubs().stream().filter(k->k.club().equals(id)).findFirst().ifPresent(k->clubPlayers.getItems().setAll(k.players().stream().map(p->{ long fee=host.controller().askingFee(id,p.id());return new Cand(p,host.controller().askingWage(p.id()),Optional.of(id),fee,host.controller().sellerRefusal(id,p.id(),fee)); }).toList()));
     }
     @Override public void refresh() {
         var c=host.controller();if(c.state().controlledClub().isEmpty())return;view=c.market();loading=true;attention=0;

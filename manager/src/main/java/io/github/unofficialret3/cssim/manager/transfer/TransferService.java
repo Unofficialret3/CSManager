@@ -20,6 +20,14 @@ public final class TransferService {
     public static CareerState accept(CareerState career,String offerId,boolean seller) {
         requireWindow(career);var agreement=career.transfers().agreement(offerId).orElseThrow(()->new IllegalArgumentException("No such open club transfer"));
         if(agreement.offer().expiresWeek()<=career.season().absoluteWeek())throw new IllegalArgumentException("Offer has expired");
+        // In the large world an AI club agrees to a sale only on its own terms, whoever sends the command: the human club cannot force a consent below the asking fee.
+        var offer=agreement.offer();var sellerClub=offer.seller().orElseThrow();
+        if(seller&&career.season().rules().largeWorld()&&career.season().controlledClub().filter(sellerClub::equals).isEmpty()) {
+            var refusal=AiRosterPlanner.refusalReason(career,sellerClub,offer.player(),offer.feeCents());
+            if(refusal.isPresent())throw new IllegalArgumentException("The selling club does not agree: "+refusal.get());
+        }
+        // The human club cannot be made the seller of a player by someone else's offer: it has to be the buyer of its own offers.
+        if(offer.buyer().equals(sellerClub))throw new IllegalArgumentException("A club cannot buy from itself");
         return career.withTransfers(career.transfers().accept(offerId,seller));
     }
     /** Commits a fully agreed transfer, or does nothing for one that was already completed.

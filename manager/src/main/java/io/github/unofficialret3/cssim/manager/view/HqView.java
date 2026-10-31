@@ -31,7 +31,7 @@ public record HqView(boolean available,int level,int maxLevel,List<LevelRow> lev
      */
     public static HqView of(CareerState career) {
         if(!ManagementService.available(career))return new HqView(false,0,0,List.of(),Optional.empty(),0,0,0);
-        var r=ManagementService.rules();int level=career.management().hqLevel();var divisor=career.season().developmentRules().coachQualityDivisor();
+        var r=ManagementService.rules(career);int level=career.management().hqLevel();var divisor=career.season().developmentRules().coachQualityDivisor();
         var rows=new ArrayList<LevelRow>();
         for(int i=1;i<=r.hqMaxLevel();i++)rows.add(new LevelRow(i,r.hqCostCents().get(i-1),i*r.hqQualityPerLevel(),100.0*i*r.hqQualityPerLevel()/divisor,i<=level));
         return new HqView(true,level,r.hqMaxLevel(),rows,ManagementService.nextHqCost(career),career.season().finance().ledger(career.season().controlledClub().orElseThrow()).cash(),ManagementService.hqQualityBonus(career),100.0*ManagementService.hqQualityBonus(career)/divisor);

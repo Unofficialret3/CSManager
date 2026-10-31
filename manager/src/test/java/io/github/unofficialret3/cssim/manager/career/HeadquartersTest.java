@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class HeadquartersTest {
     static final ClubId ME=new ClubId("club-25");
     @Test void upgradingCostsMoneyStopsAtTheTopAndTheViewShowsIt() throws Exception {
-        var c=LargeWorldCareerTest.start(Optional.of(ME));var rules=ManagementService.rules();
+        var c=LargeWorldCareerTest.start(Optional.of(ME));var rules=ManagementService.rules(c);
         assertEquals(0,HqView.of(c).level());assertEquals(rules.hqMaxLevel(),HqView.of(c).levels().size());
         long cash=c.season().finance().ledger(ME).cash();
         var up=CareerCoordinator.apply(c,new CareerCommand.UpgradeHq("h1",c.revision()));
@@ -37,7 +37,7 @@ public class HeadquartersTest {
         assertTrue(b.season().trainingFrozen());
         assertTrue(a.season().trainingCoaches().stream().noneMatch(x->x.club().equals(ME)),"no coach and no headquarters: no assignment");
         var mine=b.season().trainingCoaches().stream().filter(x->x.club().equals(ME)).toList();
-        assertEquals(1,mine.size());assertEquals(ManagementService.rules().hqQualityPerLevel(),mine.getFirst().quality());
+        assertEquals(1,mine.size());assertEquals(ManagementService.rules(b).hqQualityPerLevel(),mine.getFirst().quality());
         assertEquals(a.season().trainingCoaches().size()+1,b.season().trainingCoaches().size(),"only the human club is affected");
     }
 }

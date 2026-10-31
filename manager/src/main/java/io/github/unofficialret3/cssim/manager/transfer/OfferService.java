@@ -57,8 +57,9 @@ public final class OfferService {
         long base=minimumWeeklyCents(player,rules);
         if(!rules.wageDependsOnContext())return base;
         int points=Math.min(Math.max(0,titlePoints),MAX_TITLE_POINTS);
-        long clubPermille=clubs<2?0:Math.round((rules.wageBestClubPermille()+(double)(rules.wageWorstClubPermille()-rules.wageBestClubPermille())*clubPosition/(clubs-1))*1000)/1000;
-        var factor=BigDecimal.valueOf(1000L+rules.wageTrophyPermille()*(long)points).multiply(BigDecimal.valueOf(1000L+clubPermille));
+        // The club-rank adjustment is kept exact (permille with six decimals) and only the final wage is rounded, half up.
+        var clubPermille=clubs<2?BigDecimal.ZERO:BigDecimal.valueOf(rules.wageBestClubPermille()).add(BigDecimal.valueOf(rules.wageWorstClubPermille()-rules.wageBestClubPermille()).multiply(BigDecimal.valueOf(clubPosition)).divide(BigDecimal.valueOf(clubs-1),6,RoundingMode.HALF_UP));
+        var factor=BigDecimal.valueOf(1000L+rules.wageTrophyPermille()*(long)points).multiply(BigDecimal.valueOf(1000L).add(clubPermille));
         return BigDecimal.valueOf(base).multiply(factor).divide(BigDecimal.valueOf(1_000_000L),0,RoundingMode.HALF_UP).longValueExact();
     }
     /** Computes {@code round_half_up(base + mean attribute * perSkill + ambition * perAmbition)} exactly in decimals; with a wage pivot the skill part is {@code perSkill * pivot * (1 + growth)^(mean - pivot)}.

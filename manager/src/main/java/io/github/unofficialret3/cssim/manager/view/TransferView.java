@@ -50,9 +50,9 @@ public record TransferView(ClubId club,boolean marketOpen,boolean clubTransfersO
         boolean open=phase==SeasonPhase.MATCH_PENDING||phase==SeasonPhase.TOURNAMENT_REPORT||phase==SeasonPhase.SEASON_FINISHED;
         var free=new ArrayList<PlayerEstimate>();
         for(var p:s.world().players().stream().sorted(Comparator.comparing(CareerPlayer::id)).toList())
-            if(s.world().ownerOf(p.id()).isEmpty()&&career.archivedPlayer(p.id()).isEmpty())free.add(PlayerEstimate.of(p,margin(career,p.id())));
+            if(s.world().ownerOf(p.id()).isEmpty()&&career.archivedPlayer(p.id()).isEmpty())free.add(PlayerEstimate.noisy(p,margin(career,p.id()),s.seed()));
         var others=new ArrayList<ClubRow>();
-        for(var c:s.world().clubs())if(!c.id().equals(club))others.add(new ClubRow(c.id(),c.name(),c.registeredRoster().stream().map(id->PlayerEstimate.of(s.world().player(id),margin(career,id))).toList()));
+        for(var c:s.world().clubs())if(!c.id().equals(club))others.add(new ClubRow(c.id(),c.name(),c.registeredRoster().stream().map(id->PlayerEstimate.noisy(s.world().player(id),margin(career,id),s.seed())).toList()));
         var mail=new ArrayList<Mail>();
         for(var o:career.transfers().open()) {
             var a=career.transfers().agreement(o.id());boolean sa=a.map(TransferAgreement::sellerAccepted).orElse(false),pa=a.map(TransferAgreement::playerAccepted).orElse(false);

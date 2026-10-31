@@ -37,7 +37,7 @@ public class OpponentAndBoardTest {
     @Test void everyMetGoalPaysItsBonusOnceAndNothingElseDoes() throws Exception {
         var r=CareerRunner.run(1,ScriptedMarket.fundedWorld(40),ScriptedMarket.shortInputs(),1,x->{},c->c,new FastSeries());
         var finished=r.career();var board=BoardGoalsView.of(finished,ME);
-        var rules=io.github.unofficialret3.cssim.manager.management.ManagementService.rules().boardBonusCents();var keys=List.of("RANK","WINS","SOLVENCY");
+        var rules=io.github.unofficialret3.cssim.manager.management.ManagementService.rules(finished).boardBonusCents();var keys=List.of("RANK","WINS","SOLVENCY");
         long expected=0;for(var g:board.goals())if(g.status()==BoardGoalsView.Status.MET)expected+=rules.get(keys.indexOf(g.key()));
         long before=finished.season().finance().ledger(ME).cash();
         var paid=io.github.unofficialret3.cssim.manager.management.ManagementService.awardBoardBonuses(finished,ME);

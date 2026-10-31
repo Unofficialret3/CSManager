@@ -105,11 +105,6 @@ final class Ui {
      * @return row, children vertically centred
      */
     static HBox row(Node... nodes) { for(var n:nodes)if(n instanceof Label l&&!l.isWrapText())l.setMinWidth(Region.USE_PREF_SIZE);var r=new HBox(10,nodes);r.setAlignment(Pos.CENTER_LEFT);return r; }
-    /** A page body with the standard padding.
-     * @param nodes children
-     * @return vertical box
-     */
-    static VBox page(Node... nodes) { var p=new VBox(14,nodes);p.getStyleClass().add("page");p.setPadding(new Insets(16));return p; }
     /** An empty table that shows a message when there are no rows.
      * @param empty message for no rows
      * @param <T> row type
@@ -128,23 +123,6 @@ final class Ui {
      */
     static <T> TableColumn<T,String> col(TableView<T> table,String title,double width,Function<T,String> value) {
         var c=new TableColumn<T,String>(title);c.setPrefWidth(width);if(width<=100)c.setMaxWidth(width*1.5);c.setCellValueFactory(d->new javafx.beans.property.SimpleStringProperty(value.apply(d.getValue())));table.getColumns().add(c);return c;
-    }
-    /** Adds a right-aligned numeric column that sorts by the number.
-     * @param table table
-     * @param title header
-     * @param width preferred width
-     * @param number numeric value of a row, used for sorting
-     * @param text cell text of a row
-     * @param <T> row type
-     * @return the column
-     */
-    static <T> TableColumn<T,String> num(TableView<T> table,String title,double width,java.util.function.ToDoubleFunction<T> number,Function<T,String> text) {
-        var c=col(table,title,width,text);
-        c.setComparator((a,b)->0);c.setSortable(true);
-        c.setCellFactory(x->new TableCell<>() {
-            @Override protected void updateItem(String s,boolean empty) { super.updateItem(s,empty);setText(empty?null:s);setAlignment(Pos.CENTER_RIGHT); }
-        });
-        c.setUserData(number);return c;
     }
     /** Highlights the rows for which the predicate holds with the {@code you} style.
      * @param table table

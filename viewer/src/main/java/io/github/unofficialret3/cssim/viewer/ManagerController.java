@@ -104,6 +104,13 @@ public final class ManagerController {
     /** Applies one career command; a rejection throws and changes nothing. */
     private void apply(java.util.function.LongFunction<CareerCommand> command) { commit(CareerCoordinator.apply(career,command.apply(career.revision()))); }
     /** Unique career-wide identity for market commands, from the number of journaled career commands. */
+    private final Map<String,Object> memo=new HashMap<>();
+    private CareerState memoFor;
+    /** Computes a view once per career state: every page asks for the same projections, and a state never changes after it was built. */
+    @SuppressWarnings("unchecked") private <T> T memo(String key,java.util.function.Supplier<T> build) {
+        if(memoFor!=career) { memo.clear();memoFor=career; }
+        return (T)memo.computeIfAbsent(key,k->build.get());
+    }
     private String cid(String kind) { return "ui-"+kind+"-"+(career.commands().size()+1)+"-r"+career.revision(); }
     /** Unique journal-wide command identity derived from the accepted command count. */
     private String id(String kind) { return "ui-"+kind+"-"+(state().commands().size()+1); }
@@ -154,30 +161,30 @@ public final class ManagerController {
     /** Projects the headquarters.
      * @return headquarters view
      */
-    public HqView hq() { return HqView.of(career); }
+    public HqView hq() { return memo("hq",()->HqView.of(career)); }
     /** Projects the scouting department.
      * @return scouting view
      */
-    public ScoutingView scouting() { return ScoutingView.of(career); }
+    public ScoutingView scouting() { return memo("scouting",()->ScoutingView.of(career)); }
     /** Reports on the club the human club plays next.
      * @return report, empty if no series with a known opponent is due
      */
-    public java.util.Optional<OpponentReportView> opponentReport() { var club=human();return OpponentReportView.next(career).map(o->OpponentReportView.of(career,club,o)); }
+    public java.util.Optional<OpponentReportView> opponentReport() { var club=human();return memo("opponent",()->OpponentReportView.next(career).map(o->OpponentReportView.of(career,club,o))); }
     /** Projects the board's goals for the running season.
      * @return goals view
      * @throws IllegalArgumentException if the season has no controlled club
      */
-    public BoardGoalsView boardGoals() { return BoardGoalsView.of(career,human()); }
+    public BoardGoalsView boardGoals() { return memo("board",()->BoardGoalsView.of(career,human())); }
     /** Projects the inbox of the human club.
      * @return inbox view
      * @throws IllegalArgumentException if the season has no controlled club
      */
-    public InboxView inbox() { return InboxView.of(career,human()); }
+    public InboxView inbox() { return memo("inbox",()->InboxView.of(career,human())); }
     /** Projects the season calendar and open invitations of the human club.
      * @return calendar view
      * @throws IllegalArgumentException if the season has no controlled club
      */
-    public CalendarView calendar() { return CalendarView.of(state(),human()); }
+    public CalendarView calendar() { return memo("calendar",()->CalendarView.of(state(),human())); }
     /** Projects one tournament for display.
      * @param tournament tournament identity
      * @return view with field, tables and series
@@ -203,7 +210,7 @@ public final class ManagerController {
      * @return own development history
      * @throws IllegalArgumentException if the season has no controlled club
      */
-    public DevelopmentView development() {return DevelopmentView.of(state(),human());}
+    public DevelopmentView development() { return memo("development",()->DevelopmentView.of(state(),human())); }
     /** Sets the slot order and caller.
      * @param order the five players in slot order
      * @param igl designated caller
@@ -304,7 +311,7 @@ public final class ManagerController {
     /** Projects the own contracts, warnings and the roster repair guide.
      * @return contract view of the human club
      */
-    public ContractView contracts() { return ContractView.of(career,human()); }
+    public ContractView contracts() { return memo("contracts",()->ContractView.of(career,human())); }
     /** The weekly wage a player asks from the human club: his skill, raised by his titles and lowered or raised by the rank of the human club.
      * @param player any career of the world
      * @return cents per week
@@ -314,7 +321,7 @@ public final class ManagerController {
     /** Projects the market as the human club sees it.
      * @return market view with estimates only for strangers
      */
-    public TransferView market() { return TransferView.of(career,human()); }
+    public TransferView market() { return memo("market",()->TransferView.of(career,human())); }
     /** Builds an offer for the current boundary, with the revision it is submitted at. */
     private ContractOffer offerFor(CareerPlayerId player,long weekly,int weeks,Optional<ClubId> seller,long fee) {
         int now=state().absoluteWeek();
@@ -396,6 +403,16 @@ public final class ManagerController {
      * @throws IllegalArgumentException if a consent is missing or any rule fails; nothing changes
      */
     public void completeTransfer(String offerId) { apply(r->new CareerCommand.CompleteTransfer(cid("complete"),r,offerId)); }
+    /** What releasing a player of the human club would cost now.
+     * @param player registered player
+     * @return severance in cents, 0 if free
+     */
+    public long severanceFor(CareerPlayerId player) { return io.github.unofficialret3.cssim.manager.transfer.ClubLifecycle.severance(career.season().contracts(),human(),player,state().absoluteWeek()); }
+    /** Releases a player of the human club; the severance is paid at once and his slot stays a repair place if he was in the lineup.
+     * @param player registered player
+     * @throws IllegalArgumentException if he is not registered or the severance cannot be paid
+     */
+    public void releasePlayer(CareerPlayerId player) { var club=human();apply(r->new CareerCommand.ReleasePlayer(cid("release-player"),r,club,player)); }
     /** Hires a catalog coach for the human club.
      * @param coachId candidate
      * @param weeklyCents wage per week
@@ -442,11 +459,11 @@ public final class ManagerController {
     /** Projects the Office of the human club.
      * @return office view
      */
-    public OfficeView office() { return OfficeView.of(career,human()); }
+    public OfficeView office() { return memo("office",()->OfficeView.of(career,human())); }
     /** Projects the human roster with exact attributes.
      * @return own roster
      */
-    public RosterView roster() { return RosterView.own(state(),human()); }
+    public RosterView roster() { return memo("roster",()->RosterView.own(state(),human())); }
     /** Builds the report of a finished tournament for the human club.
      * @param tournament finished tournament
      * @return report

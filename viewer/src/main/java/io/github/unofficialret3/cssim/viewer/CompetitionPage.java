@@ -52,7 +52,7 @@ final class CompetitionPage extends VBox implements Page {
         calendar.getSelectionModel().selectedItemProperty().addListener((o,a,row)->{if(!loading)render(row==null?null:row.id());});
         details.setId("calendar-details");invitations.setId("calendar-invitations");invitations.setPrefHeight(90);decline.setId("calendar-decline");header.setId("calendar-header");
         invitations.setCellFactory(l->new ListCell<>() { @Override protected void updateItem(CalendarView.Invitation i,boolean empty) { super.updateItem(i,empty);setText(empty||i==null?null:"Week "+i.week()+"  "+i.title()+"  — you are seed "+i.seed()); } });
-        decline.setOnAction(e->{var inv=invitations.getSelectionModel().getSelectedItem();if(inv!=null)host.run(()->{host.controller().declineInvitation(inv.tournament());host.changed();});});
+        decline.setOnAction(e->{var inv=invitations.getSelectionModel().getSelectedItem();if(inv!=null)host.run(()->{host.controller().declineInvitation(inv.tournament());});});
         var detailScroll=new ScrollPane(details);detailScroll.setFitToWidth(true);detailScroll.setPrefHeight(300);
         var split=new HBox(14,new VBox(8,calendar),Ui.card("Tournament details",detailScroll));HBox.setHgrow(split.getChildren().get(0),Priority.ALWAYS);HBox.setHgrow(split.getChildren().get(1),Priority.ALWAYS);
         var inviteCard=Ui.card("Open invitations",calendarHint,invitations,decline);

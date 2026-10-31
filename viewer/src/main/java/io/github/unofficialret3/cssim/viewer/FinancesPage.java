@@ -29,10 +29,10 @@ final class FinancesPage extends VBox implements Page {
         upcoming.setId("office-upcoming");loans.setId("office-loans");warnings.setId("office-warnings");debtText.setId("office-debt");
         warnings.setWrapText(true);debtText.setWrapText(true);reserveText.setWrapText(true);
         for(var f:java.util.List.of(transfers,salaries,operations))f.textProperty().addListener((o,a,b)->check());
-        apply.setOnAction(e->host.run(()->{host.controller().reallocate(new BudgetAllocation(Ui.euros(transfers.getText()),Ui.euros(salaries.getText()),Ui.euros(operations.getText())));host.changed();}));
+        apply.setOnAction(e->host.run(()->{host.controller().reallocate(new BudgetAllocation(Ui.euros(transfers.getText()),Ui.euros(salaries.getText()),Ui.euros(operations.getText())));}));
         even.setOnAction(e->{long total=host.controller().office().cash();long a=total/3,b=total/3;transfers.setText(plain(a));salaries.setText(plain(b));operations.setText(plain(total-a-b));});
-        accept.setOnAction(e->host.run(()->{host.controller().acceptLoan();host.changed();}));decline.setOnAction(e->{var sure=new Alert(Alert.AlertType.CONFIRMATION,"Declining the loan ends your career. Continue?",ButtonType.YES,ButtonType.NO);sure.getDialogPane().getStylesheets().add(Ui.css());
-            if(sure.showAndWait().filter(b->b==ButtonType.YES).isPresent())host.run(()->{host.controller().declineLoan();host.changed();}); });dev.setOnAction(e->host.run(()->{host.controller().devGrant(100_000);host.changed();}));
+        accept.setOnAction(e->host.run(()->{host.controller().acceptLoan();}));decline.setOnAction(e->{var sure=new Alert(Alert.AlertType.CONFIRMATION,"Declining the loan ends your career. Continue?",ButtonType.YES,ButtonType.NO);sure.getDialogPane().getStylesheets().add(Ui.css());
+            if(sure.showAndWait().filter(b->b==ButtonType.YES).isPresent())host.run(()->{host.controller().declineLoan();}); });dev.setOnAction(e->host.run(()->{host.controller().devGrant(100_000);}));
         Ui.col(upcoming,"What",340,LedgerEntry::memo);Ui.col(upcoming,"Amount",140,e->ManagerHost.money(e.amount()));upcoming.setPrefHeight(210);
         Ui.col(loans,"Loan",150,Loan::id);Ui.col(loans,"Received",130,l->ManagerHost.money(l.payout()));Ui.col(loans,"To repay",130,l->ManagerHost.money(l.repayment()));Ui.col(loans,"Due week",90,l->Integer.toString(l.dueWeek()));loans.setPrefHeight(110);
         potBar.setSpacing(2);

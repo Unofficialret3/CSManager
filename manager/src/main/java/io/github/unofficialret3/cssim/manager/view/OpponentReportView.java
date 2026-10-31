@@ -59,7 +59,7 @@ public record OpponentReportView(ClubId club,ClubId opponent,String name,int ran
             if(season==s)form.add(0,new Played(r.fixtureId().value(),other,won,aIsOpp?r.scoreA():r.scoreB(),aIsOpp?r.scoreB():r.scoreA()));
         }
         var tier=s.rules().largeWorld()?Optional.of(Tiers.name(Tiers.tierOf(s.ranking(),s.rules().world().orElseThrow(),opponent))):Optional.<String>empty();
-        var roster=c.registeredRoster().stream().map(id->PlayerEstimate.of(s.world().player(id),ManagementService.marginOf(career,id))).toList();
+        var roster=c.registeredRoster().stream().map(id->PlayerEstimate.noisy(s.world().player(id),ManagementService.marginOf(career,id),s.seed())).toList();
         return new OpponentReportView(club,opponent,c.name(),s.ranking().position(opponent)+1,s.ranking().rating(opponent),tier,form.stream().limit(5).toList(),w,l,s.world().player(c.designatedIgl()).name(),roster);
     }
 }

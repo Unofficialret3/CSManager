@@ -45,6 +45,28 @@ public record PlayerEstimate(CareerPlayerId id,String name,int age,List<Interval
         for(int i=0;i<v.length;i++)list.add(new Interval(DevelopmentRules.ATTRIBUTE_KEYS.get(i),Math.max(0,v[i]-margin),Math.min(100,v[i]+margin)));
         return new PlayerEstimate(player.id(),player.name(),player.age(),list);
     }
+    /** Largest share of the margin by which the centre of a human-visible interval may differ from the true value; the true value always stays inside.
+     */
+    public static final double NOISE_SHARE=0.6;
+    /** Derives what the human club sees: an interval of the given half-width whose centre is moved away from the true value by a fixed, seeded amount of at most {@link #NOISE_SHARE} of the margin.
+     * The shift is the same every time for the same world, player and attribute, shrinks with the margin, and vanishes as scouting narrows the interval, so the midpoint no longer gives the exact value away while the true value stays inside the interval.
+     * @param player exact career data, which stays private to the owner
+     * @param margin half-width of every interval in skill points
+     * @param worldSeed seed of the career's world
+     * @return estimate with seeded off-centre intervals clamped to 0 and 100
+     * @throws NullPointerException if player is null
+     * @throws IllegalArgumentException if the margin is negative
+     */
+    public static PlayerEstimate noisy(CareerPlayer player,double margin,long worldSeed) {
+        if(margin<0)throw new IllegalArgumentException("Negative margin");
+        var a=player.attributes();double[] v={a.aim(),a.rifling(),a.awping(),a.reaction(),a.gameSense(),a.consistency(),a.communication(),a.discipline(),a.leadership(),a.composure()};
+        var random=new java.util.Random(worldSeed*1_000_003L+player.id().value().hashCode());var list=new ArrayList<Interval>();
+        for(int i=0;i<v.length;i++) {
+            double shift=(random.nextDouble()*2-1)*NOISE_SHARE*margin,centre=v[i]+shift;
+            list.add(new Interval(DevelopmentRules.ATTRIBUTE_KEYS.get(i),Math.max(0,centre-margin),Math.min(100,centre+margin)));
+        }
+        return new PlayerEstimate(player.id(),player.name(),player.age(),list);
+    }
     /** Looks up one interval.
      * @param key canonical attribute key
      * @return the interval

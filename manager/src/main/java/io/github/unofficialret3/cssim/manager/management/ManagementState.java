@@ -7,8 +7,16 @@ import java.util.*;
  * @param orders running scouting orders, in the order they were given
  * @param reports what scouting has narrowed down, one entry per player, in the order they were first scouted
  * @param hqLevel level of the headquarters training facility, 0 = none built
+ * @param frozen the rule card this career plays with, fixed at the first scouting or headquarters decision; null before that, when the bundled card applies
  */
-public record ManagementState(int level,List<Order> orders,List<Report> reports,int hqLevel) {
+public record ManagementState(int level,List<Order> orders,List<Report> reports,int hqLevel,ManagementRules frozen) {
+    /** A state without a frozen card.
+     * @param level department level
+     * @param orders running orders
+     * @param reports known reports
+     * @param hqLevel headquarters level
+     */
+    public ManagementState(int level,List<Order> orders,List<Report> reports,int hqLevel) { this(level,orders,reports,hqLevel,null); }
     /** A state without headquarters.
      * @param level department level
      * @param orders running orders
@@ -55,7 +63,7 @@ public record ManagementState(int level,List<Order> orders,List<Report> reports,
     /** Tells whether this is the untouched initial state, which is not written to savegames.
      * @return true for level 0 without orders or reports
      */
-    public boolean isInitial() { return level==0&&orders.isEmpty()&&reports.isEmpty()&&hqLevel==0; }
+    public boolean isInitial() { return level==0&&orders.isEmpty()&&reports.isEmpty()&&hqLevel==0&&frozen==null; }
     /** Looks up the margin the human club has for a player.
      * @param player career
      * @param startMargin margin of a player nobody scouted
@@ -67,4 +75,16 @@ public record ManagementState(int level,List<Order> orders,List<Report> reports,
      * @return the order, empty if none runs
      */
     public Optional<Order> orderFor(CareerPlayerId player) { return orders.stream().filter(o->o.player().equals(player)).findFirst(); }
+    /** The rules of this career: the frozen card, or the bundled one while nothing has been decided yet.
+     * @return rule card
+     */
+    public ManagementRules rules() { return frozen!=null?frozen:ManagementRules.bundled(); }
+    /** A changed state that freezes the current card, so later edits of the bundled file never change a career that has started.
+     * @param newLevel department level
+     * @param newOrders running orders
+     * @param newReports known reports
+     * @param newHq headquarters level
+     * @return new state
+     */
+    public ManagementState with(int newLevel,List<Order> newOrders,List<Report> newReports,int newHq) { return new ManagementState(newLevel,newOrders,newReports,newHq,rules()); }
 }

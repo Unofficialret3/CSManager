@@ -78,6 +78,21 @@ public final class FinanceService {
         if(state.ledger(club).entries().stream().anyMatch(e->e.id().equals(id)))return state;
         return state.withLedger(state.ledger(club).post(new LedgerEntry(id,week,LedgerEntry.Kind.WAGE,-cents,"Weekly wage "+payeeId)));
     }
+    /** Books the severance for a player a club releases; the same booking again changes nothing.
+     * @param state current money state
+     * @param club paying club
+     * @param week absolute week of the release
+     * @param player released player
+     * @param cents positive amount
+     * @return state with the severance booked once
+     * @throws IllegalArgumentException if the club is unknown or the amount is not positive
+     */
+    public static FinanceState bookSeverance(FinanceState state,ClubId club,int week,CareerPlayerId player,long cents) {
+        if(cents<=0)throw new IllegalArgumentException("Severance is positive");
+        String id="severance-w"+week+"-"+player.value();
+        if(state.ledger(club).entries().stream().anyMatch(e->e.id().equals(id)))return state;
+        return state.withLedger(state.ledger(club).post(new LedgerEntry(id,week,LedgerEntry.Kind.WAGE,-cents,"Severance for "+player.value())));
+    }
     /** Books one operations payment of a club, such as a scouting order; the same booking again changes nothing.
      * @param state current money state
      * @param club paying club

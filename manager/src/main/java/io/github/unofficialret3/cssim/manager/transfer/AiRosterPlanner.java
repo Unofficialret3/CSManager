@@ -128,16 +128,6 @@ public final class AiRosterPlanner {
     }
     /** Weekly wages an AI club asks per weekly wage of the player it sells: a placeholder asking price, a review proposal only. */
     static final int ASKING_WEEKS=4;
-    /** Lets AI selling clubs answer open club transfers: the sale is accepted if the fee reaches {@value #ASKING_WEEKS} weekly wages of the player
-     * and the club can field a valid lineup without them, replacing them in the lineup first if needed. The player accepts the terms that already passed the minimum-wage rule.
-     * The human club is never answered for.
-     * @param career current career in the transfer window
-     * @return career with the consents and lineup changes of the AI clubs
-     * @throws NullPointerException if career is null
-     */
-    public static CareerState answerTransfers(CareerState career) {
-        return answerTransfersInternal(career);
-    }
     /** Says why an AI club would not answer an offer for one of its players; mirrors the checks of {@link #answerTransfers}.
      * @param career current career
      * @param seller selling AI club
@@ -151,16 +141,39 @@ public final class AiRosterPlanner {
         long ask=askingFee(career,seller,player);if(feeCents<ask)return Optional.of("the fee is below the club's asking fee");
         if(c.activeRoster().contains(player)&&c.registeredRoster().size()<5&&c.registeredRoster().stream().noneMatch(p->!c.activeRoster().contains(p)&&!p.equals(player)&&ContractService.eligible(season.contracts(),seller,p,entitled)))
             return Optional.of("the club has too few players to sell one from its lineup");
+        if(!canAffordReplacement(career,seller,player,feeCents))return Optional.of("the club could not afford a replacement for him");
         return Optional.empty();
     }
-    private static CareerState answerTransfersInternal(CareerState career) {
+    /** Whether a club that sold a player for the fee could still pay the cheapest free agent for the whole reserve horizon, so a sale never pushes it into the distress ladder. */
+    private static boolean canAffordReplacement(CareerState career,ClubId seller,CareerPlayerId player,long feeCents) {
+        try {
+            var season=career.season();int now=season.absoluteWeek();var rules=career.transfers().rules();int through=now+rules.reserveHorizonWeeks();int weeks=through-now;
+            var contract=season.contracts().active().stream().filter(x->x.player().equals(player)&&x.club().equals(seller)).findFirst();
+            if(contract.isEmpty())return false;
+            long soldWage=contract.get().weeklyCents();int soldWeeks=Math.max(0,Math.min(weeks,contract.get().endWeek()-now-1));
+            long cheapest=Long.MAX_VALUE;
+            for(var p:season.world().players())
+                if(season.world().ownerOf(p.id()).isEmpty()&&career.archivedPlayer(p.id()).isEmpty())cheapest=Math.min(cheapest,OfferService.minimumWeeklyCents(career,p,seller));
+            if(cheapest==Long.MAX_VALUE)return false;
+            long headroom=Math.subtractExact(Math.addExact(Math.subtractExact(season.finance().ledger(seller).cash(),OfferService.reserve(career,seller,through)),Math.addExact(feeCents,Math.multiplyExact(soldWage,(long)soldWeeks))),Math.multiplyExact(cheapest,(long)weeks));
+            return headroom>=0;
+        } catch(ArithmeticException overflow) { return false; }
+    }
+    /** Lets AI selling clubs answer open club transfers: the sale is accepted if the fee reaches {@value #ASKING_WEEKS} weekly wages of the player
+     * and the club can afford a replacement and keeps at least four registered players; a spare player covers the lineup slot first, otherwise the slot is filled by the next repair round. The player accepts the terms that already passed the minimum-wage rule.
+     * The human club is never answered for.
+     * @param career current career in the transfer window
+     * @return career with the consents and lineup changes of the AI clubs
+     * @throws NullPointerException if career is null
+     */
+    public static CareerState answerTransfers(CareerState career) {
         var human=career.season().controlledClub();var state=career;
         for(var agreement:career.transfers().agreements()) {
             var offer=agreement.offer();var seller=offer.seller().orElseThrow();
             if(human.filter(seller::equals).isPresent()||state.transfers().agreement(offer.id()).isEmpty())continue;
             var season=state.season();var c=season.world().club(seller);final int entitled=entitledWeek(state);
             boolean employed=season.contracts().active().stream().anyMatch(x->x.player().equals(offer.player())&&x.club().equals(seller));
-            if(!employed||offer.feeCents()<askingFee(state,seller,offer.player()))continue;
+            if(!employed||refusalReason(state,seller,offer.player(),offer.feeCents()).isPresent())continue;
             if(c.activeRoster().contains(offer.player())) {
                 var spare=c.registeredRoster().stream().filter(p->!c.activeRoster().contains(p)&&!p.equals(offer.player())&&ContractService.eligible(season.contracts(),seller,p,entitled)).sorted().findFirst();
                 // Without a spare the club still sells while it keeps four registered players; its next repair round signs a replacement.
@@ -216,7 +229,7 @@ public final class AiRosterPlanner {
         var season=state.season();var human=season.controlledClub();var rules=state.transfers().rules();var p=season.world().player(player);
         for(var buyer:season.world().clubs().stream().map(Club::id).sorted().toList()) {
             if(buyer.equals(seller)||human.filter(buyer::equals).isPresent())continue;
-            var offer=new ContractOffer(tag+"-sale-"+buyer.value(),buyer,player,OfferService.minimumWeeklyCents(p,rules),rules.defaultDurationWeeks(),Optional.of(seller),askingFee(state,seller,player),season.absoluteWeek(),season.absoluteWeek()+rules.offerValidityWeeks(),state.revision());
+            var offer=new ContractOffer(tag+"-sale-"+buyer.value(),buyer,player,OfferService.minimumWeeklyCents(state,p,buyer),rules.defaultDurationWeeks(),Optional.of(seller),askingFee(state,seller,player),season.absoluteWeek(),season.absoluteWeek()+rules.offerValidityWeeks(),state.revision());
             if(!OfferService.preview(state,offer).accepted())continue;
             try {
                 var next=CareerCoordinator.apply(state,new CareerCommand.SubmitOffer("ai-submit-"+offer.id(),state.revision(),offer));
@@ -262,10 +275,10 @@ public final class AiRosterPlanner {
     }
     /** Counts starters of AI clubs who may not play right now, i.e. the holes still to fill. */
     private static int holes(CareerState state) {
-        var season=state.season();var human=season.controlledClub();int n=0;
+        var season=state.season();var human=season.controlledClub();int n=0;final int week=entitledWeek(state);
         for(var club:season.world().clubs()) {
             if(human.filter(club.id()::equals).isPresent())continue;
-            for(var p:club.activeRoster())if(!(ContractService.eligible(season.contracts(),club.id(),p,season.absoluteWeek())&&season.world().ownerOf(p).equals(Optional.of(club.id()))))n++;
+            for(var p:club.activeRoster())if(!(ContractService.eligible(season.contracts(),club.id(),p,week)&&season.world().ownerOf(p).equals(Optional.of(club.id()))))n++;
         }
         return n;
     }

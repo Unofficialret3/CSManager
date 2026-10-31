@@ -30,7 +30,7 @@ final class ReportsPage extends VBox implements Page {
      */
     ReportsPage(ManagerHost host,HistoryPane history) {
         super(14);this.host=host;this.history=history;getStyleClass().add("page");setPadding(new Insets(16));
-        next.setId("report-next");tournaments.setId("report-tournament");next.setOnAction(e->host.run(()->{host.controller().nextWeek();host.changed();}));
+        next.setId("report-next");tournaments.setId("report-tournament");next.setOnAction(e->host.run(()->{host.controller().nextWeek();}));
         tournaments.valueProperty().addListener((o,a,b)->{if(!loading)render();});
         Ui.col(series,"Opponent",220,m->host.controller().state().world().club(m.opponent()).name());Ui.col(series,"Maps",80,m->m.mapsFor()+" : "+m.mapsAgainst());Ui.col(series,"Result",90,m->m.mapsFor()>m.mapsAgainst()?"won":"lost");series.setPrefHeight(190);
         Ui.col(players,"Player",170,p->host.controller().state().world().player(p.player()).name());Ui.col(players,"Series",70,p->Integer.toString(p.series()));Ui.col(players,"Rounds",70,p->Integer.toString(p.rounds()));Ui.col(players,"Kills",70,p->Integer.toString(p.kills()));Ui.col(players,"Deaths",70,p->Integer.toString(p.deaths()));Ui.col(players,"Assists",70,p->Integer.toString(p.assists()));

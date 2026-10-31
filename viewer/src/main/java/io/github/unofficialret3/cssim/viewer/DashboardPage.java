@@ -63,7 +63,6 @@ final class DashboardPage extends VBox implements Page {
             case MATCH_PENDING -> {
                 if(c.humanPlaysNext()) {
                     var report=c.opponentReport();
-                    var f=s.nextFixture().orElseThrow();
                     String opp=report.map(OpponentReportView::name).orElse("your opponent");
                     kids.add(Ui.label("Next series: "+opp,"big"));
                     report.ifPresent(r->{

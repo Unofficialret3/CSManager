@@ -54,10 +54,6 @@ final class Shell extends BorderPane {
      * @param locked true to disable
      */
     void lock(boolean locked) { buttons.values().forEach(b->b.setDisable(locked)); }
-    /** The key of the page on screen.
-     * @return key
-     */
-    String selected() { return current.key(); }
     /** Re-renders every page and the attention badges. */
     void refresh() {
         for(var p:pages) {

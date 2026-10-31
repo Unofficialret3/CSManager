@@ -43,7 +43,7 @@ public record ScoutingView(boolean available,int level,int maxLevel,Optional<Lon
      */
     public static ScoutingView of(CareerState career) {
         if(!ManagementService.available(career))return new ScoutingView(false,0,0,Optional.empty(),0,0,List.of(),List.of(),0);
-        var r=ManagementService.rules();var m=career.management();var world=career.season().world();var club=career.season().controlledClub().orElseThrow();
+        var r=ManagementService.rules(career);var m=career.management();var world=career.season().world();var club=career.season().controlledClub().orElseThrow();
         var orders=new ArrayList<OrderRow>();
         for(var o:m.orders()) {
             int now=m.marginOf(o.player(),r.startMargin());int next=Math.max(r.floorMarginByLevel().get(m.level()),now-r.stepPerWeekByLevel().get(m.level()));

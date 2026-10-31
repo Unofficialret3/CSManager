@@ -21,8 +21,29 @@ public final class ClubLifecycle {
     public static CareerState release(CareerState career,ClubId club,CareerPlayerId player) {
         var season=career.season();var c=season.world().club(club);
         if(!c.registeredRoster().contains(Objects.requireNonNull(player)))throw new IllegalArgumentException("Player is not registered with the club");
-        var world=RosterService.unregisterForRepair(season.world(),club,player);var contracts=ContractService.terminate(season.contracts(),player,club,season.absoluteWeek()+1);
-        return career.withSeasonInPlace(season.withMarketInPlace(world,contracts,season.finance()));
+        var finance=season.finance();int now=season.absoluteWeek();
+        // The human club pays a severance of up to four weeks of wage (never more than the weeks left) when it releases a player in the large world; AI releases happen only in financial distress and stay free.
+        if(season.rules().largeWorld()&&season.controlledClub().equals(Optional.of(club))) {
+            long cents=severance(season.contracts(),club,player,now);
+            if(cents>0) {
+                if(finance.ledger(club).cash()<cents)throw new IllegalArgumentException("Releasing "+season.world().player(player).name()+" costs a severance of "+cents/100+" € but the club has only "+finance.ledger(club).cash()/100+" €");
+                finance=FinanceService.bookSeverance(finance,club,now,player,cents);
+            }
+        }
+        var world=RosterService.unregisterForRepair(season.world(),club,player);var contracts=ContractService.terminate(season.contracts(),player,club,now+1);
+        return career.withSeasonInPlace(season.withMarketInPlace(world,contracts,finance));
+    }
+    /** Weeks of wage a released player is paid off with at most. */
+    public static final int SEVERANCE_WEEKS=4;
+    /** The severance a club owes for releasing a player now.
+     * @param contracts current contracts
+     * @param club releasing club
+     * @param player released player
+     * @param now absolute week of the release
+     * @return cents: the weekly wage times the weeks left in the contract, at most {@value #SEVERANCE_WEEKS} weeks; 0 without a running contract
+     */
+    public static long severance(io.github.unofficialret3.cssim.manager.contracts.ContractState contracts,ClubId club,CareerPlayerId player,int now) {
+        return contracts.active().stream().filter(x->x.player().equals(player)&&x.club().equals(club)).mapToLong(x->x.weeklyCents()*Math.max(0,Math.min(SEVERANCE_WEEKS,x.endWeek()-(now+1)))).max().orElse(0);
     }
     /** Capital multiple of the opening cash for a rebooted club: at least the configured factor, and enough that the liquidity reserve of a full roster of
      * upper-quartile free agents is covered, so the new team can actually sign five players instead of being dissolved again. */

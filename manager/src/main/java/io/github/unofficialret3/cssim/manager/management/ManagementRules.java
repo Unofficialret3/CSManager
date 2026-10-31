@@ -55,9 +55,12 @@ public record ManagementRules(int schemaVersion,int maxLevel,List<Long> levelCos
      * @throws IllegalStateException if the resource is absent or unreadable
      */
     public static ManagementRules bundled() {
-        try(var stream=ManagementRules.class.getResourceAsStream("/manager/management-v1.json")) { if(stream==null)throw new IOException("Missing management rule card");return read(new String(stream.readAllBytes(),StandardCharsets.UTF_8)); }
+        var known=CACHE;if(known!=null)return known;
+        try(var stream=ManagementRules.class.getResourceAsStream("/manager/management-v1.json")) { if(stream==null)throw new IOException("Missing management rule card");var card=read(new String(stream.readAllBytes(),StandardCharsets.UTF_8));CACHE=card;return card; }
         catch(IOException failure) { throw new IllegalStateException("Cannot read bundled management rules",failure); }
     }
+    /** The bundled card is immutable and read once. */
+    private static volatile ManagementRules CACHE;
     /** Digest of the canonical content for provenance.
      * @return lowercase SHA-256 hex
      */

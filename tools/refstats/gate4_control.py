@@ -251,7 +251,7 @@ def report(root, manifest):
               for arm in validate_manifest(manifest)]
     same_frozen_inputs(frozen)
     output = {"schemaVersion": 1, "controlManifestSha256": sha256(Path(root) / "CONTROL.json"),
-              "analysisSourceSha256": {str(path.relative_to(ROOT)): sha256(path) for path in
+              "analysisSourceSha256": {path.relative_to(ROOT).as_posix(): sha256(path) for path in
                                        (ROOT / "tools/refstats/gate4_control.py",
                                         ROOT / "tools/refstats/gate4_match_metrics.py",
                                         ROOT / "tools/refstats/gate4_spatial_metrics.py",

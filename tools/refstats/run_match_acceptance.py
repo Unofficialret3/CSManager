@@ -22,7 +22,7 @@ def sha256(path):
 
 def frozen_content(root):
     """Fingerprint every repository JSON input that could affect a match."""
-    return {str(path.relative_to(root)): sha256(path)
+    return {path.relative_to(root).as_posix(): sha256(path)
             for path in sorted((root / "data").rglob("*.json")) if path.is_file()}
 
 
@@ -51,7 +51,7 @@ def main():
             parser.error("--pool must be inside repository data/")
         if not pool.is_file() or pool.suffix != ".json":
             parser.error("--pool must name an existing JSON file")
-        pool_name = str(pool.relative_to(ROOT))
+        pool_name = pool.relative_to(ROOT).as_posix()
         if args.force_map and args.force_map not in {entry["id"] for entry in json.loads(pool.read_text())["maps"]}:
             parser.error("--force-map is not in selected pool")
     content_before = frozen_content(ROOT)
@@ -75,7 +75,7 @@ def main():
                     workingTree="Includes uncommitted work; executable jar hashes are authoritative",
                     java=(version.stdout + version.stderr).strip(), jars=before,
                     contentSha256=content_before,
-                    sourceSha256={str(p.relative_to(ROOT)): sha256(p) for p in sources},
+                    sourceSha256={p.relative_to(ROOT).as_posix(): sha256(p) for p in sources},
                     protocol=dict(series=args.count, firstSeed=args.seed, bestOf=args.best_of,
                                   forceMap=args.force_map or "", pool=pool_name,
                                   serialBudget=2000, parallelBudget=37, replayBudget=1, parallelWorkers=2))

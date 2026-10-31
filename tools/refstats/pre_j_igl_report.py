@@ -69,7 +69,7 @@ def main():
             if len(data) != expected or len({r['seed'] for r in data}) != expected:
                 raise ValueError('Incomplete or duplicate seeds: '+str(path))
             name = data[0]['arm']; rows[name] = data
-            raw_hashes[str(path.relative_to(args.run))] = hashlib.sha256(path.read_bytes()).hexdigest()
+            raw_hashes[path.relative_to(args.run).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
             summary = {}
             for key in metrics:
                 values = [metric(r,key) for r in data]

@@ -27,7 +27,7 @@ def main():
                          str(root/Path(map_name).stem), str(count), str(seed), map_name])
     manifest = dict(commands=commands, familyOffsets=dict(style=0, cost=10000, utility=20000, discipline=30000, quality=40000),
                     design='Independent rounds, paired within family. 1000 samples/arm on each control map, 500 on Map1. No re-tuning on these seeds.',
-                    files={str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
+                    files={p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                            for p in sorted(root.rglob('*')) if p.is_file()},
                     sourceFiles={str(p): hashlib.sha256(p.read_bytes()).hexdigest()
                                  for folder in ['engine/src/main/java', 'batch/src/main/java']

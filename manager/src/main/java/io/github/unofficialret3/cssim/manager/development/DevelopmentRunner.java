@@ -109,7 +109,7 @@ public final class DevelopmentRunner {
         for(int practice:new int[]{0,1,3})result.add(simulate("practice-"+practice,player,development,practice,true,1,false,weeks,seed,rules));
         result.add(simulate("untrained",player,development,0,false,1,false,weeks,seed,rules));
         for(int trait:new int[]{0,100}) {
-            var changed=new CareerPlayer(player.id(),player.name(),player.age(),player.attributes(),player.disposition(),new Personality(trait,trait,player.personality().ambition()),player.iglProfile());
+            var changed=new CareerPlayer(player.id(),player.name(),player.age(),player.attributes(),player.disposition(),new Personality(trait,trait,player.personality().ambition()),player.iglProfile()).namedLike(player);
             result.add(simulate(trait==0?"personality-low":"personality-high",changed,development,0,true,1,false,weeks,seed,rules));
         }
         result.add(simulate("coach-boost",player,development,0,true,1.25,false,weeks,seed,rules));
@@ -117,7 +117,7 @@ public final class DevelopmentRunner {
         var soft=new PlayerDevelopment(player.id(),player.age(),1,equalTarget,development.mapKnowledge(),development.load(),development.morale());
         result.add(simulate("soft-target",player,soft,0,true,1,false,weeks,seed,rules));
         result.add(simulate("hard-cap-comparison",player,soft,0,true,1,true,weeks,seed,rules));
-        var old=new CareerPlayer(player.id(),player.name(),29,player.attributes(),player.disposition(),player.personality(),player.iglProfile());
+        var old=new CareerPlayer(player.id(),player.name(),29,player.attributes(),player.disposition(),player.personality(),player.iglProfile()).namedLike(player);
         var oldDevelopment=new PlayerDevelopment(player.id(),29,1,development.targets(),development.mapKnowledge(),development.load(),development.morale());
         result.add(simulate("old-age-decline",old,oldDevelopment,0,true,1,false,weeks,seed,rules));
         return new Run(seed,weeks,rules.contentHash(),rules,result);
@@ -138,7 +138,7 @@ public final class DevelopmentRunner {
             double morale=PreferenceDevelopment.morale(development.morale(),0,0,training?1:0,load,rules);
             samples.add(new Sample(week,reference.ageAt(week),reference.ageAt(week+1),changes,attributes,axes(preferences.disposition()),preferences.mapKnowledge(),load,morale,
                     changes.stream().allMatch(a->a.training()==0&&a.practice()==0),preferences.dispositionZeroProgress()));
-            player=new CareerPlayer(player.id(),player.name(),reference.ageAt(week+1),attributes(attributes),preferences.disposition(),player.personality(),player.iglProfile());
+            player=new CareerPlayer(player.id(),player.name(),reference.ageAt(week+1),attributes(attributes),preferences.disposition(),player.personality(),player.iglProfile()).namedLike(player);
             development=new PlayerDevelopment(player.id(),reference.startAge(),reference.startWeek(),reference.targets(),preferences.mapKnowledge(),load,morale);
         }
         return new Trajectory(name,initial,reference.targets(),practice,training,coach,hardCap,samples);

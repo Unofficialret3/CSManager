@@ -95,6 +95,7 @@ final class SquadPage extends VBox implements Page {
     private void showDetail(Row r) {
         detail.getChildren().clear();if(r==null)return;var s=host.controller().state();
         detail.getChildren().add(Ui.row(Ui.label(r.line().name(),"big"),Ui.grow(),Ui.badge(r.caller()?"CALLER":r.slot()>0?"STARTER":"BENCH",r.caller()?"accent":"")));
+        detail.getChildren().add(Ui.label(s.world().player(r.id()).fullName(),"muted"));
         detail.getChildren().add(Ui.row(Ui.label("Age "+r.line().age(),"muted"),Ui.label("Overall "+Math.round(r.overall()),"strong")));
         var a=r.line().attributes();
         var grid=new GridPane();grid.setHgap(10);grid.setVgap(5);

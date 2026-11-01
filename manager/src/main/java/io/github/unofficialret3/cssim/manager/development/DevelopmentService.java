@@ -155,7 +155,7 @@ public final class DevelopmentService {
             var after=new PlayerDevelopment(player.id(),before.startAge(),before.startWeek(),before.targets(),preference.mapKnowledge(),load,morale);
             double[] a=attributes.stream().mapToDouble(AttributeChange::after).toArray();
             var replacement=new CareerPlayer(player.id(),player.name(),before.ageAt(absoluteWeek),
-                    new Attributes(a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7],a[8],a[9]),preference.disposition(),player.personality(),player.iglProfile());
+                    new Attributes(a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7],a[8],a[9]),preference.disposition(),player.personality(),player.iglProfile()).namedLike(player);
             players.add(replacement);replacements.add(after);
             rows.add(new DevelopmentReport.PlayerReport(player.id(),player,replacement,before,after,order,attributes,
                     series,count[1],count[2],preference.dispositionZeroProgress()));

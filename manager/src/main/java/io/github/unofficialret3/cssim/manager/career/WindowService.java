@@ -23,7 +23,8 @@ public final class WindowService {
         var season=career.season();var rules=career.transfers().rules();var world=season.world();var contracts=season.contracts();var development=season.development();
         var retirements=new ArrayList<>(season.retirements());
         var added=new ArrayList<CareerPlayer>();
-        for(var p:ProspectGenerator.generate(season.seed(),season.seasonIndex(),rules.prospectsPerWindow()))
+        var taken=new LinkedHashSet<String>();for(var x:world.players())taken.add(x.name().toLowerCase(Locale.ROOT));
+        for(var p:ProspectGenerator.generate(season.seed(),season.seasonIndex(),rules.prospectsPerWindow(),taken))
             if(world.players().stream().noneMatch(x->x.id().equals(p.id())))added.add(p);
         if(!added.isEmpty()) { world=world.withAdditionalPlayers(added);development=development.withProspects(added,absoluteWeek+1,season.developmentRules(),PotentialModel.of(season.rules(),season.seed())); }
         for(var player:world.players().stream().sorted(Comparator.comparing(CareerPlayer::id)).toList()) {
@@ -41,7 +42,7 @@ public final class WindowService {
         int target=season.rules().world().map(w->w.freeAgentExtras()).orElse(rules.freeAgentPool());
         var extras=new ArrayList<CareerPlayer>();
         if(freeNow<target) {
-            var topUp=season.rules().world().map(w->ProspectGenerator.topUpLarge(season.seed(),season.seasonIndex(),(int)(target-freeNow),w.freeAgentMinAge(),w.freeAgentMaxAge())).orElseGet(()->ProspectGenerator.topUp(season.seed(),season.seasonIndex(),(int)(target-freeNow)));
+            var topUp=season.rules().world().map(w->ProspectGenerator.topUpLarge(season.seed(),season.seasonIndex(),(int)(target-freeNow),w.freeAgentMinAge(),w.freeAgentMaxAge(),taken)).orElseGet(()->ProspectGenerator.topUp(season.seed(),season.seasonIndex(),(int)(target-freeNow),taken));
             for(var p:topUp)if(settled.players().stream().noneMatch(x->x.id().equals(p.id())))extras.add(p);
         }
         if(!extras.isEmpty()) { world=world.withAdditionalPlayers(extras);development=development.withProspects(extras,absoluteWeek+1,season.developmentRules(),PotentialModel.of(season.rules(),season.seed())); }

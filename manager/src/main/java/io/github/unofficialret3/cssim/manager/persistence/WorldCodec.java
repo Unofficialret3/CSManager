@@ -73,11 +73,13 @@ public final class WorldCodec {
      */
     public static Map<String,Object> encodePlayer(CareerPlayer p) {
         var a=p.attributes();var d=p.disposition();var q=p.personality();var i=p.iglProfile();
-        return obj("id",p.id().value(),"name",p.name(),"age",p.age(),
+        var out=obj("id",p.id().value(),"name",p.name(),"age",p.age(),
             "attributes",obj("aim",a.aim(),"rifling",a.rifling(),"awping",a.awping(),"reaction",a.reaction(),"gameSense",a.gameSense(),"consistency",a.consistency(),"communication",a.communication(),"discipline",a.discipline(),"leadership",a.leadership(),"composure",a.composure()),
             "disposition",obj("aggression",d.aggression(),"independence",d.independence(),"utilityFocus",d.utilityFocus()),
             "personality",obj("determination",q.determination(),"professionalism",q.professionalism(),"ambition",q.ambition()),
             "iglProfile",obj("tags",i.tagPreferenceOrder().stream().map(Enum::name).toList(),"risk",i.riskTolerance(),"adaptability",i.adaptability(),"patience",i.patience()));
+        if(!p.firstName().isBlank())out.put("first",p.firstName());if(!p.lastName().isBlank())out.put("last",p.lastName());
+        return out;
     }
     /** Decodes one career.
      * @param value parsed JSON
@@ -85,7 +87,8 @@ public final class WorldCodec {
      * @throws IllegalArgumentException if shape, types or invariants are violated
      */
     public static CareerPlayer decodePlayer(Object value) {
-        var m=exact(value,"id","name","age","attributes","disposition","personality","iglProfile");
+        var allowed=new ArrayList<>(List.of("id","name","age","attributes","disposition","personality","iglProfile"));if(value instanceof Map<?,?> raw){ if(raw.containsKey("first"))allowed.add("first");if(raw.containsKey("last"))allowed.add("last"); }
+        var m=exact(value,allowed.toArray(String[]::new));
         var a=exact(m.get("attributes"),"aim","rifling","awping","reaction","gameSense","consistency","communication","discipline","leadership","composure");
         var d=exact(m.get("disposition"),"aggression","independence","utilityFocus");var q=exact(m.get("personality"),"determination","professionalism","ambition");
         var i=exact(m.get("iglProfile"),"tags","risk","adaptability","patience");
@@ -93,6 +96,6 @@ public final class WorldCodec {
         return new CareerPlayer(new CareerPlayerId(str(m,"id")),str(m,"name"),integer(m,"age"),
             new Attributes(dbl(a,"aim"),dbl(a,"rifling"),dbl(a,"awping"),dbl(a,"reaction"),dbl(a,"gameSense"),dbl(a,"consistency"),dbl(a,"communication"),dbl(a,"discipline"),dbl(a,"leadership"),dbl(a,"composure")),
             new Disposition(dbl(d,"aggression"),dbl(d,"independence"),dbl(d,"utilityFocus")),new Personality(dbl(q,"determination"),dbl(q,"professionalism"),dbl(q,"ambition")),
-            new IglProfile(tags,dbl(i,"risk"),dbl(i,"adaptability"),dbl(i,"patience")));
+            new IglProfile(tags,dbl(i,"risk"),dbl(i,"adaptability"),dbl(i,"patience")),m.containsKey("first")?str(m,"first"):"",m.containsKey("last")?str(m,"last"):"");
     }
 }

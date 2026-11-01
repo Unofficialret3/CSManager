@@ -32,8 +32,13 @@ public final class MatchPane extends BorderPane {
     private final AtomicLong workerTick=new AtomicLong();
     private Timeline timeline;
     private final Label status=new Label(),error=new Label(),poolLabel=new Label();
+    private final Label ownTeam=Ui.label("Your team","strong"),otherTeam=Ui.label("Opponent","strong"),scoreLabel=Ui.label("0 – 0","match-score"),detail=Ui.label("","muted"),outcome=Ui.label("","strong");
+    private final Label stateBadge=Ui.badge("","accent");
+    private final HBox actions=new HBox(8);
+    private Map<PlayerId,String> playerNames=Map.of();
+    private final Pane mapHolder=new Pane();
     private final TextArea own=new TextArea(),results=new TextArea(),spatial=new TextArea();
-    private final Canvas canvas=new Canvas(680,580);
+    private final Canvas canvas=new Canvas(680,520);
     private final CheckBox automatic=new CheckBox("Accept my recommendations automatically"),debug=new CheckBox("Omniscient debug map (both teams)"),
             spatialToggle=new CheckBox("Spatial diagnostics (debug)");
     private final ComboBox<String> speed=new ComboBox<>();
@@ -52,8 +57,8 @@ public final class MatchPane extends BorderPane {
         speed.getItems().addAll("Live","10×","Fast","Instant");speed.setValue(mode==MatchMode.INSTANT?"Instant":"Live");
         play.setId("match-play");decide.setId("match-decide");save.setId("match-save");resume.setId("match-resume");
         own.setId("match-own");results.setId("match-results");status.setId("match-status");error.setId("match-error");spatial.setId("match-spatial");rewatch.setId("match-rewatch");
-        own.setEditable(false);results.setEditable(false);spatial.setEditable(false);own.setPrefRowCount(13);results.setPrefRowCount(14);spatial.setPrefRowCount(11);
-        own.setWrapText(true);results.setWrapText(true);spatial.setWrapText(true);error.setStyle("-fx-text-fill: #f3ae82;");
+        own.setEditable(false);results.setEditable(false);spatial.setEditable(false);own.setPrefRowCount(11);results.setPrefRowCount(12);spatial.setPrefRowCount(9);
+        own.setWrapText(true);results.setWrapText(true);spatial.setWrapText(true);
         spatialToggle.setOnAction(e->render());spatial.setVisible(false);spatial.setManaged(false);
         if(mode!=MatchMode.CONTROL) { automatic.setSelected(true);automatic.setDisable(true);decide.setDisable(true); }
         if(mode==MatchMode.INSTANT) { speed.setDisable(true); }
@@ -64,15 +69,50 @@ public final class MatchPane extends BorderPane {
         play.setOnAction(e->guard(this::togglePlay));
         decide.setOnAction(e->guard(this::showDecision));debug.setOnAction(e->render());
         timeline=new Timeline(new KeyFrame(Duration.millis(100),e->guard(this::pulse)));timeline.setCycleCount(Animation.INDEFINITE);
-        var top=new VBox(9,poolLabel,new HBox(8,play,step,speed,decide,automatic,resume,save,rewatch),status,error);
-        top.setPadding(new Insets(12));
-        var mapBox=new VBox(8,new Label("Own-team positions; opponent positions appear only in debug mode"),debug,canvas);
-        var sidebar=new VBox(10,new Label("TEAM A — own money and equipment"),own,new Label("Completed-round statistics"),results,spatialToggle,spatial);
-        sidebar.setPrefWidth(420);VBox.setVgrow(results,Priority.ALWAYS);
-        setTop(top);setCenter(new ScrollPane(mapBox));setRight(sidebar);setPadding(new Insets(10));
-        setStyle("-fx-base: #202b38; -fx-background: #141c26; -fx-control-inner-background: #18222e; -fx-text-fill: #e7edf5; -fx-font-size: 12px;");
+        getStyleClass().addAll("root","match-pane");getStylesheets().add(Ui.css());
+        play.getStyleClass().add("primary");decide.getStyleClass().add("primary");
+        // scoreboard
+        scoreLabel.setStyle("-fx-font-size: 34px; -fx-font-weight: bold; -fx-text-fill: #ffffff;");ownTeam.setStyle("-fx-font-size: 18px;");otherTeam.setStyle("-fx-font-size: 18px;");
+        var teams=new HBox(24,ownTeam,scoreLabel,otherTeam);teams.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        var board=new VBox(4,teams,detail,outcome);
+        var header=new HBox(16,board,Ui.grow(),new VBox(6,stateBadge,poolLabel));header.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        var headerCard=Ui.card("",header);
+        // controls
+        var controls=new HBox(8,play,step,speed,decide,automatic,Ui.grow(),actions);controls.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        var replayTools=new HBox(8,Ui.label("Replay","muted"),resume,save,rewatch);replayTools.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        error.getStyleClass().add("tone-warn");status.getStyleClass().add("muted");
+        for(var l:java.util.List.of(error,status)) { l.setWrapText(true);l.managedProperty().bind(l.textProperty().isNotEmpty());l.visibleProperty().bind(l.textProperty().isNotEmpty()); }
+        var controlCard=Ui.card("",controls,replayTools,status,error);
+        var top=new VBox(10,headerCard,controlCard);top.setPadding(new Insets(0,0,10,0));
+        // map
+        mapHolder.getChildren().add(canvas);canvas.widthProperty().bind(mapHolder.widthProperty());canvas.heightProperty().bind(mapHolder.heightProperty());
+        canvas.widthProperty().addListener((o,a,b)->draw());canvas.heightProperty().addListener((o,a,b)->draw());mapHolder.setMinSize(320,260);
+        var legendOwn=Ui.label("● your players","muted");legendOwn.setStyle("-fx-text-fill: #87cefa;");var legendOther=Ui.label("● opponents (debug view only)","muted");legendOther.setStyle("-fx-text-fill: #fa8072;");var legendBomb=Ui.label("● bomb","muted");legendBomb.setStyle("-fx-text-fill: #ffd700;");
+        var legend=new HBox(14,legendOwn,legendOther,legendBomb);
+        var mapCard=Ui.card("Map — your team's view",mapHolder,legend);VBox.setVgrow(mapHolder,Priority.ALWAYS);
+        // sidebar
+        own.getStyleClass().add("match-text");results.getStyleClass().add("match-text");spatial.getStyleClass().add("match-text");
+        var debugBox=new VBox(8,debug,spatialToggle,spatial);var debugPane=new TitledPane("Debug options",debugBox);debugPane.setExpanded(false);debugPane.setId("match-debug-pane");
+        var sidebar=new VBox(10,Ui.card("Your team — money and equipment",own),Ui.card("Statistics",results),debugPane);
+        sidebar.setPrefWidth(430);sidebar.setMinWidth(380);VBox.setVgrow(results,Priority.ALWAYS);
+        setTop(top);setCenter(mapCard);setRight(sidebar);BorderPane.setMargin(sidebar,new Insets(0,0,0,10));setPadding(new Insets(12));
         session.advance(0,false);render();
     }
+    /** Names the two teams on the scoreboard.
+     * @param own name of the controlled team (team A)
+     * @param other name of the opponent
+     */
+    public void setTeamNames(String own,String other) { ownTeam.setText(own);otherTeam.setText(other);render(); }
+    /** Gives players their gamertags in the equipment list, the map and the statistics instead of numbers.
+     * @param names display name per match-local player id
+     */
+    public void setPlayerNames(Map<PlayerId,String> names) { this.playerNames=Map.copyOf(names);render(); }
+    /** Adds a button to the right of the playback controls, such as a restart.
+     * @param button button to add
+     */
+    public void addAction(Button button) { actions.getChildren().add(button); }
+    /** The name shown for a match-local player. */
+    private String playerName(PlayerId id) { return playerNames.getOrDefault(id,"Player "+id.value()); }
     /** Returns the presented session (JavaFX thread only, and only while no worker runs).
      * @return current session
      */
@@ -155,19 +195,19 @@ public final class MatchPane extends BorderPane {
     private void buyDialog() {
         var recommendation=session.ownBuyRecommendation();
         var explanation=new Label(recommendation.mode()+": "+recommendation.modeReason());explanation.setWrapText(true);
-        var reasons=new TextArea(recommendation.items().stream().map(i->"Player "+i.purchase().recipient().value()+": "+i.reason()).reduce("",(a,b)->a+b+"\n"));
+        var reasons=new TextArea(recommendation.items().stream().map(i->playerName(i.purchase().recipient())+": "+i.reason()).reduce("",(a,b)->a+b+"\n"));
         reasons.setEditable(false);reasons.setPrefRowCount(5);
         var purchases=new ListView<Purchase>();purchases.getItems().addAll(recommendation.purchases());purchases.setPrefHeight(160);purchases.setId("match-purchases");
         purchases.setCellFactory(ignored->new ListCell<>() {
             @Override protected void updateItem(Purchase p,boolean empty) {
-                super.updateItem(p,empty);setText(empty||p==null?null:"Player "+p.payer().value()+" → "+p.recipient().value()+": "+(p.kind()==Purchase.Kind.WEAPON?p.weaponId():p.kind().name().toLowerCase(Locale.ROOT)));
+                super.updateItem(p,empty);setText(empty||p==null?null:playerName(p.payer())+" → "+playerName(p.recipient())+": "+(p.kind()==Purchase.Kind.WEAPON?p.weaponId():p.kind().name().toLowerCase(Locale.ROOT)));
             }
         });
         var payer=new ComboBox<PlayerId>();var recipient=new ComboBox<PlayerId>();
         payer.getItems().addAll(session.inputs().setup().teamA().players());recipient.getItems().addAll(payer.getItems());
         payer.setValue(payer.getItems().get(0));recipient.setValue(recipient.getItems().get(0));
         payer.setId("match-payer");recipient.setId("match-recipient");
-        labelCombo(payer,p->"Player "+p.value());labelCombo(recipient,p->"Player "+p.value());
+        labelCombo(payer,this::playerName);labelCombo(recipient,this::playerName);
         var kind=new ComboBox<String>();for(var k:Purchase.Kind.values())if(k!=Purchase.Kind.WEAPON)kind.getItems().add(k.name());
         for(var w:session.inputs().weapons().weapons())kind.getItems().add("WEAPON "+w.id());kind.setValue("KEVLAR");kind.setId("match-item");
         labelCombo(kind,k->k.startsWith("WEAPON ")?session.inputs().weapons().require(k.substring(7)).name():switch(k) {
@@ -207,21 +247,26 @@ public final class MatchPane extends BorderPane {
     /** Modal lifecycle is independent of the paused engine. */
     private Dialog<Void> dialog(String title,VBox panel,String id) {
         var dialog=new Dialog<Void>();dialog.initOwner(getScene().getWindow());dialog.setTitle(title);dialog.getDialogPane().setId(id);
-        var failure=new Label();failure.setId("match-dialog-error");failure.setWrapText(true);failure.setStyle("-fx-text-fill: #b03020;");
+        var failure=new Label();failure.setId("match-dialog-error");failure.setWrapText(true);failure.getStyleClass().add("tone-bad");
         panel.getChildren().add(failure);panel.setPadding(new Insets(12));dialog.getDialogPane().setContent(panel);
-        dialog.getDialogPane().getButtonTypes().add(ButtonType.CANCEL);
+        dialog.getDialogPane().getButtonTypes().add(new ButtonType("Cancel",ButtonBar.ButtonData.CANCEL_CLOSE));dialog.getDialogPane().getStylesheets().add(Ui.css());
         dialog.setOnHidden(e->guard(()->{session.advance(0,false);render();}));return dialog;
     }
     /** Displays only own financial state and public score before completion. */
     private void render() {
         if(workerRunning)return;
-        var engine=session.engine();poolLabel.setText(session.inputs().name()+(session.inputs().diagnostic()?" — diagnostic geometry; not an approved map pool":""));
-        String score="Series "+engine.seriesScore().wins(session.inputs().setup().teamA().id())+" – "+engine.seriesScore().wins(session.inputs().setup().teamB().id());
-        if(engine.isVetoResolved())score+=" | "+currentMap().map().mapId().value()+" | map "+engine.mapScore().wins(session.inputs().setup().teamA().id())+" – "+engine.mapScore().wins(session.inputs().setup().teamB().id())
-                +" | round "+(engine.roundContext().roundIndex()+1)+" | team A: "+engine.roundContext().sides().sideOf(session.controlledTeam())+(engine.isOvertime()?" | Overtime":"");
-        status.setText(score+" | "+(engine.isFinished()?(engine.isAborted()?"Aborted":"Finished"):session.atReplayPrefixEnd()?"Saved prefix — resume to continue":session.pending().isPresent()?"Waiting for decision":"Playing"));
-        own.setText(session.ownAccounts().stream().map(a->"Player "+a.player().value()+"  $"+a.money()+"\n"+equipment(a.loadout())).reduce("",(a,b)->a+b+"\n\n"));
-        results.setText(engine.isFinished()?MatchExport.summary(session):"Final player statistics appear when the series finishes.");
+        var engine=session.engine();poolLabel.setText(session.inputs().name()+(session.inputs().diagnostic()?" — diagnostic geometry":""));
+        var teamA=session.inputs().setup().teamA().id();var teamB=session.inputs().setup().teamB().id();
+        int winsA=engine.seriesScore().wins(teamA),winsB=engine.seriesScore().wins(teamB);scoreLabel.setText(winsA+" – "+winsB);
+        detail.setText(engine.isVetoResolved()?currentMap().map().mapId().value()+" · map "+engine.mapScore().wins(teamA)+" – "+engine.mapScore().wins(teamB)+" · round "+(engine.roundContext().roundIndex()+1)
+                +" · you are "+engine.roundContext().sides().sideOf(session.controlledTeam())+(engine.isOvertime()?" · overtime":""):"Map veto and side choice come first");
+        String state=engine.isFinished()?(engine.isAborted()?"Aborted":"Finished"):session.atReplayPrefixEnd()?"Saved prefix — resume to continue":session.pending().isPresent()?"Waiting for your decision":session.replaying()?"Replay":"Playing";
+        stateBadge.setText(state);stateBadge.getStyleClass().removeAll("badge-good","badge-warn","badge-bad","badge-accent");
+        stateBadge.getStyleClass().add(engine.isFinished()&&!engine.isAborted()?"badge-good":engine.isAborted()?"badge-bad":session.pending().isPresent()||session.atReplayPrefixEnd()?"badge-warn":"badge-accent");
+        outcome.setText(engine.isFinished()&&!engine.isAborted()?(winsA>winsB?"Your team won the series.":"Your team lost the series."):"");
+        status.setText(session.replaying()?"Showing a recorded series; nothing here changes the official result.":"");
+        own.setText(session.ownAccounts().stream().map(a->playerName(a.player())+"  $"+a.money()+"\n"+equipment(a.loadout())).reduce("",(a,b)->a+b+"\n\n"));
+        results.setText(engine.isFinished()?prettify(MatchExport.summary(session)):"Final player statistics appear when the series finishes.");
         decide.setDisable(mode!=MatchMode.CONTROL||session.pending().isEmpty()||session.replaying());resume.setDisable(!session.atReplayPrefixEnd());
         rewatch.setDisable(!engine.isFinished()||session.replaying());
         save.setDisable(session.replaying()||(!engine.isFinished()&&session.pending().isEmpty()));draw();renderSpatial();
@@ -251,6 +296,12 @@ public final class MatchPane extends BorderPane {
         for(var snapshot:session.engine().spatialSnapshots())lines.append(SpatialDiagnostics.text(snapshot)).append('\n');
         return lines.toString();
     }
+    /** Replaces the engine's team and player ids in the final statistics by team names and gamertags. */
+    private String prettify(String text) {
+        var m=java.util.regex.Pattern.compile("manager_([ab]) player (\\d+)").matcher(text);var out=new StringBuilder();
+        while(m.find())m.appendReplacement(out,java.util.regex.Matcher.quoteReplacement(playerName(new PlayerId(Integer.parseInt(m.group(2))))+" ("+(m.group(1).equals("a")?ownTeam.getText():otherTeam.getText())+")"));
+        m.appendTail(out);return out.toString();
+    }
     /** Own inventory labels avoid exposing ledger implementation details to players. */
     private String equipment(Loadout l) {
         return (l.primary().isBlank()?weaponName(l.secondary()):weaponName(l.primary())+" / "+weaponName(l.secondary()))+" | armor "+l.armor()
@@ -271,7 +322,8 @@ public final class MatchPane extends BorderPane {
     /** Optional debug rendering is visually explicit; normal view shows only owned actors. */
     private void draw() {
         var g=canvas.getGraphicsContext2D();g.setFill(Color.web("#101820"));g.fillRect(0,0,canvas.getWidth(),canvas.getHeight());
-        if(!session.engine().isVetoResolved())return;var map=currentMap().map();double scale=Math.min(canvas.getWidth()/map.width(),canvas.getHeight()/map.height());
+        if(!session.engine().isVetoResolved()) { g.setFill(Color.web("#8fa3b8"));g.fillText("The map appears after the veto and the side choice.",16,28);return; }
+        var map=currentMap().map();double scale=Math.min(canvas.getWidth()/map.width(),canvas.getHeight()/map.height());
         for(int y=0;y<map.height();y++)for(int x=0;x<map.width();x++) {
             var cell=map.cellAt(x,y);g.setFill(!cell.walkable()?Color.web("#26313c"):cell.zoneId()!=null&&cell.zoneId().value().endsWith("SITE")?Color.web("#465438"):Color.web("#182631"));
             g.fillRect(x*scale,y*scale,scale,scale);
@@ -279,14 +331,14 @@ public final class MatchPane extends BorderPane {
         if(session.hasRound()&&session.pending().isEmpty())for(var player:session.engine().round().players()) {
             boolean owned=session.inputs().setup().teamA().players().contains(player.id());if(!owned&&!debug.isSelected())continue;
             double x=player.mover().position().x()/map.cellSize()*scale,y=player.mover().position().y()/map.cellSize()*scale;
-            g.setFill(!player.alive()?Color.GRAY:owned?Color.LIGHTSKYBLUE:Color.SALMON);g.fillOval(x-4,y-4,8,8);g.fillText(Integer.toString(player.id().value()),x+5,y);
+            g.setFill(!player.alive()?Color.GRAY:owned?Color.LIGHTSKYBLUE:Color.SALMON);g.fillOval(x-5,y-5,10,10);g.fillText(owned?playerName(player.id()):Integer.toString(player.id().value()),x+7,y+4);
         }
         if(session.hasRound()&&session.pending().isEmpty()) {
             var bomb=session.engine().round().bomb().state();
             GridPosition cell=bomb instanceof Planted p?p.position():bomb instanceof Defusing d?d.position():null;
             if(cell!=null){g.setFill(Color.GOLD);g.fillOval((cell.x()+.5)*scale-5,(cell.y()+.5)*scale-5,10,10);}
         }
-        g.setFill(Color.WHITE);g.fillText(debug.isSelected()?"OMNISCIENT DEBUG — not player information":"TEAM A VIEW",12,20);
+        if(debug.isSelected()){g.setFill(Color.web("#f0b429"));g.fillText("OMNISCIENT DEBUG — not player information",12,20);}
     }
     /** File dialogs are explicit user actions; content validation stays in shared loaders. */
     private Path chooser(String title,boolean saving) {

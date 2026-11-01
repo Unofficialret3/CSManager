@@ -145,7 +145,7 @@ public final class ManagerApp extends Application implements ManagerHost {
             var answer=dialog.showAndWait();
             if(answer.isEmpty()){Platform.exit();return true;}
             if(answer.get()==fresh)return false;
-            if(answer.get()==delete) { var confirm=new Alert(Alert.AlertType.CONFIRMATION,"Delete this career and all its history for good?",ButtonType.YES,ButtonType.NO).showAndWait();if(confirm.isPresent()&&confirm.get()==ButtonType.YES)savegameStore.delete(choices.getValue().id());continue; }
+            if(answer.get()==delete) { if(Ui.confirm("Delete this career and all its history for good?","Delete career"))savegameStore.delete(choices.getValue().id());continue; }
             try { beginLoaded(primaryStage,ManagerController.fromSavegame(savegameStore,choices.getValue().id(),content));return true; }
             catch(RuntimeException failure) { new Alert(Alert.AlertType.ERROR,"Cannot load this career: "+failure.getMessage(),ButtonType.OK).showAndWait(); }
         }
@@ -245,9 +245,12 @@ public final class ManagerApp extends Application implements ManagerHost {
             controller.complete();notice(resultText());
             if(series.mode()==MatchMode.INSTANT&&windowRef[0]!=null) { var w=windowRef[0];Platform.runLater(()-> { if(matchStage==w)matchStage=null;w.close(); });shell.select("dashboard"); }
         }));
-        var restart=new Button("Restart series (same seed and snapshot)");restart.setId("match-restart");
+        var restart=new Button("Restart series");restart.setId("match-restart");restart.setTooltip(new Tooltip("Plays the same series again from the same seed and snapshot"));
         restart.setOnAction(e->run(()->{if(pane.busy())throw new IllegalStateException("Wait for the background run to stop");var fresh=controller.restartActive();pane.replaceSession(fresh.session());}));
-        var window=new Stage();windowRef[0]=window;window.setTitle("Match");var layout=new BorderPane(pane);layout.setStyle("-fx-background-color: #141c26;");var bar=new HBox(8,restart);bar.setPadding(new javafx.geometry.Insets(8));layout.setTop(bar);var matchScene=new Scene(layout,1160,880);matchScene.getStylesheets().add(Ui.css());window.setScene(matchScene);
+        var window=new Stage();windowRef[0]=window;window.setTitle("Match");pane.addAction(restart);
+        var world=controller.state().world();var prepared=series.prepared();var names=new LinkedHashMap<io.github.unofficialret3.cssim.engine.core.PlayerId,String>();
+        prepared.playerIds().forEach((local,career)->names.put(local,world.player(career).name()));pane.setTeamNames(world.club(prepared.clubA()).name(),world.club(prepared.clubB()).name());pane.setPlayerNames(names);
+        var layout=new BorderPane(pane);var matchScene=new Scene(layout,1220,900);matchScene.getStylesheets().add(Ui.css());window.setScene(matchScene);
         window.setOnCloseRequest(e->pane.halt());if(matchStage!=null) { if(matchPane!=null)matchPane.halt();matchStage.close(); }matchStage=window;matchPane=pane;window.show();
         if(series.mode()!=MatchMode.CONTROL)pane.autoStart();
     }

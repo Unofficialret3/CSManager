@@ -253,7 +253,11 @@ public final class ManagerDesktopSmokeCheck {
                 if(!fx(()->app.controller().office().openLoans().size()==1))throw new AssertionError("Loan must stay a visible liability");
                 System.out.println("Loan accepted: cash 6.000,00 €, one open loan visible");
             } else {
-                fx(()->((Button)node(stage,"#office-decline")).fire());
+                fxAsync(()->((Button)node(stage,"#office-decline")).fire());
+                // declining ends the career, so the page asks first: answer the confirmation
+                until("confirmation shown",20,()->Window.getWindows().stream().anyMatch(w->w!=stage&&w.isShowing()&&w.getScene()!=null&&w.getScene().getRoot().lookup(".dialog-pane")!=null));
+                fx(()-> { for(var w:List.copyOf(Window.getWindows())) { if(w==stage||!w.isShowing()||w.getScene()==null)continue;
+                    for(var n:w.getScene().getRoot().lookupAll(".button"))if(n instanceof Button b&&b.getText().equals("Decline loan")) { b.fire();return; } } });
                 until("game over",10,()->app.controller().state().phase()==SeasonPhase.GAME_OVER&&((Label)node(stage,"#office-debt")).getText().startsWith("GAME OVER"));
                 if(!fx(()->((Button)node(stage,"#manager-next")).isDisabled()))throw new AssertionError("Game over must be terminal");
                 System.out.println("Game over reached after declining the loan");

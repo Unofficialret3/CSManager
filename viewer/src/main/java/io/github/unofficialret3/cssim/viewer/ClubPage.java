@@ -69,8 +69,7 @@ final class ClubPage extends VBox implements Page {
         releasePlayer.setId("contracts-release-player");
         releasePlayer.setOnAction(e->{var r=contracts.getSelectionModel().getSelectedItem();if(r==null)return;
             long sev=host.controller().severanceFor(r.player());
-            var ask=new Alert(Alert.AlertType.CONFIRMATION,"Release "+r.name()+"? "+(sev>0?"His severance of "+ManagerHost.money(sev)+" is paid now.":"No severance is due.")+" His contract ends and, if he plays, his lineup slot must be filled again.",ButtonType.YES,ButtonType.NO);ask.getDialogPane().getStylesheets().add(Ui.css());
-            if(ask.showAndWait().filter(b->b==ButtonType.YES).isPresent())host.run(()->{host.controller().releasePlayer(r.player());}); });
+            if(Ui.confirm("Release "+r.name()+"? "+(sev>0?"His severance of "+ManagerHost.money(sev)+" is paid now.":"No severance is due.")+" His contract ends and, if he plays, his lineup slot must be filled again.","Release player"))host.run(()->{host.controller().releasePlayer(r.player());}); });
         Ui.col(coaches,"Coach",120,TransferView.CoachRow::id);Ui.col(coaches,"Specialty",160,TransferView.CoachRow::specialty);Ui.col(coaches,"Asks at least / week",160,c->ManagerHost.money(c.minimumWeeklyCents()));coaches.setPrefHeight(150);
         coaches.getSelectionModel().selectedItemProperty().addListener((o,a,c)->{if(!loading&&c!=null)coachWage.setText(plain(c.minimumWeeklyCents()));});
         coachWage.setId("contracts-wage");coachWeeks.setId("contracts-weeks");hire.setId("contracts-hire");release.setId("contracts-release");

@@ -86,7 +86,7 @@ final class TrainingPane extends VBox {
     /** Re-renders accepted planning and history; frozen targets remain visible. */
     void refresh() {
         var s=host.controller().state();
-        var key=s.absoluteWeek()+"|"+s.trainingFrozen()+"|"+s.controlledClub()+"|"+s.trainingOrders().stream().filter(o->o.absoluteWeek()==s.absoluteWeek()).map(o->o.club().value()+o.allocation().total()+o.targets().size()).toList()+"|"+s.world().club(s.controlledClub().orElse(s.world().clubs().getFirst().id())).registeredRoster();
+        var key=s.absoluteWeek()+"|"+s.trainingFrozen()+"|"+s.development().reports().size()+"|"+s.trainingPlans().size()+"|"+s.controlledClub()+"|"+s.trainingOrders().stream().filter(o->o.absoluteWeek()==s.absoluteWeek()).map(o->o.club().value()+o.allocation().total()+o.targets().size()).toList()+"|"+s.world().club(s.controlledClub().orElse(s.world().clubs().getFirst().id())).registeredRoster();
         if(key.equals(lastKey)&&!players.isEmpty()) { updateAvailability();return; }
         lastKey=key;
         week.setText("Season "+s.seasonIndex()+" · week "+s.week()+" (career week "+s.absoluteWeek()+")"+(s.trainingFrozen()?" — training frozen":""));loading=true;

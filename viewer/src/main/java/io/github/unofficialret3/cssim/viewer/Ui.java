@@ -153,4 +153,14 @@ final class Ui {
     static int whole(String text,String what) {
         var t=text.trim();if(!t.matches("\\d{1,4}"))throw new IllegalArgumentException("Enter the "+what+" as a whole number, e.g. 8");return Integer.parseInt(t);
     }
+    /** Asks the player to confirm a step that cannot be undone, with the action named on the button instead of a language-dependent Yes/No.
+     * @param message what is about to happen
+     * @param confirmLabel text of the confirming button, e.g. "Decline loan"
+     * @return true if the player confirmed
+     */
+    static boolean confirm(String message,String confirmLabel) {
+        var yes=new ButtonType(confirmLabel,javafx.scene.control.ButtonBar.ButtonData.OK_DONE);var no=new ButtonType("Cancel",javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE);
+        var alert=new Alert(Alert.AlertType.CONFIRMATION,message,yes,no);alert.setTitle("Please confirm");alert.setHeaderText(null);alert.getDialogPane().getStylesheets().add(css());
+        return alert.showAndWait().filter(b->b==yes).isPresent();
+    }
 }

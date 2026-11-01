@@ -27,3 +27,6 @@ Status on 2026-10-31. Plan: [manager UI overhaul](../superpowers/plans/2026-10-3
 ## Result of the full run
 
 `./gradlew test :manager:javadoc :persistence:javadoc :viewer:javadoc` on 2026-10-31: **BUILD SUCCESSFUL**, 0 failures.
+
+## Match window (2026-11-01)
+The live match window got the same look: a scoreboard with team names and series score, the map and round line, a state badge (Playing / Waiting for your decision / Finished) and the result sentence; grouped controls (Play, Step, speed, Make decision, auto-accept; replay tools on a second row; Restart on the right); a resizable map in your team's view with a colour legend; your team's money and equipment and the final statistics with gamertags and club names instead of `manager_a player 3`; debug options folded away. Decisions (veto, side, buy, tactic) use the same theme and gamertags. No engine, session or rule changed (the full-match check reproduces the same event hash).

@@ -90,13 +90,30 @@ public final class MatchSession {
                 throw new IllegalArgumentException("Replay final event hash mismatch");
         }
     }
+    private java.util.function.Function<MapVetoStart,Optional<MapId>> vetoPolicy=p->Optional.empty();
+    /** Sets the controlled team's own rule for its automatic veto steps: where the policy names a map that is still in the pool, that map is chosen instead of the recommendation.
+     * The choice is recorded like any explicit choice, so a replay reproduces it.
+     * @param policy map for a pending step, empty to accept the recommendation
+     * @throws NullPointerException if the policy is null
+     */
+    public void setVetoPolicy(java.util.function.Function<MapVetoStart,Optional<MapId>> policy) { this.vetoPolicy=Objects.requireNonNull(policy); }
+    /** The map the controlled team's policy would choose in the pending veto step.
+     * @return the map, empty if no veto step of the controlled team is pending or the policy has no preference
+     */
+    public Optional<MapId> suggestedVeto() {
+        return pending instanceof MapVetoStart p&&p.actingTeam().equals(controlledTeam())?vetoPolicy.apply(p).filter(p.remainingPool()::contains):Optional.empty();
+    }
     /** Accepts the current live recommendation; no timer advances.
      * @throws IllegalStateException unless a live decision is pending
      */
     public void acceptDefault() {
         requireLive();
         switch(requirePending()) {
-            case MapVetoStart ignored -> { engine.submitVetoChoice(new AcceptVetoRecommendation()); pending=null; }
+            case MapVetoStart p -> {
+                var wanted=p.actingTeam().equals(controlledTeam())?vetoPolicy.apply(p).filter(p.remainingPool()::contains):Optional.<MapId>empty();
+                if(wanted.isPresent())engine.submitVetoChoice(new ExplicitMapChoice(wanted.get()));else engine.submitVetoChoice(new AcceptVetoRecommendation());
+                pending=null;
+            }
             case SideChoiceStart p -> chooseSide(Side.CT);
             case BuyStart ignored -> buy(new AcceptBuyRecommendation());
             case RoundStart ignored -> tactic(new Acknowledge());

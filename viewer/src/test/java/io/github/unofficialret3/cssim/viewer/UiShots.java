@@ -5,6 +5,7 @@ import javafx.application.Platform;
 import javafx.scene.control.*;
 import javafx.scene.image.WritableImage;
 import javafx.stage.Stage;
+import java.util.*;
 import java.awt.image.BufferedImage;
 import java.nio.file.*;
 import java.util.concurrent.*;
@@ -98,8 +99,10 @@ public final class UiShots {
             if(fx(()->app.controller().state().phase())==io.github.unofficialret3.cssim.manager.season.SeasonPhase.TOURNAMENT_REPORT)fx(()->app.run(()->app.controller().nextWeek()));
             else { fx(()->app.advance());waitFor(app,()->app.controller().state().dueFixtures().isEmpty()||app.controller().humanPlaysNext()); }
         }
+        var pool=fx(()->app.controller().mapPool());fx(()->app.run(()->app.controller().setVetoPreferences(List.of(pool.get(2)),List.of(pool.get(4)))));
         fx(()->app.playNext(MatchMode.INSTANT));waitFor(app,()->app.controller().state().phase()!=io.github.unofficialret3.cssim.manager.season.SeasonPhase.MATCH_RUNNING);Thread.sleep(500);
         fx(()->app.changed());
+        System.out.println("VETO wanted ban "+pool.get(2)+" pick "+pool.get(4)+": "+fx(()->app.controller().seriesReport(app.controller().state().results().getLast().fixtureId()).veto()));
         shot(stage,dir,"profile-1-squad","squad");
         var player=fx(()->app.controller().roster().players().getFirst().id());
         fx(()->app.openPlayer(player));Thread.sleep(500);save(stage,dir.resolve("profile-2-player.png"));

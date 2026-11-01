@@ -1,5 +1,6 @@
 package io.github.unofficialret3.cssim.viewer;
 
+import io.github.unofficialret3.cssim.manager.management.ManagementState;
 import io.github.unofficialret3.cssim.batch.*;
 import io.github.unofficialret3.cssim.manager.career.*;
 import io.github.unofficialret3.cssim.manager.finance.*;
@@ -250,15 +251,38 @@ public final class ManagerController {
         if(!next.id().equals(fixture))throw new IllegalArgumentException("Not the next fixture");
         var prepared=ManagerMatchAdapter.prepare(state().world(),state().development(),next,state().controlledClub(),content,state().revision());
         dispatch(r->new SeasonCommand.BeginMatch("begin-"+next.id().value(),r,prepared));
-        active=new ActiveSeries(prepared,new MatchSession(prepared.inputs(),next.seed()),mode);return active;
+        active=new ActiveSeries(prepared,withPolicy(new MatchSession(prepared.inputs(),next.seed())),mode);return active;
     }
+    /** Gives a new live session the human club's own veto rule. */
+    private MatchSession withPolicy(MatchSession session) {
+        var prefs=career.management().veto();
+        if(prefs!=null)session.setVetoPolicy(step-> {
+            var list=step.action().name().contains("BAN")?prefs.bans():step.action().name().contains("PICK")?prefs.picks():List.<String>of();
+            return list.stream().filter(m->step.remainingPool().stream().anyMatch(x->x.value().equals(m))).findFirst().flatMap(m->step.remainingPool().stream().filter(x->x.value().equals(m)).findFirst());
+        });
+        return session;
+    }
+    /** The human club's automatic veto preferences.
+     * @return preferences, empty lists if none are set
+     */
+    public ManagementState.VetoPreferences vetoPreferences() { var v=career.management().veto();return v==null?new ManagementState.VetoPreferences(List.of(),List.of()):v; }
+    /** Saves how the human club's automatic veto behaves: maps to ban and maps to pick, each in priority order.
+     * @param bans maps to ban whenever possible
+     * @param picks maps to pick whenever possible
+     * @throws IllegalArgumentException if a map is unknown, repeated or in both lists
+     */
+    public void setVetoPreferences(List<String> bans,List<String> picks) { apply(r->new CareerCommand.SetVetoPreferences(cid("veto"),r,bans,picks)); }
+    /** The maps of the current pool in content order.
+     * @return map ids
+     */
+    public List<String> mapPool() { return state().mapIds(); }
     /** Discards the unfinished live series and recreates it from the same snapshot and seed.
      * @return fresh live series
      * @throws IllegalStateException if no series is live
      */
     public ActiveSeries restartActive() {
         if(active==null)throw new IllegalStateException("No live series");
-        active=new ActiveSeries(active.prepared(),new MatchSession(active.prepared().inputs(),active.prepared().seed()),active.mode());return active;
+        active=new ActiveSeries(active.prepared(),withPolicy(new MatchSession(active.prepared().inputs(),active.prepared().seed())),active.mode());return active;
     }
     /** Officially completes the live series exactly once; calling again is a no-op.
      * @return state after the single official result

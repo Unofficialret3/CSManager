@@ -176,7 +176,7 @@ public final class MatchPane extends BorderPane {
         pause();if(session.pending().isEmpty()||session.replaying())return;
         switch(session.pending().orElseThrow()) {
             case MapVetoStart p -> {
-                var choice=new ComboBox<MapId>();choice.getItems().addAll(p.remainingPool());choice.setValue(p.remainingPool().get(0));choice.setId("match-map-choice");labelCombo(choice,MapId::value);
+                var choice=new ComboBox<MapId>();choice.getItems().addAll(p.remainingPool());choice.setValue(session.suggestedVeto().orElse(p.remainingPool().get(0)));choice.setId("match-map-choice");labelCombo(choice,MapId::value);
                 var dialog=dialog(p.action().name().contains("BAN")?"Ban a map":"Pick a map",new VBox(10,new Label("Choose from the remaining pool"),choice),"match-veto-dialog");
                 commit(dialog,"Confirm","match-confirm",()->session.chooseMap(choice.getValue()));dialog.show();
             }

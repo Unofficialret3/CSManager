@@ -8,8 +8,33 @@ import java.util.*;
  * @param reports what scouting has narrowed down, one entry per player, in the order they were first scouted
  * @param hqLevel level of the headquarters training facility, 0 = none built
  * @param frozen the rule card this career plays with, fixed at the first scouting or headquarters decision; null before that, when the bundled card applies
+ * @param veto how the club's automatic map veto behaves, null for the engine's own recommendation
  */
-public record ManagementState(int level,List<Order> orders,List<Report> reports,int hqLevel,ManagementRules frozen) {
+public record ManagementState(int level,List<Order> orders,List<Report> reports,int hqLevel,ManagementRules frozen,VetoPreferences veto) {
+    /** The maps the human club always wants banned and the maps it prefers to pick, each in order of priority.
+     * @param bans maps to ban whenever it is the club's turn and they are still in the pool
+     * @param picks maps to pick whenever it is the club's turn and they are still in the pool
+     */
+    public record VetoPreferences(List<String> bans,List<String> picks) {
+        /** Copies the lists and rejects duplicates and overlaps.
+         * @throws NullPointerException if a list is null
+         * @throws IllegalArgumentException if a map appears twice or in both lists
+         */
+        public VetoPreferences { bans=List.copyOf(bans);picks=List.copyOf(picks);
+            var all=new ArrayList<>(bans);all.addAll(picks);if(new HashSet<>(all).size()!=all.size())throw new IllegalArgumentException("A map can only have one preference"); }
+        /** Tells whether nothing is preferred.
+         * @return true for two empty lists
+         */
+        public boolean isEmpty() { return bans.isEmpty()&&picks.isEmpty(); }
+    }
+    /** A state without veto preferences.
+     * @param level department level
+     * @param orders running orders
+     * @param reports known reports
+     * @param hqLevel headquarters level
+     * @param frozen frozen rule card or null
+     */
+    public ManagementState(int level,List<Order> orders,List<Report> reports,int hqLevel,ManagementRules frozen) { this(level,orders,reports,hqLevel,frozen,null); }
     /** A state without a frozen card.
      * @param level department level
      * @param orders running orders
@@ -63,7 +88,7 @@ public record ManagementState(int level,List<Order> orders,List<Report> reports,
     /** Tells whether this is the untouched initial state, which is not written to savegames.
      * @return true for level 0 without orders or reports
      */
-    public boolean isInitial() { return level==0&&orders.isEmpty()&&reports.isEmpty()&&hqLevel==0&&frozen==null; }
+    public boolean isInitial() { return level==0&&orders.isEmpty()&&reports.isEmpty()&&hqLevel==0&&frozen==null&&veto==null; }
     /** Looks up the margin the human club has for a player.
      * @param player career
      * @param startMargin margin of a player nobody scouted
@@ -86,5 +111,10 @@ public record ManagementState(int level,List<Order> orders,List<Report> reports,
      * @param newHq headquarters level
      * @return new state
      */
-    public ManagementState with(int newLevel,List<Order> newOrders,List<Report> newReports,int newHq) { return new ManagementState(newLevel,newOrders,newReports,newHq,rules()); }
+    public ManagementState with(int newLevel,List<Order> newOrders,List<Report> newReports,int newHq) { return new ManagementState(newLevel,newOrders,newReports,newHq,rules(),veto); }
+    /** The same state with other veto preferences.
+     * @param preferences new preferences, null or empty for none
+     * @return new state
+     */
+    public ManagementState withVeto(VetoPreferences preferences) { return new ManagementState(level,orders,reports,hqLevel,frozen,preferences==null||preferences.isEmpty()?null:preferences); }
 }

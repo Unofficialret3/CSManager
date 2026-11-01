@@ -167,4 +167,18 @@ public final class ManagementService {
         list.sort(Comparator.comparing(c->c.club().value()));
         return career.withSeasonInPlace(season.withTrainingCoachesInPlace(list));
     }
+    /** Sets how the human club's automatic veto behaves.
+     * @param career current career
+     * @param bans maps to ban whenever it is the club's turn, most wanted first
+     * @param picks maps to pick whenever it is the club's turn, most wanted first
+     * @return career with the preferences saved
+     * @throws IllegalArgumentException if there is no controlled club, a map is not in the pool, appears twice or is both banned and picked
+     */
+    public static CareerState setVetoPreferences(CareerState career,List<String> bans,List<String> picks) {
+        if(career.season().controlledClub().isEmpty())throw new IllegalArgumentException("No club is controlled");
+        var known=career.season().mapIds();
+        for(var m:bans)if(!known.contains(m))throw new IllegalArgumentException("Unknown map: "+m);
+        for(var m:picks)if(!known.contains(m))throw new IllegalArgumentException("Unknown map: "+m);
+        return career.withManagement(career.management().withVeto(new ManagementState.VetoPreferences(bans,picks)));
+    }
 }

@@ -4,7 +4,7 @@ import io.github.unofficialret3.cssim.manager.world.*;
 import io.github.unofficialret3.cssim.manager.transfer.ContractOffer;
 import java.util.*;
 /** Explicit revision-checked input to the whole career. */
-public sealed interface CareerCommand permits CareerCommand.ApplySeason,CareerCommand.StartNextSeason,CareerCommand.SetActiveRoster,CareerCommand.SubmitOffer,CareerCommand.WithdrawOffer,CareerCommand.ResolveOffers,CareerCommand.AcceptSale,CareerCommand.AcceptPlayerTerms,CareerCommand.CompleteTransfer,CareerCommand.SignCoach,CareerCommand.ReleaseCoach,CareerCommand.ReleasePlayer,CareerCommand.RebootClub,CareerCommand.UpgradeHq,CareerCommand.UpgradeScouting,CareerCommand.OrderScouting,CareerCommand.CancelScouting {
+public sealed interface CareerCommand permits CareerCommand.ApplySeason,CareerCommand.StartNextSeason,CareerCommand.SetActiveRoster,CareerCommand.SubmitOffer,CareerCommand.WithdrawOffer,CareerCommand.ResolveOffers,CareerCommand.AcceptSale,CareerCommand.AcceptPlayerTerms,CareerCommand.CompleteTransfer,CareerCommand.SignCoach,CareerCommand.ReleaseCoach,CareerCommand.ReleasePlayer,CareerCommand.RebootClub,CareerCommand.SetVetoPreferences,CareerCommand.UpgradeHq,CareerCommand.UpgradeScouting,CareerCommand.OrderScouting,CareerCommand.CancelScouting {
     /** Stable input identity for duplicate detection.
      * @return command identity
      */
@@ -210,5 +210,18 @@ public sealed interface CareerCommand permits CareerCommand.ApplySeason,CareerCo
          * @throws IllegalArgumentException if the id is blank
          */
         public UpgradeHq { if(id==null||id.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
+    }
+    /** Sets how the human club's automatic map veto behaves.
+     * @param id command identity
+     * @param revision expected career revision
+     * @param bans map ids to ban whenever possible, in priority order
+     * @param picks map ids to pick whenever possible, in priority order
+     */
+    record SetVetoPreferences(String id,long revision,List<String> bans,List<String> picks) implements CareerCommand {
+        /** Validates the shape and copies the lists.
+         * @throws NullPointerException if a list is null
+         * @throws IllegalArgumentException if the id is blank
+         */
+        public SetVetoPreferences { bans=List.copyOf(bans);picks=List.copyOf(picks);if(id==null||id.isBlank())throw new IllegalArgumentException("Invalid command identity"); }
     }
 }

@@ -26,6 +26,7 @@ public final class CareerCommandCodec {
             case CareerCommand.SignCoach x -> obj("type","SignCoach","id",x.id(),"revision",x.revision(),"club",x.club().value(),"coach",x.coachId(),"weekly",x.weeklyCents(),"weeks",x.durationWeeks());
             case CareerCommand.ReleasePlayer x -> obj("type","ReleasePlayer","id",x.id(),"revision",x.revision(),"club",x.club().value(),"player",x.player().value());
             case CareerCommand.RebootClub x -> obj("type","RebootClub","id",x.id(),"revision",x.revision(),"club",x.club().value());
+            case CareerCommand.SetVetoPreferences x -> obj("type","SetVetoPreferences","id",x.id(),"revision",x.revision(),"bans",x.bans(),"picks",x.picks());
             case CareerCommand.UpgradeHq x -> obj("type","UpgradeHq","id",x.id(),"revision",x.revision());
             case CareerCommand.UpgradeScouting x -> obj("type","UpgradeScouting","id",x.id(),"revision",x.revision());
             case CareerCommand.OrderScouting x -> obj("type","OrderScouting","id",x.id(),"revision",x.revision(),"player",x.player().value());
@@ -52,6 +53,7 @@ public final class CareerCommandCodec {
             case "SignCoach" -> { var m=exact(v,"type","id","revision","club","coach","weekly","weeks");yield new CareerCommand.SignCoach(str(m,"id"),lng(m,"revision"),new ClubId(str(m,"club")),str(m,"coach"),lng(m,"weekly"),integer(m,"weeks")); }
             case "ReleasePlayer" -> { var m=exact(v,"type","id","revision","club","player");yield new CareerCommand.ReleasePlayer(str(m,"id"),lng(m,"revision"),new ClubId(str(m,"club")),new CareerPlayerId(str(m,"player"))); }
             case "RebootClub" -> { var m=exact(v,"type","id","revision","club");yield new CareerCommand.RebootClub(str(m,"id"),lng(m,"revision"),new ClubId(str(m,"club"))); }
+            case "SetVetoPreferences" -> { var m=exact(v,"type","id","revision","bans","picks");yield new CareerCommand.SetVetoPreferences(str(m,"id"),lng(m,"revision"),strings(m,"bans"),strings(m,"picks")); }
             case "UpgradeHq" -> { var m=exact(v,"type","id","revision");yield new CareerCommand.UpgradeHq(str(m,"id"),lng(m,"revision")); }
             case "UpgradeScouting" -> { var m=exact(v,"type","id","revision");yield new CareerCommand.UpgradeScouting(str(m,"id"),lng(m,"revision")); }
             case "OrderScouting" -> { var m=exact(v,"type","id","revision","player");yield new CareerCommand.OrderScouting(str(m,"id"),lng(m,"revision"),new CareerPlayerId(str(m,"player"))); }

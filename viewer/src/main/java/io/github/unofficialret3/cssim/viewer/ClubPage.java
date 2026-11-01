@@ -33,7 +33,19 @@ final class ClubPage extends VBox implements Page {
     private final Label hqHeader=Ui.label("","strong"),hqEffect=Ui.label("","muted");
     private final Button hqBuild=Ui.primary("Build next level");
     private final TableView<HqView.LevelRow> hqLevels=Ui.table("No levels");
+    // map veto
+    private static final String NO_PREF="No preference",BAN="Always ban",PICK="Prefer to pick";
+    private final javafx.collections.ObservableList<VetoRow> vetoRows=javafx.collections.FXCollections.observableArrayList();
+    private final TableView<VetoRow> vetoTable=Ui.table("No maps");
+    private final Button vetoSave=Ui.primary("Save veto preferences"),vetoUp=Ui.button("Move up"),vetoDown=Ui.button("Move down"),vetoReset=Ui.button("Reset to the saved ones");
+    private final Label vetoSummary=Ui.para("","muted");
+    private boolean vetoDirty;
     private boolean loading;
+    /** One map in the veto table.
+     * @param map map id
+     * @param pref preference text
+     */
+    private record VetoRow(String map,javafx.beans.property.SimpleStringProperty pref) { }
 
     /** A scoutable player.
      * @param id player
@@ -50,7 +62,7 @@ final class ClubPage extends VBox implements Page {
     ClubPage(ManagerHost host) {
         super(14);this.host=host;getStyleClass().add("page");setPadding(new Insets(16));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);tabs.setId("club-tabs");VBox.setVgrow(tabs,Priority.ALWAYS);
-        tabs.getTabs().addAll(new Tab("Contracts & staff",contractsTab()),new Tab("Scouting",scoutingTab()),new Tab("Headquarters",hqTab()));
+        tabs.getTabs().addAll(new Tab("Contracts & staff",contractsTab()),new Tab("Scouting",scoutingTab()),new Tab("Headquarters",hqTab()),new Tab("Map veto",vetoTab()));
         getChildren().addAll(Ui.title("Club"),tabs);
     }
     @Override public String key() { return "club"; }
@@ -103,6 +115,33 @@ final class ClubPage extends VBox implements Page {
             Ui.card("Order scouting",scoutSearch,scoutTable,scoutOrder),Ui.card("Running orders",orderTable,scoutCancel),Ui.card("What you know",reportTable));
         var scroll=new ScrollPane(box);scroll.setFitToWidth(true);return scroll;
     }
+    private Node vetoTab() {
+        vetoTable.setId("veto-table");vetoTable.setEditable(true);vetoTable.setItems(vetoRows);vetoTable.setPrefHeight(300);
+        Ui.col(vetoTable,"Priority",80,r->Integer.toString(vetoRows.indexOf(r)+1));Ui.col(vetoTable,"Map",180,VetoRow::map);
+        var pref=new TableColumn<VetoRow,String>("Preference");pref.setPrefWidth(200);pref.setCellValueFactory(d->d.getValue().pref());
+        pref.setCellFactory(javafx.scene.control.cell.ComboBoxTableCell.forTableColumn(NO_PREF,BAN,PICK));pref.setEditable(true);pref.setOnEditCommit(e->{e.getRowValue().pref().set(e.getNewValue());vetoDirty=true;vetoTable.refresh();});
+        vetoTable.getColumns().add(pref);
+        vetoUp.setOnAction(e->moveVeto(-1));vetoDown.setOnAction(e->moveVeto(1));vetoReset.setOnAction(e->{vetoDirty=false;loadVeto();});
+        vetoSave.setId("veto-save");vetoSave.setOnAction(e->host.run(()->{
+            var bans=vetoRows.stream().filter(r->r.pref().get().equals(BAN)).map(VetoRow::map).toList();var picks=vetoRows.stream().filter(r->r.pref().get().equals(PICK)).map(VetoRow::map).toList();
+            host.controller().setVetoPreferences(bans,picks);vetoDirty=false;host.notice("Veto preferences saved.");}));
+        var box=new VBox(12,Ui.card("Automatic map veto",Ui.para("Used whenever your series runs in Watch or Instant mode, and as the suggested choice in Control mode. When it is your turn to ban, the first map marked “Always ban” that is still in the pool is banned; when it is your turn to pick, the first map marked “Prefer to pick” is picked. Higher in the list means more important. If none applies, the engine's own recommendation is used.","muted"),
+            vetoTable,Ui.row(vetoUp,vetoDown,Ui.grow(),vetoReset,vetoSave),vetoSummary));
+        var scroll=new ScrollPane(box);scroll.setFitToWidth(true);return scroll;
+    }
+    private void moveVeto(int delta) {
+        int i=vetoTable.getSelectionModel().getSelectedIndex(),j=i+delta;if(i<0||j<0||j>=vetoRows.size())return;
+        var a=vetoRows.get(i);vetoRows.set(i,vetoRows.get(j));vetoRows.set(j,a);vetoTable.getSelectionModel().select(j);vetoDirty=true;vetoTable.refresh();
+    }
+    /** Shows the saved preferences: marked maps first in their saved order, then the rest in pool order. */
+    private void loadVeto() {
+        var prefs=host.controller().vetoPreferences();var rows=new ArrayList<VetoRow>();
+        for(var m:prefs.bans())rows.add(new VetoRow(m,new javafx.beans.property.SimpleStringProperty(BAN)));
+        for(var m:prefs.picks())rows.add(new VetoRow(m,new javafx.beans.property.SimpleStringProperty(PICK)));
+        for(var m:host.controller().mapPool())if(rows.stream().noneMatch(r->r.map().equals(m)))rows.add(new VetoRow(m,new javafx.beans.property.SimpleStringProperty(NO_PREF)));
+        vetoRows.setAll(rows);
+        vetoSummary.setText(prefs.isEmpty()?"No preference saved: the engine's recommendation is used.":"Saved — always ban: "+(prefs.bans().isEmpty()?"nothing":String.join(", ",prefs.bans()))+" · prefer to pick: "+(prefs.picks().isEmpty()?"nothing":String.join(", ",prefs.picks())));
+    }
     private Node hqTab() {
         hqHeader.setId("hq-header");hqEffect.setId("hq-effect");hqBuild.setId("hq-upgrade");hqLevels.setId("hq-levels");hqEffect.setWrapText(true);
         Ui.col(hqLevels,"Level",60,r->(r.built()?"✔ ":"")+r.level());Ui.col(hqLevels,"Price",140,r->ManagerHost.money(r.costCents()));Ui.col(hqLevels,"Training quality",140,r->"+"+r.qualityBonus());Ui.col(hqLevels,"Development gain",150,r->String.format("≈ +%.1f %%",r.xpBonusPercent()));hqLevels.setPrefHeight(180);
@@ -136,7 +175,7 @@ final class ClubPage extends VBox implements Page {
         release.setDisable(v.coach().isEmpty());hire.setDisable(false);
         var keepCoach=coaches.getSelectionModel().getSelectedItem();coaches.getItems().setAll(c.market().coaches());
         if(!coaches.getItems().isEmpty()) { var again=keepCoach==null?null:coaches.getItems().stream().filter(x->x.id().equals(keepCoach.id())).findFirst().orElse(null);coaches.getSelectionModel().select(again!=null?again:coaches.getItems().getFirst()); }
-        refreshScouting();
+        refreshScouting();if(vetoRows.isEmpty()||!vetoDirty)loadVeto();
         var hq=c.hq();
         if(!hq.available()) { hqHeader.setText("The headquarters belong to the large world.");hqEffect.setText("");hqBuild.setDisable(true);hqLevels.getItems().clear(); }
         else { hqHeader.setText("Level "+hq.level()+" of "+hq.maxLevel()+" · cash "+ManagerHost.money(hq.cashCents())+hq.nextCostCents().map(x->" · next level "+ManagerHost.money(x)).orElse(" · highest level"));

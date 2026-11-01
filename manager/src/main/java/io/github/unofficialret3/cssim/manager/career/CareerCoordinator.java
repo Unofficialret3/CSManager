@@ -93,6 +93,10 @@ public final class CareerCoordinator {
                 var journal=new ArrayList<>(state.commands());journal.add(set);
                 yield new CareerState(season.withMarket(world,season.contracts(),season.finance()),state.archive(),journal,state.transfers(),state.trophies(),state.management());
             }
+            case CareerCommand.SetVetoPreferences veto -> {
+                if(veto.revision()!=state.revision())throw new IllegalArgumentException("Stale career revision");
+                yield publishManagement(io.github.unofficialret3.cssim.manager.management.ManagementService.setVetoPreferences(state,veto.bans(),veto.picks()),veto,state);
+            }
             case CareerCommand.UpgradeHq hq -> {
                 if(hq.revision()!=state.revision())throw new IllegalArgumentException("Stale career revision");
                 yield publishManagement(io.github.unofficialret3.cssim.manager.management.ManagementService.upgradeHq(state),hq,state);

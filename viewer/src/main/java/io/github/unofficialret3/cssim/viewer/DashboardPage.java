@@ -36,7 +36,7 @@ final class DashboardPage extends VBox implements Page {
         super(14);this.host=host;getStyleClass().add("page");setPadding(new Insets(16));
         Ui.col(table,"#",44,l->Integer.toString(l.position()));Ui.col(table,"Club",190,Line::name);Ui.col(table,"Tier",90,Line::tier);Ui.col(table,"Points",80,l->Integer.toString(l.points()));
         Ui.highlight(table,Line::you);table.setPrefHeight(256);table.setMinHeight(256);table.setMaxHeight(256);table.setId("dashboard-ranking");
-        var left=new VBox(14,nextCard,Ui.card("Your latest series",resultsBox),Ui.card("Standing around your club",table));
+        var left=new VBox(14,nextCard,Ui.card("Your latest series — click for the match report",resultsBox),Ui.card("Standing around your club",table));
         var right=new VBox(14,Ui.card("Board goals",goalsBox),Ui.card("Messages",inboxBox),Ui.card("Money",moneyBox));
         left.setPrefWidth(620);right.setPrefWidth(420);HBox.setHgrow(left,Priority.ALWAYS);HBox.setHgrow(right,Priority.ALWAYS);
         nextCard.setId("dashboard-next");
@@ -106,7 +106,8 @@ final class DashboardPage extends VBox implements Page {
             if(!m.clubA().equals(club)&&!m.clubB().equals(club))continue;
             boolean a=m.clubA().equals(club);var other=a?m.clubB():m.clubA();boolean won=r.winner().equals(club);
             var title=s.tournamentOf(r.fixtureId()).map(t->TournamentView.of(s,t.id()).title()).orElse("");
-            resultsBox.getChildren().add(Ui.row(Ui.badge(won?"WIN":"LOSS",won?"good":"bad"),Ui.label((a?r.scoreA():r.scoreB())+" : "+(a?r.scoreB():r.scoreA()),"strong"),Ui.label("vs "+s.world().club(other).name(),""),Ui.grow(),Ui.label(title,"muted")));shown++;
+            var line=Ui.row(Ui.badge(won?"WIN":"LOSS",won?"good":"bad"),Ui.label((a?r.scoreA():r.scoreB())+" : "+(a?r.scoreB():r.scoreA()),"strong"),Ui.label("vs "+s.world().club(other).name(),""),Ui.grow(),Ui.label(title,"muted"),Ui.label("Details ›","tone-accent"));
+            line.setCursor(javafx.scene.Cursor.HAND);final var fixture=r.fixtureId();line.setOnMouseClicked(e->host.openSeries(fixture));line.setId("dash-series-"+shown);resultsBox.getChildren().add(line);shown++;
         }
         if(shown==0)resultsBox.getChildren().add(Ui.label("No series played yet this season.","muted"));
     }

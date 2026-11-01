@@ -26,6 +26,14 @@ interface ManagerHost {
      * @param key page key such as {@code finances}
      */
     void goTo(String key);
+    /** Opens the profile page of a player: skills, potential, contract, every series with statistics and titles.
+     * @param player any career of the world
+     */
+    void openPlayer(io.github.unofficialret3.cssim.manager.world.CareerPlayerId player);
+    /** Opens the match report of a finished series: result, scoreboard and, for the human club's own series, the veto.
+     * @param fixture finished series
+     */
+    void openSeries(io.github.unofficialret3.cssim.manager.tournament.FixtureId fixture);
     /** Checked UI action. */
     @FunctionalInterface interface Action {
         /** Runs the action.

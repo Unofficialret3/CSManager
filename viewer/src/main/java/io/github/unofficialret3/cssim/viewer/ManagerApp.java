@@ -25,6 +25,7 @@ public final class ManagerApp extends Application implements ManagerHost {
     private Shell shell;
     private final Label notice=new Label();
     private DashboardPage dashboard;
+    private PlayerPage playerPage;
     private SquadPage squad;
     private TransfersPage transfers;
     private ClubPage club;
@@ -106,7 +107,7 @@ public final class ManagerApp extends Application implements ManagerHost {
         club=new ClubPage(this);pages.add(club);
         finances=new FinancesPage(this);pages.add(finances);
         competition=new CompetitionPage(this);pages.add(competition);
-        inbox=new InboxPage(this);pages.add(inbox);
+        inbox=new InboxPage(this);pages.add(inbox);playerPage=new PlayerPage(this);pages.add(playerPage);
         reports=new ReportsPage(this,history);pages.add(reports);
         status.setId("manager-status");error.setId("manager-error");error.getStyleClass().add("error-line");next.setId("manager-next");next.getStyleClass().addAll("primary","big-button");next.setOnAction(e->run(this::advance));
         var save=Ui.button("Save now");save.setId("manager-save");save.setOnAction(e->run(()->{if(!controller.saveNow())throw new IllegalStateException(controller.saveError().orElse("Nothing to save right now (a series is running or no savegame is attached)"));}));
@@ -222,6 +223,14 @@ public final class ManagerApp extends Application implements ManagerHost {
      * @param text message
      */
     @Override public void notice(String text) { notice.setText(text); }
+    /** Opens a player's profile page.
+     * @param player any career of the world
+     */
+    @Override public void openPlayer(io.github.unofficialret3.cssim.manager.world.CareerPlayerId player) { playerPage.show(player);shell.select("player"); }
+    /** Opens a series report window.
+     * @param fixture finished series
+     */
+    @Override public void openSeries(io.github.unofficialret3.cssim.manager.tournament.FixtureId fixture) { run(()->SeriesDialog.show(stage,controller.seriesReport(fixture),this::openPlayer)); }
     /** Switches page.
      * @param key page key
      */

@@ -166,7 +166,7 @@ tasks.register<JavaExec>("uiShots") {
     args(if (project.hasProperty("uiShotsDir")) project.property("uiShotsDir").toString() else layout.buildDirectory.dir("ui-shots").get().asFile.absolutePath,
          if (project.hasProperty("uiShotsWeeks")) project.property("uiShotsWeeks").toString() else "3",
          if (project.hasProperty("uiShotsPlay")) project.property("uiShotsPlay").toString() else "0",
-         if (project.hasProperty("uiShotsMatch")) "match" else "-")
+         if (project.hasProperty("uiShotsMatch")) "match" else if (project.hasProperty("uiShotsProfile")) "profile" else "-")
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     fixJavaFxModulePath()
 }

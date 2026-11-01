@@ -163,4 +163,16 @@ final class Ui {
         var alert=new Alert(Alert.AlertType.CONFIRMATION,message,yes,no);alert.setTitle("Please confirm");alert.setHeaderText(null);alert.getDialogPane().getStylesheets().add(css());
         return alert.showAndWait().filter(b->b==yes).isPresent();
     }
+    /** Runs an action for the selected row when a row is double-clicked.
+     * @param table table
+     * @param action what to do with the double-clicked row
+     * @param <T> row type
+     */
+    static <T> void onDoubleClick(TableView<T> table,java.util.function.Consumer<T> action) {
+        table.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_CLICKED,e-> {
+            if(e.getClickCount()!=2||e.getButton()!=javafx.scene.input.MouseButton.PRIMARY)return;
+            var node=e.getTarget() instanceof Node n?n:null;boolean inRow=false;while(node!=null&&node!=table) { if(node instanceof TableRow<?>) { inRow=true;break; }node=node.getParent(); }
+            var item=table.getSelectionModel().getSelectedItem();if(inRow&&item!=null)action.accept(item);
+        });
+    }
 }

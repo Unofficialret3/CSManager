@@ -20,9 +20,9 @@ public final class UiShots {
     public static void main(String[] args) throws Exception {
         Thread.setDefaultUncaughtExceptionHandler((t,e)->{e.printStackTrace();System.exit(1);});
         CompletableFuture.delayedExecutor(600,TimeUnit.SECONDS).execute(()->{System.err.println("UiShots timed out");System.exit(1);});
-        var dir=Path.of(args.length>0?args[0]:"build/ui-shots");Files.createDirectories(dir);int weeks=args.length>1?Integer.parseInt(args[1]):3;int play=args.length>2?Integer.parseInt(args[2]):0;boolean match=args.length>3&&args[3].equals("match");
+        var dir=Path.of(args.length>0?args[0]:"build/ui-shots");Files.createDirectories(dir);int weeks=args.length>1?Integer.parseInt(args[1]):3;int play=args.length>2?Integer.parseInt(args[2]):0;boolean match=args.length>3&&args[3].equals("match");boolean profile=args.length>3&&args[3].equals("profile");
         var started=new CountDownLatch(1);Platform.startup(started::countDown);started.await();Platform.setImplicitExit(false);
-        new Thread(()-> { try { run(dir,weeks,play,match);System.out.println("UiShots written to "+dir.toAbsolutePath());System.exit(0); } catch(Throwable t) { t.printStackTrace();System.exit(1); } },"ui-shots").start();
+        new Thread(()-> { try { run(dir,weeks,play,match,profile);System.out.println("UiShots written to "+dir.toAbsolutePath());System.exit(0); } catch(Throwable t) { t.printStackTrace();System.exit(1); } },"ui-shots").start();
     }
     private static <T> T fx(Callable<T> call) throws Exception { var f=new FutureTask<>(call);Platform.runLater(f);return f.get(120,TimeUnit.SECONDS); }
     private static void fx(Runnable action) throws Exception { fx(()->{action.run();return null;}); }
@@ -31,7 +31,7 @@ public final class UiShots {
         var reader=image.getPixelReader();for(int y=0;y<h;y++)for(int x=0;x<w;x++)out.setRGB(x,y,reader.getArgb(x,y));
         javax.imageio.ImageIO.write(out,"png",file.toFile());
     }
-    private static void run(Path dir,int weeks,int play,boolean match) throws Exception {
+    private static void run(Path dir,int weeks,int play,boolean match,boolean profile) throws Exception {
         var holder=new ManagerApp[1];var stageRef=new Stage[1];
         fx(()-> { try {
             var rules=PrototypeRulesJson.bundledWorld();var stage=new Stage();var app=new ManagerApp();
@@ -49,6 +49,7 @@ public final class UiShots {
         }
         if(play>0)playthrough(app,stage,dir,play);
         if(match)matchTour(app,stage,dir);
+        if(profile)profileTour(app,stage,dir);
         fx(()-> { for(var w:java.util.List.copyOf(javafx.stage.Window.getWindows()))w.hide(); });
     }
     private static void shot(Stage stage,Path dir,String name,String page) throws Exception {
@@ -90,5 +91,22 @@ public final class UiShots {
         fx(()->((Button)window.getScene().lookup("#match-play")).fire());Thread.sleep(4000);save(window,dir.resolve("match-3-playing.png"));
         fx(()->((ComboBox<String>)window.getScene().lookup("#match-speed")).setValue("Instant"));
         waitFor(app,()->app.controller().active().isEmpty());Thread.sleep(500);save(window,dir.resolve("match-4-finished.png"));
+    }
+    /** Plays the human club's next series, then shoots the squad, a player profile and the match report. */
+    private static void profileTour(ManagerApp app,Stage stage,Path dir) throws Exception {
+        while(!fx(()->app.controller().humanPlaysNext())) {
+            if(fx(()->app.controller().state().phase())==io.github.unofficialret3.cssim.manager.season.SeasonPhase.TOURNAMENT_REPORT)fx(()->app.run(()->app.controller().nextWeek()));
+            else { fx(()->app.advance());waitFor(app,()->app.controller().state().dueFixtures().isEmpty()||app.controller().humanPlaysNext()); }
+        }
+        fx(()->app.playNext(MatchMode.INSTANT));waitFor(app,()->app.controller().state().phase()!=io.github.unofficialret3.cssim.manager.season.SeasonPhase.MATCH_RUNNING);Thread.sleep(500);
+        fx(()->app.changed());
+        shot(stage,dir,"profile-1-squad","squad");
+        var player=fx(()->app.controller().roster().players().getFirst().id());
+        fx(()->app.openPlayer(player));Thread.sleep(500);save(stage,dir.resolve("profile-2-player.png"));
+        var fixture=fx(()->app.controller().state().results().getLast().fixtureId());
+        fx(()->app.openSeries(fixture));Thread.sleep(800);
+        var dialog=fx(()->javafx.stage.Window.getWindows().stream().filter(w->w!=stage&&w.isShowing()&&w.getScene()!=null&&w.getScene().getRoot().lookup("#series-dialog")!=null).map(w->(Stage)w).findFirst().orElse(null));
+        if(dialog!=null)save(dialog,dir.resolve("profile-3-series.png"));
+        shot(stage,dir,"profile-4-dashboard","dashboard");
     }
 }

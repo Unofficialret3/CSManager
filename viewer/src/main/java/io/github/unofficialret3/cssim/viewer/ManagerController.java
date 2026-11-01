@@ -175,6 +175,16 @@ public final class ManagerController {
      * @throws IllegalArgumentException if the season has no controlled club
      */
     public BoardGoalsView boardGoals() { return memo("board",()->BoardGoalsView.of(career,human())); }
+    /** Projects what the human club knows about a player.
+     * @param player any career of the world
+     * @return profile with matches, statistics, potential and titles
+     */
+    public PlayerProfileView profile(CareerPlayerId player) { return memo("profile-"+player.value(),()->PlayerProfileView.of(career,player)); }
+    /** Builds the match report of a finished series.
+     * @param fixture finished series
+     * @return report with scoreboard and, if kept, the veto
+     */
+    public SeriesReportView seriesReport(io.github.unofficialret3.cssim.manager.tournament.FixtureId fixture) { return memo("series-"+fixture.value(),()->SeriesReportView.of(career,fixture)); }
     /** Projects the inbox of the human club.
      * @return inbox view
      * @throws IllegalArgumentException if the season has no controlled club

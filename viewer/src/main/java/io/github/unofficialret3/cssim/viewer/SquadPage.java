@@ -40,10 +40,11 @@ final class SquadPage extends VBox implements Page {
         table.setId("squad-table");
         Ui.col(table,"Slot",62,r->r.slot()==0?"Bench":Integer.toString(r.slot()));Ui.col(table,"Player",160,r->r.line().name()+(r.caller()?"  ★":""));Ui.col(table,"Age",50,r->Integer.toString(r.line().age()));
         for(int i=0;i<6;i++) { final int k=i;Ui.col(table,new String[]{"Aim","Rifle","AWP","React","Sense","Comm"}[i],58,r->Integer.toString(Math.round((float)attr(r.line().attributes(),new int[]{0,1,2,3,4,6}[k])))); }
-        Ui.col(table,"OVR",58,r->Long.toString(Math.round(r.overall())));
+        Ui.col(table,"OVR",58,r->Long.toString(Math.round(r.overall())));Ui.col(table,"Pot.",78,r->{var p=host.controller().profile(r.id());return Math.round(p.potentialLow())+"–"+Math.round(p.potentialHigh());});
         Ui.col(table,"Wage / week",120,r->r.contract().map(c->ManagerHost.money(c.weeklyCents())).orElse("—"));Ui.col(table,"Contract",95,r->r.contract().map(c->c.weeksLeft()+" wks").orElse("—"));
         Ui.col(table,"Status",110,r->r.line().entitled()?"":"no contract");
         table.getSelectionModel().selectedItemProperty().addListener((o,a,b)->{if(!loading){showDetail(b);buttons();}});
+        Ui.onDoubleClick(table,r->host.openPlayer(r.id()));
         up.setOnAction(e->move(-1));down.setOnAction(e->move(1));caller.setOnAction(e->{var r=table.getSelectionModel().getSelectedItem();if(r!=null&&r.slot()>0){igl=r.id();markDirty();rebuild(r.id());}});
         swap.setOnAction(e->swapDialog());
         sell.setId("squad-sell");sell.setOnAction(e->sellDialog());
@@ -111,6 +112,8 @@ final class SquadPage extends VBox implements Page {
         detail.getChildren().clear();if(r==null)return;var s=host.controller().state();
         detail.getChildren().add(Ui.row(Ui.label(r.line().name(),"big"),Ui.grow(),Ui.badge(r.caller()?"CALLER":r.slot()>0?"STARTER":"BENCH",r.caller()?"accent":"")));
         detail.getChildren().add(Ui.label(s.world().player(r.id()).fullName(),"muted"));
+        var profile=Ui.button("Open profile — matches, statistics, history");profile.setId("squad-profile");profile.setOnAction(e->host.openPlayer(r.id()));detail.getChildren().add(profile);
+        var pr=host.controller().profile(r.id());detail.getChildren().add(Ui.row(Ui.label("Potential","muted"),Ui.label(Math.round(pr.potentialLow())+" – "+Math.round(pr.potentialHigh())+" overall","strong")));
         detail.getChildren().add(Ui.row(Ui.label("Age "+r.line().age(),"muted"),Ui.label("Overall "+Math.round(r.overall()),"strong")));
         var a=r.line().attributes();
         var grid=new GridPane();grid.setHgap(10);grid.setVgap(5);

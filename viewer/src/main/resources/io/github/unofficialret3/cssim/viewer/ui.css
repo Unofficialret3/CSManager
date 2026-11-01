@@ -85,3 +85,4 @@
 .label.badge-good { -fx-text-fill: #4cc38a; } .label.badge-warn { -fx-text-fill: #f0b429; } .label.badge-bad { -fx-text-fill: #ef6b6b; } .label.badge-accent { -fx-text-fill: #4aa3ff; }
 .table-cell { -fx-border-color: transparent; }
 .text-field { -fx-text-fill: #e8eef5; -fx-prompt-text-fill: #6f8297; }
+.label.tone-accent { -fx-text-fill: #4aa3ff; }

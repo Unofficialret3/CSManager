@@ -53,7 +53,7 @@ final class TransfersPage extends VBox implements Page {
     TransfersPage(ManagerHost host) {
         super(14);this.host=host;getStyleClass().add("page");setPadding(new Insets(16));
         marketState.setId("transfer-status");
-        candidateColumns(free,true);candidateColumns(clubPlayers,false);Ui.col(clubPlayers,"Will sell?",200,c->c.refusal().map(r->"no — "+r).orElse("yes, at the asking fee"));Ui.col(clubPlayers,"Club asks (fee)",130,c->ManagerHost.money(c.askFee()));free.setId("transfer-candidates");clubPlayers.setId("transfer-club-players");
+        candidateColumns(free,true);candidateColumns(clubPlayers,false);Ui.col(clubPlayers,"Will sell?",200,c->c.refusal().map(r->"no — "+r).orElse("yes, at the asking fee"));Ui.col(clubPlayers,"Club asks (fee)",130,c->ManagerHost.money(c.askFee()));free.setId("transfer-candidates");clubPlayers.setId("transfer-club-players");Ui.onDoubleClick(free,c->host.openPlayer(c.estimate().id()));Ui.onDoubleClick(clubPlayers,c->host.openPlayer(c.estimate().id()));
         search.setPromptText("Search by name");search.setId("transfer-search");search.textProperty().addListener((o,a,b)->{if(!loading)refresh();});
         faWage.setId("transfer-wage");faWeeks.setId("transfer-weeks");buyFee.setId("transfer-fee");buyWage.setId("transfer-buy-wage");buyWeeks.setId("transfer-buy-weeks");faVerdict.setId("transfer-preview");buyVerdict.setId("transfer-buy-preview");
         faVerdict.setWrapText(true);buyVerdict.setWrapText(true);

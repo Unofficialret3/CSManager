@@ -28,9 +28,9 @@ class WorldCodecTest {
         assertEquals(p,decoded);assertEquals(Double.doubleToRawLongBits(-0.0),Double.doubleToRawLongBits(decoded.disposition().aggression()));
     }
     @Test void strictShapeIsEnforced() throws Exception {
-        var json=text(WorldGenerator.generate(42,PrototypeRulesJson.bundled()));
+        var world=WorldGenerator.generate(42,PrototypeRulesJson.bundled());var json=text(world);var club="\"name\":\""+world.clubs().getFirst().name()+"\"";
         assertThrows(IllegalArgumentException.class,()->back(json.replaceFirst("\\{","{\"extra\":1,")));
-        assertThrows(IllegalArgumentException.class,()->back(json.replace("\"name\":\"Club 1\"","\"nome\":\"Club 1\"")));
+        assertThrows(IllegalArgumentException.class,()->back(json.replace(club,club.replace("name","nome"))));
         assertThrows(IllegalArgumentException.class,()->back(json.replaceFirst("\"age\":(\\d+)","\"age\":\"$1\"")));
         assertThrows(IllegalArgumentException.class,()->back(json.replace("\"id\":\"player-002\"","\"id\":\"player-001\"")),"duplicate identity");
         assertThrows(IllegalArgumentException.class,()->back(json.replaceFirst("\"age\":(\\d+)","\"age\":$1.5")));

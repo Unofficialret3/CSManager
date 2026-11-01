@@ -18,14 +18,21 @@ class ProspectLifecycleTest {
         var s=c.season();var players=new ArrayList<CareerPlayer>();for(var p:s.world().players())players.add(p.id().equals(id)?aged(p,age):p);
         return new CareerState(s.withMarketInPlace(new WorldState(s.world().clubs(),players),s.contracts(),s.finance()),c.archive(),c.commands(),c.transfers());
     }
+    /** The first forty players rendered the way they were before names existed ("Player n"), so the frozen hash still pins their skills, ages and character. */
+    static String beforeNames(WorldState w) {
+        var parts=new java.util.ArrayList<String>();int n=1;
+        for(var p:w.players().subList(0,40))parts.add("CareerPlayer[id="+p.id()+", name=Player "+(n++)+", age="+p.age()+", attributes="+p.attributes()+", disposition="+p.disposition()+", personality="+p.personality()+", iglProfile="+p.iglProfile()+"]");
+        return parts.toString();
+    }
     @Test void theOriginalFortyPlayersAreUnchangedAndTwelveFreeAgentsAreAppended() throws Exception {
         var w=WorldGenerator.generate(42,PrototypeRulesJson.bundled());
-        assertEquals(52,w.players().size());assertEquals(-1558325225,w.players().subList(0,40).toString().hashCode(),"season-one generation is frozen");
-        assertEquals(1738941063,WorldGenerator.generate(7,PrototypeRulesJson.bundled()).players().subList(0,40).toString().hashCode());
+        assertEquals(52,w.players().size());assertEquals(-1558325225,beforeNames(w).hashCode(),"season-one generation is frozen: skills, ages and character are exactly what they were before names existed");
+        assertEquals(1738941063,beforeNames(WorldGenerator.generate(7,PrototypeRulesJson.bundled())).hashCode());
         var free=w.players().subList(40,52);assertEquals("free-agent-01",free.getFirst().id().value());assertEquals("free-agent-12",free.getLast().id().value());
         assertTrue(free.stream().allMatch(p->w.ownerOf(p.id()).isEmpty()));assertEquals(24,TransferRulesJson.bundled().freeAgentPool());
         assertEquals(w,WorldGenerator.generate(42,PrototypeRulesJson.bundled()));
-        assertEquals(free,ProspectGenerator.freeAgents(42,12));assertNotEquals(free,ProspectGenerator.freeAgents(43,12));
+        var taken=new java.util.LinkedHashSet<String>();w.players().subList(0,40).forEach(p->taken.add(p.name().toLowerCase(java.util.Locale.ROOT)));
+        assertEquals(free,ProspectGenerator.freeAgents(42,12,taken));assertNotEquals(free,ProspectGenerator.freeAgents(43,12));
     }
     @Test void prospectsAreSixteenToTwentyWithStableSeasonIdentities() {
         var batch=ProspectGenerator.generate(42,2,4);

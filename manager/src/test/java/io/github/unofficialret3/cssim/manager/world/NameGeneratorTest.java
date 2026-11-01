@@ -47,4 +47,19 @@ class NameGeneratorTest {
         assertEquals(old,io.github.unofficialret3.cssim.manager.persistence.WorldCodec.decodePlayer(io.github.unofficialret3.cssim.engine.data.JsonParser.parse(io.github.unofficialret3.cssim.engine.data.JsonWriter.write(encoded))));
         assertEquals("Player 1",old.fullName());
     }
+    @Test void gamertagsMixFamiliesCompoundsAndRareHybridsWithSparingCaseAndNumberTricks() {
+        var gen=NameGenerator.bundled();var used=new LinkedHashSet<String>();var tags=new ArrayList<String>();
+        for(int i=0;i<400;i++)tags.add(gen.player(11,"p-"+i,used).tag());
+        assertEquals(400,tags.stream().map(t->t.toLowerCase(Locale.ROOT)).distinct().count(),"every tag is unique");
+        assertTrue(tags.stream().allMatch(t->t.matches("[A-Za-z0-9]{2,20}")),"plain ASCII letters and digits only");
+        long capitalised=tags.stream().filter(t->Character.isUpperCase(t.charAt(0))&&t.substring(1).chars().noneMatch(Character::isUpperCase)).count();
+        long lower=tags.stream().filter(t->t.equals(t.toLowerCase(Locale.ROOT))&&t.chars().noneMatch(Character::isDigit)).count();
+        long camel=tags.stream().filter(t->Character.isUpperCase(t.charAt(0))&&t.substring(1).chars().anyMatch(Character::isUpperCase)&&!t.equals(t.toUpperCase(Locale.ROOT))).count();
+        long upper=tags.stream().filter(t->t.equals(t.toUpperCase(Locale.ROOT))&&t.chars().anyMatch(Character::isLetter)).count();
+        long digits=tags.stream().filter(t->t.chars().anyMatch(Character::isDigit)).count();
+        System.out.println("TAGS capitalised="+capitalised+" lower="+lower+" camel="+camel+" upper="+upper+" withDigits="+digits);
+        assertTrue(capitalised>120&&lower>60,"both capitalised and lower-case tags are common");assertTrue(camel>10&&camel<150,"camel case is a minority style");
+        assertTrue(upper>0&&upper<40,"upper case is rare");assertTrue(digits>10&&digits<90,"numbers are used sparingly: "+digits);
+        System.out.println("TAGS sample "+tags.subList(0,40));
+    }
 }

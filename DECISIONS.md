@@ -5318,3 +5318,9 @@ neutral export and AI use retain their separate §13.5 gates.
 **Decisions (project owner):** (1) Scouting intervals shown to the human club are off-centre by a seeded shift (≤ 60 % of the margin; true value inside; zero when fully scouted). (2) The AI "sell instead of release" remedy uses the club-aware minimum wage; the real cause of remedy-sale chains and reboots after a sale was the repair counter judging contracts for the wrong week, now fixed; calibration re-run 16 × 6 seasons without any AI reboot. (3) The management rule card is frozen into the career at its first decision. (4) AI clubs consent to a sale only on their own terms (large world). (5) Club-rank wage factor stays exact and only the final wage is rounded. (6) The human club pays up to four weeks of wage as severance when releasing a player; AI releases stay free.
 
 **Why:** see [CODE-REVIEW-2026-10-31](docs/manager/CODE-REVIEW-2026-10-31.md).
+
+## 2026-11-01 — Names: fixed club names, generated player names
+
+**Decision (project owner):** Clubs have one fixed list of 50 fictional names (club 7 is the same club in every world; strength still varies by seed). Every generated player has a first name, a family name and a gamertag. Tables and messages show the gamertag, detail views show `First "Tag" Last`.
+
+**How:** `NameGenerator` and `data/manager/names-v1.json`; names are drawn from their own seeded stream (`names-v1`), region by region so given and family name fit, with gamertags unique per world. Skills, ages and personalities are bit-identical to before (frozen generation hashes unchanged). `CareerPlayer.firstName/lastName` are optional in saves; older saves keep their old names.

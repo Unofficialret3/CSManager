@@ -63,6 +63,20 @@ public record PlayerProfileView(CareerPlayerId id,String name,String fullName,in
      * @throws NullPointerException if input is null
      */
     public PlayerProfileView { exact=List.copyOf(exact);estimate=List.copyOf(estimate);matches=List.copyOf(matches);titles=List.copyOf(titles);Objects.requireNonNull(id);Objects.requireNonNull(contract); }
+    /** The overall a player can grow towards as the human club may know it: exact-ish for own players, widened by the scouting margin for others.
+     * @param career current career
+     * @param player any career of the world
+     * @return {low, high} potential overall in skill points
+     * @throws IllegalArgumentException if the player is unknown
+     */
+    public static double[] potential(CareerState career,CareerPlayerId player) {
+        var s=career.season();var p=s.world().player(player);boolean own=s.world().ownerOf(player).equals(s.controlledClub())&&s.controlledClub().isPresent();
+        double margin=ManagementService.marginOf(career,player);var est=own?PlayerEstimate.of(p,0):PlayerEstimate.noisy(p,margin,s.seed());
+        double lo=est.attributes().stream().mapToDouble(PlayerEstimate.Interval::low).average().orElse(0);
+        double target=s.development().player(player).targets().stream().mapToDouble(Double::doubleValue).average().orElse(0);
+        double pm=own?4:Math.max(4,margin*1.2);double shift=(new Random(s.seed()*7919L+player.value().hashCode()).nextDouble()*2-1)*PlayerEstimate.NOISE_SHARE*pm;
+        double pLow=Math.max(lo,Math.max(0,target+shift-pm));return new double[]{pLow,Math.min(100,Math.max(pLow,target+shift+pm))};
+    }
     /** Builds the profile.
      * @param career current career
      * @param player any career of the world
@@ -76,9 +90,7 @@ public record PlayerProfileView(CareerPlayerId id,String name,String fullName,in
         var a=p.attributes();var values=List.of(a.aim(),a.rifling(),a.awping(),a.reaction(),a.gameSense(),a.consistency(),a.communication(),a.discipline(),a.leadership(),a.composure());
         var est=own?PlayerEstimate.of(p,0):PlayerEstimate.noisy(p,margin,s.seed());
         double lo=est.attributes().stream().mapToDouble(PlayerEstimate.Interval::low).average().orElse(0),hi=est.attributes().stream().mapToDouble(PlayerEstimate.Interval::high).average().orElse(0);
-        double target=s.development().player(player).targets().stream().mapToDouble(Double::doubleValue).average().orElse(0);
-        double pm=own?4:Math.max(4,margin*1.2);double shift=(new Random(s.seed()*7919L+player.value().hashCode()).nextDouble()*2-1)*PlayerEstimate.NOISE_SHARE*pm;
-        double pLow=Math.max(lo,Math.max(0,target+shift-pm)),pHigh=Math.min(100,Math.max(pLow,target+shift+pm));
+        var pot=potential(career,player);double pLow=pot[0],pHigh=pot[1];
         var contract=s.contracts().active().stream().filter(c->c.player().equals(player)).findFirst().map(c->new Contract(c.weeklyCents(),Math.max(0,c.endWeek()-s.absoluteWeek())));
         var lines=new ArrayList<MatchLine>();var seasons=new ArrayList<SeasonState>(career.archive().stream().map(r->r.state()).toList());seasons.add(s);
         for(var season:seasons)for(var r:season.results()) {

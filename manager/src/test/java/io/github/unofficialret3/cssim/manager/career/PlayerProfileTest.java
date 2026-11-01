@@ -16,6 +16,7 @@ public class PlayerProfileTest {
         assertEquals(p.matches().stream().mapToInt(PlayerProfileView.MatchLine::kills).sum(),p.totals().kills());
         assertEquals(p.matches().stream().filter(PlayerProfileView.MatchLine::won).count(),p.totals().wins());
         assertFalse(p.fullName().isBlank());assertTrue(p.overallLow()<=p.overallHigh());assertTrue(p.potentialLow()<=p.potentialHigh());assertTrue(p.potentialLow()>=p.overallLow()-1e-9);
+        var pot=PlayerProfileView.potential(c,player);assertEquals(p.potentialLow(),pot[0],1e-9);assertEquals(p.potentialHigh(),pot[1],1e-9);
         assertEquals(10,p.estimate().size());assertTrue(p.exact().isEmpty(),"no club is controlled: nobody is an own player");
     }
 }

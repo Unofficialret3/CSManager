@@ -96,7 +96,7 @@ final class TransfersPage extends VBox implements Page {
     private static String plain(long cents) { return ManagerHost.money(cents).replace(" €",""); }
     private static long safeEuros(TextField f) { try { return Ui.euros(f.getText()); } catch(RuntimeException e) { return 0; } }
     private void candidateColumns(TableView<Cand> t,boolean withClub) {
-        Ui.col(t,"Player",170,c->c.estimate().name());Ui.col(t,"Age",50,c->Integer.toString(c.estimate().age()));Ui.col(t,"OVR",80,c->Math.round(c.low())+"–"+Math.round(c.high()));
+        Ui.col(t,"Player",170,c->c.estimate().name());Ui.col(t,"Age",50,c->Integer.toString(c.estimate().age()));Ui.col(t,"OVR",80,c->Math.round(c.low())+"–"+Math.round(c.high()));Ui.col(t,"Potential",80,c->{var q=host.controller().potential(c.estimate().id());return Math.round(q[0])+"–"+Math.round(q[1]);});
         for(int i=0;i<5;i++) { final int k=i;Ui.col(t,new String[]{"Aim","Rifle","AWP","React","Sense"}[i],72,c->c.range(k)); }
         Ui.col(t,"Asks / week",120,c->ManagerHost.money(c.asks()));
     }

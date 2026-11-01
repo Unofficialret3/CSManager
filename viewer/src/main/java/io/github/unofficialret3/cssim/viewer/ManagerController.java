@@ -180,6 +180,11 @@ public final class ManagerController {
      * @param player any career of the world
      * @return profile with matches, statistics, potential and titles
      */
+    /** Potential overall range of a player as the own club knows him; narrows with scouting.
+     * @param player any career of the world
+     * @return {low, high} in skill points
+     */
+    public double[] potential(CareerPlayerId player) { return memo("potential-"+player.value(),()->PlayerProfileView.potential(career,player)); }
     public PlayerProfileView profile(CareerPlayerId player) { return memo("profile-"+player.value(),()->PlayerProfileView.of(career,player)); }
     /** Builds the match report of a finished series.
      * @param fixture finished series

@@ -252,7 +252,11 @@ public final class ManagerApp extends Application implements ManagerHost {
         var windowRef=new Stage[1];
         var pane=new MatchPane(series.session(),series.mode(),finished->run(()->{
             controller.complete();notice(resultText());
-            if(series.mode()==MatchMode.INSTANT&&windowRef[0]!=null) { var w=windowRef[0];Platform.runLater(()-> { if(matchStage==w)matchStage=null;w.close(); });shell.select("dashboard"); }
+            if(windowRef[0]!=null) {
+                var w=windowRef[0];var results=controller.state().results();
+                Platform.runLater(()-> { if(matchStage==w)matchStage=null;w.close(); });shell.select("dashboard");
+                if(series.mode()!=MatchMode.INSTANT&&!results.isEmpty())openSeries(results.getLast().fixtureId());
+            }
         }));
         var restart=new Button("Restart series");restart.setId("match-restart");restart.setTooltip(new Tooltip("Plays the same series again from the same seed and snapshot"));
         restart.setOnAction(e->run(()->{if(pane.busy())throw new IllegalStateException("Wait for the background run to stop");var fresh=controller.restartActive();pane.replaceSession(fresh.session());}));

@@ -303,7 +303,7 @@ public final class ManagerController {
     }
     /** The simulation pool of background series, created on first use with one thread fewer than the machine has cores (at least one, at most eight). */
     private ParallelSeries background() {
-        if(background==null)background=new ParallelSeries(CareerRunner.engine(),Math.max(1,Math.min(8,Integer.getInteger("cssim.threads",Runtime.getRuntime().availableProcessors()-1))));
+        if(background==null)background=new ParallelSeries(CareerRunner.engine(),Math.max(1,Math.min(8,Integer.getInteger("cssim.threads",Math.max(2,Math.min(4,Runtime.getRuntime().availableProcessors()/2))))));
         return background;
     }
     /** Stops the simulation threads; call when the window closes. */
@@ -408,6 +408,30 @@ public final class ManagerController {
      * @return severance in cents, 0 if free
      */
     public long severanceFor(CareerPlayerId player) { return io.github.unofficialret3.cssim.manager.transfer.ClubLifecycle.severance(career.season().contracts(),human(),player,state().absoluteWeek()); }
+    /** The clubs that would buy one of the human club's players now.
+     * @param player registered player
+     * @return bids, best-ranked club first; empty outside the transfer window
+     */
+    public List<io.github.unofficialret3.cssim.manager.transfer.SaleService.Bid> saleBids(CareerPlayerId player) { return io.github.unofficialret3.cssim.manager.transfer.SaleService.bids(career,player); }
+    /** Sells a player to one of the clubs that bid: the offer, both consents and the transfer happen together, or nothing changes.
+     * @param player registered player of the human club; he must not be in the lineup
+     * @param bid the chosen bid
+     * @throws IllegalArgumentException if the window is closed, the player is in the lineup or a rule refuses; an offer left over is withdrawn
+     */
+    public void sellPlayer(CareerPlayerId player,io.github.unofficialret3.cssim.manager.transfer.SaleService.Bid bid) {
+        var club=human();var world=state().world();
+        if(world.club(club).activeRoster().contains(player))throw new IllegalArgumentException("Put him on the bench first: a player in the lineup cannot be sold until the slot is filled (Squad page, Swap…)");
+        int now=state().absoluteWeek();var offer=new ContractOffer(cid("sale-offer"),bid.buyer(),player,bid.weeklyCents(),bid.weeks(),Optional.of(club),bid.feeCents(),now,now+career.transfers().rules().offerValidityWeeks(),career.revision());
+        apply(r->new CareerCommand.SubmitOffer(cid("sale-submit"),r,offer));
+        try {
+            apply(r->new CareerCommand.AcceptSale(cid("sale-accept"),r,offer.id()));
+            apply(r->new CareerCommand.AcceptPlayerTerms(cid("sale-terms"),r,offer.id()));
+            apply(r->new CareerCommand.CompleteTransfer(cid("sale-done"),r,offer.id()));
+        } catch(RuntimeException failure) {
+            try { apply(r->new CareerCommand.WithdrawOffer(cid("sale-withdraw"),r,offer.id())); } catch(RuntimeException ignored) { }
+            throw failure;
+        }
+    }
     /** Releases a player of the human club; the severance is paid at once and his slot stays a repair place if he was in the lineup.
      * @param player registered player
      * @throws IllegalArgumentException if he is not registered or the severance cannot be paid

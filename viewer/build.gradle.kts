@@ -162,7 +162,7 @@ tasks.register<JavaExec>("uiShots") {
     dependsOn(tasks.testClasses)
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass.set("io.github.unofficialret3.cssim.viewer.UiShots")
-    systemProperty("cssim.matchPool", "diagnostic")
+    systemProperty("cssim.matchPool", if (project.hasProperty("uiShotsPool")) project.property("uiShotsPool").toString() else "diagnostic")
     args(if (project.hasProperty("uiShotsDir")) project.property("uiShotsDir").toString() else layout.buildDirectory.dir("ui-shots").get().asFile.absolutePath,
          if (project.hasProperty("uiShotsWeeks")) project.property("uiShotsWeeks").toString() else "3",
          if (project.hasProperty("uiShotsPlay")) project.property("uiShotsPlay").toString() else "0",

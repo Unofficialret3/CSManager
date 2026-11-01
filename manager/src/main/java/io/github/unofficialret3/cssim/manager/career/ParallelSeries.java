@@ -30,7 +30,7 @@ public final class ParallelSeries implements CareerRunner.SeriesPlayer,AutoClose
     public ParallelSeries(CareerRunner.SeriesPlayer delegate,int threads) {
         this.delegate=Objects.requireNonNull(delegate);if(threads<1)throw new IllegalArgumentException("At least one thread");
         this.window=Math.max(32,6*threads);
-        this.pool=Executors.newFixedThreadPool(threads,r-> { var t=new Thread(r,"series-sim");t.setDaemon(true);return t; });
+        this.pool=Executors.newFixedThreadPool(threads,r-> { var t=new Thread(r,"series-sim");t.setDaemon(true);t.setPriority(Thread.NORM_PRIORITY-2);return t; });
     }
     /** Starts simulating ready series ahead of time, up to the window; the human club's series are never prefetched because a person steers them.
      * Tournaments are independent of each other, so the next round of a tournament is found on a private copy of the tournament that already contains the results simulated so far;

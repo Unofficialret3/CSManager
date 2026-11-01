@@ -16,7 +16,7 @@ final class SquadPage extends VBox implements Page {
     private final TableView<Row> table=Ui.table("No squad");
     private final VBox detail=new VBox(8);
     private final Label dirtyHint=Ui.label("","tone-warn");
-    private final Button up=Ui.button("Move up"),down=Ui.button("Move down"),caller=Ui.button("Make caller"),swap=Ui.button("Swap…"),apply=Ui.primary("Apply lineup"),reset=Ui.button("Reset");
+    private final Button up=Ui.button("Move up"),down=Ui.button("Move down"),caller=Ui.button("Make caller"),swap=Ui.button("Swap…"),sell=Ui.button("Sell…"),apply=Ui.primary("Apply lineup"),reset=Ui.button("Reset");
     private final List<CareerPlayerId> order=new ArrayList<>(),bench=new ArrayList<>();
     private CareerPlayerId igl;
     private boolean dirty,loading;
@@ -46,10 +46,11 @@ final class SquadPage extends VBox implements Page {
         table.getSelectionModel().selectedItemProperty().addListener((o,a,b)->{if(!loading){showDetail(b);buttons();}});
         up.setOnAction(e->move(-1));down.setOnAction(e->move(1));caller.setOnAction(e->{var r=table.getSelectionModel().getSelectedItem();if(r!=null&&r.slot()>0){igl=r.id();markDirty();rebuild(r.id());}});
         swap.setOnAction(e->swapDialog());
+        sell.setId("squad-sell");sell.setOnAction(e->sellDialog());
         apply.setId("squad-apply");apply.setOnAction(e->host.run(()->{var club=host.controller().state().world().club(host.controller().state().controlledClub().orElseThrow());
             if(new HashSet<>(club.activeRoster()).equals(new HashSet<>(order)))host.controller().setLineup(List.copyOf(order),igl);else host.controller().setActiveRoster(List.copyOf(order),igl);dirty=false;}));
         reset.setOnAction(e->{dirty=false;refresh();});
-        var actions=Ui.row(up,down,caller,swap,Ui.grow(),dirtyHint,reset,apply);
+        var actions=Ui.row(up,down,caller,swap,sell,Ui.grow(),dirtyHint,reset,apply);
         detail.setId("squad-detail");var detailScroll=new ScrollPane(detail);detailScroll.setFitToWidth(true);
         var detailCard=Ui.card("Selected player",detailScroll);detailCard.setPrefWidth(340);detailCard.setMinWidth(340);VBox.setVgrow(detailScroll,Priority.ALWAYS);
         var left=new VBox(10,table,actions,Ui.label("Slot order and the caller are frozen into the next series. Skills are your exact values; scouting only matters for other clubs.","muted"));
@@ -77,10 +78,24 @@ final class SquadPage extends VBox implements Page {
             int i=order.indexOf(starter),b=bench.indexOf(benched);order.set(i,benched);bench.set(b,starter);if(starter.equals(igl))igl=benched;markDirty();rebuild(benched);
         });
     }
+    /** Lists the clubs that would buy the selected player and sells him to the one the player picks. */
+    private void sellDialog() {
+        var r=table.getSelectionModel().getSelectedItem();if(r==null)return;var ctl=host.controller();var world=ctl.state().world();
+        if(r.slot()>0) { new Alert(Alert.AlertType.INFORMATION,r.line().name()+" is in your lineup. Put him on the bench first (select him, then Swap… with a bench player and Apply lineup), then sell him.",ButtonType.OK).showAndWait();return; }
+        var bids=ctl.saleBids(r.id());
+        if(bids.isEmpty()) { new Alert(Alert.AlertType.INFORMATION,"No club can buy "+r.line().name()+" right now. Players can only be sold in the transfer window (between seasons and in the break weeks at the start of a season), and a buyer needs a free roster place, money and a transfers budget for the fee.",ButtonType.OK).showAndWait();return; }
+        var table=Ui.<io.github.unofficialret3.cssim.manager.transfer.SaleService.Bid>table("No bids");
+        Ui.col(table,"Club",230,b->world.club(b.buyer()).name()+"  (#"+(ctl.state().ranking().position(b.buyer())+1)+")");Ui.col(table,"Pays",130,b->ManagerHost.money(b.feeCents()));Ui.col(table,"Offers him / week",150,b->ManagerHost.money(b.weeklyCents()));Ui.col(table,"Weeks",70,b->Integer.toString(b.weeks()));
+        table.getItems().setAll(bids);table.getSelectionModel().select(0);table.setPrefHeight(300);table.setId("sale-bids");
+        var go=new ButtonType("Sell",ButtonBar.ButtonData.OK_DONE);var dialog=new Dialog<ButtonType>();dialog.setTitle("Sell "+r.line().name());dialog.getDialogPane().getStylesheets().add(Ui.css());
+        var box=new VBox(10,Ui.title("Sell "+r.line().name()),Ui.para("These clubs would buy him now at the fee his value asks for. The money goes to your cash and he leaves at once.","muted"),table);box.setPadding(new Insets(12));box.setPrefWidth(620);
+        dialog.getDialogPane().setContent(box);dialog.getDialogPane().getButtonTypes().addAll(go,new ButtonType("Cancel",ButtonBar.ButtonData.CANCEL_CLOSE));
+        dialog.showAndWait().filter(b->b==go).ifPresent(b->{ var bid=table.getSelectionModel().getSelectedItem();if(bid!=null)host.run(()->{ctl.sellPlayer(r.id(),bid);host.notice(r.line().name()+" was sold to "+world.club(bid.buyer()).name()+" for "+ManagerHost.money(bid.feeCents())+".");}); });
+    }
     private void buttons() {
         var r=table.getSelectionModel().getSelectedItem();boolean starter=r!=null&&r.slot()>0;
         up.setDisable(!starter||order.indexOf(r.id())==0);down.setDisable(!starter||order.indexOf(r.id())==order.size()-1);caller.setDisable(!starter||r.id().equals(igl));
-        swap.setDisable(r==null||(starter?bench.isEmpty():order.isEmpty()));apply.setDisable(!dirty);reset.setDisable(!dirty);dirtyHint.setText(dirty?"Unsaved lineup changes":"");
+        swap.setDisable(r==null||(starter?bench.isEmpty():order.isEmpty()));sell.setDisable(r==null||dirty);apply.setDisable(!dirty);reset.setDisable(!dirty);dirtyHint.setText(dirty?"Unsaved lineup changes":"");
     }
     private void rebuild(CareerPlayerId select) {
         var s=host.controller().state();var own=host.controller().roster();var contracts=new HashMap<CareerPlayerId,ContractView.Row>();host.controller().contracts().contracts().forEach(c->contracts.put(c.player(),c));

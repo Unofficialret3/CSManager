@@ -15,6 +15,7 @@ import java.util.*;
 final class DashboardPage extends VBox implements Page {
     private final ManagerHost host;
     private final VBox nextCard=Ui.card("");
+    private final VBox bracketBox=new VBox(8);private final VBox bracketCard=Ui.card("Your tournament",bracketBox);
     private final VBox resultsBox=new VBox(4),goalsBox=new VBox(6),inboxBox=new VBox(6),moneyBox=new VBox(4);
     private final TableView<Line> table=Ui.table("No ranking yet");
     private int attention;
@@ -36,7 +37,7 @@ final class DashboardPage extends VBox implements Page {
         super(14);this.host=host;getStyleClass().add("page");setPadding(new Insets(16));
         Ui.col(table,"#",44,l->Integer.toString(l.position()));Ui.col(table,"Club",190,Line::name);Ui.col(table,"Tier",90,Line::tier);Ui.col(table,"Points",80,l->Integer.toString(l.points()));
         Ui.highlight(table,Line::you);table.setPrefHeight(256);table.setMinHeight(256);table.setMaxHeight(256);table.setId("dashboard-ranking");
-        var left=new VBox(14,nextCard,Ui.card("Your latest series — click for the match report",resultsBox),Ui.card("Standing around your club",table));
+        var left=new VBox(14,nextCard,bracketCard,Ui.card("Your latest series — click for the match report",resultsBox),Ui.card("Standing around your club",table));
         var right=new VBox(14,Ui.card("Board goals",goalsBox),Ui.card("Messages",inboxBox),Ui.card("Money",moneyBox));
         left.setPrefWidth(620);right.setPrefWidth(420);HBox.setHgrow(left,Priority.ALWAYS);HBox.setHgrow(right,Priority.ALWAYS);
         nextCard.setId("dashboard-next");
@@ -51,7 +52,7 @@ final class DashboardPage extends VBox implements Page {
         var c=host.controller();var s=c.state();
         if(s.controlledClub().isEmpty()) { nextCard.getChildren().setAll(Ui.label("No club is controlled.","muted"));return; }
         var club=s.controlledClub().get();attention=0;
-        renderNext(c,s,club);renderResults(s,club);renderGoals(c);renderMessages(c);renderMoney(c);renderRanking(s,club);
+        renderNext(c,s,club);renderBracket(c,s,club);renderResults(s,club);renderGoals(c);renderMessages(c);renderMoney(c);renderRanking(s,club);
     }
     private void renderNext(ManagerController c,io.github.unofficialret3.cssim.manager.season.SeasonState s,ClubId club) {
         var kids=nextCard.getChildren();kids.setAll(Ui.label("What happens next","card-title"));
@@ -97,6 +98,16 @@ final class DashboardPage extends VBox implements Page {
             case DEBT_DECISION -> { kids.addAll(Ui.label("Your club is in debt","big"),Ui.label("Accept a loan or decline it (which ends the career).","muted"),action("Open finances",()->host.goTo("finances")));attention++; }
             case GAME_OVER -> kids.addAll(Ui.label("Game over","big"),Ui.label(SeasonSummary.of(s).gameOver().orElse("The career has ended."),"muted"));
         }
+    }
+    /** Draws the tournament the human club is playing in this week, if any. */
+    private void renderBracket(ManagerController c,io.github.unofficialret3.cssim.manager.season.SeasonState s,ClubId club) {
+        var running=s.rules().largeWorld()?BracketView.runningOf(s,club):java.util.Optional.<io.github.unofficialret3.cssim.manager.tournament.TournamentId>empty();
+        bracketCard.setVisible(running.isPresent());bracketCard.setManaged(running.isPresent());bracketBox.getChildren().clear();
+        if(running.isEmpty())return;
+        var view=BracketView.of(s,running.get(),club);
+        int tall=Math.max(view.group().size()*26+34,view.rounds().stream().mapToInt(r->r.slots().size()).max().orElse(0)*64+40)+24;tall=Math.min(Math.max(tall,120),400);
+        var scroll=new ScrollPane(new BracketPane(view,host::openSeries));scroll.setFitToHeight(true);scroll.setPrefHeight(tall);scroll.setMinHeight(tall);scroll.setMaxHeight(tall);scroll.setId("dash-bracket");
+        bracketBox.getChildren().addAll(Ui.label(view.title(),"strong"),scroll);
     }
     private Button action(String text,Runnable r) { var b=Ui.primary(text);b.setOnAction(e->host.run(r::run));return b; }
     private void renderResults(io.github.unofficialret3.cssim.manager.season.SeasonState s,ClubId club) {

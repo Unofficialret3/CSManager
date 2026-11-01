@@ -1,5 +1,6 @@
 package io.github.unofficialret3.cssim.viewer;
 
+import io.github.unofficialret3.cssim.manager.contracts.CoachCandidate;
 import io.github.unofficialret3.cssim.manager.view.*;
 import io.github.unofficialret3.cssim.manager.world.*;
 import javafx.geometry.Insets;
@@ -82,7 +83,7 @@ final class ClubPage extends VBox implements Page {
         releasePlayer.setOnAction(e->{var r=contracts.getSelectionModel().getSelectedItem();if(r==null)return;
             long sev=host.controller().severanceFor(r.player());
             if(Ui.confirm("Release "+r.name()+"? "+(sev>0?"His severance of "+ManagerHost.money(sev)+" is paid now.":"No severance is due.")+" His contract ends and, if he plays, his lineup slot must be filled again.","Release player"))host.run(()->{host.controller().releasePlayer(r.player());}); });
-        Ui.col(coaches,"Coach",120,TransferView.CoachRow::id);Ui.col(coaches,"Specialty",160,TransferView.CoachRow::specialty);Ui.col(coaches,"Asks at least / week",160,c->ManagerHost.money(c.minimumWeeklyCents()));coaches.setPrefHeight(150);
+        Ui.col(coaches,"Coach",120,c->CoachCandidate.nameOf(c.id()));Ui.col(coaches,"Specialty",160,TransferView.CoachRow::specialty);Ui.col(coaches,"Asks at least / week",160,c->ManagerHost.money(c.minimumWeeklyCents()));coaches.setPrefHeight(150);
         coaches.getSelectionModel().selectedItemProperty().addListener((o,a,c)->{if(!loading&&c!=null)coachWage.setText(plain(c.minimumWeeklyCents()));});
         coachWage.setId("contracts-wage");coachWeeks.setId("contracts-weeks");hire.setId("contracts-hire");release.setId("contracts-release");
         hire.setOnAction(e->{var c=coaches.getSelectionModel().getSelectedItem();if(c!=null)host.run(()->{host.controller().signCoach(c.id(),Ui.euros(coachWage.getText()),Ui.whole(coachWeeks.getText(),"number of weeks"));});});
@@ -171,7 +172,7 @@ final class ClubPage extends VBox implements Page {
         if(all.isEmpty())todo.getChildren().add(Ui.label("Nothing to do.","muted"));
         reserveLabel.setText("Liquidity reserve through week "+v.reserveThroughWeek()+": "+ManagerHost.money(v.reserveCents())+" — every offer and hire is checked against it; income is never counted.");
         sponsorLabel.setText(v.sponsor().map(x->"Sponsor: "+ManagerHost.money(x.weeklyCents())+" per week, weeks "+x.startWeek()+"–"+(x.endWeek()-1)).orElse("No sponsor."));
-        coachLabel.setText(v.coach().map(x->"Coach "+x.coachId()+": "+ManagerHost.money(x.weeklyCents())+" per week, weeks "+x.startWeek()+"–"+(x.endWeek()-1)).orElse("No coach — development has no coaching bonus."));
+        coachLabel.setText(v.coach().map(x->"Coach "+CoachCandidate.nameOf(x.coachId())+": "+ManagerHost.money(x.weeklyCents())+" per week, weeks "+x.startWeek()+"–"+(x.endWeek()-1)).orElse("No coach — development has no coaching bonus."));
         release.setDisable(v.coach().isEmpty());hire.setDisable(false);
         var keepCoach=coaches.getSelectionModel().getSelectedItem();coaches.getItems().setAll(c.market().coaches());
         if(!coaches.getItems().isEmpty()) { var again=keepCoach==null?null:coaches.getItems().stream().filter(x->x.id().equals(keepCoach.id())).findFirst().orElse(null);coaches.getSelectionModel().select(again!=null?again:coaches.getItems().getFirst()); }

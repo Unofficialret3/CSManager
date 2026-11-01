@@ -18,6 +18,8 @@ class CoachContractTest {
     @Test void theFourPrototypeCandidatesAreFixed() {
         var list=CoachCandidate.catalog();
         assertEquals(List.of("coach-1","coach-2","coach-3","coach-4"),list.stream().map(CoachCandidate::id).toList());
+        assertEquals(List.of("Henrik Lindqvist","Marco Bellini","Dmitri Volkov","Ana Ferreira"),list.stream().map(CoachCandidate::name).toList());
+        assertEquals("Ana Ferreira",CoachCandidate.nameOf("coach-4"));
         assertEquals(List.of(25.0,50.0,75.0,100.0),list.stream().map(CoachCandidate::quality).toList());
         assertEquals(List.of(Category.ATTRIBUTE,Category.DISPOSITION,Category.MAP_KNOWLEDGE,Category.ATTRIBUTE),list.stream().map(CoachCandidate::specialty).toList());
         assertTrue(list.stream().allMatch(x->x.specialtyQuality()==50));

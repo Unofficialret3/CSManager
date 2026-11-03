@@ -1,15 +1,39 @@
 # CSManager
 a try to build a better game for me which fixes things that annoy me
 
-## Current phase: Roadmap 2 — Manager (K+)
+> **Status (2026-11-03): development is paused indefinitely.** The game is playable as described
+> below and the full test suite passes, but no further work is planned. Gate 6 (human play-feel
+> review of the match engine) and the remaining backlog in [roadmap2manager.md](roadmap2manager.md)
+> stay open.
+
+## Current state: the manager game
 
 The deterministic match engine (`engine`, A–J) is finished apart from the outstanding Gate 6 human
 review in the [A–J checklist](docs/j/THROUGH-J-COMPLETION.md). On top of it the **manager game** is
-playable: a 50-club world in five tiers, a 26-week season with standard, big and Major tournaments,
-invitations, contracts, free agents and transfers, training and hidden potential, finances with
-loans, scouting, a headquarters training facility, board goals with cash bonuses, a history database
-and SQLite savegames. Active planning is in [roadmap2manager.md](roadmap2manager.md); design history
-and evidence are indexed in [docs/README.md](docs/README.md) (latest: [UI overhaul](docs/manager/UI-OVERHAUL.md)).
+playable end to end:
+
+* **World:** 50 fixed-name clubs in five tiers; every player has a first name, family name and a
+  gamertag drawn from several style families (sharp, mythic, tech, playful, rare name hybrids).
+* **Season:** 26 weeks with standard, big and Major tournaments, invitations, group and knockout
+  stages. A bracket card on the Dashboard follows the tournament you are in.
+* **Matches:** play your series in Control, Watch or Instant mode; the window closes itself when the
+  series ends and opens the match report (scoreboards, map veto and sides). Past matches are
+  clickable from the Dashboard. Set map-veto preferences (always ban, prefer to pick) under
+  Club › Map veto; they drive your automatic vetoes.
+* **Squad and players:** contracts, free agents, transfers, loans and selling your own players at
+  an asking fee. Every player has a profile page (skills, potential, contract, all series with
+  statistics, titles) reachable by double-click from squad, transfers, club and reports.
+* **Training:** a guided two-step weekly plan (split five slots, then choose each player's focus),
+  with current values, load and morale, a last-week summary and a detailed log. Four named coaches
+  can be hired; the headquarters training facility improves development.
+* **Scouting and potential:** scouting orders narrow the estimate of other players' skills and of
+  their potential, which is shown in the transfer lists and the scouting reports.
+* **Finances and board:** wages, loans, severance, board goals with cash bonuses, a history
+  database and an opponent report.
+* **Saves:** SQLite savegames with autosave.
+
+Planning history is in [roadmap2manager.md](roadmap2manager.md); design history and evidence are
+indexed in [docs/README.md](docs/README.md) (latest: [UI overhaul](docs/manager/UI-OVERHAUL.md)).
 
 ## Play the manager game
 
@@ -22,7 +46,7 @@ Needs Java 25 and a graphical desktop. The first window offers saved careers (au
 **Dashboard** — it shows what happens next and lets you play your series in **Control** (you decide
 veto, side, buy and tactics), **Watch** or **Instant** mode; the **Continue** button in the top bar
 always names the next step. Pages: Squad, Training, Transfers, Club (contracts, scouting,
-headquarters), Finances, Competition, Inbox, Reports.
+headquarters, map veto), Finances, Competition, Inbox, Player, Reports.
 
 * `./gradlew :viewer:managerRun -PmatchPool=diagnostic` uses the shorter diagnostic match pool (faster series).
 * `./gradlew :persistence:run` starts `CareerCli`, which plays a whole career headlessly (`--threads` for parallel series; see the manager README).

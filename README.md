@@ -1,12 +1,20 @@
 # CSManager
 
-An esports management game inspired by Counter-Strike, with a deterministic 5v5 match simulator.
+[![Java 25](https://img.shields.io/badge/Java_25-E76F00?style=for-the-badge&logo=openjdk&logoColor=white)](build.gradle.kts)
+[![JavaFX](https://img.shields.io/badge/JavaFX-2563A6?style=for-the-badge)](viewer/build.gradle.kts)
+[![SQLite](https://img.shields.io/badge/SQLite-07405E?style=for-the-badge&logo=sqlite&logoColor=white)](persistence/build.gradle.kts)
+[![Gradle](https://img.shields.io/badge/Gradle-02303A?style=for-the-badge&logo=gradle&logoColor=white)](settings.gradle.kts)
+[![JUnit 5](https://img.shields.io/badge/JUnit_5-208542?style=for-the-badge&logo=junit5&logoColor=white)](build.gradle.kts)
+[![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)](tools/refstats/README.md)
+[![MIT License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
+
+**CSManager** is an esports management game inspired by Counter-Strike, with a deterministic 5v5 match simulator.
 
 Take charge of one of 50 clubs for a 26-week season. Scout players, negotiate contracts and choose how to play each series. Call the tactics yourself, watch the round unfold or skip straight to the report.
 
-**Java 25 · JavaFX · SQLite · Gradle · JUnit 5 · Python**
+[Key Features](#key-features) · [Quick start](#quick-start) · [Architecture](#architecture-overview) · [Game guide](docs/GUIDE.md) · [AI credits](#development-and-ai-credits)
 
-[Quick start](#quick-start) · [Game guide](docs/GUIDE.md) · [How I worked with Codex and Claude](#development-and-ai-credits)
+## Screenshots
 
 ![Sable Knights dashboard showing the week five tournament bracket, board goals and a win over Orbit Collective](docs/screenshots/dashboard.png)
 
@@ -14,6 +22,15 @@ Take charge of one of 50 clubs for a 26-week season. Scout players, negotiate co
 | --- | --- |
 | [![Dragon’s skills, estimated potential and recent performances](docs/screenshots/player.png)](docs/screenshots/player.png) | [![Two attackers engaging one defender in the support swing scenario](docs/screenshots/support-swing.png)](docs/screenshots/support-swing.png) |
 | Compare current skills with potential and [match results](docs/screenshots/series.png). | Step through a firefight as a teammate joins 300 ms after first contact. |
+
+## Key Features
+
+- **Club management.** Build a five-player lineup, name a caller and decide which contracts to renew. Balance wages and transfer fees against sponsorship income and board targets.
+- **Scouting and training.** Send scouts to narrow the range of a prospect’s estimated skills. Divide five weekly training slots among team priorities and choose a focus for each player.
+- **Tournament seasons.** Respond to tournament invitations and follow your club from the group stage into the knockout bracket. Track your ranking across five tiers.
+- **Match-day decisions.** In **Control** mode, veto maps, pick a starting side, manage purchases and call tactics. Choose **Watch** or **Instant** to let the team make those decisions.
+- **Tactical AI.** Players build a picture of the opposing team from sight, sound and teammate reports. Pause a round to see how an outdated call can leave a player guarding an empty site.
+- **Replays and careers.** Save a series at a decision point and resume it to try another call. SQLite autosaves your career and keeps previous match reports available.
 
 ## Quick start
 
@@ -34,9 +51,34 @@ Choose a world seed and a club, then use **Continue** on the dashboard to advanc
 
 The [game and simulator guide](docs/GUIDE.md) covers controls, debugging, batch experiments and verification commands.
 
-## Inside the simulation
+## Architecture Overview
 
-The same match engine simulates every club’s games. [Independent matches run in parallel](manager/src/main/java/io/github/unofficialret3/cssim/manager/career/ParallelSeries.java), but the game applies results in a fixed order. If a lineup changes before a result is used, the engine discards it and plays the series again.
+The JavaFX game and the command-line simulator share the same 5v5 engine. A [match session](batch/src/main/java/io/github/unofficialret3/cssim/batch/MatchSession.java) passes the teams’ decisions to the engine as play unfolds. A [replay](engine/src/main/java/io/github/unofficialret3/cssim/engine/replay/FullMatchReplay.java) reconstructs the series from the original setup, random seed and recorded decisions.
+
+```mermaid
+flowchart LR
+    A["Match setup and seed"] --> C["Match session"]
+    B["Player or AI decisions"] --> C
+    C --> D["5v5 engine"]
+    C --> F["Replay file"]
+    D --> E["Round events"]
+    E --> G["Series report"]
+```
+
+The [Gradle build](settings.gradle.kts) separates the game into six modules.
+
+| Module | Responsibility |
+| --- | --- |
+| [`viewer`](viewer/) | JavaFX dashboard, match controls and round debugger |
+| [`manager`](manager/) | Club finances, player development, tournaments and preparation of each fixture |
+| [`batch`](batch/) | Shared match sessions, command-line simulations and statistics exports |
+| [`engine`](engine/) | Movement, perception, combat and round rules, independent of the UI and database |
+| [`persistence`](persistence/) | SQLite saves, career history and the command-line career runner |
+| [`tools`](tools/) | Map editor, spatial analysis and Python scripts for comparing simulation output with match data |
+
+### Reproducibility and performance
+
+[Independent matches run in parallel](manager/src/main/java/io/github/unofficialret3/cssim/manager/career/ParallelSeries.java), but the game applies results in a fixed order. If a lineup changes before a result is used, the engine discards it and plays the series again.
 
 In one [benchmark](docs/manager/STEP-6-ACCEPTANCE.md), a week of 92 series took 139 seconds on one thread and 58–72 seconds on eight. The [regression tests](manager/src/test/java/io/github/unofficialret3/cssim/manager/career/ParallelSeriesTest.java) compare the outcomes and event histories of 24 series on one and four threads.
 

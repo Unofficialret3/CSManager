@@ -57,6 +57,17 @@ headquarters, map veto), Finances, Competition, Inbox, Player, Reports.
 
 Module overview and rules: [manager/README.md](../manager/README.md).
 
+### Capture screenshots
+
+The screenshot tools open real JavaFX windows and save PNGs automatically. Run them from the repository root on a graphical desktop with JDK 25.
+
+```sh
+./gradlew :viewer:uiShots -PuiShotsProfile
+./gradlew :viewer:uiShots -PuiShotsMatch
+```
+
+Look in `viewer/build/ui-shots/`. The first run captures the manager pages, plays a series and opens the player profile and [match report](screenshots/series.png). The second captures the match window and map veto. Both use a temporary career with seed 7 and the shorter diagnostic map pool. The commands reuse filenames, so copy any captures you want to keep before repeating a run.
+
 ## Live round debugger
 
 Run `./gradlew :viewer:run`.
@@ -126,7 +137,7 @@ Headless parity tests compare complete live and batch event hashes on both bundl
 Run `./gradlew test` for regression tests, or `./gradlew :viewer:desktopSmokeCheck`
 to open a temporary window and verify rosters, Play/Pause/Step, speed, Reset, and the
 belief perspective toggle, plus both combat demonstrations.
-Use `-PviewerSnapshot=/tmp/combat-viewer.png` with that task to capture the support view.
+Use `-PviewerSnapshot=/tmp/combat-viewer.png` with that task to capture the [support view](screenshots/support-swing.png).
 
 ## Full matches and series
 

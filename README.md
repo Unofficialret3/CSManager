@@ -1,204 +1,60 @@
 # CSManager
-a try to build a better game for me which fixes things that annoy me
 
-> **Status (2026-11-03): development is paused indefinitely.** The game is playable as described
-> below and the full test suite passes, but no further work is planned. Gate 6 (human play-feel
-> review of the match engine) and the remaining backlog in [roadmap2manager.md](roadmap2manager.md)
-> stay open.
+A playable esports management game and a deterministic 5v5 match simulator, inspired by Counter-Strike.
 
-## Current state: the manager game
+Take charge of one of 50 clubs, scout players, negotiate contracts and guide your team through a 26-week season. On match day, you can call the tactics, watch the round unfold or skip straight to the report.
 
-The deterministic match engine (`engine`, A–J) is finished apart from the outstanding Gate 6 human
-review in the [A–J checklist](docs/j/THROUGH-J-COMPLETION.md). On top of it the **manager game** is
-playable end to end:
+**Java 25 · JavaFX · SQLite · Gradle · JUnit 5 · Python**
 
-* **World:** 50 fixed-name clubs in five tiers; every player has a first name, family name and a
-  gamertag drawn from several style families (sharp, mythic, tech, playful, rare name hybrids).
-* **Season:** 26 weeks with standard, big and Major tournaments, invitations, group and knockout
-  stages. A bracket card on the Dashboard follows the tournament you are in.
-* **Matches:** play your series in Control, Watch or Instant mode; the window closes itself when the
-  series ends and opens the match report (scoreboards, map veto and sides). Past matches are
-  clickable from the Dashboard. Set map-veto preferences (always ban, prefer to pick) under
-  Club › Map veto; they drive your automatic vetoes.
-* **Squad and players:** contracts, free agents, transfers, loans and selling your own players at
-  an asking fee. Every player has a profile page (skills, potential, contract, all series with
-  statistics, titles) reachable by double-click from squad, transfers, club and reports.
-* **Training:** a guided two-step weekly plan (split five slots, then choose each player's focus),
-  with current values, load and morale, a last-week summary and a detailed log. Four named coaches
-  can be hired; the headquarters training facility improves development.
-* **Scouting and potential:** scouting orders narrow the estimate of other players' skills and of
-  their potential, which is shown in the transfer lists and the scouting reports.
-* **Finances and board:** wages, loans, severance, board goals with cash bonuses, a history
-  database and an opponent report.
-* **Saves:** SQLite savegames with autosave.
+[Play the game](#quick-start) · [Explore the simulator](docs/GUIDE.md) · [Read the decision log](DECISIONS.md) · [View the CI workflow](.github/workflows/ci.yml)
 
-Planning history is in [roadmap2manager.md](roadmap2manager.md); design history and evidence are
-indexed in [docs/README.md](docs/README.md) (latest: [UI overhaul](docs/manager/UI-OVERHAUL.md)).
+## How I worked with AI
 
-## Play the manager game
+I started CSManager to build the esports management game I wanted to play. It also became a way to learn how to direct a large software project with AI coding tools.
 
-```
-./gradlew :viewer:managerRun
-```
+**OpenAI Codex and Anthropic Claude wrote most of the code.** I set the direction, worked out the structure with them and decided which features and trade-offs mattered to me. Sometimes I gave the tools a specific design to implement. Other times I delegated the choice of approach as well.
 
-Needs Java 25 and a graphical desktop. The first window offers saved careers (autosaved to
-`~/.cssim/careers.db`) or a new career: pick a world seed and a club. Then play from the
-**Dashboard** — it shows what happens next and lets you play your series in **Control** (you decide
-veto, side, buy and tactics), **Watch** or **Instant** mode; the **Continue** button in the top bar
-always names the next step. Pages: Squad, Training, Transfers, Club (contracts, scouting,
-headquarters, map veto), Finances, Competition, Inbox, Player, Reports.
+I keep detailed documentation so I can pick up where I left off. When I come back to a feature, I can trace the original idea through the [plans and roadmaps](docs/README.md), look up the reasoning in the [decision log](DECISIONS.md) and check the results against the test reports.
 
-* `./gradlew :viewer:managerRun -PmatchPool=diagnostic` uses the shorter diagnostic match pool (faster series).
-* `./gradlew :persistence:run` starts `CareerCli`, which plays a whole career headlessly (`--threads` for parallel series; see the manager README).
-* `./gradlew :viewer:uiShots -PuiShotsDir=<folder>` writes a PNG of every manager page (add `-PuiShotsPlay=8` to play real series first).
-* Real-window checks: `./gradlew :viewer:largeWorldDesktopSmokeCheck` and `:viewer:managerDesktopSmokeCheck`.
-* Full verification: `./gradlew test :manager:javadoc :persistence:javadoc :viewer:javadoc`.
+### An example from the match engine
 
-Module overview and rules: [manager/README.md](manager/README.md).
+**Should matches between other clubs use a simpler simulation to save time?** I delegated that question. The [performance report](docs/manager/STEP-6-ACCEPTANCE.md) explains why the game kept the full engine for every match.
 
-## Live round debugger
+On the test machine, a tournament week with 92 series took 139 seconds sequentially and 58–72 seconds on eight threads. [ParallelSeries](manager/src/main/java/io/github/unofficialret3/cssim/manager/career/ParallelSeries.java) runs independent matches ahead of time, then applies results in a fixed order. If a lineup changes in the meantime, the game discards the outdated result and simulates the match again.
 
-Run `./gradlew :viewer:run` (Java 25 and a graphical desktop required).
-The bundled `arena_01` opens with an IGL recommendation for each side, then pauses
-at tick zero in a real 5v5 round. Suggestions are preselected; choose another plan or
-continue. **Auto-accept IGL suggestions** skips subsequent choice dialogs. Full
-phase graphs and utility requests execute through the same Engine path as batch and
-replay. **Next round** carries observed opponent site tendencies; **Reset** repeats
-the initial round without carrying new observations.
+The [regression tests](manager/src/test/java/io/github/unofficialret3/cssim/manager/career/ParallelSeriesTest.java) compare 24 series on one and four threads and deliberately change a lineup after scheduling a match. That gives me a way to check whether a future change affects match outcomes.
 
-- **Play / Pause**, **Step**, **Speed** (0.25–8×), and **Reset** control live playback.
-  Completion pauses automatically; Reset replays the same setup and seed.
-- Choose **Map** and **Weapon** from dropdowns, then **Load round**. The map menu
-  includes every `data/maps/*.json` file (including `Map1`), packaged automatically
-  on the next build/run. Weapon choices include the complete catalog and apply to all
-  players. **Open map…** adds an external JSON file to the map menu.
-  Reset retains the loaded map, weapon and seed.
-- Choose **Peek & retreat**, then **Load round**, to watch A1 take damage and back into
-  cover. Choose **Support swing** to watch A2 join A1's ongoing fight against B1.
-  These are scripted movement demonstrations on `combat_lab`, using the real combat
-  scheduler and fixed baseline attributes (Consistency 100). Labs lock the map and
-  default to shared Glock-18s; another weapon can be selected for experiments.
-  Seed 42 with Glock-18 is the verified demonstration. Returning to Standard round
-  restores its previous map/weapon selections.
-- CT and T lists appear side by side with every player's name, in-hand weapon, HP,
-  death status and combat phase/target.
-  Select a row or observer to inspect the player's zone and directional sightlines.
-  Dead players remain as crosses at their death positions, without facing or vision markers.
-- Pan the map and use **Map zoom** for larger maps. Dark cells are walls;
-  hatched walkable cells block sight. Facing and 90° cones follow the actual round AI.
-  Cone wedges are short angular guides, not range limits or wall-clipped visibility.
-- **Combat (ground truth)** shows a dashed line to each active target: gold for
-  reacting, violet for aiming, red for firing cadence. The roster/inspector countdown
-  is the time until the next phase boundary or hit. Bright solid lines mark hits from
-  the last 200 ms; these are historical traces, not current sightlines.
-- The event log shows target acquisition, sight loss, firing, damage, deaths, trades,
-  plants and the outcome in emission order. Combat activity includes within-tick time.
-- **Player inspector > Perspective** switches between **Ground Truth** (actual
-  positions/health) and **Belief** (roadmap E5): pick an observer, then Belief mode
-  fades every enemy to a small dim dot at their *true* position and instead draws a
-  glowing marker at the zone that observer currently believes each enemy occupies —
-  faded by how much the belief has decayed. The inspector panel lists, per enemy, the
-  believed zone, source (`SIGHT`/`SOUND`/`DEATH_INFO`/`COMM`), age and confidence, and
-  names the actual zone whenever it disagrees with the belief — the concrete "p3
-  suspects an enemy on A who has long been on B" case the roadmap names as E5's DoD.
-  Teammates and the observer itself always render as ground truth; only enemies are
-  subject to belief.
+## Quick start
 
-This is a ground-truth debugger with one perception overlay (E5's belief perspective).
-Standard viewer rounds default to a shared AK-47; combat labs default to Glock-18s.
-Both use the selected catalog weapon for every player after Load round.
-There is no inventory or weapon switching.
-The display reports that actual weapon; primary + pistol slots and active-weapon changes
-need a separate engine feature. The headless engine also supports [fixed-side economic rounds](docs/j/J-04-review.md).
-Full regulation matches and series are available in the separate full-match window below.
-Team lists are part of live viewing only; the batch workbench is unchanged.
+Install **JDK 25** and open a terminal in the repository root. The game needs a graphical desktop. The included Gradle wrapper downloads the build tools and dependencies on first use.
 
-Combat progresses over simulation time: players can move out of sight, retain wounds,
-and join fights before a teammate dies. Each player has one target and one shared
-weapon cooldown. Death cancels pending fire; there is no preselected duel winner or
-instant trade chain. Direct fire needs sight at the time of the hit. Movement/geometry
-updates every 100 ms, with firing ordered analytically within that interval. Smoke
-spam and intelligent retreat/turning decisions remain H and F1 respectively.
+| Platform | Start a career |
+| --- | --- |
+| macOS or Linux | `./gradlew :viewer:managerRun` |
+| Windows PowerShell | `.\gradlew.bat :viewer:managerRun` |
 
-Live and batch execution share `RoundSimulator.advanceOneTick()`. No replay frames
-are stored, and playback speed never changes simulation time or RNG consumption.
-Headless parity tests compare complete live and batch event hashes on both bundled maps.
+Choose a world seed and a club, then use **Continue** on the dashboard to advance to the next decision. Careers autosave to `~/.cssim/careers.db`.
 
-Run `./gradlew test` for regression tests, or `./gradlew :viewer:desktopSmokeCheck`
-to open a temporary window and verify rosters, Play/Pause/Step, speed, Reset, and the
-belief perspective toggle, plus both combat demonstrations.
-Use `-PviewerSnapshot=/tmp/combat-viewer.png` with that task to capture the support view.
+### Try the match engine
 
-## Full matches and series (J-10)
+- **See what a player knows.** Run `./gradlew :viewer:run`, accept the suggested plans and select a player. Switch **Perspective** from **Ground Truth** to **Belief** to see where the player thinks an opponent is and how that differs from their actual position.
+- **Replay your decisions.** Run `./gradlew :viewer:matchRun`, play a series and save a replay. Reload it to reconstruct the match from the seed, setup and recorded choices.
+- **Run without a desktop.** Use `./gradlew :batch:run --args='--n 10 --seed 42 --out generated/rounds.csv'` to simulate ten independent rounds and export the results.
 
-Run `./gradlew :viewer:matchRun`, or select **Open full match** in the round debugger.
-Choose BO1/3/5 and seed, then **New match**. You control persistent team A: veto maps,
-choose a starting side, edit purchases (including gifts), and select tactics. The other
-team uses cached recommendations. **Auto** accepts both teams' defaults; Live, 10×,
-Fast and Instant change only how many ticks the consumer drains. Manual choices pause
-all speeds. Own money and equipment are visible; the optional omniscient map is labeled
-as debug. Completed series display player statistics and the project rating.
+The [game and simulator guide](docs/GUIDE.md) covers controls, debugging, batch experiments and verification commands.
 
-**Save replay** works at a pending decision or series completion. **Load replay** and
-**Replay this series** reconstruct accepted choices at the selected speed. A saved
-prefix stops at its boundary and can be resumed interactively. **Reset** reconstructs
-the original setup and seed (or restarts a loaded replay).
+## What the tests check
 
-The active default pool is **Map1–Map7**. The maps were reviewed and frozen on
-2026-09-25 (content hashes are in [THROUGH-J-COMPLETION.md](docs/j/THROUGH-J-COMPLETION.md)),
-and each map's T/CT tactics are instantiated from templates against that map's analyzed
-geometry. The spatial AI (scored positions, risk-aware routes, route-aware facing)
-reached implementation readiness on 2026-09-29. Gate 4 was accepted with limitations
-and Gate 5 closed locally on 2026-10-10; Gate 6 human play-feel review remains open.
-The historical diagnostic pool remains available with `--config diagnostic` or
-`./gradlew :viewer:matchRun -PmatchPool=diagnostic`. Pool configuration is documented in
-[data/match-pools/README.md](data/match-pools/README.md). The complete remaining
-[A–J closure checklist](docs/j/THROUGH-J-COMPLETION.md) includes older calibration gates.
+Run `./gradlew test` for the Java tests. [GitHub Actions](.github/workflows/ci.yml) also runs Python checks and compares event and statistics hashes for three seeded series across Linux, macOS and Windows. A separate [save and resume test](persistence/src/test/java/io/github/unofficialret3/cssim/persistence/ResumeDeterminismTest.java) loads SQLite saves in fresh Java processes and compares the final career reports with an uninterrupted run.
 
-```sh
-./gradlew :batch:installDist
-batch/build/install/batch/bin/batch match --best-of 3 --seed 42 --out generated/series-42
-batch/build/install/batch/bin/batch match --replay generated/series-42/series-0001/replay.json --budget 1 --out generated/replay-42
-```
+Reproducible results can still be wrong. In one early experiment, the defending team won **10,000 out of 10,000 rounds** in one configuration. The attacking bomb carrier had been assigned to hold position every time. The [investigation](docs/balance/BALANCE.md) shows how changing the order of tactical assignments isolated the problem without adjusting combat stats.
 
-Output includes replay, final statistics, economy, rounds, encounter timings and map
-readiness diagnostics. See [batch usage](batch/README.md) and the
-[J-10 review and limitations](docs/j/J-10-review.md). Run the real desktop check with
-`./gradlew :viewer:matchDesktopSmokeCheck`.
+## Status and limitations
 
-## Spatial AI diagnostics and artifacts (§2.1)
+Development is paused. The career mode is playable, and the [final human review of match behaviour](docs/j/THROUGH-J-COMPLETION.md) is still open. The simulation uses simplified rules and experimental balance settings. Its results are unsuitable for predicting real matches.
 
-In the full-match window, tick **Spatial diagnostics (debug)** to see each player's
-current action, destination, route preview, facing and attention anchor and, where
-available, the scored destination candidates and route/attention explanations. It is
-read-only: reading it never changes events, replays or the RNG stream (covered by
-tests). It is hidden by default.
+## License and disclaimer
 
-Every map has a stamped static atlas under `data/maps/analysis/spatial/*.spatial.json`
-(cell connectivity, directional exposure, objective distances). After changing a map in
-`data/maps` or the atlas computer, regenerate them with
-`./gradlew :tools:regenerateSpatialAtlas`. A supplied artifact whose geometry stamp does
-not match its map is rejected at load and never recomputed silently; a custom map
-without an artifact is reconstructed deterministically. The performance and memory
-protocol and its evidence are in [docs/j/spatial-2-1](docs/j/spatial-2-1/task-6-allocation/README.md);
-the checklist and open items are in [THROUGH-J-COMPLETION.md](docs/j/THROUGH-J-COMPLETION.md) §2.1.
+Original CSManager code and documentation are available under the [MIT License](LICENSE).
 
-## Full-match technical acceptance
-
-After `./gradlew :batch:installDist`, run
-`python3 -m tools.refstats.run_match_acceptance /tmp/j11-fresh` from the repository root.
-This freezes the executable, runs 20 diagnostic BO3s, compares serial/parallel/replay
-results and independently reconciles raw events in Python. It leaves authored maps
-untouched. [J-11 review](docs/j/J-11-review.md) records the checks and remaining
-cross-platform, custom-map and calibration gates.
-
-## Batch statistics and sweeps (D1–D4)
-
-Open the visual workbench with `./gradlew :viewer:batchRun`. It starts idle with a
-batch size of 10; adjust **Rounds / point**, choose inputs and press **Run**.
-It includes win-rate confidence curves, duration histograms, player stats and CSV export.
-
-For the CLI: `./gradlew :batch:run --args='--n 10 --seed 42 --out generated/rounds.csv'`.
-One sample in this original mode is one independent 5v5 round; use `match` for full series.
-See [batch/README.md](batch/README.md) for roster formats, sweeps, precise metric
-definitions and current simulation limits. Use `--demo` for the original C5 text log.
+CSManager is an independent fan project. Valve and the teams, tournament organisers and data providers referenced here have no affiliation with CSManager and do not endorse it. Counter-Strike and other third-party names and marks belong to their respective owners. See [Third-party notices](THIRD_PARTY_NOTICES.md) for software credits, data sources and licensing boundaries.

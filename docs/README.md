@@ -1,10 +1,10 @@
 # Documentation index
 
-Active phase: **Roadmap 2 — Manager / K+**, since 2026-10-10.
+Development is paused. Start with the [project overview and AI credits](../README.md) or the [game and simulator guide](GUIDE.md). The plans below record the project as it evolved. Earlier reports describe smaller prototypes.
 
-## Current planning and rules
+## Development history and decisions
 
-- [Manager roadmap](../roadmap2manager.md): active K–Q planning, open design rules, engine adapter and eight-team/four-week prototype.
+- [Manager roadmap](../roadmap2manager.md): K–Q planning, open design rules, engine adapter and eight-team/four-week prototype.
 - [Detailed manager steps 1–2 plan](superpowers/plans/2026-10-10-manager-step-1-2.md): implemented world/calendar/ranking and playable month with finance; see the acceptance reports for actual evidence and limitations.
 - [Manager A–C acceptance](manager/STEP-1-ABC-ACCEPTANCE.md): real 28-series months, deterministic exports, tests and implementation rulings.
 - [Manager step 2 acceptance](manager/STEP-1-2-ACCEPTANCE.md): playable month, club finances, loans, local desktop checks and real engine measurements.
@@ -28,7 +28,7 @@ Active phase: **Roadmap 2 — Manager / K+**, since 2026-10-10.
 - [Engine roadmap](../roadmap.md): architecture, determinism, module boundaries and original backlog.
 - [Operational rules](../CLAUDE.md): repository working rules.
 - [Decision log](../DECISIONS.md): adopted choices and their rationale.
-- [Project README](../README.md): entry points and usage.
+- [Game and simulator guide](GUIDE.md) covers entry points and usage.
 
 ## Engine acceptance and measurements
 
@@ -40,7 +40,7 @@ Active phase: **Roadmap 2 — Manager / K+**, since 2026-10-10.
 
 ## Archived implementation and design documents
 
-These retain their original dated status and proposals. Use the current roadmaps and acceptance ledger to determine present priorities.
+These retain their original dated status and proposals. See the project overview for the current status.
 
 - [Block I implementation plan](archive/Block-I.md)
 - [IGL prework](archive/IGL-prework.md)
